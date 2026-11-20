@@ -25,6 +25,7 @@ from papaia_kit.licenses import (
     python_records,
     render_markdown,
 )
+from papaia_kit.names import InvalidName, Kind, entries, exchange_scope, validate
 from papaia_kit.repo import check_commits, scan_files, valid_range
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
@@ -71,6 +72,17 @@ def _parser() -> argparse.ArgumentParser:
     commits.add_argument("--root", type=Path, default=Path())
     commits.add_argument("--email-domain", default="fidonis.de")
     commits.add_argument("range", help="revision range, e.g. origin/main..HEAD or HEAD")
+
+    names = groups.add_parser("names", help="naming register")
+    nam = names.add_subparsers(dest="command", required=True)
+    kinds = [k.value for k in Kind]
+    listing = nam.add_parser("list", help="print the register as JSON")
+    listing.add_argument("--kind", choices=kinds)
+    check_names = nam.add_parser("check", help="fail on any name that breaks the register")
+    check_names.add_argument("--kind", choices=kinds, required=True)
+    check_names.add_argument("name", nargs="+")
+    scope = nam.add_parser("scope", help="print the exchange scope of one audience")
+    scope.add_argument("audience")
     return parser
 
 
@@ -159,10 +171,38 @@ def _repo(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _names(args: argparse.Namespace) -> int:
+    if args.command == "list":
+        rows = [{**asdict(e), "kind": e.kind.value} for e in entries(args.kind)]
+        print(json.dumps(rows, indent=2))
+        return EXIT_OK
+    if args.command == "scope":
+        try:
+            print(exchange_scope(args.audience))
+        except InvalidName as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_FAIL
+        return EXIT_OK
+    failures: list[InvalidName] = []
+    for name in args.name:
+        try:
+            validate(name, args.kind)
+        except InvalidName as exc:
+            failures.append(exc)
+    for failure in failures:
+        print(f"  {failure}", file=sys.stderr)
+    if failures:
+        print(f"{len(failures)} of {len(args.name)} name(s) invalid", file=sys.stderr)
+        return EXIT_FAIL
+    print(f"names check: {len(args.name)} name(s) valid")
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    handlers = {"licenses": _licenses, "repo": _repo, "names": _names}
     try:
-        return _licenses(args) if args.group == "licenses" else _repo(args)
+        return handlers[args.group](args)
     except EnvironmentMismatch as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_FAIL

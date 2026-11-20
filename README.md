@@ -58,6 +58,15 @@ uv run --locked papaia-kit repo words
 uv run --locked papaia-kit repo commits origin/main..HEAD
 ```
 
+## Naming register
+
+`papaia_kit.names` holds the binding names of audiences, exchange scopes,
+clients, roles, service accounts, core services and core networks, each with its
+owning repository, plus the rule for new names and the list of removed names.
+`exchange_scope(audience)` is the only way to build `aud-<audience>`;
+`person_id(claims)` applies the person identifier rule (`sub`). Rules, removed
+names and the `papaia-kit names` commands are described in `contract/names.md`.
+
 CI also scans the full history for secrets (`make secrets`, gitleaks) and the
 lock files for known vulnerabilities (`make vulns`, osv-scanner); both tools are
 pinned by version and sha256 in the workflow.
