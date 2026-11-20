@@ -1,0 +1,274 @@
+"""Positive and negative vectors for platform-services.v1 (catalog platform/services.json)."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import pytest
+
+from tests.schema_helpers import (
+    DROP,
+    EXAMPLES,
+    SCHEMAS,
+    KeyPath,
+    errors,
+    load_json,
+    mutate,
+    property_names,
+    unguarded_end_anchors,
+    validator,
+    walk_object_schemas,
+)
+
+SCHEMA_FILE = "platform-services.v1.schema.json"
+CHECK = validator(SCHEMA_FILE)
+EXAMPLE: dict[str, Any] = load_json(EXAMPLES / "platform-services.example.json")
+
+
+def _index(entry_id: str) -> int:
+    return next(i for i, e in enumerate(EXAMPLE["services"]) if e["id"] == entry_id)
+
+
+P = ("services", _index("paperless.documents"))  # kind mcp, with operations and events
+F = ("services", _index("flow.console"))  # kind ui, with targets and admin_url
+UI = (*F, "ui", 0)
+OP_READ = (*P, "operations", 0)
+OP_WRITE = (*P, "operations", 1)
+EVENT = (*P, "events", 0)
+
+# PLT-02-A1: at least one entry each for these surfaces.
+REQUIRED_SURFACES = {
+    "paperless.documents",
+    "qdrant.collections",
+    "knowledge-map",
+    "studio",
+    "data",
+    "flow.console",
+    "assistant",
+    "me",
+    "probe.echo",
+}
+
+
+def test_schema_is_valid_2020_12_with_matching_id() -> None:
+    schema = load_json(SCHEMAS / SCHEMA_FILE)
+    assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+    assert schema["$id"].endswith("/" + SCHEMA_FILE)
+
+
+def test_example_catalog_is_valid() -> None:
+    assert errors(CHECK, EXAMPLE) == []
+
+
+def test_example_catalog_covers_required_surfaces() -> None:
+    assert {e["id"] for e in EXAMPLE["services"]} >= REQUIRED_SURFACES
+
+
+def test_every_pattern_rejects_a_trailing_newline() -> None:
+    assert list(unguarded_end_anchors(load_json(SCHEMAS / SCHEMA_FILE))) == []
+
+
+def test_every_object_rejects_unknown_fields() -> None:
+    schema = load_json(SCHEMAS / SCHEMA_FILE)
+    open_objects = [
+        where
+        for where, node in walk_object_schemas(schema)
+        if node.get("additionalProperties") is not False
+    ]
+    assert open_objects == []
+
+
+def test_no_field_is_named_like_a_secret() -> None:
+    schema = load_json(SCHEMAS / SCHEMA_FILE)
+    secretish = re.compile(r"secret|password|passwd|credential|api_?key|token(?!_endpoint)", re.I)
+    assert sorted({n for n in property_names(schema) if secretish.search(n)}) == []
+
+
+VALID: list[tuple[str, KeyPath, object]] = [
+    ("entry without optional description", (*P, "description"), DROP),
+    ("entry without events", (*P, "events"), DROP),
+    ("state stopped", (*F, "state"), "stopped"),
+    ("ui entry without summary", (*UI, "summary"), DROP),
+    ("ui entry without example", (*UI, "example"), DROP),
+    ("ui entry without targets", (*UI, "targets"), DROP),
+    ("ui entry without admin_url", (*UI, "admin_url"), DROP),
+    ("visible to everyone", (*UI, "visible_for_roles"), []),
+    ("opens in new tab", (*UI, "opens_in"), "new_tab"),
+    ("public url with port and path", (*UI, "public_url"), "https://flow.example.org:8443/app/"),
+    ("summary of 15 words", (*UI, "summary", "en"), " ".join(["word"] * 15)),
+    ("target with mixed segment", (*UI, "targets", "run", "pattern"), "/runs/run-{run_id}/log"),
+    ("target without after_done", (*UI, "targets", "run", "after_done"), DROP),
+    ("legacy audience name flow", (*P, "audience"), "flow"),
+    ("service identity only", (*P, "identity"), ["service"]),
+    (
+        "operation over rest",
+        OP_READ,
+        {
+            **EXAMPLE["services"][P[1]]["operations"][0],
+            "via": "rest",
+            "method": "GET",
+            "path": "/api/documents/{document_id}",
+        },
+    ),
+    ("no models offered", ("models",), []),
+    ("branding without optional fields", ("branding",), {"name": "Beispiel GmbH"}),
+    ("no platform notices", ("platform_notices",), []),
+    ("no branding", ("branding",), DROP),
+    ("internal address over https", (*P, "address"), "https://paperless-mcp:8443/mcp"),
+    ("chained exchange to catalog sources", (*P, "downstream"), [{"kind": "catalog_sources"}]),
+]
+
+
+@pytest.mark.parametrize(("label", "path", "value"), VALID, ids=[label for label, _, _ in VALID])
+def test_valid_variants(label: str, path: KeyPath, value: object) -> None:
+    assert errors(CHECK, mutate(EXAMPLE, path, value)) == [], label
+
+
+def test_ca_is_allowed_under_kritis() -> None:
+    document = mutate(EXAMPLE, ("security_profile",), "kritis")
+    document["services"][P[1]]["ca"] = "/run/papaia/pki/ca.pem"
+    assert errors(CHECK, document) == []
+
+
+INVALID: list[tuple[str, KeyPath, object]] = [
+    ("entry id with trailing newline", (*P, "id"), "paperless.documents\n"),
+    ("audience with trailing newline", (*P, "audience"), "mcp-paperless\n"),
+    ("ui public url with trailing newline", (*UI, "public_url"), "https://flow.example.org/\n"),
+    # top level
+    ("unknown top-level field", ("members",), []),
+    ("wrong format", ("format",), "papaia.platform-services/2"),
+    ("missing format", ("format",), DROP),
+    ("missing generated_at", ("generated_at",), DROP),
+    ("generated_at not a timestamp", ("generated_at",), "yesterday"),
+    ("addon_api below generation 7", ("addon_api",), 6),
+    ("missing identity", ("identity",), DROP),
+    ("issuer with credentials", ("identity", "issuer"), "https://u:p@auth.example.org/realms/x"),
+    ("token endpoint with query", ("identity", "token_endpoint_internal"), "http://kc:8080/t?x=1"),
+    ("missing services", ("services",), DROP),
+    ("missing models", ("models",), DROP),
+    ("unknown security profile", ("security_profile",), "relaxed"),
+    ("ca outside kritis", (*P, "ca"), "/run/papaia/pki/ca.pem"),
+    # branding
+    ("branding without name", ("branding", "name"), DROP),
+    ("branding name too long", ("branding", "name"), "x" * 61),
+    ("branding logo hash not sha256", ("branding", "logo_sha256"), "abc"),
+    ("branding raw logo field", ("branding", "logo"), "data:image/png;base64,AAAA"),
+    ("branding contact without name", ("branding", "contact", "name"), DROP),
+    ("branding contact mail malformed", ("branding", "contact", "mail"), "not-a-mail"),
+    ("branding contact unknown field", ("branding", "contact", "sub"), "4c0a"),
+    # platform notices
+    ("notice with unknown level", ("platform_notices", 0, "level"), "error"),
+    ("notice without text", ("platform_notices", 0, "text"), DROP),
+    ("notice text missing en", ("platform_notices", 0, "text", "en"), DROP),
+    ("notice bad id", ("platform_notices", 0, "id"), "Test Mode"),
+    # models
+    ("model alias without papaia prefix", ("models", 0, "alias"), "gpt-x"),
+    ("model unknown feature", ("models", 0, "features"), ["telepathy"]),
+    ("model context too small", ("models", 0, "context"), 512),
+    ("model unknown data class", ("models", 0, "max_class"), "secret"),
+    # entry
+    ("entry unknown field", (*P, "storage"), {"personal_data": True}),
+    ("entry missing id", (*P, "id"), DROP),
+    ("entry bad id", (*P, "id"), "Paperless Documents"),
+    ("entry missing provider", (*P, "provider"), DROP),
+    ("entry bad provider", (*P, "provider"), "core:"),
+    ("entry missing version", (*P, "version"), DROP),
+    ("entry unknown kind", (*P, "kind"), "flow_provider"),
+    ("entry missing title", (*P, "title"), DROP),
+    ("entry title missing de", (*P, "title", "de"), DROP),
+    ("entry missing identity", (*P, "identity"), DROP),
+    ("entry empty identity", (*P, "identity"), []),
+    ("entry unknown identity kind", (*P, "identity"), ["robot"]),
+    ("entry duplicate identity kind", (*P, "identity"), ["person", "person"]),
+    ("entry missing content_hash", (*P, "content_hash"), DROP),
+    ("entry bad content_hash", (*P, "content_hash"), "sha1:abc"),
+    ("entry missing trust", (*P, "trust"), DROP),
+    ("entry unknown trust", (*P, "trust"), "user"),
+    ("entry unknown state", (*P, "state"), "paused"),
+    ("mcp entry without address", (*P, "address"), DROP),
+    ("mcp entry without audience", (*P, "audience"), DROP),
+    ("mcp entry without operations", (*P, "operations"), DROP),
+    ("address with credentials", (*P, "address"), "http://user:pw@paperless-mcp:8000/mcp"),
+    ("address with query", (*P, "address"), "http://paperless-mcp:8000/mcp?token=x"),
+    ("address not http", (*P, "address"), "ftp://paperless-mcp/mcp"),
+    ("audience outside naming rule", (*P, "audience"), "paperless"),
+    ("azp bad client id", (*P, "azp"), ["Flow Engine"]),
+    ("downstream bad id", (*P, "downstream"), ["Not An Id"]),
+    ("unknown standard operation", (*P, "standard_operations"), ["grant_access"]),
+    ("role without title", (*P, "roles", 0, "title"), DROP),
+    ("role bad name", (*P, "roles", 0, "name"), "Paperless Admin"),
+    # operation
+    ("operation unknown field", (*OP_READ, "secret"), "x"),
+    ("operation missing name", (*OP_READ, "name"), DROP),
+    ("operation version zero", (*OP_READ, "version"), 0),
+    ("operation missing title", (*OP_READ, "title"), DROP),
+    ("operation unknown via", (*OP_READ, "via"), "grpc"),
+    ("operation tools with method", (*OP_READ, "method"), "GET"),
+    ("operation unknown effect", (*OP_READ, "effect"), "update"),
+    ("operation missing effect", (*OP_READ, "effect"), DROP),
+    ("operation unknown retry", (*OP_READ, "retry"), "always"),
+    ("operation missing retry", (*OP_READ, "retry"), DROP),
+    ("operation missing input schema", (*OP_READ, "input_schema"), DROP),
+    ("operation input schema not a schema", (*OP_READ, "input_schema"), {"type": 12}),
+    ("operation missing output schema", (*OP_READ, "output_schema"), DROP),
+    ("operation unknown data class", (*OP_READ, "data_class_max"), "top_secret"),
+    ("operation missing data class", (*OP_READ, "data_class_max"), DROP),
+    ("operation unknown rights check", (*OP_READ, "rights_check"), "client"),
+    ("operation role hint too long", (*OP_READ, "role_hint"), "x" * 81),
+    ("operation bad timeout", (*OP_READ, "timeout"), "30 seconds"),
+    ("write operation without resource", (*OP_WRITE, "resource"), DROP),
+    ("resource without id_field", (*OP_WRITE, "resource", "id_field"), DROP),
+    # event
+    ("event missing payload schema", (*EVENT, "payload_schema"), DROP),
+    ("event missing data class", (*EVENT, "data_class_max"), DROP),
+    ("event bad name", (*EVENT, "name"), "Document Added!"),
+    ("event unknown field", (*EVENT, "signature_key"), "k"),
+    # ui entry
+    ("ui kind without state", (*F, "state"), DROP),
+    ("ui kind without ui list", (*F, "ui"), DROP),
+    ("ui kind with empty ui list", (*F, "ui"), []),
+    ("ui unknown field", (*UI, "members"), ["anna"]),
+    ("ui missing id", (*UI, "id"), DROP),
+    ("ui missing title", (*UI, "title"), DROP),
+    ("ui title missing en", (*UI, "title", "en"), DROP),
+    ("ui missing icon", (*UI, "icon"), DROP),
+    ("ui bad icon", (*UI, "icon"), "../flow.svg"),
+    ("ui missing order", (*UI, "order"), DROP),
+    ("ui order not integer", (*UI, "order"), "40"),
+    ("ui order negative", (*UI, "order"), -1),
+    ("ui missing public_url", (*UI, "public_url"), DROP),
+    ("ui public url over http", (*UI, "public_url"), "http://flow.example.org/"),
+    ("ui public url with credentials", (*UI, "public_url"), "https://a:b@flow.example.org/"),
+    ("ui public url with query", (*UI, "public_url"), "https://flow.example.org/?k=v"),
+    ("ui missing visible_for_roles", (*UI, "visible_for_roles"), DROP),
+    ("ui bad role name", (*UI, "visible_for_roles"), ["Flow Member"]),
+    ("ui duplicate role", (*UI, "visible_for_roles"), ["flow-member", "flow-member"]),
+    ("ui missing opens_in", (*UI, "opens_in"), DROP),
+    ("ui unknown opens_in", (*UI, "opens_in"), "popup"),
+    ("ui summary of 16 words", (*UI, "summary", "de"), " ".join(["Wort"] * 16)),
+    ("ui example missing de", (*UI, "example", "de"), DROP),
+    ("ui bad host_key", (*UI, "host_key"), "Flow_Host"),
+    ("ui path protocol relative", (*UI, "path"), "//evil.example.org/"),
+    ("ui admin_url absolute", (*UI, "admin_url"), "https://evil.example.org/admin"),
+    ("ui admin_url protocol relative", (*UI, "admin_url"), "//evil.example.org/admin"),
+    ("ui bad target name", (*UI, "targets", "Run Details"), {"pattern": "/runs"}),
+    ("ui target without pattern", (*UI, "targets", "run", "pattern"), DROP),
+    ("ui target pattern absolute url", (*UI, "targets", "run", "pattern"), "https://x.org/r"),
+    ("ui target bad placeholder", (*UI, "targets", "run", "pattern"), "/runs/{Run Id}"),
+    ("ui target after_done protocol relative", (*UI, "targets", "run", "after_done"), "//x"),
+    ("ui target unknown field", (*UI, "targets", "run", "query"), "a=b"),
+]
+
+
+@pytest.mark.parametrize(
+    ("label", "path", "value"), INVALID, ids=[label for label, _, _ in INVALID]
+)
+def test_invalid_variants(label: str, path: KeyPath, value: object) -> None:
+    assert errors(CHECK, mutate(EXAMPLE, path, value)) != [], label
+
+
+def test_services_list_is_bounded() -> None:
+    entry = EXAMPLE["services"][P[1]]
+    too_many = [{**entry, "id": f"e{i}"} for i in range(501)]
+    assert errors(CHECK, mutate(EXAMPLE, ("services",), too_many)) != []

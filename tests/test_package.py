@@ -95,6 +95,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
     with zipfile.ZipFile(wheels[0]) as wheel:
         names = set(wheel.namelist())
         assert "papaia_kit/_data/schemas/README.md" in names
+        assert "papaia_kit/_data/schemas/platform-services.v1.schema.json" in names
+        assert "papaia_kit/_data/schemas/platform-groups.v1.schema.json" in names
         assert "papaia_kit/_data/policy/license-policy.toml" in names
         assert "papaia_kit/py.typed" in names
         assert any(n.endswith(".dist-info/licenses/LICENSE") for n in names)

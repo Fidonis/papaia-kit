@@ -21,8 +21,11 @@ None.
 |---|---|---|---|---|---|---|
 | typescript | 5.9.3 | Apache-2.0 | permissive | build | JavaScript | package-lock |
 | ast-serialize | 0.13.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE, crates/LICENSE |
+| attrs | 26.1.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | colorama | 0.4.6 | BSD-3-Clause | permissive | build | Python | verified: https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt |
 | iniconfig | 2.3.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
+| jsonschema | 4.25.1 | MIT | permissive | build | Python | License-Expression; files: COPYING |
+| jsonschema-specifications | 2025.9.1 | MIT | permissive | build | Python | License-Expression; files: COPYING |
 | librt | 0.17.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | mypy | 2.4.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE, mypy/typeshed/LICENSE |
 | mypy-extensions | 1.2.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
@@ -32,7 +35,10 @@ None.
 | pygments | 2.21.0 | BSD-2-Clause | permissive | build | Python | License-Expression; files: AUTHORS, LICENSE |
 | pytest | 9.2.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | pyyaml | 6.0.3 | MIT | permissive | build | Python | License; files: LICENSE |
+| referencing | 0.37.0 | MIT | permissive | build | Python | License-Expression; files: COPYING |
+| rpds-py | 2026.9.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | ruff | 0.17.5 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
+| types-jsonschema | 4.25.1.20251009 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | typing-extensions | 4.16.0 | PSF-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | yamllint | 1.38.0 | GPL-3.0-or-later | strong | build | Python | License-Expression; files: LICENSE |
 

@@ -1,0 +1,233 @@
+{
+  "format": "papaia.platform-services/1",
+  "generated_at": "2026-11-20T09:00:00Z",
+  "addon_api": 7,
+  "security_profile": "standard",
+  "identity": {
+    "issuer": "https://auth.example.org/realms/papaia",
+    "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+    "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+  },
+  "branding": {
+    "name": "Beispiel GmbH",
+    "suffix": "Arbeitsplattform",
+    "logo_sha256": "51494e9462d844303bddc47a8c8aeacba9c705e7da66f132df2c4d1e0f8d5ac6",
+    "contact": {"name": "IT-Service", "mail": "it-service@example.org", "phone": "+49 000 0000000"}
+  },
+  "platform_notices": [
+    {
+      "id": "test-mode",
+      "level": "warning",
+      "text": {"de": "Testbetrieb mit externem Modell.", "en": "Test mode with an external model."}
+    }
+  ],
+  "models": [
+    {"alias": "papaia-chat", "features": ["chat", "tools", "json_schema", "stream"], "context": 32768, "max_class": "confidential"},
+    {"alias": "papaia-embed", "features": ["embeddings"], "context": 8192, "max_class": "confidential"}
+  ],
+  "approvals": {"single_admin_exception": false},
+  "services": [
+    {
+      "id": "paperless.documents",
+      "provider": "paperless",
+      "version": "0.2.0",
+      "kind": "mcp",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:3521e892c6eea7e1b23b90d38e32a4faba867caac721261ae59c9288b78577ab",
+      "title": {"de": "Dokumente", "en": "Documents"},
+      "description": {"de": "Dokumentenarchiv mit Personenrechten", "en": "Document archive with personal rights"},
+      "address": "http://paperless-mcp:8000/mcp",
+      "audience": "mcp-paperless",
+      "azp": ["flow-engine", "papaia-studio-gateway"],
+      "identity": ["person", "service"],
+      "standard_operations": ["describe_access", "check_access"],
+      "roles": [{"name": "paperless-reader", "title": {"de": "Dokumente lesen", "en": "Read documents"}}],
+      "operations": [
+        {
+          "name": "search_documents",
+          "version": 1,
+          "title": {"de": "Dokumente suchen", "en": "Search documents"},
+          "via": "tools",
+          "effect": "read",
+          "retry": "safe",
+          "input_schema": {"type": "object", "properties": {"query": {"type": "string", "maxLength": 500}}, "required": ["query"]},
+          "output_schema": {"type": "object"},
+          "data_class_max": "confidential",
+          "rights_check": "server"
+        },
+        {
+          "name": "add_note",
+          "version": 1,
+          "title": {"de": "Notiz anfügen", "en": "Add note"},
+          "via": "tools",
+          "effect": "write",
+          "retry": "at_most_once",
+          "input_schema": {"type": "object", "properties": {"document_id": {"type": "integer"}, "note": {"type": "string"}}, "required": ["document_id", "note"]},
+          "output_schema": {"type": "object"},
+          "data_class_max": "confidential",
+          "resource": {"type": "document", "id_field": "document_id"},
+          "rights_check": "server_and_check_access",
+          "role_hint": "Schreibrecht am Dokument",
+          "timeout": "30s"
+        }
+      ],
+      "events": [
+        {
+          "name": "document.added",
+          "version": 1,
+          "title": {"de": "Dokument hinzugefügt", "en": "Document added"},
+          "payload_schema": {"type": "object", "properties": {"document_id": {"type": "integer"}}},
+          "data_class_max": "internal"
+        }
+      ]
+    },
+    {
+      "id": "qdrant.collections",
+      "provider": "core:rag",
+      "version": "0.5.0",
+      "kind": "mcp",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:66d2a113d4e34a3c06fe66d8ba97a6cc3c12f5e37e9782c290f69bd4c7feaa8f",
+      "title": {"de": "Wissenssammlungen", "en": "Knowledge collections"},
+      "address": "http://qdrant-mcp:8000/mcp",
+      "audience": "mcp-qdrant",
+      "identity": ["person"],
+      "standard_operations": ["describe_access", "check_access"],
+      "operations": [
+        {
+          "name": "search",
+          "version": 1,
+          "title": {"de": "Sammlung durchsuchen", "en": "Search collection"},
+          "via": "tools",
+          "effect": "read",
+          "retry": "safe",
+          "input_schema": {"type": "object"},
+          "output_schema": {"type": "object"},
+          "data_class_max": "confidential",
+          "rights_check": "server"
+        }
+      ]
+    },
+    {
+      "id": "probe.echo",
+      "provider": "probe",
+      "version": "0.1.0",
+      "kind": "mcp",
+      "state": "running",
+      "trust": "addon",
+      "content_hash": "sha256:9cc9c3277822ba9bebcf4baebbe7433da88e8cde328f21fb56cf61cd8093b232",
+      "title": {"de": "Probe-Anbindung", "en": "Probe connection"},
+      "address": "http://probe-mcp:8000/mcp",
+      "audience": "mcp-probe",
+      "identity": ["person"],
+      "standard_operations": ["describe_access", "check_access"],
+      "operations": [
+        {
+          "name": "echo",
+          "version": 1,
+          "title": {"de": "Echo", "en": "Echo"},
+          "via": "tools",
+          "effect": "read",
+          "retry": "safe",
+          "input_schema": {"type": "object", "properties": {"text": {"type": "string", "maxLength": 200}}},
+          "output_schema": {"type": "object"},
+          "data_class_max": "public",
+          "rights_check": "server"
+        }
+      ]
+    },
+    {
+      "id": "flow.console",
+      "provider": "papaia-flow",
+      "version": "2.0.0",
+      "kind": "ui",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:ec51e2dc84238911d60b68d722793790db03350629c024542bccb43fb2cef4c3",
+      "title": {"de": "Flow", "en": "Flow"},
+      "identity": ["person"],
+      "ui": [
+        {
+          "id": "flow",
+          "title": {"de": "Flow", "en": "Flow"},
+          "summary": {"de": "Abläufe bauen, freigeben und Läufe verfolgen", "en": "Build, approve and track flows"},
+          "example": {"de": "Rechnungseingang prüfen und an die Buchhaltung geben", "en": "Check incoming invoices and route them"},
+          "icon": "flow",
+          "order": 40,
+          "host_key": "flow",
+          "path": "/",
+          "public_url": "https://flow.example.org/",
+          "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"],
+          "targets": {
+            "run": {"pattern": "/runs/{run_id}", "after_done": "/runs"},
+            "task": {"pattern": "/tasks/{task_id}", "after_done": "/tasks"}
+          },
+          "admin_url": "/admin",
+          "opens_in": "same_tab"
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "provider": "papaia-studio",
+      "version": "0.1.0",
+      "kind": "ui",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:45fbee3185d6612be882e4ed61a2222f8a4424acd29d43ffdeeb133277190563",
+      "title": {"de": "Studio", "en": "Studio"},
+      "identity": ["person"],
+      "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member"], "opens_in": "same_tab"}]
+    },
+    {
+      "id": "data",
+      "provider": "papaia-data",
+      "version": "0.1.0",
+      "kind": "ui",
+      "state": "stopped",
+      "trust": "platform",
+      "content_hash": "sha256:d33cae626becf4592af4ec72eb17ccfc4ef8f36d4d0bbc5cd0ea771e0ceb41da",
+      "title": {"de": "Data", "en": "Data"},
+      "identity": ["person"],
+      "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member"], "opens_in": "same_tab"}]
+    },
+    {
+      "id": "assistant",
+      "provider": "papaia-assist",
+      "version": "0.1.0",
+      "kind": "ui",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:8867243a31ec7f89f2509422a1b71a5496ae9a94e032970c2113c506afd158d7",
+      "title": {"de": "Assistenz", "en": "Assistant"},
+      "identity": ["person"],
+      "ui": [{"id": "assistant", "title": {"de": "Assistenz", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member"], "admin_url": "/admin/emergency-stop", "opens_in": "same_tab"}]
+    },
+    {
+      "id": "me",
+      "provider": "core:me",
+      "version": "1.10.0",
+      "kind": "ui",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:a00898ec0371f45f124d0988ff98495e12f33741bfc74a30ac3e3373df1f08da",
+      "title": {"de": "Mein Bereich", "en": "My area"},
+      "identity": ["person"],
+      "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}]
+    },
+    {
+      "id": "knowledge-map",
+      "provider": "core:knowledge-map",
+      "version": "0.3.0",
+      "kind": "ui",
+      "state": "running",
+      "trust": "platform",
+      "content_hash": "sha256:85af562389eabec2cbb31a35f91acf308a9f5213306e00a40c66fe00499f13d7",
+      "title": {"de": "Wissenslandkarte", "en": "Knowledge map"},
+      "identity": ["person"],
+      "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 70, "public_url": "https://map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}]
+    }
+  ]
+}
