@@ -22,6 +22,8 @@ authors = [{ name = "Fidonis GmbH" }]
 # patches; uv.lock pins the exact version with hashes for this repository.
 dependencies = [
     "pyyaml>=6.0.3,<7",
+    # Schema check of the catalog files at runtime (papaia_kit.catalog).
+    "jsonschema>=4.26.0,<5",
 ]
 
 [project.scripts]
@@ -33,7 +35,6 @@ dev = [
     "ruff==0.17.5",
     "mypy==2.4.1",
     "yamllint==1.38.0",
-    "jsonschema==4.26.0",
     "types-pyyaml==6.0.12.20261030",
     "types-jsonschema==4.26.0.20261006",
 ]

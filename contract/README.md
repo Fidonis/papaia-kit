@@ -7,12 +7,15 @@ disagree, the schema wins and the prose is corrected.
 | Document | Schemas |
 |---|---|
 | `platform-services.md` | `platform-services.v1`, `platform-groups.v1` |
+| `catalog-reader.md` | Consumer behaviour for both files (reader of `papaia_kit.catalog`) |
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
 
 `examples/` holds documents that validate against the schemas; the tests in
 `tests/` use them as the base of every positive and negative vector. The
 example manifests (`*.papaia-app.yaml`: Paperless, Flow, Studio) illustrate the
 `exposes:` contract and are not the modules' own manifests.
+`vectors/` holds the shared test vectors every implementation of a kit
+function runs unchanged (Python, TypeScript, conformance suites).
 
 | File | Content |
 |---|---|

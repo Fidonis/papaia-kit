@@ -58,6 +58,26 @@ uv run --locked papaia-kit repo words
 uv run --locked papaia-kit repo commits origin/main..HEAD
 ```
 
+## Catalog reader
+
+`papaia_kit.catalog` is the one reader of the platform catalog
+(`platform/services.json`) and the group list (`platform/groups.json`). It
+checks size, strict JSON, the schema, unique ids and every entry's
+`content_hash` (RFC 8785), keeps the last valid state when a file is invalid,
+reports added, changed and removed entries, and derives the switcher with
+`visible_modules(catalog, roles)` and link states with `link_state`. Behaviour
+and shared vectors (`contract/vectors/`) are described in
+`contract/catalog-reader.md`.
+
+```python
+from papaia_kit.catalog import ServicesReader, visible_modules
+
+reader = ServicesReader("/etc/papaia/platform/services.json")
+catalog = reader.get()  # checks the file at most every 30 s
+if catalog is not None:
+    switcher = visible_modules(catalog, id_token_claims["roles"])
+```
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,

@@ -75,6 +75,12 @@ def test_schema_directory_is_discoverable() -> None:
     assert (schemas / "README.md").is_file()
 
 
+def test_catalog_vectors_are_discoverable() -> None:
+    vectors = papaia_kit.contract_dir() / "vectors"
+    assert (vectors / "visible_modules.json").is_file()
+    assert (vectors / "catalog_reader.json").is_file()
+
+
 def test_contract_directory_is_discoverable() -> None:
     contract = papaia_kit.contract_dir()
     assert (contract / "README.md").is_file()
@@ -110,6 +116,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         assert "papaia_kit/_data/schemas/error.v1.schema.json" in names
         assert "papaia_kit/_data/contract/errors.yaml" in names
         assert "papaia_kit/_data/contract/messages/codes.en.yaml" in names
+        assert "papaia_kit/_data/contract/vectors/visible_modules.json" in names
+        assert "papaia_kit/_data/contract/vectors/catalog_reader.json" in names
         assert "papaia_kit/py.typed" in names
         assert any(n.endswith(".dist-info/licenses/LICENSE") for n in names)
         site = tmp_path / "site"

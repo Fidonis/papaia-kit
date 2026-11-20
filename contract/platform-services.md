@@ -156,6 +156,8 @@ unique; JSON Schema cannot express this, so the catalog reader checks it.
   `upstream_unavailable` ("connection removed").
 - New entries appear within 60 s (file watch or polling every 30 s).
 
+The reader and its checks are described in `catalog-reader.md`.
+
 ## 5. Replacement of the earlier draft
 
 An earlier draft of the same name and format (`papaia.platform-services/1`) was
