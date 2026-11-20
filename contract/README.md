@@ -10,6 +10,7 @@ disagree, the schema wins and the prose is corrected.
 | `catalog-reader.md` | Consumer behaviour for both files (reader of `papaia_kit.catalog`) |
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
 | [`exchange.md`](exchange.md): token exchange client `papaia_kit.exchange`, one audience per token, chain only as declared | none |
+| [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
 
 `examples/` holds documents that validate against the schemas; the tests in
 `tests/` use them as the base of every positive and negative vector. The

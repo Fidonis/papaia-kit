@@ -78,6 +78,20 @@ if catalog is not None:
     switcher = visible_modules(catalog, id_token_claims["roles"])
 ```
 
+## Check chain
+
+`papaia_kit.authz.CheckChain` checks every bearer token on the server: RS256 or
+ES256 signature against the realm keys, exact issuer, access token type, one audience (several
+only for `trust: platform` and the chat client), `azp` in the allow list
+`azp-allowlist.json` of the own audience (an empty list refuses every token),
+identity kind, revocation list (`global_since`, revoked `sub`), module role and
+the effect released for the `azp`. The `scope` claim is never a rights source.
+A refusal raises `AuthzDenied` with an error envelope and hands one
+`papaia.audit/1` row with result `denied` to the audit writer. `origin_azp`
+comes from the configured upstream origins; the `X-Papaia-Origin-Azp` header is
+information only, a mismatch is recorded as `origin_header_mismatch`. Details:
+`contract/authz.md`.
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,

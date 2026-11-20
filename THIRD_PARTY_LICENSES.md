@@ -8,8 +8,12 @@ file with a fresh rendering.
 | Package | Version | License | Class | Scope | Ecosystem | Source |
 |---|---|---|---|---|---|---|
 | attrs | 26.1.0 | MIT | permissive | runtime | Python | License-Expression; files: LICENSE |
+| cffi | 2.1.1 | MIT-0 | permissive | runtime | Python | License-Expression; files: LICENSE |
+| cryptography | 46.0.7 | Apache-2.0 OR BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE, LICENSE.APACHE, LICENSE.BSD |
 | jsonschema | 4.26.0 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | jsonschema-specifications | 2025.9.1 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
+| pycparser | 3.12 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE |
+| pyjwt | 2.15.1 | MIT | permissive | runtime | Python | License-Expression; files: AUTHORS.rst, LICENSE |
 | pyyaml | 6.0.3 | MIT | permissive | runtime | Python | License; files: LICENSE |
 | referencing | 0.37.0 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | rpds-py | 2026.9.1 | MIT | permissive | runtime | Python | License-Expression; files: LICENSE |
