@@ -1,0 +1,34 @@
+{
+  "header": "X-Papaia-Correlation-Id",
+  "description": "Test vectors for the correlation id. A receiver keeps every 'accepted' value unchanged and replaces every 'replaced' value with a new UUIDv7, never shortening or repairing it. Values shaped like a prefixed key (the token rule of papaia.audit/1) are replaced although their characters are allowed. An entry with 'repeat' stands for its 'value' repeated that many times.",
+  "accepted": [
+    {"name": "short", "value": "c0a8-4e2f-91"},
+    {"name": "single_character", "value": "a"},
+    {"name": "uuid_v7", "value": "0193a4f2-7c1e-7b3a-9f21-5d8e6c4b2a10"},
+    {"name": "upper_case", "value": "RUN-R-812"},
+    {"name": "only_hyphens", "value": "---"},
+    {"name": "maximum_length", "value": "a", "repeat": 64}
+  ],
+  "replaced": [
+    {"name": "empty", "value": ""},
+    {"name": "one_over_maximum", "value": "a", "repeat": 65},
+    {"name": "five_thousand_characters", "value": "a", "repeat": 5000},
+    {"name": "underscore", "value": "c0a8_4e2f"},
+    {"name": "dot", "value": "c0a8.4e2f"},
+    {"name": "space", "value": "c0a8 4e2f"},
+    {"name": "leading_space", "value": " c0a8"},
+    {"name": "trailing_newline", "value": "c0a8\n"},
+    {"name": "header_injection", "value": "c0a8\r\nX-Other: 1"},
+    {"name": "non_ascii_digit", "value": "c0a8-٣"},
+    {"name": "non_ascii_letter", "value": "c0a8-ä"},
+    {"name": "joined_repeated_header", "value": "c0a8-1, c0a8-2"},
+    {"name": "token_shape", "value": "eyJhbGciOiJub25lIn0.e30."},
+    {"name": "key_akia", "value": "AKIA0000000000000000"},
+    {"name": "key_sk", "value": "sk-xxxxxxxxxxxxxxxxxxxxxxxx"},
+    {"name": "key_glpat", "value": "glpat-xxxxxxxxxxxxxxxxxxxx"},
+    {"name": "key_xoxb", "value": "xoxb-xxxxxxxxxxxx"},
+    {"name": "key_after_hyphen", "value": "req-AKIA0000000000000000"},
+    {"name": "key_sk_after_hyphen", "value": "req-sk-xxxxxxxxxxxxxxxxxxxxxxxx"},
+    {"name": "key_glpat_after_hyphen", "value": "run-glpat-xxxxxxxxxxxxxxxxxxxx"}
+  ]
+}

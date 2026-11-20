@@ -136,9 +136,10 @@ created with it.
 
 ## Correlation and logging
 
-`correlation_id` is sent as `X-Papaia-Correlation-Id` when it has at most 64
-characters from `[A-Za-z0-9-]`; otherwise a new UUIDv7 replaces it
-(`papaia_kit.errors.normalize_correlation_id`). The logger
+`correlation_id` is sent as `X-Papaia-Correlation-Id` when it satisfies the
+correlation id rule of [`audit.md`](audit.md) (at most 64 characters from
+`[A-Za-z0-9-]`, not shaped like a token or prefixed key); otherwise a new UUIDv7
+replaces it (`papaia_kit.errors.normalize_correlation_id`). The logger
 `papaia_kit.exchange` records client, audience, outcome and correlation id. It
 never records a token value, a client assertion, a secret or `sub`.
 

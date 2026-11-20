@@ -87,6 +87,10 @@ def test_contract_directory_is_discoverable() -> None:
     assert (contract / "messages" / "codes.de.yaml").is_file()
 
 
+def test_test_vectors_are_discoverable() -> None:
+    assert (papaia_kit.vectors_dir() / "audit.v1.json").is_file()
+
+
 def test_license_policy_is_discoverable() -> None:
     assert (papaia_kit.policy_dir() / "license-policy.toml").is_file()
 
@@ -116,6 +120,9 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         assert "papaia_kit/_data/schemas/error.v1.schema.json" in names
         assert "papaia_kit/_data/contract/errors.yaml" in names
         assert "papaia_kit/_data/contract/messages/codes.en.yaml" in names
+        assert "papaia_kit/_data/schemas/audit.v1.schema.json" in names
+        assert "papaia_kit/_data/vectors/audit.v1.json" in names
+        assert "papaia_kit/_data/vectors/correlation-id.json" in names
         assert "papaia_kit/_data/contract/vectors/visible_modules.json" in names
         assert "papaia_kit/_data/contract/vectors/catalog_reader.json" in names
         assert "papaia_kit/py.typed" in names
@@ -125,7 +132,7 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
     probe = (
         "import sys; sys.path.insert(0, sys.argv[1]); import papaia_kit; "
         "print(papaia_kit.schemas_dir()); print(papaia_kit.policy_dir()); "
-        "print(papaia_kit.contract_dir()); "
+        "print(papaia_kit.contract_dir()); print(papaia_kit.vectors_dir()); "
         "from papaia_kit import data_classes; print(data_classes.highest().id)"
     )
     result = subprocess.run(
@@ -134,11 +141,12 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-    schemas, policy, contract, highest = result.stdout.splitlines()
+    schemas, policy, contract, vectors, highest = result.stdout.splitlines()
     assert highest == "professional_secret"
     assert Path(schemas) == site / "papaia_kit" / "_data" / "schemas"
     assert Path(policy) == site / "papaia_kit" / "_data" / "policy"
     assert Path(contract) == site / "papaia_kit" / "_data" / "contract"
+    assert Path(vectors) == site / "papaia_kit" / "_data" / "vectors"
 
 
 def test_cli_reports_version(capsys: pytest.CaptureFixture[str]) -> None:

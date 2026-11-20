@@ -6,12 +6,37 @@ Each schema carries its version in the top-level keyword `x-papaia-schema-versio
 version tightens documentation or fixes a pattern without changing which
 documents are valid on purpose. Newest entry first.
 
+## error.v1 1.0.0 (unreleased)
+
+- The schema now carries `x-papaia-schema-version`; earlier states of the
+  file had none and were never released.
+- `correlation_id` follows the one correlation id rule of the kit
+  (`#/$defs/correlation_id`, identical to the rule in `audit.v1`): besides 1 to
+  64 characters out of `A-Z`, `a-z`, `0-9` and `-`, a value shaped like a token
+  or a key with a well-known prefix is rejected, and a trailing newline no
+  longer passes. `build_envelope` replaces such a value by a new UUIDv7 and
+  `parse_envelope` rejects it.
+
 ## recording.v1 1.0.0 (unreleased)
 
 - First version: recording of a provider suite (`papaia.conformance-recording/1`)
   with kit version, suite, schema version, provider catalog id and image
   digest, time of the recording and request and response pairs. Headers that
   carry credentials are rejected.
+
+## audit.v1 1.0.0 (unreleased)
+
+- First version of the audit event `papaia.audit/1`: submitted form
+  (`#/$defs/submission`) and stored form with `source`, `seq`, `prev_hash` and
+  `hash`, which only papaia-audit assigns.
+- Unknown fields are rejected at every level; every string is a bounded
+  identifier.
+- Strings shaped like a JSON Web Token, a bearer credential, a PEM block or a
+  key with a well-known prefix are rejected in every identifier field,
+  including `correlation_id`, `writer`, `catalog_id`, `operation`,
+  `object_ref.type` and `source`.
+- Size, depth, node, integer and date checks beyond the schema are listed in
+  `contract/audit.md`.
 
 ## healthz.v1 1.0.0 (unreleased)
 

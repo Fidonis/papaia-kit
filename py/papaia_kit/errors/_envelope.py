@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import re
-import secrets
-import time
-import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from papaia_kit.correlation import accept_correlation_id, is_valid_correlation_id
 from papaia_kit.errors._catalog import (
     DisplayText,
     check_language,
@@ -27,7 +25,6 @@ CONTENT_TYPE = "application/problem+json"
 DEFAULT_RETRY_AFTER = 60
 MAX_RETRY_AFTER = 86_400
 
-_CORRELATION_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
 _CONTRACT_CODE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _LIMITS = {"title": 120, "message": 400, "hint": 300}
 _REQUIRED = (
@@ -44,25 +41,10 @@ _REQUIRED = (
 _OPTIONAL = ("retry_after", "contract_code")
 
 
-def _uuid7() -> str:
-    """UUID version 7 (RFC 9562): 48-bit Unix milliseconds, then random bits."""
-    millis = time.time_ns() // 1_000_000 & ((1 << 48) - 1)
-    rand = int.from_bytes(secrets.token_bytes(10), "big")
-    value = (
-        millis << 80
-        | 0x7 << 76
-        | ((rand >> 62) & 0xFFF) << 64
-        | 0b10 << 62
-        | (rand & ((1 << 62) - 1))
-    )
-    return str(uuid.UUID(int=value))
-
-
-def normalize_correlation_id(value: object) -> str:
-    """Keep a valid correlation id; replace a missing or invalid one by a new UUIDv7."""
-    if isinstance(value, str) and _CORRELATION_ID.fullmatch(value):
-        return value
-    return _uuid7()
+# The kit has one correlation id rule (papaia_kit.correlation, contract/audit.md):
+# a missing, malformed or key-shaped value is replaced by a new UUIDv7, so an
+# error body, its display text and the audit event carry the same valid id.
+normalize_correlation_id = accept_correlation_id
 
 
 @dataclass(frozen=True)
@@ -214,7 +196,7 @@ def parse_envelope(body: object) -> ErrorEnvelope:
     if is_known_code(code) and class_for_code(code) is not cls:
         raise ValueError("class does not match code")
     cid = body["correlation_id"]
-    if not isinstance(cid, str) or not _CORRELATION_ID.fullmatch(cid):
+    if not is_valid_correlation_id(cid):
         raise ValueError("correlation_id is malformed")
     return ErrorEnvelope(
         type=cls.type_uri,

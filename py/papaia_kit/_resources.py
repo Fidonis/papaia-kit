@@ -1,8 +1,8 @@
 """Location of the data directories shipped with the kit.
 
 An installed wheel carries the directories under ``papaia_kit/_data``. A source
-checkout (editable install) keeps them once at the repository root, shared with
-the other language bindings, so the lookup falls back to that location.
+checkout (editable install) keeps them once in the repository, shared with the
+other language bindings, so the lookup falls back to that location.
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ _PACKAGE_DIR = Path(__file__).resolve().parent
 _SOURCE_ROOT = _PACKAGE_DIR.parent.parent
 
 
-def _data_dir(name: str) -> Path:
-    for candidate in (_PACKAGE_DIR / "_data" / name, _SOURCE_ROOT / name):
+def _data_dir(name: str, source: str | None = None) -> Path:
+    for candidate in (_PACKAGE_DIR / "_data" / name, _SOURCE_ROOT / (source or name)):
         if candidate.is_dir():
             return candidate
     raise FileNotFoundError(f"papaia-kit data directory {name!r} is missing")
@@ -33,3 +33,8 @@ def policy_dir() -> Path:
 def contract_dir() -> Path:
     """Directory holding the contract data next to the schemas (codes, texts, patterns)."""
     return _data_dir("contract")
+
+
+def vectors_dir() -> Path:
+    """Directory holding the shared test vectors (valid and invalid contract examples)."""
+    return _data_dir("vectors", "testing/vectors")

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.papaia.dev/error.v1.schema.json",
+  "x-papaia-schema-version": "1.0.0",
   "title": "papaia error envelope, version 1",
   "description": "Body of an application/problem+json response (RFC 9457) and error.data of an MCP JSON-RPC error. Every module code maps to exactly one class; title, message and hint come from the kit's message catalog and never carry source content, tokens or raw model or server text.",
   "type": "object",
@@ -72,9 +73,8 @@
       "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u0600-\\u0605\\u061c\\u06dd\\u070f\\u0890-\\u0891\\u08e2\\u180e\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2064\\u2066-\\u206f\\ud800-\\uf8ff\\ufeff\\ufff9-\\ufffb]+$"
     },
     "correlation_id": {
-      "description": "Correlation id of the request (X-Papaia-Correlation-Id).",
-      "type": "string",
-      "pattern": "^[A-Za-z0-9-]{1,64}$"
+      "description": "Correlation id of the request (X-Papaia-Correlation-Id): 1 to 64 characters out of A-Z, a-z, 0-9 and '-', not shaped like a token or a prefixed key. The same rule as #/$defs/correlation_id of audit.v1.schema.json (contract/audit.md); a sender replaces any other value by a new UUIDv7.",
+      "$ref": "#/$defs/correlation_id"
     },
     "retryable": {
       "description": "Whether repeating the same request later can succeed; fixed per class.",
@@ -393,5 +393,28 @@
         }
       }
     }
-  ]
+  ],
+  "$defs": {
+    "token_free": {
+      "description": "Rejects strings shaped like a JSON Web Token, a bearer credential, a PEM block or an opaque key with a well-known prefix (sk-, ghp_/gho_/ghu_/ghs_/ghr_, github_pat_, glpat-, xoxa-/xoxb-/xoxe-/xoxp-/xoxr-/xoxs-, AKIA). All quantifiers are bounded so the pattern runs in linear time. Opaque random values without a prefix cannot be told apart from identifiers (contract/audit.md).",
+      "not": {
+        "type": "string",
+        "pattern": "eyJ[A-Za-z0-9_-]{0,256}\\.|[Bb][Ee][Aa][Rr][Ee][Rr][ \\t]|-----BEGIN|(^|[^A-Za-z0-9])(sk-[A-Za-z0-9_-]{20}|gh[opusr]_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|glpat-[A-Za-z0-9_-]{20}|xox[abeprs]-[A-Za-z0-9-]{10}|AKIA[0-9A-Z]{16})"
+      }
+    },
+    "correlation_id": {
+      "description": "Correlation id rule, identical to audit.v1.schema.json#/$defs/correlation_id.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/token_free"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9-]+$(?!\\n)"
+        }
+      ]
+    }
+  }
 }

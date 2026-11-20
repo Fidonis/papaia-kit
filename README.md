@@ -18,7 +18,7 @@ The kit is a library. It runs no service of its own.
 | `contract/` | Normative prose accompanying the schemas |
 | `glossary/` | Glossary binding for user-facing texts |
 | `tokens/` | Design tokens |
-| `testing/` | Test doubles and fixtures for module test suites |
+| `testing/` | Test doubles, fixtures and shared test vectors (`testing/vectors/`) |
 | `probe-addon/` | Minimal example add-on proving the contract end to end |
 
 Python subpackages: `catalog`, `exchange`, `authz`, `audit`, `erasure`,
@@ -28,6 +28,21 @@ for the repository checks below.
 `papaia_kit.data_classes` reads the one data class scale
 (`schemas/data-classes.json`) and compares classes by their order; see
 `contract/data-classes.md`.
+
+## Audit format and correlation id
+
+Every write, send or delete produces one `papaia.audit/1` event that carries the
+request's correlation id. The format is `schemas/audit.v1.schema.json`, the rules
+are in `contract/audit.md`:
+
+```python
+from papaia_kit.audit import validate_event
+from papaia_kit.correlation import correlation_headers, correlation_id_from_headers
+
+correlation_id = correlation_id_from_headers(request.headers)  # keeps or replaces
+outgoing = correlation_headers(correlation_id)  # for every follow-up call
+validate_event(event)  # raises AuditEventError naming fields, never values
+```
 
 ## Development
 
@@ -264,8 +279,10 @@ shown = display_text_for(received, lang="de")  # the only way to show it to a pe
   texts of the kit code of its class). Together these keep source content,
   credentials and raw server or model output away from people, also when the
   other side is faulty or foreign.
-- A missing or invalid correlation id (more than 64 characters or other than
-  `[A-Za-z0-9-]`) is replaced by a new UUIDv7.
+- A missing or invalid correlation id (more than 64 characters, other than
+  `[A-Za-z0-9-]`, or shaped like a token or prefixed key) is replaced by a new
+  UUIDv7. The envelope uses the same rule as `papaia_kit.correlation` and the
+  audit schema (`contract/audit.md`).
 - Placeholder values (`{contact}`, `{role}`, `{n}`, `{step}`) come from
   configuration (`branding.contact`, role names of the interface) or from names
   the person may see anyway (a workflow step, a count), never from the content,

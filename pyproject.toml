@@ -3,7 +3,7 @@
 # The Python package lives in py/papaia_kit. Schemas and the license policy
 # live at the repository root so that every language binding reads the same
 # files; the wheel carries copies under papaia_kit/_data (schemas, policy,
-# contract).
+# contract, test vectors).
 
 [build-system]
 requires = ["hatchling==1.27.0"]
@@ -24,8 +24,8 @@ dependencies = [
     "cryptography>=46.0.7,<47",
     "pyjwt>=2.15.1,<3",
     "pyyaml>=6.0.3,<7",
-    # Schema check of the catalog files at runtime (papaia_kit.catalog).
     "jsonschema>=4.26.0,<5",
+    "referencing>=0.37.0,<1",
 ]
 
 [project.scripts]
@@ -51,6 +51,7 @@ packages = ["py/papaia_kit"]
 "schemas" = "papaia_kit/_data/schemas"
 "policy" = "papaia_kit/_data/policy"
 "contract" = "papaia_kit/_data/contract"
+"testing/vectors" = "papaia_kit/_data/vectors"
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -58,6 +59,7 @@ include = [
     "schemas/",
     "policy/",
     "contract/",
+    "testing/vectors/",
     "LICENSE",
     "NOTICE",
     "README.md",
