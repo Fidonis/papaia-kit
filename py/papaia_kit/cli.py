@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import shlex
 import subprocess
 import sys
@@ -17,10 +19,18 @@ from papaia_kit.conformance import (
     CommandDriver,
     KitReaderDriver,
     ManifestError,
+    RealmError,
     SuiteResult,
+    UrllibFetch,
+    audiences,
     check_manifest_files,
+    check_realm,
+    check_realm_export_file,
     check_recording_file,
+    exchange_clients,
     junit_xml,
+    load_realm_export,
+    read_realm_admin,
     run_catalog_consumer,
 )
 from papaia_kit.conformance.result import case
@@ -41,6 +51,10 @@ from papaia_kit.names import InvalidName, Kind, entries, exchange_scope, validat
 from papaia_kit.repo import check_commits, scan_files, valid_range
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
+# Access token of the read-only admin account for ``conformance realm --admin-url``.
+ADMIN_TOKEN_ENV = "PAPAIA_KIT_ADMIN_TOKEN"  # noqa: S105 - name of a variable
+MAX_ADMIN_TIMEOUT = 300.0
+_MAX_TOKEN_FILE = 64 * 1024
 
 
 def _license_inputs(parser: argparse.ArgumentParser) -> None:
@@ -119,9 +133,44 @@ def _parser() -> argparse.ArgumentParser:
     recording = suites.add_parser("recording", help="provider recording against format and pin")
     recording.add_argument("recording", type=Path)
     recording.add_argument("--pin", help="pinned digest sha256:<hex> of the recording")
-    for suite in (manifest, consumer, recording):
+    realm = suites.add_parser(
+        "realm", help="clients with token exchange versus audiences (separation rule)"
+    )
+    source = realm.add_mutually_exclusive_group(required=True)
+    source.add_argument("--export", type=Path, help="realm export file (JSON)")
+    source.add_argument(
+        "--admin-url",
+        help="base URL of the identity provider; reads the realm through the admin API",
+    )
+    realm.add_argument("--realm", default="papaia", help="realm name (default: papaia)")
+    realm.add_argument(
+        "--token-file",
+        type=Path,
+        help="file with the access token of a read-only admin account "
+        f"(default: ${ADMIN_TOKEN_ENV})",
+    )
+    realm.add_argument(
+        "--timeout",
+        type=_admin_timeout,
+        default=10.0,
+        help=f"seconds per admin request (above 0, at most {MAX_ADMIN_TIMEOUT:g})",
+    )
+    for suite in (manifest, consumer, recording, realm):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
+
+
+def _admin_timeout(text: str) -> float:
+    """A finite number of seconds above 0 and at most ``MAX_ADMIN_TIMEOUT``."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text[:32]!r}") from None
+    if not math.isfinite(value) or not 0 < value <= MAX_ADMIN_TIMEOUT:
+        raise argparse.ArgumentTypeError(
+            f"expected seconds above 0 and at most {MAX_ADMIN_TIMEOUT:g}"
+        )
+    return value
 
 
 def _collect(args: argparse.Namespace, exceptions: Exceptions) -> list[Record]:
@@ -246,7 +295,54 @@ def _report(result: SuiteResult, junit: Path | None) -> int:
     return EXIT_OK if result.ok else EXIT_FAIL
 
 
+def _admin_token(path: Path | None) -> str:
+    if path is None:
+        token = os.environ.get(ADMIN_TOKEN_ENV, "")
+        if not token:
+            raise RealmError(f"no admin token: pass --token-file or set {ADMIN_TOKEN_ENV}")
+        return token.strip()
+    try:
+        with path.open("rb") as handle:
+            raw = handle.read(_MAX_TOKEN_FILE + 1)
+    except OSError as exc:
+        raise RealmError(f"cannot read the token file: {exc.strerror}") from None
+    if len(raw) > _MAX_TOKEN_FILE:
+        raise RealmError("token file is too large")
+    try:
+        return raw.decode("ascii").strip()
+    except UnicodeDecodeError:
+        raise RealmError("token file is not ASCII") from None
+
+
+def _realm(args: argparse.Namespace) -> int:
+    if args.export is not None:
+        try:
+            realm = load_realm_export(args.export)
+        except RealmError:
+            return _report(check_realm_export_file(args.export), args.junit)
+    else:
+        try:
+            realm = read_realm_admin(
+                args.admin_url,
+                args.realm,
+                _admin_token(args.token_file),
+                fetch=UrllibFetch(),
+                timeout=args.timeout,
+            )
+        except RealmError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+    # The intersection is the evidence of the separation rule (RE-01); names only.
+    shared = sorted(exchange_clients(realm) & audiences(realm).keys())
+    print(
+        f"realm {realm.name}: exchange clients and audiences intersect in {{{', '.join(shared)}}}"
+    )
+    return _report(check_realm(realm, source=realm.name), args.junit)
+
+
 def _conformance(args: argparse.Namespace) -> int:
+    if args.command == "realm":
+        return _realm(args)
     if args.command == "manifest":
         try:
             result = check_manifest_files(

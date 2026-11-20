@@ -6,7 +6,9 @@
   register and the checks beyond the schema (``contract/exposes.md``);
 - ``catalog-consumer``: the shared catalog reader vectors against the kit reader
   or a module's own reader behind a driver command;
-- ``recording``: a provider recording against its format and a pinned digest.
+- ``recording``: a provider recording against its format and a pinned digest;
+- ``realm``: clients with token exchange versus audiences, read from a realm
+  export or read-only from the admin API (separation rule, security 1.2).
 
 See ``contract/conformance.md``.
 """
@@ -31,6 +33,22 @@ from papaia_kit.conformance.manifest import (
     load_compose_volumes,
     load_manifest,
 )
+from papaia_kit.conformance.realm import (
+    CHAIN_HOLDER,
+    NEVER_AUDIENCE,
+    REALM_CHECKS,
+    Fetch,
+    Realm,
+    RealmError,
+    UrllibFetch,
+    audiences,
+    check_realm,
+    check_realm_export_file,
+    exchange_clients,
+    load_realm_export,
+    read_realm_admin,
+    realm_from_export,
+)
 from papaia_kit.conformance.recording import (
     RECORDING_FORMAT,
     RecordingError,
@@ -42,29 +60,43 @@ from papaia_kit.conformance.recording import (
 from papaia_kit.conformance.result import Case, SuiteResult, junit_xml
 
 __all__ = [
+    "CHAIN_HOLDER",
     "DELEGATION_HOLDERS",
     "MANIFEST_CHECKS",
+    "NEVER_AUDIENCE",
+    "REALM_CHECKS",
     "RECORDING_FORMAT",
     "Case",
     "CommandDriver",
     "DelegationHolder",
     "DriverError",
     "DriverFactory",
+    "Fetch",
     "KitReaderDriver",
     "ManifestError",
     "Observation",
     "ReaderDriver",
+    "Realm",
+    "RealmError",
     "RecordingError",
     "SuiteResult",
+    "UrllibFetch",
+    "audiences",
     "check_manifest_documents",
     "check_manifest_files",
+    "check_realm",
+    "check_realm_export_file",
     "check_recording_file",
     "dump_recording",
     "ecma_pattern_error",
+    "exchange_clients",
     "junit_xml",
     "load_compose_volumes",
     "load_manifest",
+    "load_realm_export",
     "load_recording",
+    "read_realm_admin",
+    "realm_from_export",
     "recording_digest",
     "run_catalog_consumer",
 ]

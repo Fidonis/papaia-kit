@@ -21,6 +21,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `manifest` | CI of every add-on; the core over the `exposes.yaml` of its profiles | `exposes:` against the schema, names against the register, the checks beyond the schema of [`exposes.md`](exposes.md) |
 | `catalog-consumer` | CI of every module that reads the catalog | the shared reader vectors (`vectors/catalog_reader.json`, `vectors/visible_modules.json`) against the module's reader |
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
+| `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
 
 The server suite for providers (MCP servers and module interfaces against the
 running container) builds on the same result format and writes recordings in
@@ -173,3 +174,119 @@ papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:
 
 An altered copy, a recording that breaks the format or a pin in another form
 fails the run.
+
+## `realm`
+
+```sh
+papaia-kit conformance realm --export realm-export.json --junit conformance-realm.xml
+PAPAIA_KIT_ADMIN_TOKEN=... papaia-kit conformance realm --admin-url https://id.example.org --realm papaia --junit conformance-realm.xml
+papaia-kit conformance realm --admin-url https://id.example.org --token-file /run/secrets/realm-reader --junit conformance-realm.xml
+```
+
+The suite reads the realm either from a realm export (`--export`) or through
+the admin API (`--admin-url`, realm `papaia` unless `--realm` names another).
+The admin API is read with the access token of a read-only account: it MUST
+hold only the `realm-management` roles `view-clients` and `view-realm`, and the
+suite sends only `GET` requests. The token comes from `--token-file` or the
+variable `PAPAIA_KIT_ADMIN_TOKEN`, never from the command line. The admin URL
+MUST use `https`; plain `http` is accepted only on a literal loopback address
+such as `127.0.0.1` or `[::1]` (a disposable test realm), never on a name such as
+`localhost`, which the resolver could send elsewhere. Redirects are not followed
+and proxy variables of the environment are ignored, so the token never leaves
+for another host. `--timeout` takes seconds above 0 and at most 300; any other
+value ends the run with exit code `2`. Client policies are read with
+`include-global-policies=true`.
+
+A realm export is read as strict JSON (UTF-8, no duplicate keys, no `NaN`, at
+most 64 MiB). Only the fields the checks read are type-checked (`clientId`,
+`attributes`, `protocolMappers`, `defaultClientScopes`,
+`optionalClientScopes`, `fullScopeAllowed`, `clientScopes`, `roles`,
+`scopeMappings`, `clientScopeMappings`, `clientPolicies` with `policies` and
+`globalPolicies`, and of every protocol mapper and limiting policy condition the
+configuration keys named below); the rest of the Keycloak representation is
+ignored. Unknown fields are ignored rather than rejected: the input is
+Keycloak's own representation, which grows with every release, and an ignored
+field is never printed. A file that fails reports only the case
+`load`. An admin API that cannot be read ends the run with exit code `2`.
+Messages carry names of clients, client scopes, mappers, roles and policies
+only, never a secret, attribute value or token of the realm.
+
+An **exchange client** is a client whose attribute
+`standard.token.exchange.enabled` is `true`. An **audience** is every value
+that can reach the `aud` claim of a token:
+
+- `included.client.audience` and `included.custom.audience` of every
+  `oidc-audience-mapper`, on a client or on any client scope, whatever its
+  token flags;
+- `claim.value` of every `oidc-hardcoded-claim-mapper` whose `claim.name` is
+  `aud` (without regard to case): one audience or a JSON list of audiences;
+- the client of every client role that reaches a token through
+  `oidc-audience-resolve-mapper`: a client that has the mapper itself or in one
+  of its default or optional client scopes adds the clients of all client
+  roles in its scope, except its own roles (the mapper never adds the client
+  itself). In scope are the client's own roles, the roles of its scope mappings
+  and those of its default and optional client scopes, with composite roles
+  expanded, so an own composite role brings the roles of other clients it holds
+  into scope; with `fullScopeAllowed` (also when the field is missing) every
+  client role is in scope;
+- the client of every client role that an `oidc-hardcoded-role-mapper`
+  (configuration `role`) or an `oidc-role-name-mapper` (configuration
+  `new.role.name`) adds, when the mapper is in reach of an audience resolve
+  mapper (on the same client or in one of its assigned client scopes), except
+  the client's own roles. The value `<clientId>.<role>` names a client role for
+  every split at a dot whose left part is a client of the realm; a value without
+  such a client is a realm role when it has no dot or names an existing realm
+  role. Composites of the named role are expanded.
+
+Only mappers of the protocol `openid-connect` are read (a mapper without
+`protocol` counts as one); mappers of another protocol, such as `saml`, never
+reach an OIDC token.
+
+An **unknown audience source** is a mapper that may put an audience into a
+token the realm does not show:
+
+- any protocol mapper whose `claim.name` is `aud` or starts with `aud.`
+  (without regard to case) other than a readable hardcoded value;
+- every script mapper (`oidc-script-based-protocol-mapper` or a `script-*`
+  provider), whatever its claim name;
+- a role-adding mapper whose role value is missing, empty or cannot be resolved
+  as described above;
+- every mapper whose type is not one of the built-in types the suite knows:
+  `oidc-audience-mapper`, `oidc-audience-resolve-mapper`,
+  `oidc-hardcoded-claim-mapper`, `oidc-hardcoded-role-mapper`,
+  `oidc-role-name-mapper`, `oidc-acr-mapper`, `oidc-address-mapper`,
+  `oidc-allowed-origins-mapper`, `oidc-amr-mapper`,
+  `oidc-claims-param-token-mapper`, `oidc-full-name-mapper`,
+  `oidc-group-membership-mapper`, `oidc-nonce-backwards-compatible-mapper`,
+  `oidc-organization-membership-mapper`, `oidc-sha256-pairwise-sub-mapper`,
+  `oidc-sub-mapper`, `oidc-usermodel-attribute-mapper`,
+  `oidc-usermodel-client-role-mapper`, `oidc-usermodel-property-mapper`,
+  `oidc-usermodel-realm-role-mapper` and `oidc-usersessionmodel-note-mapper`. A mapper of a custom provider or of a
+  newer built-in type may write `aud` or add roles through any configuration
+  key, so the suite fails closed on it.
+
+An unknown audience source may name any client, so it fails `separation`,
+`never-audience` and, in reach of the default token of an exchange client,
+`exchange-default-scopes`.
+
+The **default token** of a client is the token it gets without a requested
+scope: audiences of its own mappers and of its default client scopes, and,
+when one of them is the audience resolve mapper, the clients of the client
+roles in scope through `fullScopeAllowed`, its own roles, its own scope
+mappings and the scope mappings of its default scopes, and of the client roles
+added by role-adding mappers among its own mappers and those of its default
+scopes (composites expanded, own roles left out). Optional client scopes do not
+count there.
+
+| Check | Rule |
+|---|---|
+| `load` | The export is readable as described above |
+| `separation` | The intersection of exchange clients and audiences is exactly `{papaia-data}` (security 1.2, RE-01). Every other exchange client that is an audience fails with the places its audience comes from; a `papaia-data` without token exchange or without audience fails as well. `flow` never holds token exchange, audience or not: Flow's only exchange client is `flow-engine` (PLT-11-A1). Any unknown audience source fails |
+| `chain-holder` | Only `papaia-data` carries the attribute `papaia.chain-holder` (any value but `false` counts, RE-96) |
+| `exchange-default-scopes` | No exchange client has `fullScopeAllowed` true or missing, an `aud-*` scope as default scope, an audience in its default token or an unknown audience source in reach of its default token (RE-97, PLT-11-A1) |
+| `never-audience` | `flow-console`, `flow-engine` and `papaia-data-ui` are no audience, with or without token exchange (RE-59, RE-93, RE-97); any unknown audience source fails |
+| `client-policies` | Every client policy, realm or global, enabled or disabled, has a condition that limits it to named clients or scopes: `client-attributes` with a non-empty `attributes` list, `client-roles` with a non-empty `roles` list or `client-scopes` with a non-empty `scopes` list, each without `is-negative-logic` true. A policy limited only by the grant type, by a negated condition or by a condition that names nothing fails (PLT-16-A1) |
+
+On stdout the suite prints the intersection it found, for example
+`realm papaia: exchange clients and audiences intersect in {papaia-data}`, as
+evidence of the separation rule.

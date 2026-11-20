@@ -113,6 +113,16 @@ uv run --locked papaia-kit conformance catalog-consumer --junit conformance-cata
 uv run --locked papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:<digest>
 ```
 
+`papaia-kit conformance realm` checks the separation rule of the realm: the
+clients with token exchange and the audiences (including audiences from client
+roles) intersect in exactly `{papaia-data}`. It reads a realm export or, with
+the token of a read-only admin account, the admin API:
+
+```sh
+uv run --locked papaia-kit conformance realm --export realm-export.json --junit conformance-realm.xml
+PAPAIA_KIT_ADMIN_TOKEN=... uv run --locked papaia-kit conformance realm --admin-url https://id.example.org --junit conformance-realm.xml
+```
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,
