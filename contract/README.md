@@ -9,6 +9,7 @@ disagree, the schema wins and the prose is corrected.
 | `platform-services.md` | `platform-services.v1`, `platform-groups.v1` |
 | `catalog-reader.md` | Consumer behaviour for both files (reader of `papaia_kit.catalog`) |
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
+| [`exchange.md`](exchange.md): token exchange client `papaia_kit.exchange`, one audience per token, chain only as declared | none |
 
 `examples/` holds documents that validate against the schemas; the tests in
 `tests/` use them as the base of every positive and negative vector. The

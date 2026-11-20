@@ -241,6 +241,18 @@ shown = display_text_for(received, lang="de")  # the only way to show it to a pe
   names, stack traces, opaque values); `find_forbidden_patterns(text)` applies
   it, and the tests run it over every text of the catalog.
 
+## Token exchange
+
+`papaia_kit.exchange` is the only builder of token exchange requests: RFC 8693
+with `audience=<a>` and `scope=aud-<a>`, exactly one audience per token. A
+received token is exchanged further only for audiences declared as `downstream`
+(chain holder only), with the informational header `X-Papaia-Origin-Azp`.
+Exchanged tokens are cached per `sub` and audience and never beyond their
+lifetime; a refusal after revocation is `identity_revoked`, and modules call
+`forget(sub)` on the lifecycle signal. The chain holder never exchanges a token
+of its own. Client authentication is `private_key_jwt`, a client secret only as
+a fallback. Details in `contract/exchange.md`.
+
 ## Releases and pinning
 
 - Versions follow Semantic Versioning; tags are `vX.Y.Z`.
