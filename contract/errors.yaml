@@ -1,0 +1,32 @@
+# Mapping of module codes to error classes (architecture V-06).
+#
+# Every code maps to exactly one class. Display texts per code live in
+# messages/codes.<lang>.yaml; both languages carry exactly the codes listed
+# here. A code that is well formed but not listed maps to the class of
+# `generic_code`; a malformed code is replaced by `generic_code`.
+#
+# Module tickets add their codes (FLOW-, DATA-, STUDIO-, ASSIST-, ME-,
+# CONNECTIONS-, MCP-) here; PK- is the kit itself.
+version: 1
+generic_code: PK-INTERNAL-001
+
+codes:
+  PK-AUTH-001: unauthenticated
+  PK-ACCESS-001: forbidden_or_not_found
+  PK-INPUT-001: invalid_input
+  PK-CONFLICT-001: conflict
+  PK-RATE-001: rate_limited
+  PK-UPSTREAM-001: upstream_unavailable
+  PK-IDENTITY-001: identity_revoked
+  PK-CLASS-001: class_exceeded
+  PK-CONTRACT-001: contract_mismatch
+  PK-BUDGET-001: budget_exceeded
+  PK-INTERNAL-001: internal_error
+  PK-REVIEW-SELF: forbidden_or_not_found
+
+# Module codes that show the text of a kit code character for character
+# (interface spec, pattern 8, review of one's own version).
+aliases:
+  STUDIO-REVIEW-001: PK-REVIEW-SELF
+  FLOW-REVIEW-SELF: PK-REVIEW-SELF
+  DATA-REVIEW-SELF: PK-REVIEW-SELF

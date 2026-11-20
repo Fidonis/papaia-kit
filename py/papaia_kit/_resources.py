@@ -28,3 +28,8 @@ def schemas_dir() -> Path:
 def policy_dir() -> Path:
     """Directory holding the license policy shared by all repositories."""
     return _data_dir("policy")
+
+
+def contract_dir() -> Path:
+    """Directory holding the contract data next to the schemas (codes, texts, patterns)."""
+    return _data_dir("contract")

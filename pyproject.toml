@@ -2,7 +2,8 @@
 #
 # The Python package lives in py/papaia_kit. Schemas and the license policy
 # live at the repository root so that every language binding reads the same
-# files; the wheel carries copies under papaia_kit/_data.
+# files; the wheel carries copies under papaia_kit/_data (schemas, policy,
+# contract).
 
 [build-system]
 requires = ["hatchling==1.27.0"]
@@ -17,7 +18,11 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 authors = [{ name = "Fidonis GmbH" }]
-dependencies = []
+# Runtime dependencies take a range so that consumers can apply security
+# patches; uv.lock pins the exact version with hashes for this repository.
+dependencies = [
+    "pyyaml>=6.0.3,<7",
+]
 
 [project.scripts]
 papaia-kit = "papaia_kit.cli:main"
@@ -29,6 +34,7 @@ dev = [
     "mypy==2.4.1",
     "yamllint==1.38.0",
     "jsonschema==4.26.0",
+    "types-pyyaml==6.0.12.20261030",
     "types-jsonschema==4.26.0.20261006",
 ]
 
@@ -41,12 +47,14 @@ packages = ["py/papaia_kit"]
 [tool.hatch.build.targets.wheel.force-include]
 "schemas" = "papaia_kit/_data/schemas"
 "policy" = "papaia_kit/_data/policy"
+"contract" = "papaia_kit/_data/contract"
 
 [tool.hatch.build.targets.sdist]
 include = [
     "py/",
     "schemas/",
     "policy/",
+    "contract/",
     "LICENSE",
     "NOTICE",
     "README.md",

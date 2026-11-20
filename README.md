@@ -131,6 +131,96 @@ exception never lifts a denied class. Empty or ambiguous package metadata is
 resolved with a `[[verified]]` entry naming the https source where the license
 was checked.
 
+## Error envelope
+
+Every module answers errors with one envelope, `schemas/error.v1.schema.json`:
+the body of an `application/problem+json` response (RFC 9457) or the
+`error.data` of an MCP JSON-RPC error.
+
+```json
+{
+  "type": "https://schemas.papaia.dev/errors/forbidden_or_not_found",
+  "title": "Nicht gefunden oder nicht erlaubt",
+  "status": 404,
+  "code": "PK-ACCESS-001",
+  "class": "forbidden_or_not_found",
+  "message": "Der Inhalt ist nicht vorhanden oder nicht für Sie freigegeben.",
+  "hint": "Fragen Sie Ihre Ansprechstelle, wenn Sie Zugriff brauchen.",
+  "correlation_id": "c0a8-4e2f-91",
+  "retryable": false
+}
+```
+
+| Class | HTTP | Retryable |
+|---|---|---|
+| `unauthenticated` | 401 | no |
+| `forbidden_or_not_found` | 404 (default) or 403; the target decides, the answer never tells whether the object exists | no |
+| `invalid_input` | 422 (default) or 400 | no |
+| `conflict` | 409 (default) or 412 | no |
+| `rate_limited` | 429, `retry_after` and `Retry-After` required | yes |
+| `upstream_unavailable` | 503 (default), 502 or 504; `retry_after` optional | yes |
+| `identity_revoked` | 401 | no |
+| `class_exceeded` | 403 | no |
+| `contract_mismatch` | 409 | no |
+| `budget_exceeded` | 429 | no |
+| `internal_error` | 500; generic class of every unknown code | no |
+
+Module codes (`<MODULE>-<AREA>-<NR>`, modules `FLOW`, `DATA`, `STUDIO`,
+`ASSIST`, `ME`, `CONNECTIONS`, `MCP`; `PK` is the kit) map to exactly one class
+in `contract/errors.yaml`. A well-formed code that is not listed keeps its name
+and gets the class and texts of `PK-INTERNAL-001`; a malformed code is replaced
+by `PK-INTERNAL-001`.
+
+```python
+from papaia_kit.errors import build_envelope, display_text, display_text_for, parse_envelope
+
+# Sending side
+envelope = build_envelope("PK-ACCESS-001", correlation_id=request_correlation_id, lang="de")
+response_body, response_headers = envelope.to_dict(), envelope.http_headers()
+
+text = display_text(
+    "PK-ACCESS-001", correlation_id=envelope.correlation_id, params={"contact": "die IT-Abteilung"}
+)
+text.parts()  # (what happened + consequence, what to do, "Kennung: c0a8-4e2f-91")
+
+# Receiving side
+received = parse_envelope(json_body)  # strict; raises ValueError
+shown = display_text_for(received, lang="de")  # the only way to show it to a person
+```
+
+- On the sending side `title`, `message` and `hint` come only from
+  `contract/messages/codes.{de,en}.yaml`; `build_envelope` takes no free text.
+- On the receiving side, never show the received `title`, `message` or
+  `hint`. `parse_envelope` rejects texts with a forbidden pattern or a control,
+  format (bidi, zero-width), private-use or separator character, and a known
+  code that carries another class; a well-formed unknown code may carry any
+  class. Only `display_text_for(received)` produces text for a person: it
+  rebuilds all three parts from `code` and `class` (an unknown code gets the
+  texts of the kit code of its class). Together these keep source content,
+  credentials and raw server or model output away from people, also when the
+  other side is faulty or foreign.
+- A missing or invalid correlation id (more than 64 characters or other than
+  `[A-Za-z0-9-]`) is replaced by a new UUIDv7.
+- Placeholder values (`{contact}`, `{role}`, `{n}`, `{step}`) come from
+  configuration (`branding.contact`, role names of the interface) or from names
+  the person may see anyway (a workflow step, a count), never from the content,
+  title or owner of a source object. They are length-checked, must pass the
+  forbidden patterns and must not contain control, format, private-use or
+  separator characters. `check_params` raises on a bad value (use it when
+  loading configuration); `display_text`, `display_text_for` and
+  `build_envelope` drop bad values instead, so the error path never fails:
+  `{contact}` falls back to `contact_default`, `{role}` to the reviewer role of
+  the code's module (`Studio-Prüfer`, `Flow-Prüfer`, `Data-Prüfer`, else
+  `Prüfer`). Parts 1 and 2 only use these two placeholders; a consequence
+  sentence without its `{n}` or `{step}` falls back to its `_unnamed` variant
+  or is left out.
+- `contract/messages/consequences.{de,en}.yaml` holds the closed list of
+  consequence sentences that a code may append to part 1.
+- `contract/forbidden-patterns.yaml` lists patterns that never appear in visible
+  text (codes outside part 3, a status code on its own, identifiers and key
+  names, stack traces, opaque values); `find_forbidden_patterns(text)` applies
+  it, and the tests run it over every text of the catalog.
+
 ## Releases and pinning
 
 - Versions follow Semantic Versioning; tags are `vX.Y.Z`.

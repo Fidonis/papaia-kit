@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/error.v1.schema.json",
+  "title": "papaia error envelope, version 1",
+  "description": "Body of an application/problem+json response (RFC 9457) and error.data of an MCP JSON-RPC error. Every module code maps to exactly one class; title, message and hint come from the kit's message catalog and never carry source content, tokens or raw model or server text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "title",
+    "status",
+    "code",
+    "class",
+    "message",
+    "hint",
+    "correlation_id",
+    "retryable"
+  ],
+  "properties": {
+    "type": {
+      "description": "URI of the error class.",
+      "type": "string",
+      "pattern": "^https://schemas\\.papaia\\.dev/errors/[a-z_]{1,40}$"
+    },
+    "title": {
+      "description": "Short title of the class in the language of the response. No control, format (bidi, zero-width), private-use or separator characters; receivers additionally apply the kit's forbidden patterns and show only text rebuilt from code and class.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u0600-\\u0605\\u061c\\u06dd\\u070f\\u0890-\\u0891\\u08e2\\u180e\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2064\\u2066-\\u206f\\ud800-\\uf8ff\\ufeff\\ufff9-\\ufffb]+$"
+    },
+    "status": {
+      "description": "HTTP status; the class decides which values are allowed.",
+      "type": "integer",
+      "minimum": 400,
+      "maximum": 599
+    },
+    "code": {
+      "description": "Module code <MODULE>-<AREA>-<NR>; PK is the kit itself.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(PK|FLOW|DATA|STUDIO|ASSIST|ME|CONNECTIONS|MCP)(-[A-Z0-9]{1,24}){1,5}$"
+    },
+    "class": {
+      "description": "Error class.",
+      "enum": [
+        "unauthenticated",
+        "forbidden_or_not_found",
+        "invalid_input",
+        "conflict",
+        "rate_limited",
+        "upstream_unavailable",
+        "identity_revoked",
+        "class_exceeded",
+        "contract_mismatch",
+        "budget_exceeded",
+        "internal_error"
+      ]
+    },
+    "message": {
+      "description": "Pattern 8 part 1: what happened, plus the consequence sentence where the person acted. No control, format (bidi, zero-width), private-use or separator characters; receivers additionally apply the kit's forbidden patterns and show only text rebuilt from code and class.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u0600-\\u0605\\u061c\\u06dd\\u070f\\u0890-\\u0891\\u08e2\\u180e\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2064\\u2066-\\u206f\\ud800-\\uf8ff\\ufeff\\ufff9-\\ufffb]+$"
+    },
+    "hint": {
+      "description": "Pattern 8 part 2: exactly one action. No control, format (bidi, zero-width), private-use or separator characters; receivers additionally apply the kit's forbidden patterns and show only text rebuilt from code and class.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u0600-\\u0605\\u061c\\u06dd\\u070f\\u0890-\\u0891\\u08e2\\u180e\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2064\\u2066-\\u206f\\ud800-\\uf8ff\\ufeff\\ufff9-\\ufffb]+$"
+    },
+    "correlation_id": {
+      "description": "Correlation id of the request (X-Papaia-Correlation-Id).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]{1,64}$"
+    },
+    "retryable": {
+      "description": "Whether repeating the same request later can succeed; fixed per class.",
+      "type": "boolean"
+    },
+    "retry_after": {
+      "description": "Retry hint in seconds, mirrored in the Retry-After header. Required for rate_limited, allowed only for retryable classes.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "contract_code": {
+      "description": "Code of an older contract kept next to the module code (for example the personal settings contract).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "unauthenticated"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/unauthenticated"
+          },
+          "status": {
+            "const": 401
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "forbidden_or_not_found"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/forbidden_or_not_found"
+          },
+          "status": {
+            "enum": [
+              403,
+              404
+            ]
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "invalid_input"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/invalid_input"
+          },
+          "status": {
+            "enum": [
+              400,
+              422
+            ]
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "conflict"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/conflict"
+          },
+          "status": {
+            "enum": [
+              409,
+              412
+            ]
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "rate_limited"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/rate_limited"
+          },
+          "status": {
+            "const": 429
+          },
+          "retryable": {
+            "const": true
+          }
+        },
+        "required": [
+          "retry_after"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "upstream_unavailable"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/upstream_unavailable"
+          },
+          "status": {
+            "enum": [
+              502,
+              503,
+              504
+            ]
+          },
+          "retryable": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "identity_revoked"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/identity_revoked"
+          },
+          "status": {
+            "const": 401
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "class_exceeded"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/class_exceeded"
+          },
+          "status": {
+            "const": 403
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "contract_mismatch"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/contract_mismatch"
+          },
+          "status": {
+            "const": 409
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "budget_exceeded"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/budget_exceeded"
+          },
+          "status": {
+            "const": 429
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "class": {
+            "const": "internal_error"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "type": {
+            "const": "https://schemas.papaia.dev/errors/internal_error"
+          },
+          "status": {
+            "const": 500
+          },
+          "retryable": {
+            "const": false
+          },
+          "retry_after": false
+        }
+      }
+    }
+  ]
+}

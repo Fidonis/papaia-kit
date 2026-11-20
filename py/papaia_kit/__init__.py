@@ -4,8 +4,8 @@ Every module, add-on and server reads the contract (schemas, names, error
 classes, audit format) from this package instead of keeping its own copy.
 """
 
-from papaia_kit._resources import policy_dir, schemas_dir
+from papaia_kit._resources import contract_dir, policy_dir, schemas_dir
 
 __version__ = "0.1.0"
 
-__all__ = ["__version__", "policy_dir", "schemas_dir"]
+__all__ = ["__version__", "contract_dir", "policy_dir", "schemas_dir"]

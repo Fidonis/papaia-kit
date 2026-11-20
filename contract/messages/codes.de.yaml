@@ -1,0 +1,84 @@
+# Display texts per module code (interface spec, pattern 8).
+#
+# what         part 1, one sentence: what happened
+# consequence  optional key from consequences.de.yaml, appended to part 1
+#              where the person entered or triggered something
+# todo         part 2, exactly one action
+#
+# Part 3 is "<reference_label>: <correlation id>" and is built by the kit.
+# Placeholders in braces: {contact} (contact point from the branding, default
+# below) and {role} (role shown in the interface; default: the reviewer role of
+# the code's module from review_roles, else role_default). Only these two may
+# appear in what and todo, so a known code always renders; {n} and {step}
+# belong to consequence sentences. Values come from configuration or from
+# names the person may see anyway, never from the content of a source.
+version: 1
+lang: de
+reference_label: Kennung
+contact_default: Ihre Ansprechstelle
+role_default: Prüfer
+review_roles:
+  STUDIO: Studio-Prüfer
+  FLOW: Flow-Prüfer
+  DATA: Data-Prüfer
+
+titles:
+  unauthenticated: Nicht angemeldet
+  forbidden_or_not_found: Nicht gefunden oder nicht erlaubt
+  invalid_input: Angaben passen nicht
+  conflict: Inzwischen geändert
+  rate_limited: Zu viele Anfragen
+  upstream_unavailable: Dienst nicht erreichbar
+  identity_revoked: Zugang gesperrt
+  class_exceeded: Zu vertraulich für dieses Ziel
+  contract_mismatch: Versionen passen nicht zusammen
+  budget_exceeded: Kontingent aufgebraucht
+  internal_error: Unerwartetes Problem
+
+codes:
+  PK-AUTH-001:
+    what: Sie sind nicht mehr angemeldet.
+    consequence: not_executed
+    todo: Melden Sie sich erneut an.
+  PK-ACCESS-001:
+    what: Der Inhalt ist nicht vorhanden oder nicht für Sie freigegeben.
+    todo: Fragen Sie {contact}, wenn Sie Zugriff brauchen.
+  PK-INPUT-001:
+    what: Die Angaben sind unvollständig oder passen nicht.
+    consequence: not_saved
+    todo: Prüfen Sie Ihre Angaben und senden Sie sie erneut.
+  PK-CONFLICT-001:
+    what: Der Inhalt wurde inzwischen von jemand anderem geändert.
+    consequence: not_saved
+    todo: Laden Sie die Seite neu.
+  PK-RATE-001:
+    what: In kurzer Zeit kamen zu viele Anfragen.
+    consequence: not_executed
+    todo: Versuchen Sie es in einer Minute erneut.
+  PK-UPSTREAM-001:
+    what: Ein beteiligter Dienst ist gerade nicht erreichbar.
+    consequence: not_executed
+    todo: Versuchen Sie es in einigen Minuten erneut.
+  PK-IDENTITY-001:
+    what: Ihr Zugang ist gesperrt.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.
+  PK-CLASS-001:
+    what: Diese Daten sind für dieses Ziel zu vertraulich.
+    consequence: not_sent
+    todo: Wählen Sie ein Ziel, das für diese Daten freigegeben ist.
+  PK-CONTRACT-001:
+    what: Die Versionen der beteiligten Module passen nicht zusammen.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.
+  PK-BUDGET-001:
+    what: Das Kontingent für diesen Zeitraum ist aufgebraucht.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.
+  PK-INTERNAL-001:
+    what: Etwas ist unerwartet schiefgegangen.
+    todo: Versuchen Sie es später erneut.
+  PK-REVIEW-SELF:
+    what: Sie können Ihre eigene Version nicht prüfen.
+    consequence: not_changed
+    todo: Bitten Sie eine zweite Person mit der Rolle {role} um die Prüfung.
