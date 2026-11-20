@@ -1,0 +1,33 @@
+# License exceptions of this repository, read by `papaia-kit licenses check`.
+#
+# An exception lets one package version pass in one scope although its license
+# class is only "allowed with exception" there. Entry format:
+#
+#   [[exception]]
+#   package = "<name>"           # as in the lock file
+#   version = "<exact version>"  # a new version needs a new entry
+#   license = "<SPDX expression>"
+#   scope = "runtime"            # runtime | build | test | service
+#   reason = "<why no permissive alternative fits; how it stays unmodified>"
+#   adr = "<ADR number in this repository>"
+#   expires = 2027-06-30
+#   approved_by = "<role that countersigned>"
+#
+# A [[verified]] entry replaces empty or ambiguous package metadata with the
+# license checked at its source:
+#
+#   [[verified]]
+#   package = "<name>"
+#   version = "<exact version>"
+#   license = "<SPDX expression>"
+#   source = "https://<where the license was checked>"
+
+version = 1
+
+# Installed by pytest on Windows only (environment marker), so its metadata is
+# absent from the Linux and macOS environments the check runs in.
+[[verified]]
+package = "colorama"
+version = "0.4.6"
+license = "BSD-3-Clause"
+source = "https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt"

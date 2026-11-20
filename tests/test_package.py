@@ -1,0 +1,122 @@
+"""Package layout, version and resource discovery."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import re
+import subprocess
+import sys
+import zipfile
+from importlib import metadata
+from pathlib import Path
+
+import pytest
+
+import papaia_kit
+from papaia_kit.cli import main
+from tests.conftest import REPO_ROOT
+
+SUBPACKAGES = (
+    "catalog",
+    "exchange",
+    "authz",
+    "audit",
+    "erasure",
+    "errors",
+    "assertion",
+    "conformance",
+    "names",
+    "ui",
+    "licenses",
+    "repo",
+)
+
+TOP_LEVEL_DIRS = (
+    "schemas",
+    "policy",
+    "py/papaia_kit",
+    "js",
+    "contract",
+    "glossary",
+    "tokens",
+    "testing",
+    "probe-addon",
+)
+
+
+def test_version_is_semver_and_matches_distribution() -> None:
+    assert re.fullmatch(r"\d+\.\d+\.\d+", papaia_kit.__version__)
+    assert metadata.version("papaia-kit") == papaia_kit.__version__
+
+
+def test_typescript_package_carries_the_same_version() -> None:
+    package = json.loads((REPO_ROOT / "js" / "package.json").read_text(encoding="utf-8"))
+    assert package["name"] == "@papaia/kit"
+    assert package["version"] == papaia_kit.__version__
+    source = (REPO_ROOT / "js" / "src" / "index.ts").read_text(encoding="utf-8")
+    assert f'export const KIT_VERSION = "{papaia_kit.__version__}";' in source
+
+
+@pytest.mark.parametrize("name", SUBPACKAGES)
+def test_subpackage_imports(name: str) -> None:
+    module = importlib.import_module(f"papaia_kit.{name}")
+    assert module.__doc__, f"papaia_kit.{name} documents its responsibility"
+
+
+@pytest.mark.parametrize("name", TOP_LEVEL_DIRS)
+def test_layout_directory_exists(name: str) -> None:
+    assert (REPO_ROOT / name).is_dir()
+
+
+def test_schema_directory_is_discoverable() -> None:
+    schemas = papaia_kit.schemas_dir()
+    assert schemas.is_dir()
+    assert (schemas / "README.md").is_file()
+
+
+def test_license_policy_is_discoverable() -> None:
+    assert (papaia_kit.policy_dir() / "license-policy.toml").is_file()
+
+
+def test_package_is_typed() -> None:
+    assert (Path(papaia_kit.__file__).parent / "py.typed").is_file()
+
+
+def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
+    out = tmp_path / "dist"
+    subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(out), str(REPO_ROOT)],
+        check=True,
+        capture_output=True,
+    )
+    wheels = list(out.glob("papaia_kit-*.whl"))
+    assert len(wheels) == 1
+    with zipfile.ZipFile(wheels[0]) as wheel:
+        names = set(wheel.namelist())
+        assert "papaia_kit/_data/schemas/README.md" in names
+        assert "papaia_kit/_data/policy/license-policy.toml" in names
+        assert "papaia_kit/py.typed" in names
+        assert any(n.endswith(".dist-info/licenses/LICENSE") for n in names)
+        site = tmp_path / "site"
+        wheel.extractall(site)
+    probe = (
+        "import sys; sys.path.insert(0, sys.argv[1]); import papaia_kit; "
+        "print(papaia_kit.schemas_dir()); print(papaia_kit.policy_dir())"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", probe, str(site)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    schemas, policy = result.stdout.splitlines()
+    assert Path(schemas) == site / "papaia_kit" / "_data" / "schemas"
+    assert Path(policy) == site / "papaia_kit" / "_data" / "policy"
+
+
+def test_cli_reports_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert papaia_kit.__version__ in capsys.readouterr().out

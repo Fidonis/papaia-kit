@@ -1,0 +1,81 @@
+# papaia-kit developer entry points. CI calls the same targets, so a green
+# `make lint test` locally means a green pipeline.
+
+SHELL := bash
+.SHELLFLAGS := -euo pipefail -c
+.DEFAULT_GOAL := help
+MAKEFLAGS += --no-builtin-rules
+
+# `--locked` fails when uv.lock is out of date instead of silently rewriting it.
+UV_RUN ?= uv run --locked
+KIT := $(UV_RUN) papaia-kit
+LICENSE_INPUTS := --python-project . --npm-lock js/package-lock.json
+
+.PHONY: help
+help: ## List available targets
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+.PHONY: bootstrap
+bootstrap: ## Install the Python and Node tool chains from the lock files
+	uv sync --locked
+	cd js && npm ci --ignore-scripts
+
+.PHONY: lint
+lint: lint-py lint-yaml lint-shell lint-ts check-words check-licenses check-notice ## Run every linter and repository check
+
+.PHONY: lint-py
+lint-py: ## ruff (lint and format check) and mypy --strict
+	$(UV_RUN) ruff check .
+	$(UV_RUN) ruff format --check .
+	$(UV_RUN) mypy
+
+.PHONY: lint-yaml
+lint-yaml: ## yamllint
+	$(UV_RUN) yamllint --strict .
+
+.PHONY: lint-shell
+lint-shell: ## shellcheck over every tracked shell script
+	@files="$$(git ls-files '*.sh')"; \
+	if [[ -z "$$files" ]]; then echo "lint-shell: no shell scripts"; \
+	else xargs shellcheck --severity=warning <<<"$$files"; fi
+
+.PHONY: lint-ts
+lint-ts: ## TypeScript type check
+	cd js && npm run --silent typecheck
+
+.PHONY: check-words
+check-words: ## Denied terms in tracked and new files
+	$(KIT) repo words
+
+.PHONY: check-licenses
+check-licenses: ## Dependency licenses against the policy, plus the seeded-violation self test
+	$(KIT) licenses check $(LICENSE_INPUTS) --report licenses-report.json
+	@status=0; $(KIT) licenses check --records tests/fixtures/licenses/seeded-gpl.json >/dev/null 2>&1 || status=$$?; \
+	if [[ $$status -ne 1 ]]; then \
+		echo "check-licenses: seeded forbidden license not rejected (exit $$status)" >&2; exit 1; \
+	fi; echo "check-licenses: seeded forbidden license rejected as expected"
+
+.PHONY: check-notice
+check-notice: ## THIRD_PARTY_LICENSES.md is current
+	$(KIT) licenses render $(LICENSE_INPUTS) --check
+
+.PHONY: notice
+notice: ## Regenerate THIRD_PARTY_LICENSES.md
+	$(KIT) licenses render $(LICENSE_INPUTS)
+
+.PHONY: check-commits
+check-commits: ## Author, committer, sign-off and wording for RANGE (e.g. origin/main..HEAD)
+	@test -n "$(RANGE)" || { echo "usage: make check-commits RANGE=origin/main..HEAD"; exit 2; }
+	$(KIT) repo commits "$(RANGE)"
+
+.PHONY: secrets
+secrets: ## Secret scan over the full git history (needs gitleaks on PATH)
+	gitleaks git --redact --verbose --exit-code 1 .
+
+.PHONY: vulns
+vulns: ## Known vulnerabilities of the locked Python and JavaScript dependencies (needs osv-scanner on PATH)
+	osv-scanner scan source --lockfile uv.lock --lockfile js/package-lock.json
+
+.PHONY: test
+test: ## Unit tests
+	$(UV_RUN) python -m pytest

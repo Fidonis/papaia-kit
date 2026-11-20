@@ -1,0 +1,4 @@
+[
+  {"name": "attrs", "version": "25.4.0", "license": "MIT", "scope": "runtime"},
+  {"name": "seeded-copyleft-lib", "version": "1.0.0", "license": "GPL-3.0-only", "scope": "runtime"}
+]

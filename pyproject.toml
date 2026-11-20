@@ -1,0 +1,84 @@
+# papaia-kit: shared contract package of the papaia platform.
+#
+# The Python package lives in py/papaia_kit. Schemas and the license policy
+# live at the repository root so that every language binding reads the same
+# files; the wheel carries copies under papaia_kit/_data.
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "papaia-kit"
+dynamic = ["version"]
+description = "Shared contract package of the papaia platform: schemas, readers, writers and conformance checks."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+authors = [{ name = "Fidonis GmbH" }]
+dependencies = []
+
+[project.scripts]
+papaia-kit = "papaia_kit.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+    "mypy==2.4.1",
+    "yamllint==1.38.0",
+]
+
+[tool.hatch.version]
+path = "py/papaia_kit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["py/papaia_kit"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "papaia_kit/_data/schemas"
+"policy" = "papaia_kit/_data/policy"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "py/",
+    "schemas/",
+    "policy/",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "THIRD_PARTY_LICENSES.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["js"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "RET", "SIM", "S", "PL"]
+ignore = ["PLR0913"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["papaia_kit", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S603", "S607", "PLR2004"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["py", "tests"]
+mypy_path = "py"
+explicit_package_bases = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]

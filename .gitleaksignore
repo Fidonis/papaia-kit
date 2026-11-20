@@ -1,0 +1,5 @@
+# Known false positives of the secret scan, one fingerprint per line.
+# The base64 text of the denied vendor key-prefix pattern in the word check
+# (a regular expression, not a key), as committed under its earlier name.
+24f5a9a9a8c5014b75158657000a0d50ae753ed3:py/papaia_kit/repo/__init__.py:generic-api-key:22
+6b90b914a7e590e9898a7950eca6df25abfac3b8:py/papaia_kit/repo/__init__.py:generic-api-key:23
