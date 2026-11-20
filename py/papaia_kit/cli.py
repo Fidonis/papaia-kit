@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -12,6 +13,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from papaia_kit import __version__
+from papaia_kit.conformance import (
+    CommandDriver,
+    KitReaderDriver,
+    ManifestError,
+    SuiteResult,
+    check_manifest_files,
+    check_recording_file,
+    junit_xml,
+    run_catalog_consumer,
+)
+from papaia_kit.conformance.result import case
 from papaia_kit.licenses import (
     EnvironmentMismatch,
     Exceptions,
@@ -83,6 +95,32 @@ def _parser() -> argparse.ArgumentParser:
     check_names.add_argument("name", nargs="+")
     scope = nam.add_parser("scope", help="print the exchange scope of one audience")
     scope.add_argument("audience")
+
+    conformance = groups.add_parser("conformance", help="conformance suites of the contract")
+    suites = conformance.add_subparsers(dest="command", required=True)
+    manifest = suites.add_parser(
+        "manifest", help="exposes: against schema, naming register and the checks beyond it"
+    )
+    manifest.add_argument("manifest", type=Path, nargs="+", help="papaia-app.yaml or exposes.yaml")
+    manifest.add_argument("--compose", type=Path, help="compose file of the module (one manifest)")
+    manifest.add_argument(
+        "--core-profile",
+        action="store_true",
+        help="the files are exposes.yaml of core profiles (no name, no module prefix)",
+    )
+    consumer = suites.add_parser(
+        "catalog-consumer", help="shared catalog reader vectors against a reader"
+    )
+    consumer.add_argument(
+        "--driver",
+        help="driver command of the reader under test (line protocol); default: the kit reader",
+    )
+    consumer.add_argument("--timeout", type=float, default=10.0, help="seconds per driver reply")
+    recording = suites.add_parser("recording", help="provider recording against format and pin")
+    recording.add_argument("recording", type=Path)
+    recording.add_argument("--pin", help="pinned digest sha256:<hex> of the recording")
+    for suite in (manifest, consumer, recording):
+        suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
 
 
@@ -198,9 +236,54 @@ def _names(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _report(result: SuiteResult, junit: Path | None) -> int:
+    if junit is not None:
+        junit.write_bytes(junit_xml([result]))
+    for item in result.failed:
+        for failure in item.failures:
+            print(f"  FAIL {item.group} {item.name}: {failure}", file=sys.stderr)
+    print(f"conformance {result.name}: {len(result.cases)} checks, {len(result.failed)} failed")
+    return EXIT_OK if result.ok else EXIT_FAIL
+
+
+def _conformance(args: argparse.Namespace) -> int:
+    if args.command == "manifest":
+        try:
+            result = check_manifest_files(
+                args.manifest, compose=args.compose, core_profile=args.core_profile
+            )
+        except (ValueError, ManifestError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+    elif args.command == "catalog-consumer":
+        if args.driver is not None:
+            try:
+                driver = CommandDriver(shlex.split(args.driver), timeout=args.timeout)
+            except ValueError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return EXIT_USAGE
+            result = run_catalog_consumer(driver)
+        else:
+            result = run_catalog_consumer(KitReaderDriver)
+    else:
+        try:
+            problems = check_recording_file(args.recording, pin=args.pin)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+        name = "recording"
+        result = SuiteResult(name, (case(name, args.recording.name, "recording", problems),))
+    return _report(result, args.junit)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    handlers = {"licenses": _licenses, "repo": _repo, "names": _names}
+    handlers = {
+        "licenses": _licenses,
+        "repo": _repo,
+        "names": _names,
+        "conformance": _conformance,
+    }
     try:
         return handlers[args.group](args)
     except EnvironmentMismatch as exc:

@@ -6,6 +6,13 @@ Each schema carries its version in the top-level keyword `x-papaia-schema-versio
 version tightens documentation or fixes a pattern without changing which
 documents are valid on purpose. Newest entry first.
 
+## recording.v1 1.0.0 (unreleased)
+
+- First version: recording of a provider suite (`papaia.conformance-recording/1`)
+  with kit version, suite, schema version, provider catalog id and image
+  digest, time of the recording and request and response pairs. Headers that
+  carry credentials are rejected.
+
 ## healthz.v1 1.0.0 (unreleased)
 
 - First version: response body of `GET /healthz` of every module,

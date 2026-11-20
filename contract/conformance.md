@@ -1,0 +1,175 @@
+# Conformance suites
+
+| | |
+|---|---|
+| Command | `papaia-kit conformance <suite> [--junit FILE]` |
+| Python package | `papaia_kit.conformance` |
+| Result | JUnit XML (`--junit`), a summary line on stdout, one line per failure on stderr |
+| Exit code | `0` every check passed, `1` at least one check failed, `2` usage or unreadable input outside the checked files |
+
+This document is normative. The key words MUST, MUST NOT, SHOULD and MAY are
+used as in RFC 2119.
+
+Every module runs the suites that match the contract surfaces it provides or
+consumes in its own CI, with the kit version it pins. A suite never skips a
+case: a check that cannot run on an input fails with the reason. Each case of
+the JUnit file is one check of one input (`classname` `<suite>.<input>`,
+`name` the check); `skipped` is always `0`.
+
+| Suite | Runs in | Checks |
+|---|---|---|
+| `manifest` | CI of every add-on; the core over the `exposes.yaml` of its profiles | `exposes:` against the schema, names against the register, the checks beyond the schema of [`exposes.md`](exposes.md) |
+| `catalog-consumer` | CI of every module that reads the catalog | the shared reader vectors (`vectors/catalog_reader.json`, `vectors/visible_modules.json`) against the module's reader |
+| `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
+
+The server suite for providers (MCP servers and module interfaces against the
+running container) builds on the same result format and writes recordings in
+the format below.
+
+## `manifest`
+
+```sh
+papaia-kit conformance manifest papaia-app.yaml --compose docker-compose.yml --junit conformance-manifest.xml
+papaia-kit conformance manifest --core-profile src/*/*/exposes.yaml --junit conformance-manifest.xml
+```
+
+All files given together are one installation: catalog ids MUST be unique
+across them. `--compose` names the compose file of the module and is allowed
+with exactly one manifest. Without `--core-profile` every file is an add-on
+manifest and MUST name its module (`name`); with it every file is the
+`exposes.yaml` of a core profile and MUST NOT carry `name`.
+
+A manifest is read as strict YAML before any check: at most 1 MiB, UTF-8, the
+safe YAML subset (no language-specific tags), no duplicate keys, no anchors or
+aliases, at most 64 levels of nested mappings and sequences, a mapping at the
+top level with the key `exposes`. A file that fails
+reports only the case `load`.
+
+| Check | Rule |
+|---|---|
+| `load` | The file is readable as described above |
+| `schema` | `exposes` validates against `schemas/exposes.v1.schema.json` (unknown fields, plain-text rules, path and pattern forms) |
+| `unique-ids` | Every entry `id` is declared once across all files |
+| `names` | See [Module name and own names](#module-name-and-own-names) |
+| `id-field` | `resource.id_field` names a property of `input_schema` |
+| `patterns` | Every `pattern` and every key of `patternProperties` in `input_schema`, `output_schema` and `payload_schema` compiles as an ECMA-262 regular expression |
+| `delegation` | `delegation` lists only purposes the module holds: `flow.*` only in the manifest `papaia-flow` (client `flow-engine`), `assist.*` only in `papaia-assist` (client `assist-gate`); a file without `name` (core profile) holds none |
+| `accounts` | `deputy_sub` differs from `owner_sub`; `max_idle_days` is not greater than `max_age_days` |
+| `volumes` | Every `storage.secrets[].location` is declared in `volumes[]`; with `--compose`, every name in `volumes[]` is a top-level volume of the compose file and every volume of the compose file is declared |
+| `instructions` | No plain text reads like an instruction to a model (patterns in [`instruction-patterns.yaml`](instruction-patterns.yaml)); checked are the plain-text fields of the manifest and the `title` and `description` of embedded schemas, which reach models as tool descriptions |
+
+### Module name and own names
+
+The check `names` fails when:
+
+- an add-on manifest has no `name`, or a `name` that is not a string of
+  lower-case ASCII letters and digits in segments joined by `-` (at most 40
+  characters); a core profile (`--core-profile`) carries `name`;
+- the module prefix (`name` without a leading `papaia-`) starts with a reserved
+  namespace (`papaia`, `svc`, `mcp`, `aud`), or with the prefix of a platform
+  module (`studio`, `data`, `flow`, `assist`, `me`, `manager`, `connections`,
+  `prefs`) while `name` is not exactly `papaia-<module>`; so `papaia`, `studio`
+  and `flow-extra` are rejected, `papaia-studio` and `paperless` are accepted;
+- an audience, a role (`roles[]`, `ui[].visible_for_roles`,
+  `service_accounts[].roles`), a service account or one of its audiences does
+  not follow the naming register ([`names.md`](names.md)) or is a removed
+  name; the message names the successor. A role with the module's own prefix
+  is accepted although the register lists only the platform modules;
+- in an add-on manifest, a role in `roles[]` lacks the own prefix
+  `<module>-`, or a service account id lacks `svc-<module>-`;
+- in an add-on manifest, a service account asks for a role other than its
+  module's own (`<module>-<role>`) or a shared one (`prefs-read`): platform
+  roles `papaia-*`, `user` and the roles of other modules are rejected.
+
+A core profile is the platform's own declaration: its names are checked against
+the register only, without an own prefix. The core still shows every role and
+`realm-management` role of a service account at installation and creates
+exactly the declared accounts.
+
+### ECMA-262 patterns
+
+JSON Schema defines `pattern` as an ECMA-262 regular expression, which differs
+from Python's dialect, so the suite checks the syntax itself
+(`ecma_pattern_error`). It follows the grammar of ECMAScript 2024 with the `u`
+flag, the strict form that validators such as Ajv use and that also compiles
+without the flag: lone `{`, `}` and `]`, identity escapes of letters, class
+escapes in ranges, back references to missing groups, duplicate group names and
+quantified assertions are errors. Property escapes `\p{…}` are checked against
+the lists of General_Category values and binary properties; values of `Script`
+and `Script_Extensions` are checked by form only. Pattern modifiers (`(?i:…)`)
+are not accepted.
+
+## `catalog-consumer`
+
+```sh
+papaia-kit conformance catalog-consumer --junit conformance-catalog.xml
+papaia-kit conformance catalog-consumer --driver "node dist/catalog-driver.js" --junit conformance-catalog.xml
+```
+
+Without `--driver` the suite runs the vectors against the kit's reader
+(`papaia_kit.catalog`), which a Python module uses directly. A module whose
+reader is written in another language MUST wrap that reader in a driver
+command. The suite starts the command once per catalog path, with the path as
+its last argument, and talks to it with one JSON object per line on stdin and
+stdout:
+
+| Request | Reply |
+|---|---|
+| `{"op": "refresh"}` | `{"ok": bool, "absent": bool, "error": string or null, "serving": generated_at or null, "changes": {"added": [], "changed": [], "removed": []}}` |
+| `{"op": "visible", "roles": [...]}` | `{"visible": [switcher ids in order]}` |
+| `{"op": "link", "surface": "...", "roles": [...]}` | `{"link": "open" \| "locked" \| "hidden" \| "absent"}` |
+
+`changes` reports what this refresh changed (empty when no new version was
+accepted). A reply with an unknown or missing field, a reply that is not JSON,
+a missing reply (default 10 s, `--timeout`) or an ended driver fails the
+current case and every case after it. The suite writes each file version the
+way the core does (temporary file, then rename) and reports one case per
+vector step, switcher case and link case.
+
+## `recording` and the recording format
+
+A provider suite records request and response pairs against the running
+provider. The recording (`schemas/recording.v1.schema.json`, format
+`papaia.conformance-recording/1`) carries the kit version, the suite, the
+schema version of the contract, the provider's catalog id and image digest,
+the time of the recording and the exchanges:
+
+```json
+{
+  "format": "papaia.conformance-recording/1",
+  "kit_version": "0.1.0",
+  "suite": "server",
+  "schema_version": "1.0.0",
+  "provider": {
+    "catalog_id": "probe.notes",
+    "image": "registry.example.org/probe-mcp:0.1.0",
+    "image_digest": "sha256:<64 hex digits>"
+  },
+  "recorded_at": "2026-11-20T09:00:00Z",
+  "exchanges": [
+    {
+      "name": "read_note as owner",
+      "request": {"transport": "mcp", "method": "tools/call", "body": {"name": "read_note", "arguments": {"note_id": "n-1"}}},
+      "response": {"status": 200, "body": {"content": []}}
+    }
+  ]
+}
+```
+
+- A recording MUST NOT carry credentials: the headers `authorization`,
+  `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key` and
+  `x-auth-token` are rejected, and so is any string shaped like a JSON Web
+  Token anywhere in the document. Error messages name the place, never the
+  value.
+- The recording is published as a CI artifact of the provider and is the only
+  source of golden files at consumers.
+- Its digest is `sha256:` over the RFC 8785 canonical form
+  (`recording_digest`), independent of formatting. A consumer pins the digest
+  next to its copy and checks it on every run:
+
+```sh
+papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:<digest> --junit conformance-recording.xml
+```
+
+An altered copy, a recording that breaks the format or a pin in another form
+fails the run.

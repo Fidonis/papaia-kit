@@ -92,6 +92,27 @@ comes from the configured upstream origins; the `X-Papaia-Origin-Azp` header is
 information only, a mismatch is recorded as `origin_header_mismatch`. Details:
 `contract/authz.md`.
 
+## Conformance suites
+
+`papaia-kit conformance <suite>` runs a conformance suite and writes JUnit XML
+with `--junit`; every module runs the suites for the contract surfaces it
+provides or consumes in its own CI. Checks, driver protocol and recording format
+are described in `contract/conformance.md`.
+
+```sh
+# Section exposes: of an add-on: schema, naming register, checks beyond the schema
+uv run --locked papaia-kit conformance manifest papaia-app.yaml --compose docker-compose.yml --junit conformance-manifest.xml
+
+# The exposes.yaml of core profiles (no module name)
+uv run --locked papaia-kit conformance manifest --core-profile src/*/*/exposes.yaml --junit conformance-manifest.xml
+
+# Shared catalog reader vectors against the kit reader, or a reader behind a driver command
+uv run --locked papaia-kit conformance catalog-consumer --junit conformance-catalog.xml
+
+# A provider recording against its format and the pinned digest
+uv run --locked papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:<digest>
+```
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,

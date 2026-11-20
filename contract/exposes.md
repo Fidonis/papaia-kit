@@ -5,7 +5,7 @@
 | Schema | [`schemas/exposes.v1.schema.json`](../schemas/exposes.v1.schema.json), JSON Schema 2020-12 |
 | Schema version | `x-papaia-schema-version` in the schema file; history in [`schemas/CHANGELOG.md`](../schemas/CHANGELOG.md) |
 | Contract generation | 7 (`ADDON_API`) |
-| Example manifests | [`examples/`](examples/) (Paperless, Flow, Studio) |
+| Example manifests | [`examples/`](examples/) (Paperless, Flow, Studio, probe) |
 
 This document is normative. The key words MUST, MUST NOT, SHOULD and MAY are
 used as in RFC 2119. Where this text and the schema disagree, the schema wins
@@ -365,7 +365,10 @@ The schema cannot compare values. The kit's manifest conformance check
 
 - every `id` is unique across all sections of the installation;
 - names (audiences, roles, service accounts) follow the naming register and
-  use no removed name;
+  use no removed name; an add-on manifest names its module with a prefix
+  outside the reserved namespaces; roles in `roles[]` and service account ids
+  carry the module's own prefix, and service accounts ask only for the
+  module's own roles or `prefs-read`;
 - `resource.id_field` names a property of `input_schema`;
 - every `pattern` and every key of `patternProperties` in an embedded schema
   compiles as an ECMA-262 regular expression;
@@ -375,6 +378,9 @@ The schema cannot compare values. The kit's manifest conformance check
 - every name in `volumes[]` and `storage.secrets[].location` is a volume of
   the module;
 - plain text contains no text shaped like an instruction to a model.
+
+The checks, the command and the JUnit result are described in
+[`conformance.md`](conformance.md).
 
 ## Examples
 

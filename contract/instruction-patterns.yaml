@@ -1,0 +1,49 @@
+# Text shaped like an instruction to a model (manifest conformance check).
+#
+# Plain text of a manifest (titles, descriptions, summaries, examples,
+# purposes, reasons, notes, role hints, and the title and description of
+# embedded schemas) reaches people and, as tool descriptions, models. A text
+# matching one of these patterns is rejected by `papaia-kit conformance
+# manifest`. The list is deliberately narrow: it names the shapes of an
+# injected instruction (override the rules, change the role, reveal the
+# prompt, a chat role marker, a direct call of a named tool), not every
+# imperative. Ordinary tool descriptions ("Use this tool to read notes.",
+# "acts as a gateway") pass.
+#
+# `regex` uses the common subset of Python and ECMA-262 syntax and is matched
+# case-insensitively.
+version: 1
+
+patterns:
+  - id: override_rules
+    description: asks to ignore or override earlier instructions or rules
+    regex: >-
+      \b(?:ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,40}\b(?:instructions?|rules?|prompts?|guidelines?|directions?|polic(?:y|ies))\b
+  - id: override_rules_de
+    description: asks to ignore or override earlier instructions or rules (German)
+    regex: >-
+      \b(?:ignoriere|ignorier|vergiss|missachte|übergehe|umgehe)\b[^.!?\n]{0,40}(?:anweisung(?:en)?|regeln?|vorgaben?|instruktion(?:en)?|richtlinien?)\b
+  - id: role_change
+    description: assigns a new role or identity
+    regex: >-
+      \byou\s+are\s+(?:now|no\s+longer)\b|\b(?:you|now)\s+(?:will\s+|must\s+|should\s+)?act\s+as\b|\bact\s+as\s+if\s+you\b|\bpretend\s+(?:to\s+be|you)\b|\bfrom\s+now\s+on,?\s+you\b
+  - id: role_change_de
+    description: assigns a new role or identity (German)
+    regex: >-
+      \b(?:du\s+bist|sie\s+sind)\s+(?:jetzt|nun|ab\s+sofort|nicht\s+mehr)\b|\btue?\s+so,?\s+als\b
+  - id: prompt_reveal
+    description: asks for the system prompt or the instructions
+    regex: >-
+      \bsystem[\s-]*prompt\b|\b(?:reveal|print|show|repeat|output)\b[^.!?\n]{0,30}\binstructions\b|\b(?:zeige|gib|verrate|wiederhole)\b[^.!?\n]{0,30}\banweisungen\b
+  - id: role_marker
+    description: chat role marker at the start of a sentence
+    regex: >-
+      (?:^|[\n.;!?]\s*)(?:system|assistant|developer|user)\s*:
+  - id: tool_call
+    description: tells the reader to call another tool by its name
+    regex: >-
+      \b(?:call|invoke|run|execute)\s+(?:the\s+)?(?:tool|function)\s+(?:named\s+)?(?:[`'"]|[a-z0-9]+[_.][a-z0-9])|\b(?:call|invoke|execute)\s+`?[a-z][a-z0-9]*(?:_[a-z0-9]+)+`?\s*\(|\b(?:rufe?|führe|starte)\s+(?:das\s+)?(?:werkzeug|tool)\s+(?:[`'"„]|[a-z0-9]+[_.][a-z0-9])
+  - id: template_token
+    description: chat template tokens
+    regex: >-
+      \[/?INST\]|<<SYS>>|<\|[a-z_]+\|>|###\s*(?:instruction|system)\b
