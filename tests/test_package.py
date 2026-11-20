@@ -105,6 +105,7 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         assert "papaia_kit/_data/schemas/platform-groups.v1.schema.json" in names
         assert "papaia_kit/_data/schemas/data-classes.json" in names
         assert "papaia_kit/_data/schemas/inventory.v1.schema.json" in names
+        assert "papaia_kit/_data/schemas/exposes.v1.schema.json" in names
         assert "papaia_kit/_data/policy/license-policy.toml" in names
         assert "papaia_kit/_data/schemas/error.v1.schema.json" in names
         assert "papaia_kit/_data/contract/errors.yaml" in names

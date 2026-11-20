@@ -1,0 +1,177 @@
+# Example: section exposes: of the Flow add-on. Illustrative only; the Flow
+# repository owns its manifest. The former entry of kind flow_provider becomes
+# a rest entry with the operations start_run, send_signal and list_tasks.
+name: papaia-flow
+version: 2.0.0
+exposes:
+  - id: flow.runs
+    kind: rest
+    title: {de: "Abläufe starten", en: "Start workflows"}
+    description:
+      de: "Startet Abläufe und sendet Signale im Namen der angemeldeten Person."
+      en: "Starts workflows and sends signals as the signed-in person."
+    address: {service: papaia-flow-api, port: 8080, scheme: http, path: /}
+    audience: flow
+    identity: [person]
+    operations:
+      - name: start_run
+        version: 1
+        title: {de: "Ablauf starten", en: "Start workflow"}
+        via: rest
+        method: POST
+        path: /api/v1/workflows/{workflow_id}/runs
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [workflow_id]
+          properties:
+            workflow_id: {type: string, maxLength: 64}
+            input: {type: object}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: workflow, id_field: workflow_id}
+        rights_check: server
+        timeout: 10s
+      - name: send_signal
+        version: 1
+        title: {de: "Signal an Lauf senden", en: "Send signal to run"}
+        via: rest
+        method: POST
+        path: /api/v1/runs/{run_id}/signals
+        effect: send
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [run_id, signal]
+          properties:
+            run_id: {type: string, maxLength: 64}
+            signal: {type: string, maxLength: 64}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+      - name: list_tasks
+        version: 1
+        title: {de: "Meine Aufgaben", en: "My tasks"}
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+    events:
+      - name: flow.run.finished
+        version: 1
+        title: {de: "Lauf beendet", en: "Run finished"}
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required: [run_id, result]
+          properties:
+            run_id: {type: string}
+            result: {enum: [succeeded, failed, cancelled]}
+        data_class_max: internal
+    downstream: [paperless.documents]
+    service_accounts:
+      - id: svc-flow-events
+        purpose: {de: "Ereignisläufe Rechnungseingang", en: "Event runs for incoming invoices"}
+        owner_sub: ${PAPAIA_FLOW_EVENTS_OWNER_SUB}
+        deputy_sub: ${PAPAIA_FLOW_EVENTS_DEPUTY_SUB}
+        roles: []
+        audiences: [mcp-paperless]
+        effects: [read]
+        realm_management_roles: []
+        credential: private_key_jwt
+      - id: svc-flow-notify
+        purpose: {de: "Benachrichtigungsvorliebe lesen", en: "Read notification preference"}
+        owner_sub: ${PAPAIA_PLATFORM_OPERATIONS_SUB}
+        deputy_sub: ${PAPAIA_PLATFORM_OPERATIONS_DEPUTY_SUB}
+        roles: [prefs-read]
+        audiences: [papaia-prefs]
+        effects: [read]
+        credential: private_key_jwt
+    delegation:
+      purposes: [flow.run]
+      max_idle_days: 30
+      max_age_days: 180
+    models:
+      needs:
+        - alias: papaia-structured
+          features: [chat, json_schema]
+          min_context: 16384
+          max_class: confidential
+    requires:
+      addon_api: [12]
+    volumes:
+      - name: flow-db
+        backup: include
+      - name: flow-delegation-key
+        backup: exclude
+        reason: {de: "Vollmachtsschlüssel, nach Wiederherstellung neu erzeugt", en: "Delegation key, regenerated after a restore"}
+    export:
+      exit: {format: papaia.flow-export/1, schema: schemas/flow-export-1.json}
+    storage:
+      personal_data: true
+      retention: {days: 1095}
+      categories:
+        - id: runs
+          title: {de: "Läufe", en: "Runs"}
+          purpose: {de: "Nachweis der ausgeführten Läufe", en: "Record of executed runs"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. f DSGVO", en: "Art. 6(1)(f) GDPR"}
+          retention: {days: 1095}
+          data_class: personal
+          erasure: retention
+        - id: approvals
+          title: {de: "Freigaben", en: "Approvals"}
+          purpose: {de: "Nachweis erteilter Freigaben", en: "Record of given approvals"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. c DSGVO", en: "Art. 6(1)(c) GDPR"}
+          retention: {until: legal_obligation}
+          data_class: personal
+          erasure: on_request
+          on_request:
+            action: erase-approvals
+            way: {de: "Antrag über den Manager", en: "Request through the manager"}
+            responsible: {de: "Flow-Verwaltung", en: "Flow administration"}
+      secrets:
+        - {kind: file, location: flow-delegation-key}
+        - {kind: database, location: flow-db}
+
+  - id: flow.console
+    kind: ui
+    title: {de: "Flow", en: "Flow"}
+    identity: [person]
+    ui:
+      - id: flow
+        title: {de: "Flow", en: "Flow"}
+        summary: {de: "Abläufe bauen, freigeben und Läufe verfolgen", en: "Build, approve and track flows"}
+        example: {de: "Rechnungseingang prüfen und an die Buchhaltung geben", en: "Check incoming invoices and route them"}
+        icon: flow
+        order: 30
+        host_key: flow
+        path: /
+        visible_for_roles: [flow-member, flow-author, flow-reviewer, flow-admin]
+        targets:
+          run: {pattern: "/runs/{run_id}", after_done: /runs}
+          task: {pattern: "/tasks/{task_id}", after_done: /tasks}
+        opens_in: same_tab
+    roles:
+      - name: flow-member
+        title: {de: "Abläufe nutzen", en: "Use workflows"}
+      - name: flow-author
+        title: {de: "Abläufe bauen", en: "Build workflows"}
+      - name: flow-reviewer
+        title: {de: "Abläufe freigeben", en: "Approve workflows"}
+      - name: flow-admin
+        title: {de: "Flow verwalten", en: "Manage Flow"}
+
+  - id: flow.me
+    kind: me
+    title: {de: "Flow in Mein Bereich", en: "Flow in my area"}
+    address: {service: papaia-flow-api, port: 8080, scheme: http, path: /api/me}
+    audience: flow
+    identity: [person]

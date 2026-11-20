@@ -20,6 +20,10 @@ Rules for every schema file:
   stays until no released consumer reads it.
 - A `pattern` that ends with `$` is written `$(?!\n)`: some validators let `$`
   match before a final line break, so a value with a trailing newline would pass.
+  `exposes.v1` and `healthz.v1` use the stricter `$(?![\s\S])`.
+- The top-level keyword `x-papaia-schema-version` carries the full version
+  (Semantic Versioning, major equal to the file name); every change gets an
+  entry in `CHANGELOG.md`.
 
 ## Files
 
@@ -27,6 +31,8 @@ Rules for every schema file:
 |---|---|
 | `data-classes.json` | The one data class scale (`papaia.data-classes/1`): eight classes, least sensitive first, with titles and definitions in German and English, plus the mapping tables of the five-level scale (Me contract v1) and of Studio. A data file, not a schema; see `../contract/data-classes.md`. |
 | `inventory.v1.schema.json` | Inventory of work objects (`papaia.inventory/1`), served by every module at `GET /internal/inventory`; see `../contract/inventory.md`. |
+| `exposes.v1.schema.json` | Manifest section `exposes:` of add-ons and core profiles; see `../contract/exposes.md`. |
+| `healthz.v1.schema.json` | Response of `/healthz` of every module; see `../contract/exposes.md`, section Health. |
 
 The Python package exposes this directory as `papaia_kit.schemas_dir()`; the
 wheel carries a copy under `papaia_kit/_data/schemas`.
