@@ -1,0 +1,109 @@
+{
+  "format": "papaia.data-classes/1",
+  "classes": [
+    {
+      "id": "public",
+      "title": {"de": "Öffentlich", "en": "Public"},
+      "definition": {
+        "de": "Informationen, die für die Öffentlichkeit bestimmt oder bereits öffentlich zugänglich sind.",
+        "en": "Information intended for the public or already publicly available."
+      }
+    },
+    {
+      "id": "internal",
+      "title": {"de": "Intern", "en": "Internal"},
+      "definition": {
+        "de": "Informationen für den Gebrauch innerhalb der Organisation ohne Personenbezug; ihre Offenlegung schadet wenig.",
+        "en": "Information for use within the organisation without personal data; disclosure causes little harm."
+      }
+    },
+    {
+      "id": "partner_contact",
+      "title": {"de": "Kontaktdaten von Geschäftspartnern", "en": "Business partner contact data"},
+      "definition": {
+        "de": "Geschäftliche Kontaktdaten von Personen bei Kunden, Lieferanten und anderen Partnern: Name, Funktion, Firmenanschrift, Telefon, E-Mail.",
+        "en": "Business contact details of persons at customers, suppliers and other partners: name, role, company address, phone, e-mail."
+      }
+    },
+    {
+      "id": "personal",
+      "title": {"de": "Personenbezogene Daten", "en": "Personal data"},
+      "definition": {
+        "de": "Personenbezogene Daten nach Art. 4 Nr. 1 DSGVO, soweit keine höhere Klasse zutrifft.",
+        "en": "Personal data as defined in Art. 4(1) GDPR, unless a higher class applies."
+      }
+    },
+    {
+      "id": "employee",
+      "title": {"de": "Beschäftigtendaten", "en": "Employee data"},
+      "definition": {
+        "de": "Personenbezogene Daten der eigenen Beschäftigten, auch von Bewerberinnen, Bewerbern und Ehemaligen; für die Mitbestimmung des Betriebsrats erheblich.",
+        "en": "Personal data of the organisation's own employees, including applicants and former employees; relevant for works council co-determination."
+      }
+    },
+    {
+      "id": "confidential",
+      "title": {"de": "Vertraulich", "en": "Confidential"},
+      "definition": {
+        "de": "Geschäftsinformationen, deren Offenlegung erheblich schaden kann, etwa Verträge, Preise, Planungen und Geschäftsgeheimnisse.",
+        "en": "Business information whose disclosure can cause significant harm, such as contracts, prices, plans and trade secrets."
+      }
+    },
+    {
+      "id": "special",
+      "title": {"de": "Besondere Kategorien (Art. 9 DSGVO)", "en": "Special categories (GDPR Art. 9)"},
+      "definition": {
+        "de": "Besondere Kategorien personenbezogener Daten nach Art. 9 DSGVO, etwa Gesundheit, Religion, Gewerkschaftszugehörigkeit oder biometrische Daten, sowie Daten über Straftaten nach Art. 10 DSGVO.",
+        "en": "Special categories of personal data under Art. 9 GDPR, such as health, religion, trade union membership or biometric data, and data on criminal offences under Art. 10 GDPR."
+      }
+    },
+    {
+      "id": "professional_secret",
+      "title": {"de": "Berufsgeheimnis (§ 203 StGB)", "en": "Professional secrecy (§ 203 StGB)"},
+      "definition": {
+        "de": "Geheimnisse, die Angehörigen eines nach § 203 StGB schweigepflichtigen Berufs anvertraut sind, etwa Ärztinnen, Rechtsanwälten oder Steuerberaterinnen.",
+        "en": "Secrets entrusted to members of a profession bound to confidentiality under § 203 of the German Criminal Code, such as physicians, lawyers or tax advisers."
+      }
+    }
+  ],
+  "mappings": [
+    {
+      "id": "me-contract-v1",
+      "title": {"de": "Fünfstufige Skala (Me-Vertrag v1)", "en": "Five-level scale (Me contract v1)"},
+      "source": "Field data_class of the personal settings contract v1; v2 uses the platform scale only.",
+      "source_levels": ["public", "internal", "confidential", "personal", "special"],
+      "map": {
+        "public": "public",
+        "internal": "internal",
+        "confidential": "confidential",
+        "personal": "personal",
+        "special": "special"
+      }
+    },
+    {
+      "id": "studio",
+      "title": {"de": "Datenklassen in Studio", "en": "Data classes in Studio"},
+      "source": "Data classes of Studio manifests, connectors and presets; the names already match the platform scale.",
+      "source_levels": [
+        "public",
+        "internal",
+        "partner_contact",
+        "personal",
+        "employee",
+        "confidential",
+        "special",
+        "professional_secret"
+      ],
+      "map": {
+        "public": "public",
+        "internal": "internal",
+        "partner_contact": "partner_contact",
+        "personal": "personal",
+        "employee": "employee",
+        "confidential": "confidential",
+        "special": "special",
+        "professional_secret": "professional_secret"
+      }
+    }
+  ]
+}

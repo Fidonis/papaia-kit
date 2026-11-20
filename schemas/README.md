@@ -18,6 +18,15 @@ Rules for every schema file:
   `$` match before a trailing line break, ECMA-262 does not.
 - A breaking change creates a new major file next to the old one; the old file
   stays until no released consumer reads it.
+- A `pattern` that ends with `$` is written `$(?!\n)`: some validators let `$`
+  match before a final line break, so a value with a trailing newline would pass.
+
+## Files
+
+| File | Content |
+|---|---|
+| `data-classes.json` | The one data class scale (`papaia.data-classes/1`): eight classes, least sensitive first, with titles and definitions in German and English, plus the mapping tables of the five-level scale (Me contract v1) and of Studio. A data file, not a schema; see `../contract/data-classes.md`. |
+| `inventory.v1.schema.json` | Inventory of work objects (`papaia.inventory/1`), served by every module at `GET /internal/inventory`; see `../contract/inventory.md`. |
 
 The Python package exposes this directory as `papaia_kit.schemas_dir()`; the
 wheel carries a copy under `papaia_kit/_data/schemas`.

@@ -25,6 +25,10 @@ Python subpackages: `catalog`, `exchange`, `authz`, `audit`, `erasure`,
 `errors`, `assertion`, `conformance`, `names`, `ui`, plus `licenses` and `repo`
 for the repository checks below.
 
+`papaia_kit.data_classes` reads the one data class scale
+(`schemas/data-classes.json`) and compares classes by their order; see
+`contract/data-classes.md`.
+
 ## Development
 
 Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.

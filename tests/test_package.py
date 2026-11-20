@@ -97,6 +97,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         assert "papaia_kit/_data/schemas/README.md" in names
         assert "papaia_kit/_data/schemas/platform-services.v1.schema.json" in names
         assert "papaia_kit/_data/schemas/platform-groups.v1.schema.json" in names
+        assert "papaia_kit/_data/schemas/data-classes.json" in names
+        assert "papaia_kit/_data/schemas/inventory.v1.schema.json" in names
         assert "papaia_kit/_data/policy/license-policy.toml" in names
         assert "papaia_kit/py.typed" in names
         assert any(n.endswith(".dist-info/licenses/LICENSE") for n in names)
@@ -104,7 +106,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         wheel.extractall(site)
     probe = (
         "import sys; sys.path.insert(0, sys.argv[1]); import papaia_kit; "
-        "print(papaia_kit.schemas_dir()); print(papaia_kit.policy_dir())"
+        "print(papaia_kit.schemas_dir()); print(papaia_kit.policy_dir()); "
+        "from papaia_kit import data_classes; print(data_classes.highest().id)"
     )
     result = subprocess.run(
         [sys.executable, "-I", "-c", probe, str(site)],
@@ -112,7 +115,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-    schemas, policy = result.stdout.splitlines()
+    schemas, policy, highest = result.stdout.splitlines()
+    assert highest == "professional_secret"
     assert Path(schemas) == site / "papaia_kit" / "_data" / "schemas"
     assert Path(policy) == site / "papaia_kit" / "_data" / "policy"
 
