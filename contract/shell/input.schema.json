@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia.invalid/contract/shell/input.schema.json",
+  "title": "papaia.shell-input/1",
+  "description": "Input of render_shell() and of every module command render-shell --input (contract/shell/shell.md). Unknown fields are rejected. The catalog is checked again by the catalog reader.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "module", "catalog", "person", "locale", "theme", "sidebar", "csrf_token", "page", "nav"],
+  "properties": {
+    "format": {"const": "papaia.shell-input/1"},
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "icon"],
+      "description": "The rendering module. A catalog entry with the same switcher id wins over title and icon given here.",
+      "properties": {
+        "id": {"$ref": "#/$defs/Identifier"},
+        "title": {"$ref": "#/$defs/Text"},
+        "icon": {"$ref": "#/$defs/Icon"}
+      }
+    },
+    "catalog": {
+      "description": "Content of platform/services.json, or null for a module running without a platform (Flow standalone).",
+      "oneOf": [{"type": "null"}, {"type": "object"}]
+    },
+    "branding": {
+      "description": "Only used when the catalog is null or carries no branding.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 60},
+        "suffix": {"type": "string", "minLength": 1, "maxLength": 60}
+      }
+    },
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display_name", "roles"],
+      "properties": {
+        "display_name": {"$ref": "#/$defs/Label"},
+        "roles": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)"},
+          "description": "roles claim of the ID token of the module's own client; display only."
+        }
+      }
+    },
+    "locale": {"enum": ["de", "en"], "description": "Language the page is rendered in."},
+    "language_setting": {
+      "enum": ["browser", "de", "en"],
+      "description": "Stored preference (prefs locale); marks the current entry of the language menu. Default: browser."
+    },
+    "theme": {"enum": ["light", "dark", "system"]},
+    "sidebar": {"enum": ["pinned", "collapsed"], "description": "Value of the pk_sidebar cookie."},
+    "csrf_token": {"type": "string", "minLength": 16, "maxLength": 512, "pattern": "^[A-Za-z0-9._~+/=-]+$(?!\\n)"},
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {"$ref": "#/$defs/Label"},
+        "back": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "href"],
+          "description": "Resolved return target (resolve_from); href must lie below the public_url of that module.",
+          "properties": {
+            "module": {"$ref": "#/$defs/Identifier"},
+            "href": {"$ref": "#/$defs/Href"}
+          }
+        },
+        "breadcrumb": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label"],
+            "properties": {
+              "label": {"$ref": "#/$defs/Label"},
+              "href": {"$ref": "#/$defs/Href"}
+            }
+          }
+        },
+        "primary_action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "href"],
+          "properties": {
+            "label": {"$ref": "#/$defs/Label"},
+            "href": {"$ref": "#/$defs/Href"}
+          }
+        }
+      }
+    },
+    "nav": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current", "groups"],
+      "description": "Navigation of the module after the fixed first entry (overview, '/').",
+      "properties": {
+        "current": {"$ref": "#/$defs/Href"},
+        "groups": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "items"],
+            "properties": {
+              "label": {"$ref": "#/$defs/Label"},
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["label", "href"],
+                  "properties": {
+                    "label": {"$ref": "#/$defs/Label"},
+                    "href": {"$ref": "#/$defs/Href"},
+                    "module": {
+                      "$ref": "#/$defs/Identifier",
+                      "description": "Switcher id of another module this row leads to; adds its symbol and '(in <module>)'."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Identifier": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$(?!\\n)"},
+    "Icon": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$(?!\\n)"},
+    "Label": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)"},
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["de", "en"],
+      "properties": {
+        "de": {"$ref": "#/$defs/Label"},
+        "en": {"$ref": "#/$defs/Label"}
+      }
+    },
+    "Href": {
+      "type": "string",
+      "maxLength": 2048,
+      "description": "Own path (no protocol-relative reference) or https address; never another scheme.",
+      "pattern": "^(/(?![/\\\\])[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]*|https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]*)?)$(?!\\n)"
+    }
+  }
+}

@@ -104,7 +104,7 @@ from papaia_kit.repo import (
     valid_range,
     write_baseline,
 )
-from papaia_kit.ui import words_cli
+from papaia_kit.ui import shell_cli, words_cli
 from papaia_kit.ui.tokens import (
     ContrastPairError,
     TokenError,
@@ -193,6 +193,7 @@ def _parser() -> argparse.ArgumentParser:
     words_cli.add_parser(groups)
 
     _tokens_parser(groups)
+    shell_cli.add_parser(groups)
 
     conformance = groups.add_parser("conformance", help="conformance suites of the contract")
     suites = conformance.add_subparsers(dest="command", required=True)
@@ -958,6 +959,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "conformance": _conformance,
         "words": words_cli.run,
         "tokens": _tokens,
+        "shell": shell_cli.run,
     }
     try:
         return handlers[args.group](args)

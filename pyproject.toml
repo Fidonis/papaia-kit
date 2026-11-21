@@ -29,6 +29,7 @@ dependencies = [
     "pyyaml>=6.0.3,<7",
     "jsonschema>=4.26.0,<5",
     "referencing>=0.37.0,<1",
+    "jinja2>=3.1.6,<4",
 ]
 
 [project.scripts]
@@ -73,6 +74,7 @@ include = [
     "tokens/",
     "dist/",
     "tools/",
+    "ui/",
     "LICENSE",
     "NOTICE",
     "README.md",

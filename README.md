@@ -18,7 +18,8 @@ The kit is a library. It runs no service of its own.
 | `contract/` | Normative prose accompanying the schemas |
 | `glossary/` | Glossary binding for user-facing texts |
 | `tokens/` | Design tokens (one source of all values), see `tokens/README.md` |
-| `dist/` | Files generated from `tokens/` (stylesheets, Tailwind preset, fonts, icons); never edited by hand |
+| `ui/` | Hand-written sources of the shell stylesheet and script (`shell.css`, `shell.js`) |
+| `dist/` | Files generated from `tokens/` and `ui/` (stylesheets, shell script, Tailwind preset, fonts, icons); never edited by hand |
 | `tools/` | `build.py`, the generator of `dist/` |
 | `testing/` | Test doubles, fixtures and shared test vectors (`testing/vectors/`) |
 | `probe-addon/` | Probe add-on: small MCP server proving the contract end to end, see `probe-addon/README.md` |
@@ -158,6 +159,35 @@ from papaia_kit.ui.tokens import load_tokens
 tokens = load_tokens(tokens_dir() / "papaia.tokens.json")
 tokens.themes["dark"].variables["--pk-color-primary"]  # "#2b6fa8"
 css = ui_dist_dir() / "css" / "papaia-kit.css"
+```
+
+## Shell
+
+Every module serves its HTML documents with the same frame: brand, module
+switcher, navigation, footer with account menu and page header. The markup
+contract, the measures and the reference inputs are in
+`contract/shell/shell.md`; `contract/shell/expected/` holds the normalised
+reference outputs (`contract/shell/normalize.md`).
+
+```python
+from markupsafe import Markup
+from papaia_kit.ui import parse_shell_input, render_shell
+
+shell_input = parse_shell_input(request_json)  # rejects unknown fields and unsafe links
+html = render_shell(shell_input, Markup(page_body))  # a plain str is escaped
+```
+
+Jinja2 modules import the macro instead: build the environment with
+`shell_environment(own_loader)` and write
+`{% from "pk/shell.html" import shell %}{% call shell(pk) %}…{% endcall %}`
+with `pk = shell_context(shell_input)`. The page loads
+`/_kit/<version>/css/papaia-kit.css` and `/_kit/<version>/js/shell.js` from
+`dist/`; the shell works without the script.
+
+```sh
+uv run --locked papaia-kit shell render --input contract/shell/inputs/rs-anna-de-light.json
+uv run --locked papaia-kit shell normalize page.html
+uv run --locked papaia-kit shell expected --check   # expected/ current for every input
 ```
 
 ## Erasure journal

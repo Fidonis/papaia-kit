@@ -9,6 +9,17 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Shell: markup contract `contract/shell/` (`shell.md` with zones and
+  measures, input schema `papaia.shell-input/1`, reference inputs with the
+  test branding, normalised expected outputs, `normalize.md`), the renderer
+  `papaia_kit.ui.render_shell()` with the Jinja2 macro `pk/shell.html`, the
+  normaliser `normalize_shell()`, the fixed texts
+  `contract/messages/shell.{de,en}.yaml` and `papaia-kit shell
+  render|normalize|expected`. The brand links to the overview of Mein Bereich
+  (or `/` without `me`), the switcher lists `visible_modules()`, the account
+  menu has exactly four top-level entries. `dist/css/shell.css` (layer
+  `pk.shell` of `papaia-kit.css`) and the dependency-free `dist/js/shell.js`
+  are generated from `ui/`. New runtime dependency: Jinja2.
 - Tasks: schema `task-item.v1` (`papaia.task-item/1`) with the bodies of
   `GET /api/v1/me/tasks` and `/summary`, and `papaia_kit.tasks.collect()`,
   which reads Flow, Data and Studio with the person's exchanged token, merges,

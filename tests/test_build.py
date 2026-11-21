@@ -69,6 +69,7 @@ def source(tmp_path: Path) -> Path:
     """A copy of the build inputs with a freshly built ``dist/``."""
     root = tmp_path / "kit"
     shutil.copytree(TOKENS, root / "tokens")
+    shutil.copytree(REPO_ROOT / "ui", root / "ui")
     build.build(root, root / "dist")
     return root
 

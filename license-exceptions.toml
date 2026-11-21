@@ -31,3 +31,11 @@ package = "colorama"
 version = "0.4.6"
 license = "BSD-3-Clause"
 source = "https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt"
+
+# The 3.1.6 metadata carries only the classifier "BSD License"; the shipped
+# LICENSE.txt is the three-clause BSD text.
+[[verified]]
+package = "jinja2"
+version = "3.1.6"
+license = "BSD-3-Clause"
+source = "https://github.com/pallets/jinja/blob/3.1.6/LICENSE.txt"

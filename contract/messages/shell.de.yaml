@@ -1,0 +1,33 @@
+# Fixed texts of the shell (interface spec 2.1-2.3, contract/shell/shell.md).
+#
+# Every module renders these texts through the kit; no module keeps its own
+# copy. Placeholders in braces are filled by the kit: {name} (installation
+# name or display name of the person), {module} (display name of a module
+# from the catalog) and {language} (name of the language the browser asked
+# for). Both language files carry exactly the same keys.
+version: 1
+lang: de
+
+texts:
+  skip: Zum Inhalt springen
+  brand_label: "{name}, Übersicht"
+  switcher_label: "Modul wechseln, aktuell: {module}"
+  new_tab: (öffnet in neuem Tab)
+  in_module: (in {module})
+  overview: Übersicht
+  sidebar_collapse: Seitenleiste einklappen
+  sidebar_expand: Seitenleiste ausklappen
+  appearance_dark: Dunkler Modus
+  appearance_light: Heller Modus
+  account_label: Kontomenü für {name}
+  language: Sprache
+  language_browser: Automatisch ({language})
+  language_de: Deutsch
+  language_en: English
+  my_area: Mein Bereich
+  help: Hilfe
+  sign_out: Abmelden
+  menu_button: Navigation
+  drawer_close: Schließen
+  breadcrumb: Brotkrume
+  back_to: Zurück zu {module}

@@ -14,6 +14,7 @@ disagree, the schema wins and the prose is corrected.
 | [`me-contract.md`](me-contract.md): personal-area contract version 2, declaration `personal_settings:` and module API (groups, fields, collections, data, deletion receipts, 412/428, idempotency key, fresh sign-in) | `me-contract.v2` |
 | [`tasks.md`](tasks.md): task item, task routes of a source, the collector `papaia_kit.tasks.collect()` | `task-item.v1` |
 | [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
+| [`shell/shell.md`](shell/shell.md): markup contract of the shell (zones, measures, switcher, account menu), reference inputs and expected outputs, [`shell/normalize.md`](shell/normalize.md) | `shell/input.schema.json` (`papaia.shell-input/1`) |
 
 `examples/` holds documents that validate against the schemas; the tests in
 `tests/` use them as the base of every positive and negative vector. The
@@ -27,5 +28,6 @@ function runs unchanged (Python, TypeScript, conformance suites).
 | `errors.yaml` | Module code → error class (`schemas/error.v1.schema.json`), aliases, generic code |
 | `messages/codes.{de,en}.yaml` | Display texts per code after pattern 8 and class titles |
 | `messages/consequences.{de,en}.yaml` | Closed list of consequence sentences |
+| `messages/shell.{de,en}.yaml` | Fixed texts of the shell |
 | `forbidden-patterns.yaml` | Patterns that never appear in text shown to people |
 | `instruction-patterns.yaml` | Text shaped like an instruction to a model, rejected in manifests |

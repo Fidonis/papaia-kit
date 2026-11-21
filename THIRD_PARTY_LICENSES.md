@@ -10,8 +10,10 @@ file with a fresh rendering.
 | attrs | 26.1.0 | MIT | permissive | runtime | Python | License-Expression; files: LICENSE |
 | cffi | 2.1.1 | MIT-0 | permissive | runtime | Python | License-Expression; files: LICENSE |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE, LICENSE.APACHE, LICENSE.BSD |
+| jinja2 | 3.1.6 | BSD-3-Clause | permissive | runtime | Python | verified: https://github.com/pallets/jinja/blob/3.1.6/LICENSE.txt |
 | jsonschema | 4.26.0 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | jsonschema-specifications | 2025.9.1 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
+| markupsafe | 3.0.4 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE.txt |
 | pycparser | 3.12 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE |
 | pyjwt | 2.15.1 | MIT | permissive | runtime | Python | License-Expression; files: AUTHORS.rst, LICENSE |
 | pyyaml | 6.0.3 | MIT | permissive | runtime | Python | License; files: LICENSE |
