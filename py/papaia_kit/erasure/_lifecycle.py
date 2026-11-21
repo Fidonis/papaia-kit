@@ -21,15 +21,15 @@ from enum import StrEnum
 from typing import Literal
 
 from papaia_kit.correlation import accept_correlation_id
-from papaia_kit.erasure._entry import (
-    JournalConflictError,
-    JournalCorruptError,
-    JournalEntry,
-    JournalGapError,
-    JournalUnavailableError,
-    format_at,
+from papaia_kit.erasure._audit import (
+    AuditSink,
+    audit_submission,
+    check_writer,
+    failure_code,
+    replay_detail,
 )
-from papaia_kit.erasure._epoch import AuditSink, StartGate, audit_submission, check_writer
+from papaia_kit.erasure._entry import JournalEntry, format_at
+from papaia_kit.erasure._epoch import StartGate
 from papaia_kit.erasure._journal import ErasureJournal
 from papaia_kit.erasure._replay import ReplayTrigger, replay
 from papaia_kit.errors import build_envelope
@@ -116,15 +116,6 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _failure(exc: Exception) -> tuple[str, int]:
-    """Error code and status of a failed ``erasure-replay``."""
-    if isinstance(exc, JournalUnavailableError):
-        return "PK-UPSTREAM-001", 503
-    if isinstance(exc, (JournalCorruptError, JournalConflictError, JournalGapError)):
-        return "PK-CONFLICT-001", 409
-    return "PK-INTERNAL-001", 500
-
-
 class LifecycleHandler:
     """Runs ``erasure-replay`` and ``post-restore`` for the core.
 
@@ -134,8 +125,12 @@ class LifecycleHandler:
     only (``None`` for a module without one). Only callers named in
     ``allowed_callers`` (identity from the verified mTLS client certificate)
     are served. Every request writes exactly one ``papaia.audit/1`` submission
-    to ``audit`` (``erasure_replayed``, ``post_restore_applied`` or
-    ``lifecycle_request_rejected``) with the request's correlation id. If the
+    of its own to ``audit`` (``erasure_replayed``, ``post_restore_applied`` or
+    ``lifecycle_request_rejected``) with the request's correlation id; a
+    successful ``erasure_replayed`` carries the :class:`ReplayResult` (trigger,
+    counts per kind, ``replayed_from``, ``journal_end``, ``journal_behind``).
+    The journal writes its own rows for what the replay changes in it
+    (delivery, acknowledged renumbering) with the same correlation id. If the
     sink raises, the exception propagates; both actions are idempotent, so the
     core repeats the request. After a replay the gate is checked again; the
     response says whether the module is ready.
@@ -208,7 +203,7 @@ class LifecycleHandler:
         event = "erasure_replayed"
         count: int | None = None
         try:
-            read = self._journal.entries()
+            read = self._journal.entries(correlation_id=cid)
             result = replay(
                 read.entries,
                 applied_seq=self._applied_seq(),
@@ -219,14 +214,14 @@ class LifecycleHandler:
             # exactly one audit submission (counting them) and an envelope.
             count = result.applied
             if not read.provisional:
-                self._journal.acknowledge_renumbering()
+                self._journal.acknowledge_renumbering(correlation_id=cid)
             check = self._gate.check()
         except Exception as exc:
             # Includes a failing module database (applied seq, handler) and an
             # unreadable gate directory; the cause is never passed on.
-            code, status = _failure(exc)
+            code, status = failure_code(exc)
             return self._fail(event, code, status, cid, caller, count=count)
-        self._write(event, "allowed", cid, caller, count=count)
+        self._write(event, "allowed", cid, caller, detail=replay_detail(result))
         return LifecycleResponse(
             200,
             {
@@ -290,6 +285,7 @@ class LifecycleHandler:
         *,
         count: int | None = None,
         error_code: str | None = None,
+        detail: Mapping[str, object] | None = None,
     ) -> None:
         self._audit(
             audit_submission(
@@ -302,5 +298,6 @@ class LifecycleHandler:
                 service_account=caller,
                 error_code=error_code,
                 count=count,
+                detail=detail,
             )
         )

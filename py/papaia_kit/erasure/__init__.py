@@ -7,9 +7,11 @@ Every module with personal data writes one journal through this package
 ``subject_ref`` is ``HMAC-SHA256(erasure-hmac, sub)``, ``object_ref`` names
 the object. After a restore, :func:`replay` applies the journal again; only
 ``papaia-ctl restore``, ``rollback``, ``recover-snapshot`` and the core start
-gate call it.
+gate call it. Every journal write and every replay is audited as a
+``papaia.audit/1`` row without content.
 """
 
+from papaia_kit.erasure._audit import AuditSink, erasure_replayed_event, replay_detail
 from papaia_kit.erasure._entry import (
     CORE_SOURCES,
     JOURNAL_SCHEMA,
@@ -60,6 +62,7 @@ __all__ = [
     "EPOCH_SCHEMA",
     "JOURNAL_SCHEMA",
     "STATE_EPOCH_BEHIND_MESSAGE",
+    "AuditSink",
     "Epoch",
     "EpochState",
     "ErasureJournal",
@@ -85,10 +88,12 @@ __all__ = [
     "StartGate",
     "StateEpochCheck",
     "check_state_epoch",
+    "erasure_replayed_event",
     "kinds_for",
     "parse_lifecycle_request",
     "read_epoch",
     "read_journal",
     "replay",
+    "replay_detail",
     "write_epoch",
 ]

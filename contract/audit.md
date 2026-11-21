@@ -175,7 +175,7 @@ gaps and changes without access to the store.
 | `data_class` | no | one of the eight data classes |
 | `error_code` | no | module error code or error class |
 | `client_ip` | no | client address at the edge, for sign-in events |
-| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash` |
+| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind` (below) |
 | `token_iat` | server operation | `iat` of the presented token, seconds since the epoch |
 | `token_auth_time` | server operation | `auth_time` of the presented token (time of the sign-in); null when the token has none, for example a service account |
 | `token_remaining_s` | server operation | seconds from the check of the token to its `exp`; 0 when the token is past `exp` within the 30 s tolerance |
@@ -192,6 +192,28 @@ its row of PLT-11-A2 shows `iat`, `auth_time` and the remaining lifetime of
 the token that arrived, never the token. Rows written before 1.1.0 stay
 valid; a validator of 1.0.0 rejects a row that carries the new fields, so
 `papaia-audit` is updated before or together with its sources.
+
+**Erasure journal rows** (since schema 1.2.0). The kit's journal writer
+(`papaia_kit.erasure.ErasureJournal`) writes one row per call that changes
+the journal, with `object_ref` `{"type": "erasure_journal", "id": "<module>"}`,
+`role: server` and no `sub`:
+
+| Event | When | `detail` |
+|---|---|---|
+| `erasure_journaled` | each `record` | `kind`, `seq` of the entry (missing when the call failed), `delivered`, `renumbered` |
+| `erasure_journal_flushed` | each `flush`; each `entries` that delivered an entry | `delivered`, `renumbered` |
+| `erasure_renumbering_acknowledged` | each `acknowledge_renumbering` | `renumbered_from` that was cleared, or no `detail` |
+| `erasure_replayed` | each replay (`erasure_replayed_event`, `LifecycleHandler`) | `count` (entries applied), `seq` (last applied), `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind` |
+
+`delivered` counts the entries the backup target received in the call (for
+`record` including the new entry), `renumbered` those that reached the target
+under a later `seq` than first handed out. A failed call writes its row with
+result `error` and `error_code` (`PK-UPSTREAM-001` for an unusable place,
+`PK-CONFLICT-001` for a damaged or conflicting journal, `PK-INTERNAL-001`
+otherwise). The `sub`, the `subject_ref`, the `object_ref` and the `reason`
+of a journal entry never appear in a row: the journal holds references to
+deleted personal data, and the audit trail does not repeat them. `by_kind`
+keys are the journal kinds of `erasure-journal-entry.v1` and nothing else.
 
 ## Never in an event
 
@@ -274,7 +296,7 @@ applies these checks in addition to the schema. Test vectors marked
      `,` and `:`), non-ASCII characters written as themselves, not as `\u`
      escapes,
    - objects or arrays nested deeper than 3 levels (event, `detail`,
-     `detail.objects`),
+     `detail.objects` or `detail.by_kind`),
    - more than 512 values in one event.
 
    JSON Schema validators evaluate `pattern` even when `maxLength` in the same
@@ -286,7 +308,8 @@ applies these checks in addition to the schema. Test vectors marked
    whose native maps admit other keys (for example `True` or `7` in Python)
    reject them as `$: not plain JSON` instead of converting them to strings.
 3. **Integers are integers.** Counters and amounts (`source_seq`, `seq`,
-   `detail.rows`, `bytes`, `count`, `duration_ms`, `spid`) are written as JSON
+   `detail.rows`, `bytes`, `count`, `duration_ms`, `spid` and the erasure
+   journal counters and positions, including the values of `by_kind`) are written as JSON
    integers without fraction or exponent. JSON Schema accepts `3.0` as an
    integer; the hash chain (`JCS(body)`) and the `bigint` columns of
    `papaia-audit` do not treat it as `3`. The schema has no non-integer number,

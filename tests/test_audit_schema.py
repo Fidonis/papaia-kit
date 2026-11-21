@@ -27,6 +27,7 @@ from papaia_kit.audit import (
     event_names,
     validate_event,
 )
+from papaia_kit.erasure import Kind
 from tests.conftest import REPO_ROOT
 
 SCHEMA_FILE = REPO_ROOT / "schemas" / "audit.v1.schema.json"
@@ -115,7 +116,7 @@ TOKEN_TIME_FIELDS = ("token_iat", "token_auth_time", "token_remaining_s")
 def test_token_time_fields_are_an_optional_minor_revision() -> None:
     # E-51: optional fields only, so every row written before stays valid.
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
-    assert schema["x-papaia-schema-version"] == "1.1.0"
+    assert schema["x-papaia-schema-version"] in ("1.1.0", "1.2.0")
     body = schema["$defs"]["body"]
     for name in TOKEN_TIME_FIELDS:
         assert name in body["properties"], name
@@ -178,6 +179,49 @@ def test_anchored_patterns_reject_a_trailing_newline_in_every_engine() -> None:
     assert anchored
     for pattern in anchored:
         assert pattern.endswith("$(?!\\n)"), pattern
+
+
+ERASURE_DETAIL_FIELDS = (
+    "seq",
+    "kind",
+    "delivered",
+    "renumbered",
+    "renumbered_from",
+    "trigger",
+    "by_kind",
+    "replayed_from",
+    "journal_end",
+    "journal_behind",
+)
+
+
+def test_erasure_journal_rows_are_an_optional_minor_revision() -> None:
+    # Optional detail fields and new event names only: every row valid under
+    # 1.1.0 stays valid (E-51).
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    assert schema["x-papaia-schema-version"] == "1.2.0"
+    detail = schema["$defs"]["detail"]
+    assert detail["additionalProperties"] is False
+    assert "required" not in detail
+    for name in ERASURE_DETAIL_FIELDS:
+        assert name in detail["properties"], name
+    for name in (
+        "erasure_replayed",
+        "erasure_journaled",
+        "erasure_journal_flushed",
+        "erasure_renumbering_acknowledged",
+    ):
+        assert name in event_names(), name
+
+
+def test_journal_kinds_match_the_journal_entry_schema() -> None:
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    entry = json.loads(
+        (REPO_ROOT / "schemas" / "erasure-journal-entry.v1.schema.json").read_text(encoding="utf-8")
+    )
+    kinds = schema["$defs"]["journal_kind"]["enum"]
+    assert kinds == entry["properties"]["kind"]["enum"]
+    assert kinds == [kind.value for kind in Kind]
 
 
 def test_event_names_cover_the_specified_events() -> None:

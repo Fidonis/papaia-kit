@@ -308,6 +308,85 @@
         "token_remaining_s": 0,
         "event": "operation"
       }
+    },
+    {
+      "name": "erasure_journal_write",
+      "stage": "submission",
+      "row": {
+        "format": "papaia.audit/1",
+        "time": "2026-11-20T09:30:01.123Z",
+        "source_seq": 77,
+        "correlation_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "writer": "papaia-assist",
+        "role": "server",
+        "identity_kind": null,
+        "service_account": null,
+        "object_ref": {"type": "erasure_journal", "id": "assist"},
+        "result": "allowed",
+        "error_code": null,
+        "detail": {"kind": "erase_subject", "seq": 41, "delivered": 1, "renumbered": 0},
+        "event": "erasure_journaled"
+      }
+    },
+    {
+      "name": "erasure_journal_flush",
+      "stage": "submission",
+      "row": {
+        "format": "papaia.audit/1",
+        "time": "2026-11-20T09:31:00.000Z",
+        "source_seq": 78,
+        "correlation_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c",
+        "writer": "papaia-assist",
+        "role": "server",
+        "object_ref": {"type": "erasure_journal", "id": "assist"},
+        "result": "allowed",
+        "detail": {"delivered": 3, "renumbered": 1},
+        "event": "erasure_journal_flushed"
+      }
+    },
+    {
+      "name": "erasure_renumbering_acknowledgement",
+      "stage": "submission",
+      "row": {
+        "format": "papaia.audit/1",
+        "time": "2026-11-20T09:40:00.000Z",
+        "source_seq": 79,
+        "correlation_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d",
+        "writer": "papaia-assist",
+        "role": "server",
+        "identity_kind": "service",
+        "service_account": "papaia-lifecycle",
+        "object_ref": {"type": "erasure_journal", "id": "assist"},
+        "result": "allowed",
+        "detail": {"renumbered_from": 39},
+        "event": "erasure_renumbering_acknowledged"
+      }
+    },
+    {
+      "name": "erasure_replay_result",
+      "stage": "submission",
+      "row": {
+        "format": "papaia.audit/1",
+        "time": "2026-11-20T09:40:00.100Z",
+        "source_seq": 80,
+        "correlation_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d",
+        "writer": "papaia-assist",
+        "role": "server",
+        "identity_kind": "service",
+        "service_account": "papaia-lifecycle",
+        "object_ref": {"type": "erasure_journal", "id": "assist"},
+        "result": "allowed",
+        "detail": {
+          "count": 3,
+          "seq": 42,
+          "trigger": "lifecycle",
+          "by_kind": {"erase": 2, "delivery": 1},
+          "replayed_from": 38,
+          "journal_end": 42,
+          "journal_behind": false
+        },
+        "event": "erasure_replayed"
+      }
     }
   ],
   "invalid": [
@@ -499,6 +578,25 @@
      "base": "operation_at_server_with_token_times",
      "set": {"sub": "eyJhbGciOiJub25lIn0.e30."}, "reason": "token value"},
     {"name": "token_exp_field", "stage": "submission", "base": "operation_at_server_with_token_times",
-     "set": {"token_exp": 1795000240}, "reason": "token field"}
+     "set": {"token_exp": 1795000240}, "reason": "token field"},
+    {"name": "erasure_unknown_kind", "stage": "submission", "base": "erasure_journal_write",
+     "set": {"detail": {"kind": "purge", "seq": 41}}, "reason": "enum"},
+    {"name": "erasure_seq_zero", "stage": "submission", "base": "erasure_journal_write",
+     "set": {"detail": {"kind": "erase", "seq": 0}}, "reason": "range"},
+    {"name": "erasure_subject_ref_in_detail", "stage": "submission", "base": "erasure_journal_write",
+     "set": {"detail": {"kind": "erase", "subject_ref": "3f1c0d5e8a2b4c6d7e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f"}},
+     "reason": "unknown field"},
+    {"name": "erasure_object_ref_in_detail", "stage": "submission", "base": "erasure_journal_write",
+     "set": {"detail": {"kind": "erase", "object_ref": "memory:41"}}, "reason": "unknown field"},
+    {"name": "erasure_replay_unknown_trigger", "stage": "submission", "base": "erasure_replay_result",
+     "set": {"detail": {"trigger": "self"}}, "reason": "enum"},
+    {"name": "erasure_replay_by_kind_unknown_kind", "stage": "submission", "base": "erasure_replay_result",
+     "set": {"detail": {"by_kind": {"memory:41": 1}}}, "reason": "property name"},
+    {"name": "erasure_replay_by_kind_negative", "stage": "submission", "base": "erasure_replay_result",
+     "set": {"detail": {"by_kind": {"erase": -1}}}, "reason": "range"},
+    {"name": "erasure_replay_behind_as_string", "stage": "submission", "base": "erasure_replay_result",
+     "set": {"detail": {"journal_behind": "false"}}, "reason": "type"},
+    {"name": "erasure_replay_by_kind_as_float", "stage": "submission", "base": "erasure_replay_result",
+     "set": {"detail": {"by_kind": {"erase": 2.0}}}, "reason": "integer", "checked_by": "validator"}
   ]
 }

@@ -33,6 +33,17 @@ snapshot.
   come from the `exposes` entry of kind `me`; data classes use the platform
   scale only. Unknown fields are rejected.
 
+## audit.v1 1.2.0 (unreleased)
+
+- Events `erasure_journaled`, `erasure_journal_flushed` and
+  `erasure_renumbering_acknowledged` for the writes of the erasure journal.
+- Optional `detail` fields of the erasure journal: `seq`, `kind` (the journal
+  kinds of `erasure-journal-entry.v1`), `delivered`, `renumbered`,
+  `renumbered_from`, and for `erasure_replayed` `trigger`, `by_kind` (entries
+  applied per kind), `replayed_from`, `journal_end` and `journal_behind`. No
+  field became required, so every row valid under 1.1.0 stays valid; a row
+  with the new events or fields is refused by a validator of 1.1.0.
+
 ## audit.v1 1.1.0 (kit 0.1.1)
 
 - Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`

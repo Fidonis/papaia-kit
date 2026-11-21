@@ -14,6 +14,14 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
+from papaia_kit.correlation import accept_correlation_id
+from papaia_kit.erasure._audit import (
+    AuditSink,
+    audit_submission,
+    check_sink,
+    check_writer,
+    failure_code,
+)
 from papaia_kit.erasure._entry import (
     MAX_LINE_BYTES,
     MAX_SEQ,
@@ -103,6 +111,17 @@ class JournalRead:
     @property
     def provisional(self) -> bool:
         return "target" in self.unavailable
+
+
+@dataclass
+class _Tally:
+    """What one call delivered to the target, for its audit row."""
+
+    delivered: int = 0
+    renumbered: int = 0
+
+    def detail(self) -> dict[str, object]:
+        return {"delivered": self.delivered, "renumbered": self.renumbered}
 
 
 def _parse_seq(text: bytes) -> int | None:
@@ -315,6 +334,17 @@ class ErasureJournal:
     is not usable, entries only the mirror holds are taken into the local copy;
     one that collides with a local ``seq`` gets the next free provisional
     ``seq``. No write leaves two entries under one ``seq`` in a place.
+
+    Every write hands one ``papaia.audit/1`` submission to ``audit`` (PLT-19):
+    ``erasure_journaled`` per :meth:`record`, ``erasure_journal_flushed`` per
+    :meth:`flush` (and per :meth:`entries` that delivered an entry) and
+    ``erasure_renumbering_acknowledged`` per :meth:`acknowledge_renumbering`,
+    with result ``error`` and an error code when the call fails. Rows carry the
+    module, kind, ``seq`` and counts, never the ``sub``, the ``subject_ref``,
+    the ``object_ref`` or the ``reason``. ``writer`` is the audit ``writer``
+    (``<source>`` or ``<source>/<component>``). The sink is called after the
+    journal lock is released; if it raises, the exception propagates and the
+    entry stays in the journal, as after a rolled-back deletion.
     """
 
     def __init__(
@@ -324,12 +354,16 @@ class ErasureJournal:
         key: ErasureKey,
         target_dir: Path,
         local_dir: Path,
+        audit: AuditSink,
+        writer: str,
         mirror_dir: Path | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.module = check_module(module)
         if not isinstance(key, ErasureKey):
             raise TypeError("key must be an ErasureKey")
+        self._audit = check_sink(audit)
+        self._writer = check_writer(writer)
         self._key = key
         self._target_dir = Path(target_dir)
         self._local_dir = Path(local_dir)
@@ -509,7 +543,13 @@ class ErasureJournal:
         return True
 
     def _to_target(
-        self, local: _Place, target: _Place, mirror: _Place | None, *, dry: bool
+        self,
+        local: _Place,
+        target: _Place,
+        mirror: _Place | None,
+        *,
+        dry: bool,
+        tally: _Tally | None = None,
     ) -> bool:
         """Deliver what the target lacks, by id, from the local copy, then the mirror."""
         pending: dict[str, JournalEntry] = {}
@@ -538,6 +578,9 @@ class ErasureJournal:
         ]
         if moved and not dry:
             self._mark_renumbered(min(moved))
+        if tally is not None and not dry:
+            tally.delivered += sum(1 for e in delivered if target.entries.get(e.id) == e)
+            tally.renumbered += len(moved)
         return True
 
     def _provisional(
@@ -562,12 +605,18 @@ class ErasureJournal:
         return view
 
     def _deliver(
-        self, local: _Place, target: _Place, mirror: _Place | None, *, dry: bool = False
+        self,
+        local: _Place,
+        target: _Place,
+        mirror: _Place | None,
+        *,
+        dry: bool = False,
+        tally: _Tally | None = None,
     ) -> None:
         """Bring target, local copy and mirror up to date, in memory and on disk."""
         if target.usable and local.usable:
             self._check_final(local, target)
-        if target.usable and not self._to_target(local, target, mirror, dry=dry):
+        if target.usable and not self._to_target(local, target, mirror, dry=dry, tally=tally):
             target.state = PlaceState.UNREACHABLE
             target.problem = "target: not writable"
         # the target's lines are final; without it the local copy leads
@@ -635,84 +684,155 @@ class ErasureJournal:
             problems=tuple(p.problem for p in (local, target, mirror) if p and p.problem),
         )
 
+    # --- audit ---------------------------------------------------------------
+
+    def _audit_row(
+        self,
+        event: str,
+        correlation_id: str,
+        detail: dict[str, object] | None,
+        error: BaseException | None = None,
+    ) -> None:
+        self._audit(
+            audit_submission(
+                event=event,
+                result="allowed" if error is None else "error",
+                writer=self._writer,
+                correlation_id=correlation_id,
+                module=self.module,
+                time=format_at(self._clock()),
+                error_code=None if error is None else failure_code(error)[0],
+                detail=detail,
+            )
+        )
+
     # --- public API ----------------------------------------------------------
 
-    def record(self, kind: Kind, *, object_ref: str, sub: str, reason: str) -> JournalEntry:
+    def record(
+        self,
+        kind: Kind,
+        *,
+        object_ref: str,
+        sub: str,
+        reason: str,
+        correlation_id: object = None,
+    ) -> JournalEntry:
         """Write one entry for ``sub`` and return it.
 
         ``reason`` is a short code (for example ``user_request``, ``art17``,
         ``retention``), never free text; ``object_ref`` names the object (for a
         delivery: reminder and due time), never its content.
+        ``correlation_id`` is the id of the request that deletes; an invalid or
+        missing value is replaced by a new one. Writes one
+        ``erasure_journaled`` row; invalid arguments raise before anything is
+        written and write no row.
         """
         checked_kind = check_kind(kind, self.module)
         check_object_ref(object_ref)
         check_reason(reason)
         subject_ref = self._key.subject_ref(sub)
         at = format_at(self._clock())
+        cid = accept_correlation_id(correlation_id)
+        tally = _Tally()
 
-        with self._locked():
-            local, target, mirror = self._load()
-            self._require_local(local)
-            self._deliver(local, target, mirror)
-            # Final while the target is usable (every entry is there now);
-            # provisional otherwise: the highest number any readable place knows.
-            entry = JournalEntry(
-                id=str(uuid.uuid4()),
-                module=self.module,
-                seq=self._end(local, target, mirror) + 1,
-                kind=checked_kind,
-                object_ref=object_ref,
-                subject_ref=subject_ref,
-                at=at,
-                reason=reason,
+        try:
+            with self._locked():
+                local, target, mirror = self._load()
+                self._require_local(local)
+                self._deliver(local, target, mirror, tally=tally)
+                # Final while the target is usable (every entry is there now);
+                # provisional otherwise: the highest number any readable place knows.
+                entry = JournalEntry(
+                    id=str(uuid.uuid4()),
+                    module=self.module,
+                    seq=self._end(local, target, mirror) + 1,
+                    kind=checked_kind,
+                    object_ref=object_ref,
+                    subject_ref=subject_ref,
+                    at=at,
+                    reason=reason,
+                )
+                if (
+                    not self._write(local, [entry], dry=False)
+                    or local.entries.get(entry.id) != entry
+                ):
+                    raise JournalUnavailableError("local copy: not writable")
+                self._deliver(local, target, mirror, tally=tally)
+        except Exception as exc:
+            self._audit_row(
+                "erasure_journaled", cid, {"kind": checked_kind.value, **tally.detail()}, exc
             )
-            if not self._write(local, [entry], dry=False) or local.entries.get(entry.id) != entry:
-                raise JournalUnavailableError("local copy: not writable")
-            self._deliver(local, target, mirror)
+            raise
+        self._audit_row(
+            "erasure_journaled",
+            cid,
+            {"kind": checked_kind.value, "seq": entry.seq, **tally.detail()},
+        )
         return entry
 
-    def flush(self) -> JournalStatus:
-        """Deliver buffered entries to the target and the mirror."""
-        with self._locked():
-            local, target, mirror = self._load()
-            self._require_local(local)
-            self._deliver(local, target, mirror)
-            return self._status(local, target, mirror)
+    def flush(self, *, correlation_id: object = None) -> JournalStatus:
+        """Deliver buffered entries to the target and the mirror.
+
+        Writes one ``erasure_journal_flushed`` row with the entries the target
+        received and how many of them were renumbered.
+        """
+        cid = accept_correlation_id(correlation_id)
+        tally = _Tally()
+        try:
+            with self._locked():
+                local, target, mirror = self._load()
+                self._require_local(local)
+                self._deliver(local, target, mirror, tally=tally)
+                status = self._status(local, target, mirror)
+        except Exception as exc:
+            self._audit_row("erasure_journal_flushed", cid, tally.detail(), exc)
+            raise
+        self._audit_row("erasure_journal_flushed", cid, tally.detail())
+        return status
 
     def status(self) -> JournalStatus:
         """State and backlog per place without writing (input of ``doctor erasure_journal``).
 
         Never raises for an unreachable, corrupt or conflicting place; the state
         shows in the result and ``ok`` is false. It does not wait for the writer
-        lock: a writer stuck on a dead mount does not hold up ``doctor``.
+        lock: a writer stuck on a dead mount does not hold up ``doctor``. It
+        writes no audit row.
         """
         return self._status(*self._load())
 
-    def entries(self) -> JournalRead:
+    def entries(self, *, correlation_id: object = None) -> JournalRead:
         """Entries for ``erasure-replay``: target, local copy and mirror.
 
         Delivers what is pending first, then returns the union; for one entry
         the target's line wins. A place that is unreachable is named in
         ``unavailable`` (the run is provisional while it is the target); a
         corrupt or conflicting place and an unusable local copy raise, so a
-        damaged journal is never replayed in part.
+        damaged journal is never replayed in part. A call that delivered an
+        entry writes one ``erasure_journal_flushed`` row; a pure read writes
+        none.
         """
-        with self._locked():
-            local, target, mirror = self._load()
-            self._require_local(local)
-            places = [p for p in (target, mirror) if p is not None]
-            for place in places:
-                if place.state is PlaceState.CORRUPT:
-                    raise JournalCorruptError(place.problem or place.name)
-            self._deliver(local, target, mirror)
-            merged = self._union(local, target, mirror)
-            for place in (local, *places):
-                if place.state is PlaceState.CONFLICT:
-                    raise JournalConflictError(place.problem or place.name)
-            return JournalRead(
-                entries=tuple(_ordered(self.module, merged)),
-                unavailable=tuple(p.name for p in places if not p.usable),
-            )
+        cid = accept_correlation_id(correlation_id)
+        tally = _Tally()
+        try:
+            with self._locked():
+                local, target, mirror = self._load()
+                self._require_local(local)
+                places = [p for p in (target, mirror) if p is not None]
+                for place in places:
+                    if place.state is PlaceState.CORRUPT:
+                        raise JournalCorruptError(place.problem or place.name)
+                self._deliver(local, target, mirror, tally=tally)
+                merged = self._union(local, target, mirror)
+                for place in (local, *places):
+                    if place.state is PlaceState.CONFLICT:
+                        raise JournalConflictError(place.problem or place.name)
+                return JournalRead(
+                    entries=tuple(_ordered(self.module, merged)),
+                    unavailable=tuple(p.name for p in places if not p.usable),
+                )
+        finally:
+            if tally.delivered:
+                self._audit_row("erasure_journal_flushed", cid, tally.detail())
 
     @property
     def target_dir(self) -> Path:
@@ -731,7 +851,21 @@ class ErasureJournal:
         self._union(local, target, mirror)
         return local, target, mirror, self._renumbered_from()
 
-    def acknowledge_renumbering(self) -> None:
-        """Clear ``renumbered_from`` after ``recover-snapshot`` replayed the journal."""
-        with self._locked(), contextlib.suppress(FileNotFoundError):
-            self._marker.unlink()
+    def acknowledge_renumbering(self, *, correlation_id: object = None) -> None:
+        """Clear ``renumbered_from`` after ``recover-snapshot`` replayed the journal.
+
+        Writes one ``erasure_renumbering_acknowledged`` row naming the cleared
+        ``renumbered_from`` (no ``detail`` when nothing was set).
+        """
+        cid = accept_correlation_id(correlation_id)
+        cleared: int | None = None
+        try:
+            with self._locked():
+                cleared = self._renumbered_from()
+                with contextlib.suppress(FileNotFoundError):
+                    self._marker.unlink()
+        except Exception as exc:
+            self._audit_row("erasure_renumbering_acknowledged", cid, None, exc)
+            raise
+        detail: dict[str, object] | None = None if cleared is None else {"renumbered_from": cleared}
+        self._audit_row("erasure_renumbering_acknowledged", cid, detail)

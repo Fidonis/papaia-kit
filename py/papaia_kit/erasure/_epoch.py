@@ -24,8 +24,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
 
-from papaia_kit.audit import AUDIT_FORMAT, validate_event
 from papaia_kit.correlation import new_correlation_id
+from papaia_kit.erasure._audit import AuditSink, audit_submission, check_writer
 from papaia_kit.erasure._entry import (
     MAX_SEQ,
     JournalCorruptError,
@@ -65,7 +65,6 @@ _O_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
 
 Doctor = Literal["pass", "warn", "fail"]
 Health = Literal["ok", "degraded", "down"]
-AuditSink = Callable[[dict[str, object]], object]
 
 
 # --- epoch file ------------------------------------------------------------------
@@ -508,54 +507,3 @@ class StartGate:
             count=result.backlog,
         )
         self._audit(event)
-
-
-# --- audit ------------------------------------------------------------------------
-
-
-def check_writer(writer: object) -> str:
-    """The audit ``writer`` (``<source>`` or ``<source>/<component>``), checked by the schema."""
-    if not isinstance(writer, str):
-        raise ValueError("writer must be a string")
-    probe = audit_submission(
-        event="erasure_replayed",
-        result="allowed",
-        writer=writer,
-        correlation_id=new_correlation_id(),
-        module="probe",
-        time=format_at(datetime.now(UTC)),
-    )
-    try:
-        validate_event({**probe, "source_seq": 1})
-    except ValueError:
-        raise ValueError("writer must be '<source>' or '<source>/<component>'") from None
-    return writer
-
-
-def audit_submission(
-    *,
-    event: str,
-    result: Literal["allowed", "denied", "error"],
-    writer: str,
-    correlation_id: str,
-    module: str,
-    time: str,
-    service_account: str | None = None,
-    error_code: str | None = None,
-    count: int | None = None,
-) -> dict[str, object]:
-    """A ``papaia.audit/1`` submission without ``source_seq``; the audit writer assigns it."""
-    return {
-        "format": AUDIT_FORMAT,
-        "time": time,
-        "correlation_id": correlation_id,
-        "writer": writer,
-        "role": "server",
-        "identity_kind": None if service_account is None else "service",
-        "service_account": service_account,
-        "object_ref": {"type": "erasure_journal", "id": module},
-        "result": result,
-        "error_code": error_code,
-        "detail": None if count is None else {"count": count},
-        "event": event,
-    }

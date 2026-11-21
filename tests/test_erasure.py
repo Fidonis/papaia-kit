@@ -41,6 +41,11 @@ from tests.conftest import REPO_ROOT
 KEY = ErasureKey(hashlib.sha256(b"test-installation-key").digest())
 OTHER_KEY = ErasureKey(hashlib.sha256(b"another-installation-key").digest())
 
+
+def discard(row: dict[str, object]) -> None:
+    """Audit sink of tests that do not look at the rows (tests/test_erasure_audit.py does)."""
+
+
 ANNA = "8f14e45f-ceea-467a-9a3c-2b1e7f6d4c10"
 BERND = "c9f0f895-fb98-4ab1-8c1d-3a5b2e6d7f21"
 
@@ -77,6 +82,8 @@ def journal(dirs: Dirs, module: str = "assist", *, mirror: bool = False) -> Eras
         key=KEY,
         target_dir=dirs.target,
         local_dir=dirs.local,
+        audit=discard,
+        writer=module,
         mirror_dir=dirs.mirror if mirror else None,
         clock=FixedClock(),
     )
@@ -274,7 +281,14 @@ def test_record_rejects_invalid_input(dirs: Dirs, kwargs: dict[str, object], mes
 @pytest.mark.parametrize("module", ["", "Assist", "a/b", "..", "assist.jsonl", "x" * 41, "-x"])
 def test_module_name_is_validated(dirs: Dirs, module: str) -> None:
     with pytest.raises(ValueError, match="module"):
-        ErasureJournal(module, key=KEY, target_dir=dirs.target, local_dir=dirs.local)
+        ErasureJournal(
+            module,
+            key=KEY,
+            target_dir=dirs.target,
+            local_dir=dirs.local,
+            audit=discard,
+            writer="assist",
+        )
 
 
 def test_naive_clock_is_rejected(dirs: Dirs) -> None:
@@ -283,6 +297,8 @@ def test_naive_clock_is_rejected(dirs: Dirs) -> None:
         key=KEY,
         target_dir=dirs.target,
         local_dir=dirs.local,
+        audit=discard,
+        writer="assist",
         clock=lambda: datetime(2026, 11, 20, 9, 0),  # naive on purpose
     )
     with pytest.raises(ValueError, match="timezone"):
@@ -296,6 +312,8 @@ def test_clock_in_other_zone_is_written_as_utc(dirs: Dirs) -> None:
         key=KEY,
         target_dir=dirs.target,
         local_dir=dirs.local,
+        audit=discard,
+        writer="assist",
         clock=lambda: datetime(2026, 11, 20, 10, 0, 0, tzinfo=cet),
     )
     assert (
@@ -994,11 +1012,14 @@ class Rig:
         self.mirror = root / "offsite" / "erasure-journal"
         for d in (self.target, self.local, self.mirror):
             d.mkdir(parents=True)
+        self.audit_rows: list[dict[str, object]] = []
         self.journal = ErasureJournal(
             "assist",
             key=KEY,
             target_dir=self.target,
             local_dir=self.local,
+            audit=self.audit_rows.append,
+            writer="assist",
             mirror_dir=self.mirror if mirror else None,
             clock=FixedClock(),
         )

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.papaia.dev/audit.v1.schema.json",
-  "x-papaia-schema-version": "1.1.0",
+  "x-papaia-schema-version": "1.2.0",
   "title": "papaia.audit/1 event (stored form)",
   "description": "One audit event as papaia-audit stores and exports it: the submitted body plus source, seq, prev_hash and hash, which only papaia-audit assigns. A source submits the form '#/$defs/submission'. Events never carry tokens, payloads, titles, search texts, form values or SQL literals; every string is limited to identifiers, and unknown fields are rejected at every level. Rules in contract/audit.md.",
   "type": "object",
@@ -245,6 +245,9 @@
         "person_request_confirmed",
         "person_request_rejected",
         "erasure_replayed",
+        "erasure_journaled",
+        "erasure_journal_flushed",
+        "erasure_renumbering_acknowledged",
         "post_restore_applied",
         "lifecycle_request_rejected",
         "state_epoch_behind",
@@ -323,7 +326,7 @@
       "additionalProperties": false
     },
     "detail": {
-      "description": "Counters and hashes only; never statement text, rows or values.",
+      "description": "Counters, hashes and the fixed codes of the erasure journal only; never statement text, rows or values.",
       "type": "object",
       "properties": {
         "objects": {
@@ -343,9 +346,67 @@
         "count": {"$ref": "#/$defs/amount"},
         "duration_ms": {"$ref": "#/$defs/amount"},
         "spid": {"$ref": "#/$defs/amount"},
-        "statement_hash": {"$ref": "#/$defs/sha256"}
+        "statement_hash": {"$ref": "#/$defs/sha256"},
+        "seq": {
+          "description": "Erasure journal: seq of the entry written, or the last seq applied by a replay.",
+          "$ref": "#/$defs/counter"
+        },
+        "kind": {
+          "description": "Erasure journal: kind of the entry written.",
+          "$ref": "#/$defs/journal_kind"
+        },
+        "delivered": {
+          "description": "Erasure journal: entries the backup target received in this call.",
+          "$ref": "#/$defs/amount"
+        },
+        "renumbered": {
+          "description": "Erasure journal: delivered entries that reached the target under a later seq than first handed out.",
+          "$ref": "#/$defs/amount"
+        },
+        "renumbered_from": {
+          "description": "Erasure journal: the renumbering mark cleared by the acknowledgement.",
+          "$ref": "#/$defs/counter"
+        },
+        "trigger": {
+          "description": "Erasure replay: the caller of erasure-replay.",
+          "enum": ["restore", "rollback", "recover-snapshot", "lifecycle"]
+        },
+        "by_kind": {
+          "description": "Erasure replay: entries applied per kind.",
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/journal_kind"},
+          "additionalProperties": {"$ref": "#/$defs/amount"},
+          "maxProperties": 10
+        },
+        "replayed_from": {
+          "description": "Erasure replay: the seq after which entries were applied.",
+          "$ref": "#/$defs/amount"
+        },
+        "journal_end": {
+          "description": "Erasure replay: highest seq in the journal.",
+          "$ref": "#/$defs/amount"
+        },
+        "journal_behind": {
+          "description": "Erasure replay: the journal ends before the module state (journal_end below the applied seq).",
+          "type": "boolean"
+        }
       },
       "additionalProperties": false
+    },
+    "journal_kind": {
+      "description": "Kind of an erasure journal entry (schemas/erasure-journal-entry.v1.schema.json).",
+      "enum": [
+        "erase",
+        "erase_subject",
+        "delivery",
+        "revoke",
+        "account_disable",
+        "account_delete",
+        "role_revoke",
+        "session_revoke",
+        "credential_reset",
+        "key_revoke"
+      ]
     },
     "ip_address": {
       "anyOf": [

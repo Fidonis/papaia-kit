@@ -44,6 +44,12 @@ from papaia_kit.erasure import (
 from tests.conftest import REPO_ROOT
 
 KEY = ErasureKey(hashlib.sha256(b"test-installation-key").digest())
+
+
+def discard(row: dict[str, object]) -> None:
+    """Audit sink of tests that do not look at the rows (tests/test_erasure_audit.py does)."""
+
+
 ANNA = "8f14e45f-ceea-467a-9a3c-2b1e7f6d4c10"
 CID = "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
 
@@ -122,6 +128,8 @@ def make_journal(dirs: Dirs, module: str = "assist", *, mirror: bool = False) ->
         key=KEY,
         target_dir=dirs.target,
         local_dir=dirs.local,
+        audit=discard,
+        writer=module,
         mirror_dir=dirs.mirror if mirror else None,
         clock=FixedClock(),
     )
@@ -767,7 +775,15 @@ def test_lifecycle_erasure_replay_reports_counts_only(setup: Setup) -> None:
     }
     assert setup.db.ids() == set()
     assert [(e["event"], e["result"]) for e in setup.events] == [("erasure_replayed", "allowed")]
-    assert setup.events[0]["detail"] == {"count": 2}
+    assert setup.events[0]["detail"] == {
+        "count": 2,
+        "seq": 2,
+        "trigger": "lifecycle",
+        "by_kind": {"erase": 1, "delivery": 1},
+        "replayed_from": 0,
+        "journal_end": 2,
+        "journal_behind": False,
+    }
     assert_events_valid(setup.events)
     text = json.dumps(response.body) + json.dumps(setup.events)
     assert KEY.subject_ref(ANNA) not in text
@@ -868,7 +884,7 @@ def test_lifecycle_failing_acknowledgement_is_an_error(
     setup.journal.record(Kind.ERASE, object_ref="memory:1", sub=ANNA, reason="art17")
     (dirs.local / ".assist.renumbered").write_text("1\n", encoding="ascii")
 
-    def unwritable() -> None:
+    def unwritable(*, correlation_id: object = None) -> None:
         raise JournalUnavailableError("local copy: Permission denied")
 
     monkeypatch.setattr(setup.journal, "acknowledge_renumbering", unwritable)

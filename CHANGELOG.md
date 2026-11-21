@@ -22,6 +22,24 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `testing/vectors/me-contract.v2.json` (declarations, runtime entries that
   widen the declaration, exchanges for `412`/`428`, idempotent repeat,
   deletion receipts, fresh sign-in and expired undo).
+- Erasure: every journal write is audited as a `papaia.audit/1` row without
+  content (schema `audit.v1` 1.2.0): `erasure_journaled` per `record`,
+  `erasure_journal_flushed` per `flush` (and per `entries` that delivered an
+  entry) with the delivered and renumbered counts, and
+  `erasure_renumbering_acknowledged` per `acknowledge_renumbering`. Failed
+  calls write the row with result `error` and an error code. Rows carry module,
+  kind, `seq` and counts, never the `sub`, the `subject_ref`, the `object_ref`
+  or the `reason` of an entry.
+- Erasure: `erasure_replayed_event(result, ...)` builds the `erasure_replayed`
+  row from a `ReplayResult` (trigger, counts per kind, `replayed_from`,
+  `journal_end`, `journal_behind`); `LifecycleHandler` writes it.
+
+### Changed
+
+- Erasure: `ErasureJournal` requires `audit` (a sink, usually bound to the
+  audit writer) and `writer`; `record`, `flush`, `entries` and
+  `acknowledge_renumbering` take an optional `correlation_id`. Code that
+  constructs a journal without them no longer starts.
 
 ## [0.1.1] - 2026-11-21
 

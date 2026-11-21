@@ -126,10 +126,14 @@ journal = ErasureJournal(
     target_dir=Path("/backup/erasure-journal"),  # <backup target>/erasure-journal
     local_dir=Path("/var/lib/papaia-erasure"),  # volume papaia-erasure, backup: exclude
     mirror_dir=None,  # optional --erasure-mirror
+    audit=audit_sink,  # papaia.audit/1 rows of the journal, see "Audit rows" below
+    writer="assist",
 )
 
 with db.transaction() as tx:
-    entry = journal.record(Kind.ERASE, object_ref="memory:41", sub=sub, reason="user_request")
+    entry = journal.record(
+        Kind.ERASE, object_ref="memory:41", sub=sub, reason="user_request", correlation_id=cid
+    )
     tx.delete_memory(41)
     tx.set_applied_erasure_seq(entry.seq)
 ```
@@ -171,9 +175,39 @@ with db.transaction() as tx:
   journal. It is not removed: a replay later deletes the object, which is safe
   because the person asked for the deletion. Retry the deletion; it writes a new
   entry.
-- `record` writes no audit row. The caller writes the `papaia.audit/1` row of
-  the deletion. `StartGate` and `LifecycleHandler` (below) hand their rows to
-  the sink the caller passes.
+- `record` writes the audit row of the journal write (below); the caller still
+  writes the `papaia.audit/1` row of the deletion itself (`operation`, with the
+  person's `sub`). Pass the request's correlation id to both.
+
+### Audit rows
+
+Every call that changes the journal hands one `papaia.audit/1` submission to
+`audit` (PLT-19; rules in `contract/audit.md`, "Erasure journal rows"):
+
+| Call | Event | `detail` |
+|---|---|---|
+| `record` | `erasure_journaled` | `kind`, `seq`, `delivered`, `renumbered` |
+| `flush` | `erasure_journal_flushed` | `delivered`, `renumbered` |
+| `entries` (only when it delivered an entry) | `erasure_journal_flushed` | `delivered`, `renumbered` |
+| `acknowledge_renumbering` | `erasure_renumbering_acknowledged` | `renumbered_from` that was cleared |
+
+`delivered` counts the entries the backup target received in the call,
+`renumbered` those that reached it under a later `seq`. `status()` writes no
+row. A failed call writes its row with result `error` and an error code before
+the exception propagates; invalid arguments raise before anything is written
+and write no row. Rows name the module (`object_ref`
+`{"type": "erasure_journal", "id": "<module>"}`), never the `sub`, the
+`subject_ref`, the `object_ref` or the `reason` of an entry.
+
+`audit` is called after the journal lock is released, with one argument (the
+submission without `source_seq`). Bind it to the module's audit writer, for
+example `lambda row: audit_writer.write(tx.conn, row)` inside the deletion's
+transaction or `FileAuditWriter.record`. If it raises, the exception
+propagates and the entry stays in the journal, as after a rolled-back
+deletion. `writer` is the audit `writer` (`<source>` or
+`<source>/<component>`). An invalid or missing `correlation_id` is replaced by
+a new one. `StartGate` and `LifecycleHandler` (below) hand their rows to the
+sink the caller passes.
 
 ### Places and backlog
 
@@ -281,7 +315,10 @@ a reminder delivered (`delivery`), is idempotent and stores the applied `seq` in
 the same transaction. `ReplayResult` carries the counts per kind,
 `replayed_from`, `journal_end` and `journal_behind` (the journal is shorter than
 the module state, for example a target replaced by an older copy) for the audit
-event and `doctor`. Only `papaia-ctl restore`, `rollback`, `recover-snapshot`
+event and `doctor`. Write the row of a successful run with
+`audit_sink(erasure_replayed_event(result, module="assist", writer="assist",
+correlation_id=cid, service_account="papaia-ctl"))`; `LifecycleHandler` does it
+for the core's requests. Only `papaia-ctl restore`, `rollback`, `recover-snapshot`
 and the core start gate (`lifecycle`) trigger a replay; no module replays on its
 own.
 
