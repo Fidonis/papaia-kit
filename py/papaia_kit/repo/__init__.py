@@ -1,18 +1,27 @@
 """Repository discipline checks run in the CI of every papaia repository.
 
 ``words`` scans tracked and new files for denied terms (tool and vendor names,
-private tooling). ``commits`` checks author, committer, sign-off and message of
-every commit in a range. The patterns are stored base64-encoded so that this
-file does not match itself.
+private tooling). A repository whose existing texts hold such terms as product
+vocabulary freezes them in a baseline file (``load_words_baseline``,
+``check_words``): a listed hit passes, any other hit fails, and an entry whose
+hit disappeared fails as stale. ``commits`` checks author, committer, sign-off
+and message of every commit in a range. The patterns are stored base64-encoded
+so that this file does not match itself.
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
+import json
 import re
 import subprocess
+import tomllib
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 _DENIED_B64 = (
     "XGIoY2xhdWRlfGFudGhyb3BpY3xvcGVuYWl8Y2hhdGdwdHxjb3BpbG90fGN1cnNvcnxhaWRlcnxhZ2VudHM/fGFnZW50aWN8"
@@ -69,6 +78,20 @@ class Finding:
     message: str
 
 
+@dataclass(frozen=True)
+class Hit:
+    """One denied term on one line of a file."""
+
+    path: str
+    line: int
+    term: str
+    fingerprint: str
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return (self.path, self.term, self.fingerprint)
+
+
 def find_denied_words(text: str) -> list[str]:
     """Denied terms in the text, in order of appearance (allowed contexts excluded)."""
     masked = _ALLOWED.sub(lambda m: " " * len(m.group(0)), text)
@@ -90,10 +113,14 @@ def _git(root: Path, *args: str) -> str:
     ).stdout
 
 
-def scan_files(root: Path) -> list[Finding]:
-    """Check every file git would version (tracked plus new, not ignored)."""
+def line_fingerprint(line: str) -> str:
+    """SHA-256 of the line text without surrounding white space (moves and indents keep it)."""
+    return hashlib.sha256(line.strip().encode("utf-8")).hexdigest()
+
+
+def _text_files(root: Path) -> Iterable[tuple[str, str]]:
+    """Every file git would version (tracked plus new, not ignored) that holds text."""
     listed = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-    findings = []
     for rel in sorted(set(filter(None, listed.split("\0")))):
         path = root / rel
         if path.name in _SKIPPED_NAMES or not path.is_file() or path.is_symlink():
@@ -101,11 +128,276 @@ def scan_files(root: Path) -> list[Finding]:
         data = path.read_bytes()
         if b"\0" in data[:_BINARY_PROBE]:
             continue
-        for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
-            words = find_denied_words(line)
-            if words:
-                findings.append(Finding(f"{rel}:{number}", ", ".join(words)))
-    return findings
+        yield rel, data.decode("utf-8", errors="replace")
+
+
+def _path_line(path: str) -> str:
+    return f"path = {json.dumps(path, ensure_ascii=False)}"
+
+
+def _term_line(term: str) -> str:
+    return f"term = {json.dumps(term)}"
+
+
+def scan_hits(
+    root: Path,
+    *,
+    baseline_path: str | None = None,
+    baseline_terms: Iterable[str] = (),
+    baseline_paths: Iterable[str] = (),
+) -> list[Hit]:
+    """Every denied term in the files git would version, in file and line order.
+
+    In the baseline file itself (``baseline_path``, relative to ``root``) a line
+    that is exactly ``term = "<term>"`` for a term, or ``path = "<path>"`` for a
+    path the loaded baseline lists (written as ``render_baseline`` writes it) is
+    not a hit; every other line of that file is checked like any file.
+    """
+    exempt = {_term_line(term) for term in baseline_terms}
+    exempt |= {_path_line(path) for path in baseline_paths}
+    hits = []
+    for rel, text in _text_files(root):
+        for number, line in enumerate(text.splitlines(), 1):
+            if rel == baseline_path and line.strip() in exempt:
+                continue
+            for word in find_denied_words(line):
+                hits.append(Hit(rel, number, word, line_fingerprint(line)))
+    return hits
+
+
+def _by_line(hits: Iterable[tuple[Hit, str]]) -> list[Finding]:
+    """One finding per line, terms in order of appearance."""
+    lines: dict[tuple[str, int], list[str]] = {}
+    for hit, note in hits:
+        lines.setdefault((hit.path, hit.line), []).append(hit.term + note)
+    return [Finding(f"{path}:{line}", ", ".join(words)) for (path, line), words in lines.items()]
+
+
+def scan_files(root: Path) -> list[Finding]:
+    """Check every file git would version (tracked plus new, not ignored)."""
+    return _by_line((hit, "") for hit in scan_hits(root))
+
+
+# Frozen per-repository baseline of the word check.
+MAX_BASELINE_BYTES = 1024 * 1024
+MAX_BASELINE_ENTRIES = 10_000
+MAX_BASELINE_COUNT = 1_000
+MAX_REASON = 300
+_MAX_PATH = 1024
+_MAX_TERM = 64
+_FINGERPRINT = re.compile(r"[0-9a-f]{64}")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_ENTRY_KEYS = frozenset({"path", "term", "fingerprint", "count", "reason"})
+_REQUIRED_KEYS = frozenset({"path", "term", "fingerprint", "reason"})
+
+BASELINE_HEADER = """\
+# Frozen baseline of `papaia-kit repo words` for this repository.
+#
+# Each entry is one place that already held a denied term when the baseline
+# was frozen: the file (relative to the repository root), the term as found,
+# the SHA-256 fingerprint of the line text without surrounding white space,
+# the number of hits of this term on lines with this text in that file
+# (`count`, default 1; a line that holds the term twice counts twice) and the
+# reason. A listed hit passes, also after its line moved; any other hit fails.
+# An entry whose hit disappeared fails as stale until it is removed.
+#
+# The file is written once with `repo words --write-baseline`. Removing an
+# entry needs no review; adding or changing one does, in its own reviewed
+# change with a reason for that place.
+"""
+
+
+class BaselineError(ValueError):
+    """The baseline file cannot be used; the message names the file and the entry."""
+
+
+@dataclass(frozen=True)
+class BaselineEntry:
+    path: str
+    term: str
+    fingerprint: str
+    reason: str
+    count: int = 1
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return (self.path, self.term, self.fingerprint)
+
+
+@dataclass(frozen=True)
+class WordsResult:
+    failures: list[Finding]
+    stale: list[Finding]
+    baselined: int
+
+
+def _control(text: str) -> bool:
+    return _CONTROL.search(text) is not None
+
+
+def check_reason(reason: object) -> str:
+    """A reason is one line of 1 to MAX_REASON characters without a denied term."""
+    if not isinstance(reason, str) or not reason.strip():
+        raise BaselineError("reason must be a non-empty string")
+    if len(reason) > MAX_REASON or _control(reason) or reason != reason.strip():
+        raise BaselineError(f"reason must be one trimmed line of at most {MAX_REASON} characters")
+    if find_denied_words(reason):
+        raise BaselineError("reason contains a denied term")
+    return reason
+
+
+def _check_path(path: object) -> str:
+    if not isinstance(path, str) or not 0 < len(path) <= _MAX_PATH or _control(path):
+        raise BaselineError(f"path must be a string of 1 to {_MAX_PATH} characters")
+    if path.startswith("/") or "\\" in path or any(p in {"", ".", ".."} for p in path.split("/")):
+        raise BaselineError("path must be relative to the repository root, with / separators")
+    return path
+
+
+def _entry(raw: object) -> BaselineEntry:
+    if not isinstance(raw, Mapping):
+        raise BaselineError("an entry must be a table")
+    if unknown := sorted(set(raw) - _ENTRY_KEYS):
+        raise BaselineError(f"unknown key(s) {', '.join(unknown)}")
+    if missing := sorted(_REQUIRED_KEYS - set(raw)):
+        raise BaselineError(f"missing key(s) {', '.join(missing)}")
+    path = _check_path(raw["path"])
+    term = raw["term"]
+    if not isinstance(term, str) or len(term) > _MAX_TERM or find_denied_words(term) != [term]:
+        raise BaselineError("term must be exactly one denied term")
+    fingerprint = raw["fingerprint"]
+    if not isinstance(fingerprint, str) or not _FINGERPRINT.fullmatch(fingerprint):
+        raise BaselineError("fingerprint must be 64 lower-case hexadecimal digits")
+    count = raw.get("count", 1)
+    if type(count) is not int or not 1 <= count <= MAX_BASELINE_COUNT:
+        raise BaselineError(f"count must be an integer from 1 to {MAX_BASELINE_COUNT}")
+    return BaselineEntry(path, term, fingerprint, check_reason(raw["reason"]), count)
+
+
+def load_words_baseline(path: Path) -> tuple[BaselineEntry, ...]:
+    """Read and check a baseline file; raises ``BaselineError`` naming the file."""
+    try:
+        with path.open("rb") as handle:
+            data = handle.read(MAX_BASELINE_BYTES + 1)
+        if len(data) > MAX_BASELINE_BYTES:
+            raise BaselineError(f"larger than {MAX_BASELINE_BYTES} bytes")
+        document: dict[str, Any] = tomllib.loads(data.decode("utf-8"))
+        if unknown := sorted(set(document) - {"version", "entry"}):
+            raise BaselineError(f"unknown key(s) {', '.join(unknown)}")
+        if type(document.get("version")) is not int or document["version"] != 1:
+            raise BaselineError("version must be 1")
+        raw_entries = document.get("entry", [])
+        if not isinstance(raw_entries, list):
+            raise BaselineError("entry must be an array of tables")
+        if len(raw_entries) > MAX_BASELINE_ENTRIES:
+            raise BaselineError(f"more than {MAX_BASELINE_ENTRIES} entries")
+        entries = []
+        for number, raw in enumerate(raw_entries, 1):
+            try:
+                entries.append(_entry(raw))
+            except BaselineError as exc:
+                raise BaselineError(f"entry {number}: {exc}") from exc
+        keys = Counter(e.key for e in entries)
+        if twice := [k for k, n in keys.items() if n > 1]:
+            raise BaselineError(f"entry {twice[0][0]} {twice[0][1]} is listed twice (use count)")
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, BaselineError) as exc:
+        raise BaselineError(f"words baseline {path}: {exc}") from exc
+    return tuple(entries)
+
+
+def baseline_path_in(root: Path, baseline: Path) -> str | None:
+    """The baseline file relative to the repository root, or None when it lies outside."""
+    try:
+        return baseline.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def check_words(root: Path, baseline: Sequence[BaselineEntry], baseline_path: Path) -> WordsResult:
+    """Denied terms against the frozen baseline: only listed hits pass, unused entries are stale."""
+    hits = scan_hits(
+        root,
+        baseline_path=baseline_path_in(root, baseline_path),
+        baseline_terms={e.term for e in baseline},
+        baseline_paths={e.path for e in baseline},
+    )
+    listed = {e.key: e for e in baseline}
+    groups: dict[tuple[str, str, str], list[Hit]] = {}
+    for hit in hits:
+        groups.setdefault(hit.key, []).append(hit)
+    failing: list[tuple[Hit, str]] = []
+    found: Counter[tuple[str, str, str]] = Counter()
+    for key, group in groups.items():
+        entry = listed.get(key)
+        if entry is None:
+            failing += [(hit, "") for hit in group]
+            continue
+        found[key] = len(group)
+        if len(group) > entry.count:
+            note = f" ({len(group)} found, {entry.count} in the baseline)"
+            failing += [(hit, note) for hit in group]
+    failing.sort(key=lambda item: (item[0].path, item[0].line))
+    stale = [
+        Finding(
+            e.path,
+            f"stale baseline entry for {e.term} (fingerprint {e.fingerprint[:12]}, "
+            f"{found[e.key]} of {e.count} found)",
+        )
+        for e in baseline
+        if found[e.key] < e.count
+    ]
+    baselined = sum(n for key, n in found.items() if n <= listed[key].count)
+    return WordsResult(_by_line(failing), stale, baselined)
+
+
+def render_baseline(hits: Sequence[Hit], reason: str) -> tuple[str, int]:
+    """The baseline document for the hits (one entry per path, term and line text).
+
+    Raises ``BaselineError`` for any document ``load_words_baseline`` would
+    reject (entry values, number of entries, size), so nothing unusable is written.
+    """
+    reason = check_reason(reason)
+    counts = Counter(hit.key for hit in hits)
+    order = sorted(
+        {hit.key: hit for hit in reversed(hits)}.values(), key=lambda h: (h.path, h.line)
+    )
+    if len(order) > MAX_BASELINE_ENTRIES:
+        raise BaselineError(
+            f"{len(order)} entries, the baseline holds at most {MAX_BASELINE_ENTRIES} entries"
+        )
+    parts = [BASELINE_HEADER, "\nversion = 1\n"]
+    for hit in order:
+        raw: dict[str, object] = {
+            "path": hit.path,
+            "term": hit.term,
+            "fingerprint": hit.fingerprint,
+            "count": counts[hit.key],
+            "reason": reason,
+        }
+        try:
+            _entry(raw)
+        except BaselineError as exc:
+            raise BaselineError(f"{hit.path}:{hit.line}: {exc}") from exc
+        parts.append(
+            "\n[[entry]]\n"
+            f"{_path_line(hit.path)}\n"
+            f"{_term_line(hit.term)}\n"
+            f'fingerprint = "{hit.fingerprint}"\n'
+            + (f"count = {counts[hit.key]}\n" if counts[hit.key] > 1 else "")
+            + f"reason = {json.dumps(reason, ensure_ascii=False)}\n"
+        )
+    text = "".join(parts)
+    if (size := len(text.encode("utf-8"))) > MAX_BASELINE_BYTES:
+        raise BaselineError(f"{size} bytes, the baseline holds at most {MAX_BASELINE_BYTES} bytes")
+    return text, len(order)
+
+
+def write_baseline(root: Path, baseline: Path, reason: str) -> int:
+    """Create the baseline file once from the current hits; refuses an existing file."""
+    text, entries = render_baseline(scan_hits(root), reason)
+    with baseline.open("x", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    return entries
 
 
 def valid_range(revision_range: str) -> bool:

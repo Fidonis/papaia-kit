@@ -396,7 +396,8 @@ uv run --locked papaia-kit licenses check --python-project . --npm-lock js/packa
 # Regenerate THIRD_PARTY_LICENSES.md (CI runs the same with --check)
 uv run --locked papaia-kit licenses render --python-project . --npm-lock js/package-lock.json
 
-# Denied terms in tracked and new files
+# Denied terms in tracked and new files (optionally against a frozen
+# baseline, see below)
 uv run --locked papaia-kit repo words
 
 # Author, committer, sign-off and wording of every commit in a range
@@ -542,6 +543,44 @@ without a version (`BSD License`, `Apache Software License`), need a
 A few fixed contexts that name no tool are allowed (HTTP header names, key
 daemons, the CSS pointer-shape property and utility classes, attribute access
 on code objects); see `ALLOWED_CONTEXTS_B64` in `py/papaia_kit/repo`.
+
+### Frozen baseline of the word check
+
+A repository whose existing texts use a denied term as product vocabulary
+freezes those places in a baseline file instead of rewriting them. The kit
+itself has no baseline; its own term list stays encoded in the package.
+
+```sh
+# Once: list every current hit with one reason (refuses an existing file)
+uv run --locked papaia-kit repo words --baseline words-baseline.toml \
+    --write-baseline --reason "product term of the chat interface"
+
+# In CI: listed hits pass, every other hit and every stale entry fails
+uv run --locked papaia-kit repo words --baseline words-baseline.toml
+```
+
+Each `[[entry]]` holds `path` (relative to the repository root), `term` (as
+found), `fingerprint` (SHA-256 of the line text without surrounding white
+space), `count` (hits of this term on lines with this text in that file,
+default 1; a line that holds the term twice counts twice) and `reason` (one
+line, no denied term). Unknown keys, duplicate entries and malformed values
+make the file unusable (exit 2). `--write-baseline` refuses (exit 2, no file)
+what the check would reject: more than 10 000 entries, a `count` above 1 000,
+more than 1 MiB, or a hit that is no valid `term`.
+
+- A hit passes only when an entry has the same path, term and fingerprint. A
+  line that moved or changed its indentation keeps its fingerprint; an edited
+  line, the same text in another file, or one more copy of the line than
+  `count` fails.
+- An entry with fewer hits than its `count` is stale and fails until it is
+  removed, so the list only shrinks.
+- In the baseline file itself only the `term = "<term>"` lines of listed terms
+  and the `path = "<path>"` lines of listed paths, exactly as `--write-baseline`
+  writes them, are exempt; comments and every other line are checked. So the
+  baseline can live in the repository even when a listed path holds a term.
+- `--write-baseline` creates the file once. Afterwards entries are removed
+  freely, but every added or changed entry needs a reviewed change with its own
+  reason for that place.
 
 ## License policy
 

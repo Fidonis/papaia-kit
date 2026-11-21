@@ -65,7 +65,17 @@ from papaia_kit.licenses import (
     render_markdown,
 )
 from papaia_kit.names import InvalidName, Kind, entries, exchange_scope, validate
-from papaia_kit.repo import check_commits, scan_files, valid_range
+from papaia_kit.repo import (
+    BaselineError,
+    Finding,
+    check_commits,
+    check_reason,
+    check_words,
+    load_words_baseline,
+    scan_files,
+    valid_range,
+    write_baseline,
+)
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 # Access token of the read-only admin account for ``conformance realm --admin-url``.
@@ -111,6 +121,18 @@ def _parser() -> argparse.ArgumentParser:
     rep = repo.add_subparsers(dest="command", required=True)
     words = rep.add_parser("words", help="denied terms in tracked and new files")
     words.add_argument("--root", type=Path, default=Path())
+    words.add_argument(
+        "--baseline",
+        type=Path,
+        help="frozen baseline of this repository: listed hits pass, other hits and stale "
+        "entries fail",
+    )
+    words.add_argument(
+        "--write-baseline",
+        action="store_true",
+        help="create the --baseline file once from the current hits (refuses an existing file)",
+    )
+    words.add_argument("--reason", help="reason written into every entry with --write-baseline")
     commits = rep.add_parser("commits", help="author, committer, sign-off and message")
     commits.add_argument("--root", type=Path, default=Path())
     commits.add_argument("--email-domain", default="fidonis.de")
@@ -336,20 +358,73 @@ def _licenses(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _repo(args: argparse.Namespace) -> int:
-    if args.command == "words":
-        findings = scan_files(args.root)
-        label = "denied term(s)"
-    else:
-        if not valid_range(args.range):
-            print(f"invalid revision range {args.range!r}", file=sys.stderr)
-            return EXIT_USAGE
-        findings = check_commits(args.root, args.range, args.email_domain)
-        label = "commit rule violation(s)"
+def _print_findings(findings: Sequence[Finding], label: str) -> None:
     for finding in findings:
         print(f"  {finding.location}: {finding.message}", file=sys.stderr)
     if findings:
         print(f"{len(findings)} {label}", file=sys.stderr)
+
+
+def _verdict(clean: bool, message: str) -> int:
+    if not clean:
+        return EXIT_FAIL
+    print(message)
+    return EXIT_OK
+
+
+def _write_words_baseline(args: argparse.Namespace) -> int:
+    if args.baseline is None or args.reason is None:
+        print("--write-baseline needs --baseline and --reason", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        check_reason(args.reason)
+        entries = write_baseline(args.root, args.baseline, args.reason)
+    except BaselineError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    except FileExistsError:
+        print(f"error: {args.baseline} already exists; change it by review", file=sys.stderr)
+        return EXIT_USAGE
+    except OSError as exc:
+        print(f"error: {args.baseline}: {exc.strerror}", file=sys.stderr)
+        return EXIT_USAGE
+    print(f"repo words: wrote {entries} baseline entries to {args.baseline}")
+    return EXIT_OK
+
+
+def _words(args: argparse.Namespace) -> int:
+    if args.write_baseline:
+        return _write_words_baseline(args)
+    if args.reason is not None:
+        print("--reason is only used with --write-baseline", file=sys.stderr)
+        return EXIT_USAGE
+    if args.baseline is None:
+        findings = scan_files(args.root)
+        _print_findings(findings, "denied term(s)")
+        return _verdict(not findings, "repo words: no findings")
+    try:
+        baseline = load_words_baseline(args.baseline)
+    except BaselineError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    result = check_words(args.root, baseline, args.baseline)
+    _print_findings(result.failures, "denied term(s) not in the baseline")
+    _print_findings(
+        result.stale, "stale baseline entr" + ("y" if len(result.stale) == 1 else "ies")
+    )
+    clean = not (result.failures or result.stale)
+    return _verdict(clean, f"repo words: no findings ({result.baselined} baselined)")
+
+
+def _repo(args: argparse.Namespace) -> int:
+    if args.command == "words":
+        return _words(args)
+    if not valid_range(args.range):
+        print(f"invalid revision range {args.range!r}", file=sys.stderr)
+        return EXIT_USAGE
+    findings = check_commits(args.root, args.range, args.email_domain)
+    _print_findings(findings, "commit rule violation(s)")
+    if findings:
         return EXIT_FAIL
     print(f"repo {args.command}: no findings")
     return EXIT_OK
