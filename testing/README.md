@@ -4,6 +4,12 @@ Test doubles and fixtures that modules use in their own test suites, such as the
 test model service and recorded provider responses. Nothing in this directory is
 used at runtime.
 
+## Kit test issuer
+
+`issuer/` is a minimal OIDC token issuer for the server suite
+(`papaia-kit conformance server`) and other CI test stacks. It is never part
+of a product image; see [`issuer/README.md`](issuer/README.md).
+
 ## Test vectors
 
 `vectors/` holds valid and invalid examples of the contract formats. Every

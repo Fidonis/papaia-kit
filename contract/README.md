@@ -9,7 +9,7 @@ disagree, the schema wins and the prose is corrected.
 | `platform-services.md` | `platform-services.v1`, `platform-groups.v1` |
 | `catalog-reader.md` | Consumer behaviour for both files (reader of `papaia_kit.catalog`) |
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
-| [`conformance.md`](conformance.md): conformance suites `manifest`, `catalog-consumer`, `recording`; recording format of provider suites | `recording.v1` |
+| [`conformance.md`](conformance.md): conformance suites `manifest`, `catalog-consumer`, `recording`, `realm`, `server`; recording format of provider suites | `recording.v1` |
 | [`exchange.md`](exchange.md): token exchange client `papaia_kit.exchange`, one audience per token, chain only as declared | none |
 | [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
 

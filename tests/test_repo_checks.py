@@ -52,6 +52,8 @@ CONTEXT_SAMPLES = (
     "SSH_AUTH_SOCK of the ssh-ag" + "ent",
     "cur = conn.cur" + "sor()",
     "el.style.cur" + "sor = 'grab'",
+    'params = {"cur' + 'sor": page}',
+    'page = params.get("cur' + 'sor")',
 )
 
 
@@ -67,6 +69,8 @@ def test_allowed_contexts_pass(text: str) -> None:
         "see cur" + "sor.sh",
         "button { cur" + "sor: pointer; } /* by an ag" + "ent */",
         "User-Ag" + "ent set by the ag" + "ent",
+        '{"Cur' + 'sor": 1}',
+        '{"cur' + 'sor": 1} written in Cur' + "sor",
     ],
 )
 def test_allowed_contexts_do_not_hide_other_hits(text: str) -> None:

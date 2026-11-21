@@ -8,7 +8,11 @@
   or a module's own reader behind a driver command;
 - ``recording``: a provider recording against its format and a pinned digest;
 - ``realm``: clients with token exchange versus audiences, read from a realm
-  export or read-only from the admin API (separation rule, security 1.2).
+  export or read-only from the admin API (separation rule, security 1.2);
+- ``server``: a running MCP server against its declaration, with tokens of the
+  kit test issuer (``tools/list``, standard operations, error envelope, audit
+  row per write, refusal of foreign audience, foreign ``azp`` and several
+  audiences).
 
 See ``contract/conformance.md``.
 """
@@ -58,6 +62,16 @@ from papaia_kit.conformance.recording import (
     recording_digest,
 )
 from papaia_kit.conformance.result import Case, SuiteResult, junit_xml
+from papaia_kit.conformance.server import (
+    SERVER_CHECKS,
+    IssuerTokens,
+    ServerSuiteError,
+    ServerTarget,
+    TokenSource,
+    load_calls,
+    run_server_suite,
+    select_entry,
+)
 
 __all__ = [
     "CHAIN_HOLDER",
@@ -66,12 +80,14 @@ __all__ = [
     "NEVER_AUDIENCE",
     "REALM_CHECKS",
     "RECORDING_FORMAT",
+    "SERVER_CHECKS",
     "Case",
     "CommandDriver",
     "DelegationHolder",
     "DriverError",
     "DriverFactory",
     "Fetch",
+    "IssuerTokens",
     "KitReaderDriver",
     "ManifestError",
     "Observation",
@@ -79,7 +95,10 @@ __all__ = [
     "Realm",
     "RealmError",
     "RecordingError",
+    "ServerSuiteError",
+    "ServerTarget",
     "SuiteResult",
+    "TokenSource",
     "UrllibFetch",
     "audiences",
     "check_manifest_documents",
@@ -91,6 +110,7 @@ __all__ = [
     "ecma_pattern_error",
     "exchange_clients",
     "junit_xml",
+    "load_calls",
     "load_compose_volumes",
     "load_manifest",
     "load_realm_export",
@@ -99,4 +119,6 @@ __all__ = [
     "realm_from_export",
     "recording_digest",
     "run_catalog_consumer",
+    "run_server_suite",
+    "select_entry",
 ]

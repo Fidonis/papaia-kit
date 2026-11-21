@@ -370,6 +370,19 @@ uv run --locked papaia-kit conformance realm --export realm-export.json --junit 
 PAPAIA_KIT_ADMIN_TOKEN=... uv run --locked papaia-kit conformance realm --admin-url https://id.example.org --junit conformance-realm.xml
 ```
 
+`papaia-kit conformance server` checks a running MCP server against its
+declaration in the CI of the server: `tools/list` against `operations[]`,
+`describe_access` and `check_access` without content, the error envelope, one
+audit row per write and the refusal of tokens for a foreign audience, of a
+foreign `azp` and with several audiences. Tokens come from the kit test issuer
+(`testing/issuer/`, CI only):
+
+```sh
+uv run --locked papaia-kit conformance server papaia-app.yaml --url http://127.0.0.1:8000/mcp \
+  --issuer http://127.0.0.1:8080 --azp papaia-studio-gateway --role probe-user \
+  --calls conformance-calls.json --audit-file audit/server.jsonl --junit conformance-server.xml
+```
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,

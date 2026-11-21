@@ -55,7 +55,7 @@ A failure ends the chain. The answer never tells whether an object exists.
 | 3 | `azp` in the allow list of the own audience. An empty list, or no entry for the own audience, refuses every token (fail closed) | `unauthenticated` 401 |
 | 4 | Identity kind: `person` (`person_id` = `sub`, session id present) or `service` (service account client, no session id), by `papaia_kit.names.person_id`; missing or malformed `sub` is refused; the operation must admit the kind | `unauthenticated` 401, kind not admitted `forbidden_or_not_found` 403 |
 | 5 | Revocation list: `iat < global_since`, or a listed `sub` with `iat < since`. Skipped while the source returns None and disabled with `revocations=None` (see below) | `identity_revoked` 401 |
-| 6 | One of the module roles of the route in the flat `roles` claim. `Request.roles` is a required keyword; a route without a module role passes `roles=frozenset()` with `no_role_required=True` and must be declared as such in the server suite (KIT-015) | `forbidden_or_not_found` 403 |
+| 6 | One of the module roles of the route in the flat `roles` claim. `Request.roles` is a required keyword; a route without a module role passes `roles=frozenset()` with `no_role_required=True` and must be declared as such: its server suite runs without `--role` (`contract/conformance.md`) | `forbidden_or_not_found` 403 |
 | 7 | The effect of the operation is released for this `azp` in the allow list | `forbidden_or_not_found` 403 |
 
 Object checks (sharing, rights of the target system) follow in the module or

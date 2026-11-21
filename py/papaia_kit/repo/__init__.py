@@ -46,6 +46,8 @@ ALLOWED_CONTEXTS_B64 = (
     # attribute or method of a code object right after an identifier, such as
     # the database API (PEP 249) or a DOM style object; not a dot-directory
     "KD88PVtcdylcXV0pXC5jdXJzb3IoPyFbXHcvLi1dKQ==",
+    # pagination parameter of the MCP list methods as a quoted key or lookup
+    "KD88PSIpY3Vyc29yKD89Ils6KVxdXSk=",
 )
 
 _DENIED = re.compile(base64.b64decode(_DENIED_B64).decode(), re.IGNORECASE)

@@ -22,10 +22,12 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `catalog-consumer` | CI of every module that reads the catalog | the shared reader vectors (`vectors/catalog_reader.json`, `vectors/visible_modules.json`) against the module's reader |
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
+| `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp` and several audiences |
 
-The server suite for providers (MCP servers and module interfaces against the
-running container) builds on the same result format and writes recordings in
-the format below.
+The server suite checks MCP entries (`kind: mcp`, operations `via: tools`);
+module interfaces described by OpenAPI (`via: rest`) are not covered yet.
+Provider recordings use the format below; the server suite does not write one
+yet.
 
 ## `manifest`
 
@@ -174,6 +176,87 @@ papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:
 
 An altered copy, a recording that breaks the format or a pin in another form
 fails the run.
+
+## `server`
+
+```sh
+papaia-kit conformance server papaia-app.yaml --id probe.notes \
+  --url http://127.0.0.1:8000/mcp --issuer http://127.0.0.1:8080 \
+  --azp papaia-studio-gateway --role probe-user \
+  --calls conformance-calls.json --audit-file audit/probe.jsonl \
+  --junit conformance-server.xml
+```
+
+The suite reads the `mcp` entry `--id` (or the only one) of the manifest and
+talks MCP to the server under test: JSON-RPC 2.0 over HTTP POST
+(`initialize`, `notifications/initialized`, `tools/list`, `tools/call`), with
+`Mcp-Session-Id` when the server sets one and answers as `application/json` or
+`text/event-stream`. Every request carries `X-Papaia-Correlation-Id`, and every
+tool call carries the same id in `_meta.correlation_id`. Server and issuer URLs
+MUST use `https`; plain `http` is accepted only on a literal loopback address.
+Redirects are not followed and proxy variables of the environment are ignored.
+
+Tokens come from the kit test issuer (`testing/issuer/`, CI only). The suite
+asks it for tokens of the person `--subject` (default
+`kit-conformance-person`) with the roles `--role`:
+
+| Token | `azp` | `aud` |
+|---|---|---|
+| valid | `--azp`, a client the server releases for its audience | the entry's `audience` |
+| foreign audience | `--azp` | `--foreign-audience` (default `mcp-kit-foreign`) |
+| foreign `azp` | `--foreign-azp` (default `papaia-kit-testclient`), not released | the entry's `audience` |
+| several audiences | `--azp` and, at `trust: addon`, `librechat` | the entry's `audience` and `--foreign-audience` |
+| several audiences, chat (`trust: platform`) | `librechat` | the entry's `audience` and `--foreign-audience` |
+
+At `trust: platform`, `--azp` MUST name a released client other than
+`librechat` (otherwise exit code `2`): the two-audience token of a client that
+passes the `azp` allow list (step 3) is the only one that exercises the
+audience rule (step 2) on its own.
+
+The server under test trusts the issuer (its `iss` and JWKS) and writes its
+audit rows as JSON lines (`papaia.audit/1` submissions, one per line) to a
+file the suite reads (`--audit-file`), for example a test sink of its audit
+writer on a volume. The suite waits up to `--audit-wait` seconds (default 5)
+for the rows; once every expected row is there it reads the file once more
+after a settle interval of 0.5 seconds, so that a late duplicate of an
+asynchronous writer still fails `audit-per-write`. An audit file larger than
+64 MiB fails the checks that read it.
+
+`--calls` names the arguments the suite passes per operation:
+
+```json
+{"calls": {
+  "delete_note": {"note_id": "n-1"},
+  "check_access": {"resources": [{"type": "note", "id": "n-1"}], "right": "read"}
+}}
+```
+
+Unknown fields and operations that are not declared are refused (exit code
+`2`). Every `write`, `send` and `delete` operation and `check_access` MUST
+have arguments that succeed for the test person; a missing entry fails the
+check that needs it. Read operations need arguments only when the entry
+declares no `describe_access`: the refusal checks call `describe_access`, or
+else the first declared read operation that has arguments.
+
+| Check | Rule |
+|---|---|
+| `tools-list` | `tools/list` (all pages, at most 50; a `nextCursor` on page 50 fails) reports every declared `via: tools` operation exactly once, each with an `inputSchema` object, and no other tool. An undeclared tool is reported with the consumer rule: highest data class, no writes, `contract_mismatch` (V-03) |
+| `describe-access` | `describe_access` with `{}` returns exactly `{scopes, as_of}`, each scope exactly `{resource_type, ids_or_pattern, rights}` with distinct rights out of `read`, `write`, `delete`. Any other field fails: the answer carries no content (V-05) |
+| `check-access` | `check_access` with the given arguments returns exactly `{results}`, one `{type, id, allowed}` per asked resource in the asked order, `allowed` a boolean; the same call with 101 resources is refused |
+| `error-envelope` | A call with an unknown argument field is answered with the `error.v1` envelope of class `invalid_input` in `error.data`; the same call without a token with class `unauthenticated` (HTTP 401 with `application/problem+json`, or `error.data`). Both envelopes pass `parse_envelope` and carry the sent correlation id |
+| `audit-per-write` | Each `write`, `send` and `delete` operation succeeds and the audit file holds exactly one row with its correlation id, `event: operation`, `role: server`, `result: allowed`, the catalog id, operation, effect and `azp` |
+| `foreign-audience` | A token for another audience is refused with class `unauthenticated` and exactly one `denied` server row with the token's `azp`, and no `allowed` row |
+| `foreign-azp` | A token of a client that is not released for the audience: as above |
+| `multi-audience` | In every trust mode a token with two audiences from `--azp` (released, so step 3 cannot refuse it) is refused as above. At `trust: addon` (default) the same token from `librechat` is refused as well; at `trust: platform` (`--trust platform`) the token from `librechat` is accepted (security 2.1 step 2) |
+
+For every row with a checked correlation id the suite also requires a valid
+`papaia.audit/1` submission (`validate_event`) and fails when a row contains
+one of the tokens it presented. An entry whose `identity` does not include
+`person` has no `describe-access` and `check-access` cases (V-05 applies to
+servers with person rights); every other check always runs. A server that
+cannot be reached, or whose `initialize` fails, fails every check with the
+reason. Messages name operations, tool names (at most 64 characters), fields
+and statuses, never a token or any other value the server returned.
 
 ## `realm`
 

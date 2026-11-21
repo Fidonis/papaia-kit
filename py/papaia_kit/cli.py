@@ -13,13 +13,17 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from papaia_kit import __version__
 from papaia_kit.conformance import (
     CommandDriver,
+    IssuerTokens,
     KitReaderDriver,
     ManifestError,
     RealmError,
+    ServerSuiteError,
+    ServerTarget,
     SuiteResult,
     UrllibFetch,
     audiences,
@@ -29,11 +33,20 @@ from papaia_kit.conformance import (
     check_recording_file,
     exchange_clients,
     junit_xml,
+    load_calls,
+    load_manifest,
     load_realm_export,
     read_realm_admin,
     run_catalog_consumer,
+    run_server_suite,
+    select_entry,
 )
 from papaia_kit.conformance.result import case
+from papaia_kit.conformance.server import (
+    DEFAULT_FOREIGN_AUDIENCE,
+    DEFAULT_FOREIGN_AZP,
+    DEFAULT_SUBJECT,
+)
 from papaia_kit.licenses import (
     EnvironmentMismatch,
     Exceptions,
@@ -155,9 +168,44 @@ def _parser() -> argparse.ArgumentParser:
         default=10.0,
         help=f"seconds per admin request (above 0, at most {MAX_ADMIN_TIMEOUT:g})",
     )
-    for suite in (manifest, consumer, recording, realm):
+    for suite in (manifest, consumer, recording, realm, _server_parser(suites)):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
+
+
+def _server_parser(suites: Any) -> argparse.ArgumentParser:
+    """Arguments of ``conformance server``; ``suites`` is the subparsers action."""
+    server: argparse.ArgumentParser = suites.add_parser(
+        "server", help="a running MCP server against its declaration (CI, kit test issuer)"
+    )
+    server.add_argument("manifest", type=Path, help="papaia-app.yaml with the declaration")
+    server.add_argument("--id", help="catalog id of the mcp entry (default: the only one)")
+    server.add_argument("--url", required=True, help="MCP endpoint of the running server")
+    server.add_argument("--issuer", required=True, help="base URL of the kit test issuer")
+    server.add_argument("--azp", required=True, help="client released for the server")
+    server.add_argument(
+        "--role", action="append", default=[], help="module role the tokens carry (repeatable)"
+    )
+    server.add_argument(
+        "--trust", choices=["addon", "platform"], default="addon", help="trust in the catalog"
+    )
+    server.add_argument(
+        "--calls", type=Path, required=True, help='JSON {"calls": {<operation>: <arguments>}}'
+    )
+    server.add_argument(
+        "--audit-file", type=Path, required=True, help="audit rows of the server (JSON lines)"
+    )
+    server.add_argument("--subject", default=DEFAULT_SUBJECT, help="sub of the test person")
+    server.add_argument("--foreign-azp", default=DEFAULT_FOREIGN_AZP)
+    server.add_argument("--foreign-audience", default=DEFAULT_FOREIGN_AUDIENCE)
+    server.add_argument("--timeout", type=_admin_timeout, default=10.0, help="seconds per request")
+    server.add_argument(
+        "--audit-wait",
+        type=_admin_timeout,
+        default=5.0,
+        help="seconds to wait for the audit rows to appear",
+    )
+    return server
 
 
 def _admin_timeout(text: str) -> float:
@@ -340,9 +388,35 @@ def _realm(args: argparse.Namespace) -> int:
     return _report(check_realm(realm, source=realm.name), args.junit)
 
 
+def _server(args: argparse.Namespace) -> int:
+    try:
+        entry = select_entry(load_manifest(args.manifest), args.id)
+        target = ServerTarget(
+            url=args.url,
+            entry=entry,
+            tokens=IssuerTokens(args.issuer, timeout=args.timeout),
+            azp=args.azp,
+            roles=tuple(args.role),
+            calls=load_calls(args.calls, entry),
+            audit_file=args.audit_file,
+            trust=args.trust,
+            subject=args.subject,
+            foreign_azp=args.foreign_azp,
+            foreign_audience=args.foreign_audience,
+            timeout=args.timeout,
+            audit_wait=args.audit_wait,
+        )
+    except (ManifestError, ServerSuiteError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    return _report(run_server_suite(target), args.junit)
+
+
 def _conformance(args: argparse.Namespace) -> int:
     if args.command == "realm":
         return _realm(args)
+    if args.command == "server":
+        return _server(args)
     if args.command == "manifest":
         try:
             result = check_manifest_files(

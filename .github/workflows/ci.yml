@@ -164,6 +164,30 @@ jobs:
       - name: Known vulnerabilities in the lock files
         run: make vulns
 
+  issuer-image:
+    name: Kit test issuer image (hadolint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # hadolint/hadolint:v2.12.0, pinned by digest.
+      - name: hadolint
+        run: >-
+          docker run --rm -i
+          hadolint/hadolint@sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e
+          < testing/issuer/Dockerfile
+      # Exercises the base image digest and pip --require-hashes.
+      - name: Build
+        run: docker build --pull -t papaia-kit-test-issuer:ci testing/issuer
+      - name: Refuses to start without --public-url
+        run: |
+          if docker run --rm papaia-kit-test-issuer:ci; then
+            echo "issuer started without --public-url" >&2
+            exit 1
+          fi
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
