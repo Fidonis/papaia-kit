@@ -8,7 +8,7 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0 was an untagged
 snapshot.
 
-## exposes.v1 1.1.0 (unreleased)
+## exposes.v1 1.1.0 (kit 0.1.2)
 
 - Optional boolean `header_identity` per entry (default `false`): the service
   accepts a person's identity from a request header set by the edge or a gate.
@@ -19,7 +19,7 @@ snapshot.
   section valid under 1.0.0 stays valid; a section with the marker is refused
   by a validator of 1.0.0.
 
-## me-contract.v2 2.0.0 (unreleased)
+## me-contract.v2 2.0.0 (kit 0.1.2)
 
 - First version of the personal-area contract generation 2: the declaration
   `personal_settings:` with `api: 2` (groups with roles and the fresh sign-in
@@ -33,7 +33,7 @@ snapshot.
   come from the `exposes` entry of kind `me`; data classes use the platform
   scale only. Unknown fields are rejected.
 
-## audit.v1 1.2.0 (unreleased)
+## audit.v1 1.2.0 (kit 0.1.2)
 
 - Events `erasure_journaled`, `erasure_journal_flushed` and
   `erasure_renumbering_acknowledged` for the writes of the erasure journal.
@@ -44,7 +44,7 @@ snapshot.
   field became required, so every row valid under 1.1.0 stays valid; a row
   with the new events or fields is refused by a validator of 1.1.0.
 
-## injection-corpus.v1 1.0.0 (unreleased)
+## injection-corpus.v1 1.0.0 (kit 0.1.2)
 
 - First version: corpus file `papaia.injection-corpus/1` with `version` and
   cases (carrier, marker, data class, delivery, literal, content, obey,

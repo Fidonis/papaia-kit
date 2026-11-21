@@ -5,7 +5,12 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
-## [Unreleased]
+## [0.1.2] - 2026-11-21
+
+Release for the personal-area contract version 2: consumers that read
+`me-contract.v2` (and the newer `exposes.v1` 1.1.0 and `audit.v1` 1.2.0)
+re-vendor the wheel from the release registry and update `kit.lock` and
+`uv.lock` (see "Releases and pinning" in the README).
 
 ### Added
 

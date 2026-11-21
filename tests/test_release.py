@@ -129,8 +129,8 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_patch_release_for_re_vendoring() -> None:
-    assert VERSION == "0.1.1"
+def test_version_is_the_patch_release_for_the_me_contract_v2() -> None:
+    assert VERSION == "0.1.2"
 
 
 def test_cryptography_range_is_not_capped_below_the_consumers_release() -> None:
@@ -295,7 +295,7 @@ def test_changelog_entry_is_required(
         ("v0.1.1;true", "abs"),
         ("v01.1.1", "abs"),
         ("-v0.1.1", "abs"),
-        ("v0.1.2", "abs"),  # well formed, but no such tag
+        ("v9.9.9", "abs"),  # well formed, but no such tag
         (TAG, "relative"),
         (TAG, "inside"),
         (TAG, "dotdot"),
