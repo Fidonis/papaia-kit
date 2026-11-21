@@ -44,6 +44,46 @@ outgoing = correlation_headers(correlation_id)  # for every follow-up call
 validate_event(event)  # raises AuditEventError naming fields, never values
 ```
 
+## Audit writer
+
+`papaia_kit.audit.writer.AuditWriter` writes each event into the source's
+outbox table `audit_outbox`, in the caller's own transaction, and a delivery
+loop sends the outbox in order to `papaia-audit` over mutual TLS. Rows are
+deleted only after `papaia-audit` acknowledged them. There is no read route:
+events are read only from `papaia-audit`. Details and the ingest format are in
+`contract/audit.md` ("Writer and ingest").
+
+```python
+import threading
+from papaia_kit.audit.transport import HttpsIngestTransport
+from papaia_kit.audit.writer import AuditWriter
+
+transport = HttpsIngestTransport(
+    cert_file="/run/secrets/audit-client.crt",  # client certificate of the platform PKI
+    key_file="/run/secrets/audit-client.key",
+    ca_file="/run/secrets/platform-ca.crt",
+)  # https://papaia-audit:8443/v1/ingest by default; http:// is refused
+writer = AuditWriter(pool.connection, transport, dialect="postgres")
+writer.ensure_schema()  # or run papaia_kit.audit.outbox.outbox_ddl("postgres") in a migration
+
+with pool.connection() as conn:  # the transaction of the effect
+    apply_the_change(conn)
+    writer.write(conn, event)  # same transaction; returns source_seq
+
+stop = threading.Event()
+threading.Thread(target=writer.run, args=(stop,), daemon=True).start()
+```
+
+For asyncio applications (FastAPI) use `AsyncAuditWriter` with an async
+connection (psycopg `AsyncConnection`, aiosqlite) and
+`ThreadedIngestTransport(transport)`; start `writer.run(stop)` as a task in the
+lifespan handler and set `stop` on shutdown.
+
+The `postgres` dialect works with psycopg 3 (sync and async) and psycopg2;
+`sqlite` with `sqlite3` and aiosqlite. `write` locks the source's counter row
+until the caller's transaction ends, so keep transactions that write audit
+rows short.
+
 ## Development
 
 Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.

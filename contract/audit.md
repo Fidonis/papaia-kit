@@ -17,6 +17,105 @@ A source hands each event to the kit's audit writer, which stores it in the
 source's outbox and delivers it to `papaia-audit`. `papaia-audit` is the only
 store that can be read.
 
+## Writer and ingest
+
+Python: `papaia_kit.audit.writer` (`AuditWriter`, `AsyncAuditWriter`),
+`papaia_kit.audit.outbox`, `papaia_kit.audit.transport`.
+
+**Outbox.** A source keeps two tables in its own database (`outbox_ddl`
+creates them for SQLite and PostgreSQL):
+
+| Table | Columns |
+|---|---|
+| `audit_outbox_state` | one row: `id = 1`, `last_source_seq` |
+| `audit_outbox` | `source_seq` (key), `created_at` (the event's `time`), `body` (compact JSON) |
+
+`write(conn, event)` runs in the caller's open transaction, next to the effect
+it records: it validates the event as a submission, increments
+`last_source_seq` and inserts the row. The caller commits or rolls back both
+together. The counter row stays locked until the transaction ends, so
+`source_seq` is gapless (a rollback returns its number) and rows commit in
+`source_seq` order. The price is throughput: all transactions that write audit
+rows for one source run one after another, so a caller keeps such a
+transaction short and calls `write` as late in it as possible. The event must not carry `source_seq` (the writer assigns
+it) nor `source`, `seq`, `prev_hash` or `hash` (assigned by `papaia-audit`).
+
+**Delivery.** One loop per source reads the oldest rows, at most 500, and sends
+them in `source_seq` order. A row is deleted only after `papaia-audit`
+acknowledged it with the `seq` it assigned. A failed call keeps every row and
+is retried with exponential backoff (1 s doubling up to 60 s, with jitter); the
+next call starts again at the lowest unacknowledged row. Delivery is
+therefore at least once, and `source_seq` is the idempotency key:
+`papaia-audit` stores each `(source, source_seq)` once and acknowledges a
+repeat with the `seq` it already assigned. Nothing is lost on restart, because
+the outbox is the source's own database. While `papaia-audit` is unreachable
+the source keeps working and the outbox grows; `status()` reports depth and
+the oldest `time` for `papaia_audit_outbox_depth{source}`.
+
+**Request.** `POST https://papaia-audit:8443/v1/ingest` over TLS with the
+source's client certificate from the platform PKI; plaintext is refused, the
+server certificate must chain to the platform CA and match the host name.
+`papaia-audit` takes `source` from the client certificate. Body:
+`Content-Type: application/x-ndjson`, 1 to 500 lines, one compact submission
+per line, ascending `source_seq`.
+
+**Storing a batch.** `papaia-audit` handles the lines of a request in
+ascending `source_seq` and stores a line only when its `source_seq` is the
+next one for the source (the highest stored plus 1, or 1 for a new source). A
+line with a `source_seq` already stored is a repeat: it is not stored again
+and is acknowledged with the `seq` it already has. At the first line it does
+not store, for whatever reason (invalid submission, unknown schema version, a
+gap in `source_seq`, a storage error), it stops and leaves that line and every
+later line unstored. A gap cannot arise from the writer, which deletes only
+acknowledged leading rows and whose counter is gapless; it means that rows
+were removed from the outbox, and `papaia-audit` never closes it on its own.
+`seq` therefore rises with `source_seq`, and the hash chain of a source
+follows `source_seq` order.
+
+**Response.** `200` with
+
+```json
+{"acknowledged": [{"source_seq": 9021, "seq": 18233}]}
+```
+
+listing the leading lines of the request that are stored or were already
+stored, in request order, each once, with strictly rising `seq`: a prefix of
+the batch, possibly empty. When the first line is not stored, the response is
+`422` with an error envelope whose `error_code` names the cause
+(`audit.invalid_submission`, `audit.unsupported_format`,
+`audit.source_seq_gap`); it carries no event content. Any other status, more
+than 256 KiB, an unknown field, a non-integer or non-positive number, an entry
+for a row that was not sent, and any list that is not a prefix of the batch in
+order with rising `seq` counts as no acknowledgement: the writer deletes
+nothing and retries. The rows after an acknowledged prefix stay in the outbox
+and are sent again, starting the next batch.
+
+**A row that is never accepted.** Rows stay in the outbox until acknowledged
+and are never skipped, so a row `papaia-audit` will not store (for example a
+submission of a newer schema than the service knows) holds back every later
+row of that source. The writer keeps running and retrying with backoff; the
+source keeps working. The stall shows as:
+
+- the warning `audit delivery failed: rejected (<n> rows, kept, status 422)`
+  on every attempt when the first row of the batch is refused, or
+  `not_acknowledged` when the service answers `200` with an empty list;
+- outbox depth (`status().depth`, `papaia_audit_outbox_depth{source}`) that
+  only grows, and an oldest `time` (`status().oldest_time`) that no longer
+  moves; `doctor audit` reports `warn` from 10 000 rows or an oldest row
+  older than 15 minutes and `fail` with mail from 100 000 rows (governance
+  GV-01), so a stall reaches the operator even below those depths through
+  the age;
+- on the `papaia-audit` side, the `error_code` of the refused line in its own
+  log.
+
+The operator brings the two sides to the same contract version: update
+`papaia-audit` when the source writes a newer schema, or the source when it
+writes something the current schema refuses. A row is never deleted from the
+outbox by hand to clear a stall; that would create the gap described above.
+
+The writer logs reason codes and row counts only, never an event or a
+response.
+
 ## Two forms of one event
 
 | Form | Schema | Carries |
