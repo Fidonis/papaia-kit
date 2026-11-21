@@ -7,6 +7,7 @@ import importlib.util
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -376,3 +377,20 @@ def test_patterns_css_is_layered_after_the_tokens() -> None:
     patterns = (DIST / "css" / "patterns.css").read_text(encoding="utf-8")
     body = patterns.split("\n", 1)[1]
     assert f"@layer pk.patterns {{\n{body}}}\n" in css
+
+
+# --- theme-sync.js for React consoles ---------------------------------------------
+
+
+def test_theme_sync_script_is_generated_from_its_source() -> None:
+    shipped = (DIST / "js" / "theme-sync.js").read_text(encoding="utf-8")
+    source_text = (REPO_ROOT / "ui" / "theme-sync.js").read_text(encoding="utf-8")
+    header, _, body = shipped.partition("\n")
+    assert header.startswith("/* ") and "ui/theme-sync.js" in header
+    assert body == source_text
+    assert "window.pkTheme" in body
+    node = shutil.which("node")
+    assert node is not None, "node is part of the tool chain (make bootstrap)"
+    subprocess.run(  # noqa: S603 - fixed tool and path, no shell
+        [node, "--check", str(DIST / "js" / "theme-sync.js")], check=True, capture_output=True
+    )

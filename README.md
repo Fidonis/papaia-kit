@@ -134,7 +134,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.
 ```sh
 make bootstrap   # uv sync --locked, npm ci
 make lint        # ruff, mypy, yamllint, shellcheck, typecheck, wording, licenses, tokens
-make test        # pytest
+make test        # pytest, node --test
 make release TAG=vX.Y.Z REGISTRY=/abs/path   # see "Building a release"
 ```
 
@@ -184,6 +184,14 @@ with `pk = shell_context(shell_input)`. The page loads
 `/_kit/<version>/css/papaia-kit.css` and `/_kit/<version>/js/shell.js` from
 `dist/`; the shell works without the script.
 
+React consoles additionally load `/_kit/<version>/js/theme-sync.js`: the footer
+button switches `data-theme` at once and writes the setting through
+`POST /_kit/appearance` in the background (on failure the form is posted the
+plain way); when the tab shows again, a new `pk_ui` cookie from another module
+applies the appearance and fires the window event `pk:preferences` with
+`{appearance, locale}`. `window.pkTheme.apply("dark")` switches the view after
+the console changed the setting through its own server.
+
 ```sh
 uv run --locked papaia-kit shell render --input contract/shell/inputs/rs-anna-de-light.json
 uv run --locked papaia-kit shell normalize page.html
@@ -222,6 +230,30 @@ come from the system time zone database of the image.
 ```sh
 uv run --locked papaia-kit messages check                 # the kit's message files
 uv run --locked papaia-kit messages check --dir messages  # a module's message files
+```
+
+## TypeScript package
+
+`js/` is the npm package `@papaia/kit` for React consoles. It carries the same
+helpers as the Python package and runs the same vectors
+(`contract/vectors/`); `tests/test_ts_parity.py` compares both outputs.
+
+```ts
+import { readCatalog, resolveFrom, visibleModules } from "@papaia/kit";
+
+const catalog = readCatalog(catalogJson);  // checks ui[] strictly, throws CatalogShapeError
+const switcher = visibleModules(catalog, idTokenClaims.roles);
+const back = resolveFrom(catalog, new URLSearchParams(location.search).get("from"));
+// back?.url, back?.title.de -> breadcrumb "Zurück zu <title>"; null: no breadcrumb
+```
+
+The package ships TypeScript sources (`exports` points to `src/index.ts`, imports
+inside carry `.ts` extensions): consumers build with a bundler and
+`allowImportingTsExtensions`, as the Vite templates do. Visibility is display
+only; every module checks rights server-side.
+
+```sh
+cd js && npm run typecheck && npm test
 ```
 
 ## Erasure journal
@@ -596,18 +628,20 @@ uv run --locked papaia-kit repo commits origin/main..HEAD
 (`platform/services.json`) and the group list (`platform/groups.json`). It
 checks size, strict JSON, the schema, unique ids and every entry's
 `content_hash` (RFC 8785), keeps the last valid state when a file is invalid,
-reports added, changed and removed entries, and derives the switcher with
-`visible_modules(catalog, roles)` and link states with `link_state`. Behaviour
+reports added, changed and removed entries, derives the switcher with
+`visible_modules(catalog, roles)` and link states with `link_state`, and
+resolves the return path with `resolve_from(catalog, from)`. Behaviour
 and shared vectors (`contract/vectors/`) are described in
 `contract/catalog-reader.md`.
 
 ```python
-from papaia_kit.catalog import ServicesReader, visible_modules
+from papaia_kit.catalog import ServicesReader, resolve_from, visible_modules
 
 reader = ServicesReader("/etc/papaia/platform/services.json")
 catalog = reader.get()  # checks the file at most every 30 s
 if catalog is not None:
     switcher = visible_modules(catalog, id_token_claims["roles"])
+    back = resolve_from(catalog, request.args.get("from"))  # None: no breadcrumb
 ```
 
 Holders of delegations and the personal area take every expiry date they show

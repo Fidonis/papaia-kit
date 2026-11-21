@@ -17,6 +17,17 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   copy, so places that missed the run never deliver the removed entries
   again. Each run writes one `retention_run` row (`count`, `seq`,
   `delivered`, `renumbered`).
+- TypeScript package `@papaia/kit`: catalog types and `readCatalog()` (checks
+  `ui[]` strictly against `platform-services.v1`), `visibleModules()`,
+  `linkState()` and `resolveFrom()`, tested with `node --test` against the
+  shared vectors; `tests/test_ts_parity.py` compares the Python and the
+  TypeScript output for every vector. `make test` runs both.
+- Catalog: `resolve_from(catalog, from)` for the return path
+  `<module>:<target>:<key>` with the shared vectors `contract/vectors/from.json`
+  (foreign, malformed and stopped-module values are discarded).
+- `dist/js/theme-sync.js` (from `ui/theme-sync.js`) for React consoles:
+  appearance switch without reload, fallback to the plain form post, `pk_ui`
+  sync across hosts with the window event `pk:preferences`.
 
 ## [0.1.4] - 2026-11-21
 

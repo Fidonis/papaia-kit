@@ -1,5 +1,6 @@
 """Catalog reader: loads the platform catalog, validates it against its schema, computes
-its hash and derives the modules visible to a set of roles.
+its hash, derives the modules visible to a set of roles and resolves the return path
+(``from`` parameter) to an address of a catalog target.
 
 Every module reads ``platform/services.json`` and ``platform/groups.json`` with
 this package and nothing else, so behaviour on an invalid, new, changed or
@@ -58,9 +59,16 @@ from papaia_kit.catalog.reader import (
     ServicesReader,
     diff,
 )
+from papaia_kit.catalog.return_path import (
+    ADMIN_TARGET,
+    MAX_FROM_LENGTH,
+    ReturnTarget,
+    resolve_from,
+)
 from papaia_kit.catalog.visible import LinkState, link_state, visible_modules
 
 __all__ = [
+    "ADMIN_TARGET",
     "DELEGATION_DAYS_LIMIT",
     "FOUR_EYES_DEFAULT",
     "GROUPS_FORMAT",
@@ -68,6 +76,7 @@ __all__ = [
     "MAX_AGE_SECONDS",
     "MAX_BYTES",
     "MAX_DEPTH",
+    "MAX_FROM_LENGTH",
     "REMOVED_CAUSE",
     "REMOVED_ERROR_CLASS",
     "REMOVED_ERROR_CODE",
@@ -88,6 +97,7 @@ __all__ = [
     "LinkState",
     "Reader",
     "ReaderStatus",
+    "ReturnTarget",
     "ReviewDecision",
     "ServicesReader",
     "State",
@@ -103,6 +113,7 @@ __all__ = [
     "parse_groups",
     "parse_services",
     "require_entry",
+    "resolve_from",
     "review_decision",
     "visible_modules",
 ]

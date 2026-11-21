@@ -1,4 +1,5 @@
-"""Generate ``dist/`` from ``tokens/`` and ``ui/``: stylesheets, shell script, Tailwind preset,
+"""Generate ``dist/`` from ``tokens/`` and ``ui/``: stylesheets, shell script,
+theme-sync script for React consoles, Tailwind preset,
 fonts, icons.
 
 ``tokens/papaia.tokens.json`` is the one source of the values,
@@ -449,6 +450,7 @@ def generate(root: Path) -> dict[str, bytes]:
     shell_js = _source_text(root / "ui" / "shell.js")
     patterns = patterns_css(source)
     patterns_header = f"/* {GENERATED.format(source='patterns.css')} */\n"
+    theme_sync_js = _source_text(root / "ui" / "theme-sync.js")
     combined = (
         "/* "
         + SHELL_GENERATED.format(
@@ -464,6 +466,7 @@ def generate(root: Path) -> dict[str, bytes]:
         "css/patterns.css": (patterns_header + patterns).encode("utf-8"),
         "css/papaia-kit.css": combined.encode("utf-8"),
         "js/shell.js": _generated("ui/shell.js", shell_js),
+        "js/theme-sync.js": _generated("ui/theme-sync.js", theme_sync_js),
         "tailwind/preset.cjs": preset(tokens).encode("utf-8"),
         "icons/sprite.svg": sprite(source, media),
         f"{KEYCLOAK}/css/tokens.css": css,

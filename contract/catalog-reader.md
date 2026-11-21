@@ -98,12 +98,41 @@ module with switcher id `id`:
 Visibility is display only. Every target checks rights server-side on every
 request; the switcher is never the control.
 
-## 6. Shared vectors
+## 6. Return path
+
+The calling module appends `?from=<module>:<target>:<key>` to an address in
+another module. The called module resolves it with
+`resolve_from(catalog, from)` (TypeScript: `resolveFrom`) and shows the
+breadcrumb "Zurück zu <title>" only for a result:
+
+```
+key = "-"               the target pattern has no placeholder (list targets)
+    | <id>              one placeholder; id = [A-Za-z0-9-]{1,64}, not "-"
+    | <id>~<version>    two placeholders; version = [1-9][0-9]{0,8}
+```
+
+- `module` is a switcher id of a running surface; `target` is a name in its
+  `targets`, or `admin` for its `admin_url`.
+- The address is `public_url` without trailing `/` joined with the pattern,
+  the placeholders filled in order; `after_done`, when the target names one,
+  is joined the same way.
+- Everything else is discarded, without breadcrumb, redirect or message: an
+  unknown or stopped module, an unknown target, a key that does not fit the
+  number of placeholders, any other character (`/`, `.`, `%`, white space,
+  a line break, non-ASCII), a third `:`, a scheme, `//`, and any value longer
+  than 256 characters.
+- An address passed as a parameter is never evaluated, so the result can only
+  lead to a host the catalog names.
+
+## 7. Shared vectors
 
 | File | Content |
 |---|---|
 | `vectors/visible_modules.json` | One catalog, role sets with the expected switcher order, link cases (`open`, `locked`, `hidden`, `absent`) |
+| `vectors/from.json` | One catalog with targets, `from` values with the expected return address (`module`, `target`, `url`, `after_done`) or `null` for a discarded value |
 | `vectors/catalog_reader.json` | Ordered file versions against one path (absent before the first read, valid, not JSON, unknown field, hash mismatch, duplicate id, delegation `idle_days` greater than `max_days`, delegation lifetime above 7 / 30 days in `kritis`, duplicate member name, lone surrogate, number out of range, integer above 2^53, nesting too deep, new, changed, stopped, removed entry, file removed) with the expected state in use, absent flag and changes |
 
-Every implementation of the reader runs both files unchanged. The Python
+Every implementation of the reader runs these files unchanged; the Python and
+the TypeScript package both do, and `tests/test_ts_parity.py` compares their
+outputs. The Python
 package finds them under `papaia_kit.contract_dir() / "vectors"`.
