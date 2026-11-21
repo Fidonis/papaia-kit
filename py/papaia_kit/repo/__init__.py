@@ -57,6 +57,9 @@ ALLOWED_CONTEXTS_B64 = (
     "KD88PVtcdylcXV0pXC5jdXJzb3IoPyFbXHcvLi1dKQ==",
     # pagination parameter of the MCP list methods as a quoted key or lookup
     "KD88PSIpY3Vyc29yKD89Ils6KVxdXSk=",
+    # English product name of the manager's map of knowledge sources (glossary
+    # entry 17, decision E-11), exact case, as a whole name only
+    "KD88IVtcdy1dKUFJIE1hcHM/KD8hW1x3LV0p",
 )
 
 _DENIED = re.compile(base64.b64decode(_DENIED_B64).decode(), re.IGNORECASE)
@@ -118,10 +121,15 @@ def line_fingerprint(line: str) -> str:
     return hashlib.sha256(line.strip().encode("utf-8")).hexdigest()
 
 
+def versionable_files(root: Path) -> list[str]:
+    """Paths git would version in ``root`` (tracked plus new, not ignored), sorted."""
+    listed = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    return sorted(set(filter(None, listed.split("\0"))))
+
+
 def _text_files(root: Path) -> Iterable[tuple[str, str]]:
     """Every file git would version (tracked plus new, not ignored) that holds text."""
-    listed = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-    for rel in sorted(set(filter(None, listed.split("\0")))):
+    for rel in versionable_files(root):
         path = root / rel
         if path.name in _SKIPPED_NAMES or not path.is_file() or path.is_symlink():
             continue

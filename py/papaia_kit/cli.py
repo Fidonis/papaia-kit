@@ -92,6 +92,7 @@ from papaia_kit.repo import (
     valid_range,
     write_baseline,
 )
+from papaia_kit.ui import words_cli
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 # Access token of the read-only admin account for ``conformance realm --admin-url``.
@@ -159,16 +160,8 @@ def _parser() -> argparse.ArgumentParser:
     commits.add_argument("--email-domain", default="fidonis.de")
     commits.add_argument("range", help="revision range, e.g. origin/main..HEAD or HEAD")
 
-    names = groups.add_parser("names", help="naming register")
-    nam = names.add_subparsers(dest="command", required=True)
-    kinds = [k.value for k in Kind]
-    listing = nam.add_parser("list", help="print the register as JSON")
-    listing.add_argument("--kind", choices=kinds)
-    check_names = nam.add_parser("check", help="fail on any name that breaks the register")
-    check_names.add_argument("--kind", choices=kinds, required=True)
-    check_names.add_argument("name", nargs="+")
-    scope = nam.add_parser("scope", help="print the exchange scope of one audience")
-    scope.add_argument("audience")
+    _names_parser(groups)
+    words_cli.add_parser(groups)
 
     conformance = groups.add_parser("conformance", help="conformance suites of the contract")
     suites = conformance.add_subparsers(dest="command", required=True)
@@ -200,6 +193,22 @@ def _parser() -> argparse.ArgumentParser:
     for suite in (manifest, consumer, recording, static, realm, servers, injection):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
+
+
+def _names_parser(
+    groups: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    """Arguments of ``names``."""
+    names = groups.add_parser("names", help="naming register")
+    nam = names.add_subparsers(dest="command", required=True)
+    kinds = [k.value for k in Kind]
+    listing = nam.add_parser("list", help="print the register as JSON")
+    listing.add_argument("--kind", choices=kinds)
+    check_names = nam.add_parser("check", help="fail on any name that breaks the register")
+    check_names.add_argument("--kind", choices=kinds, required=True)
+    check_names.add_argument("name", nargs="+")
+    scope = nam.add_parser("scope", help="print the exchange scope of one audience")
+    scope.add_argument("audience")
 
 
 def _static_parser(
@@ -788,6 +797,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "repo": _repo,
         "names": _names,
         "conformance": _conformance,
+        "words": words_cli.run,
     }
     try:
         return handlers[args.group](args)
@@ -800,6 +810,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     except subprocess.CalledProcessError as exc:
         print(f"error: {' '.join(exc.cmd)} failed: {exc.stderr}", file=sys.stderr)
         return EXIT_USAGE
+
+
+def words_main(argv: Sequence[str] | None = None) -> int:
+    """Entry point ``pk-words``: the same as ``papaia-kit words``."""
+    return main(["words", *(sys.argv[1:] if argv is None else argv)])
 
 
 if __name__ == "__main__":

@@ -30,4 +30,4 @@ consequences:
   last_change_not_saved: Your last change was not saved; it is still in this window.
   read_only: You can only view the workflow.
   nothing_started_kept: Nothing has been started yet; your entries are kept.
-  block_locked: The block is locked.
+  block_locked: The building block is locked.

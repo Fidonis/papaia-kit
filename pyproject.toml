@@ -33,6 +33,7 @@ dependencies = [
 
 [project.scripts]
 papaia-kit = "papaia_kit.cli:main"
+pk-words = "papaia_kit.cli:words_main"
 
 [dependency-groups]
 dev = [
@@ -54,6 +55,7 @@ packages = ["py/papaia_kit"]
 "schemas" = "papaia_kit/_data/schemas"
 "policy" = "papaia_kit/_data/policy"
 "contract" = "papaia_kit/_data/contract"
+"glossary" = "papaia_kit/_data/glossary"
 "testing/vectors" = "papaia_kit/_data/vectors"
 "testing/injection" = "papaia_kit/_data/injection"
 
@@ -63,6 +65,7 @@ include = [
     "schemas/",
     "policy/",
     "contract/",
+    "glossary/",
     "testing/vectors/",
     "testing/injection/",
     "LICENSE",

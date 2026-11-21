@@ -604,7 +604,9 @@ without a version (`BSD License`, `Apache Software License`), need a
 `repo words` reports tool and vendor names, private tooling and key prefixes.
 A few fixed contexts that name no tool are allowed (HTTP header names, key
 daemons, the CSS pointer-shape property and utility classes, attribute access
-on code objects); see `ALLOWED_CONTEXTS_B64` in `py/papaia_kit/repo`.
+on code objects, and the English product name of the map of knowledge sources
+from the glossary, exact case and as a whole name); see
+`ALLOWED_CONTEXTS_B64` in `py/papaia_kit/repo`.
 
 ### Frozen baseline of the word check
 
@@ -643,6 +645,87 @@ more than 1 MiB, or a hit that is no valid `term`.
 - `--write-baseline` creates the file once. Afterwards entries are removed
   freely, but every added or changed entry needs a reviewed change with its own
   reason for that place.
+
+## Glossary and word check
+
+`glossary/glossary.yaml` is the binding German/English glossary of every
+user-facing text (68 entries plus a `fixed` part), checked against
+`glossary/glossary.schema.json`. Each entry has `id`, `nr`, `restricted`,
+`scope` (`ui`, `admin`, `doc`), an optional `note` and per language `term`,
+optional `plural` and `variants`, `definition`, `replaces` (outdated words as
+patterns), optional `compound` (`head` default, or `any`), `allow_in_sentence`
+and `restricted_words`. The `fixed` part holds the form of address (`Sie` and
+the pattern of the informal form), the display names of the modules, the role
+display (`Studio-Prüfer`, `Data Reviewer`, `role_display()`) and the list of
+mandatory places.
+
+Pattern rules (one implementation, Python `re` on `str`):
+
+- A word boundary is `(?<!\w)...(?!\w)` (or the forms with `[\w-]`); `\w` is
+  Unicode, so "Verfügbare Quellen" matches and "Datenquellen" does not. The
+  schema rejects `\b` and `\p{...}`; the third-party `regex` package is not used.
+- Upper and lower case are the same; `(?-i:...)` makes a part exact.
+- At load the boundary is dropped by the compound mode: `head` also reports a
+  hit at the end of a compound ("Sprachassistent"), `any` at every position
+  ("Notabschaltungsseite"). A pattern that does not compile stops the load with
+  the line of the file; so does a pattern that matches a term of the glossary.
+- A word that is a term in another meaning ("Freigabe", "Katalog", "Konto")
+  is never replaced; its entry is `restricted` and stage W3 limits it.
+
+The word check (`papaia-kit words`, also installed as `pk-words`) reads a module
+repository. Five sources are the five CI stages:
+
+| Source | Files | Language |
+|---|---|---|
+| `ui` | `i18n/export/{de,en}.json`: JSON array of `{key, text, kind[, fuzzy]}`, `kind` in `nav`, `title`, `button`, `tab`, `text`, `message` | file name |
+| `templates` | text nodes and `title`/`alt`/`placeholder`/`aria-label`/`label` of `*.html`, `*.tsx`, `*.jsx` (Jinja tags, scripts and code removed) | `.de.`/`.en.` in the name, a `de`/`en` directory, `<html lang>`; else both lists |
+| `docs` | `docs/help/**/*.md` without code and link targets | as above |
+| `mails` | `**/mail/**/*.j2`, `**/mails/**/*.j2` | as above |
+| `messages` | string values of `**/messages/*.{de,en}.yaml`, `**/codes.{de,en}.yaml` | file name |
+
+Files are what git would version (tracked plus new, not ignored), or every file
+outside a git work tree; `node_modules`, `vendor`, `.venv`, `tests` and
+`fixtures` are skipped (`--exclude GLOB` adds more).
+
+| Check | Over | Fails on |
+|---|---|---|
+| W1 replaced words | every source | a `replaces` pattern of the file's language (the role word of `allow_in_sentence` passes in `text` and `message`); the informal address in German texts |
+| W2 mandatory places | `ui` | a mandatory place without key or `nicht vorhanden` in `i18n/glossary-map.yaml`; a mapped text that differs from the glossary in either language. Navigation texts over 24 characters are a warning only |
+| W3 restricted words | `ui`, kinds `nav`, `title`, `button`, `tab` | a word of a `restricted` entry in a key not mapped to exactly that entry |
+| W4 completeness | `ui` | keys only in one language, empty texts, `fuzzy` entries |
+| W5 forbidden patterns | `ui`, kinds `message`, `text`, `button` | `contract/forbidden-patterns.yaml` (placeholders removed first), hidden characters |
+
+The map file of a module:
+
+```yaml
+version: 1
+module: studio            # id from fixed.modules
+map:
+  module_title: nav.module
+  mein_bereich: nav.me
+  audit_log: [nav.audit, title.audit]
+  benachrichtigung: nicht vorhanden
+```
+
+```sh
+uv run --locked papaia-kit words glossary                  # schema and patterns
+uv run --locked papaia-kit words check --report words.json  # all five sources
+uv run --locked papaia-kit words check --source docs        # one stage
+```
+
+Every finding names the replacement from the glossary. Exit codes: 0 clean
+(warnings allowed), 1 findings, 2 a missing or malformed input (unknown fields
+are rejected).
+
+Runtime stages on a running system: L2 hands the text nodes read by a test
+script to the same patterns (`papaia_kit.ui.runtime.check_rendered`, or
+`words rendered --lang de nodes.json` with an array of strings or
+`{text, glossary_id?, kind?, exempt?}`); a node with a `glossary_id` must equal
+the glossary term. L1 builds the check locale `x-pk` (`words pseudo
+i18n/export/en.json --output x-pk.json`, every text as `⟦...⟧`) and
+`words rendered --pseudo --keys i18n/export/en.json nodes.json` reports text
+without marks and visible key names; nodes marked `exempt` (`person`,
+`catalog_name`) and numbers pass.
 
 ## License policy
 

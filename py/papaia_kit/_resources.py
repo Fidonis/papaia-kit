@@ -35,6 +35,11 @@ def contract_dir() -> Path:
     return _data_dir("contract")
 
 
+def glossary_dir() -> Path:
+    """Directory holding the binding glossary and its schema."""
+    return _data_dir("glossary")
+
+
 def vectors_dir() -> Path:
     """Directory holding the shared test vectors (valid and invalid contract examples)."""
     return _data_dir("vectors", "testing/vectors")

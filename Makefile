@@ -21,7 +21,7 @@ bootstrap: ## Install the Python and Node tool chains from the lock files
 	cd js && npm ci --ignore-scripts
 
 .PHONY: lint
-lint: lint-py lint-yaml lint-shell lint-ts check-words check-static check-licenses check-notice ## Run every linter and repository check
+lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-static check-licenses check-notice ## Run every linter and repository check
 
 .PHONY: lint-py
 lint-py: ## ruff (lint and format check) and mypy --strict
@@ -46,6 +46,11 @@ lint-ts: ## TypeScript type check
 .PHONY: check-words
 check-words: ## Denied terms in tracked and new files
 	$(KIT) repo words
+
+.PHONY: check-glossary
+check-glossary: ## Glossary against its schema, and the kit's own texts against the glossary
+	$(KIT) words glossary
+	$(KIT) words check --source templates --source docs --source mails --source messages
 
 .PHONY: check-static
 check-static: ## Static suite over the kit's own package (exceptions in static-exceptions.toml)

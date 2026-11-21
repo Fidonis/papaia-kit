@@ -55,6 +55,9 @@ CONTEXT_SAMPLES = (
     "el.style.cur" + "sor = 'grab'",
     'params = {"cur' + 'sor": page}',
     'page = params.get("cur' + 'sor")',
+    # English name of the manager's map of knowledge sources (glossary entry 17)
+    "Open the A" + "I Map",
+    "A" + "I Maps of two installations",
 )
 
 
@@ -72,6 +75,9 @@ def test_allowed_contexts_pass(text: str) -> None:
         "User-Ag" + "ent set by the ag" + "ent",
         '{"Cur' + 'sor": 1}',
         '{"cur' + 'sor": 1} written in Cur' + "sor",
+        "A" + "I Map built by an A" + "I",
+        "A" + "I Mapper",
+        "A" + "I-Map",
     ],
 )
 def test_allowed_contexts_do_not_hide_other_hits(text: str) -> None:

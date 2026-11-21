@@ -40,6 +40,16 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   protocol or `FunctionDriver`, test model replies per case, corpus digest
   with `--pin`, module cases with `--cases` (schema
   `injection-corpus.v1`).
+- Glossary: `glossary/glossary.yaml` with all 68 entries of the binding table,
+  replacement patterns per language, restricted words, the fixed part (form of
+  address, module names, role display, mandatory places) and
+  `glossary.schema.json`; patterns use `(?<!\w)...(?!\w)` with Python `re`,
+  `\b` and `\p{...}` are rejected, and a broken pattern stops the load with
+  its line.
+- Word check `papaia-kit words` (also `pk-words`): five sources (catalog
+  export, templates, help, mails, message files) with the stages W1 to W5,
+  replacements in every finding, a JSON report; runtime hooks for rendered
+  text nodes (L2) and the check locale `x-pk` (L1).
 
 ### Changed
 
@@ -47,6 +57,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   audit writer) and `writer`; `record`, `flush`, `entries` and
   `acknowledge_renumbering` take an optional `correlation_id`. Code that
   constructs a journal without them no longer starts.
+- `repo words` allows the English product name of the map of knowledge
+  sources from the glossary (exact case, whole name).
+- English consequence sentence `block_locked` uses the glossary term
+  ("building block").
 
 ## [0.1.1] - 2026-11-21
 
