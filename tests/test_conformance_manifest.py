@@ -16,6 +16,7 @@ from papaia_kit.conformance import (
     SuiteResult,
     check_manifest_documents,
     check_manifest_files,
+    header_identity_entries,
     load_manifest,
 )
 from tests.schema_helpers import EXAMPLES
@@ -594,3 +595,67 @@ def test_service_account_may_not_hold_platform_or_foreign_roles(role: str) -> No
 )
 def test_service_account_may_hold_own_roles_and_shared_ones(name: str, role: str) -> None:
     assert failed(run(with_account_roles(name, role)), "names") == []
+
+
+# --- header identity marker ---------------------------------------------------
+
+
+def test_header_identity_is_reported_per_manifest() -> None:
+    document = flow()
+    document["exposes"][1]["header_identity"] = True
+    document["exposes"][2]["header_identity"] = False
+    result = run(probe(), document)
+    assert result.ok, [(c.name, c.failures) for c in result.cases if not c.ok]
+    assert result.properties == (("header_identity.m1.yaml", "flow.console"),)
+
+
+def test_no_header_identity_reports_nothing() -> None:
+    result = check_manifest_files([PROBE])
+    assert result.properties == ()
+
+
+def test_example_installation_reports_the_paperless_interface() -> None:
+    result = check_manifest_files(EXAMPLE_FILES)
+    assert result.properties == (("header_identity.paperless.papaia-app.yaml", "paperless.web"),)
+
+
+def test_non_boolean_header_identity_fails_the_schema_check_and_is_not_reported() -> None:
+    document = probe()
+    document["exposes"][0]["header_identity"] = "true"
+    result = run(document)
+    assert failed_checks(result) == {"schema"}
+    (message,) = failed(result, "schema")
+    assert message.startswith("exposes/0/header_identity: ")
+    assert result.properties == ()
+
+
+def test_header_identity_without_person_fails_the_schema_check() -> None:
+    document = flow()
+    del document["exposes"][0]["delegation"]
+    document["exposes"][0]["identity"] = ["service"]
+    document["exposes"][0]["header_identity"] = True
+    assert "schema" in failed_checks(run(document))
+
+
+def test_header_identity_entries_reads_the_marker() -> None:
+    document = flow()
+    document["exposes"][1]["header_identity"] = True
+    document["exposes"][2]["header_identity"] = False
+    assert header_identity_entries(document) == ("flow.console",)
+    assert header_identity_entries(probe()) == ()
+
+
+@pytest.mark.parametrize("value", ["true", 1, None, [True]])
+def test_header_identity_entries_refuses_a_non_boolean_marker(value: object) -> None:
+    document = probe()
+    document["exposes"][0]["header_identity"] = value
+    with pytest.raises(ManifestError, match=r"^exposes/0/header_identity: must be true or false$"):
+        header_identity_entries(document)
+
+
+def test_header_identity_entries_refuses_an_entry_without_id() -> None:
+    document = probe()
+    del document["exposes"][0]["id"]
+    document["exposes"][0]["header_identity"] = True
+    with pytest.raises(ManifestError, match=r"^exposes/0/id: missing"):
+        header_identity_entries(document)

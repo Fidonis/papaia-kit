@@ -71,8 +71,8 @@ rights server-side on every call.
 | `roles` | no | Realm roles the entry declares: `{name, title, description?}` |
 
 Manifest fields that serve the core alone stay out of the catalog: `storage`,
-`delegation`, `service_accounts`, `volumes`, `export`, `requires` and
-`models.needs`. The catalog is mounted into every consuming module, so it carries
+`delegation`, `header_identity`, `service_accounts`, `volumes`, `export`,
+`requires` and `models.needs`. The catalog is mounted into every consuming module, so it carries
 no account owners, no credential references and no backup or retention detail.
 
 ### 2.3 Operation

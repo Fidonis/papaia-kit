@@ -8,6 +8,17 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0 was an untagged
 snapshot.
 
+## exposes.v1 1.1.0 (unreleased)
+
+- Optional boolean `header_identity` per entry (default `false`): the service
+  accepts a person's identity from a request header set by the edge or a gate.
+  The core never publishes a host port for such a service, also not on
+  `127.0.0.1`. A marked entry lists `person` in `identity`. Any value other
+  than `true` or `false` is rejected. The field serves the core alone and is
+  not rendered into `platform-services.v1`. No field became required, so every
+  section valid under 1.0.0 stays valid; a section with the marker is refused
+  by a validator of 1.0.0.
+
 ## audit.v1 1.1.0 (kit 0.1.1)
 
 - Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`

@@ -157,6 +157,8 @@ exposes:
     kind: ui
     title: {de: "Dokumentenarchiv", en: "Document archive"}
     identity: [person]
+    # The web interface signs a person in from the header the edge sets.
+    header_identity: true
     ui:
       - id: paperless
         title: {de: "Dokumente", en: "Documents"}

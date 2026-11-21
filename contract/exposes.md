@@ -154,6 +154,7 @@ declares the generations it needs in `requires.addon_api`. The catalog adds a
 | `roles` | no | realm roles `{name, title, description}` the core creates; `name` is `<module>-<role>` |
 | `service_accounts` | no | see [Service accounts](#service-accounts) |
 | `delegation` | no | the module may hold delegations, see [Delegation](#delegation) |
+| `header_identity` | no (default `false`) | the service accepts a person's identity from a request header, see [Header identity](#header-identity) |
 | `models` | no | model needs, see [Models](#models) |
 | `requires` | no | `{addon_api: [n], addons: [{id, optional}]}` |
 | `volumes` | for own volumes | see [Volumes and backup](#volumes-and-backup) |
@@ -284,6 +285,27 @@ holder. The manifest conformance check fails otherwise, and the core's realm syn
 assigns `offline_access` only to `flow-engine` and `assist-gate`. A module without a valid `delegation` holds no
 delegations.
 
+## Header identity
+
+`header_identity: true` declares that the service behind the entry accepts a
+person's identity from a request header set by the edge or by a gate in front
+of it (Paperless with `X-Papaia-Remote-User`). Such a service believes whoever
+can reach it, so it must never be reachable past the edge.
+A missing field is `false`; any value other than `true` or `false` is rejected.
+A marked entry lists `person` in `identity`.
+
+The core reads the marker from the manifest and never publishes a host port
+for the service of a marked entry: `--allow-direct-port-access` and
+`no_proxy` do not apply to it, also on `127.0.0.1`, and `setup` and `doctor`
+abort when a port would be published. The same rule holds for `me-web` and for
+every module that declares `delegation`. Like `delegation`, the marker serves
+the core alone and is not rendered into the catalog. The manifest conformance
+check reports the marked entries of each manifest (`header_identity.<file>`).
+
+Mark every entry whose service takes the identity from a header, including the
+user interface entry of a module whose web interface signs persons in that
+way. An entry whose service checks a token itself carries no marker.
+
 ## Models
 
 `models: {needs: [{alias, features, min_context, max_class}]}` names the model
@@ -375,6 +397,8 @@ The schema cannot compare values. The kit's manifest conformance check
 - `delegation` is declared only by the holder of each of its purposes
   (`flow.*` by Flow, `assist.*` by the assistant, see [Delegation](#delegation));
 - `deputy_sub` differs from `owner_sub`, `max_idle_days` ≤ `max_age_days`;
+- entries with `header_identity: true` are reported per manifest (a report,
+  not a failure);
 - every name in `volumes[]` and `storage.secrets[].location` is a volume of
   the module;
 - plain text contains no text shaped like an instruction to a model.

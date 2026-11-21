@@ -46,6 +46,9 @@ MANIFEST_CHECKS = (
     "volumes",
     "instructions",
 )
+# JUnit property, one per manifest that marks entries with header identity; its
+# value lists their ids.
+HEADER_IDENTITY_PROPERTY = "header_identity"
 MAX_MANIFEST_BYTES = 1024 * 1024
 # Deepest nesting of mappings and sequences a manifest may use; embedded JSON
 # schemas stay far below it, and it keeps the recursive composer and every walk
@@ -233,7 +236,7 @@ def check_manifest_files(
         (*load_failures, *checked.cases),
         key=lambda c: (by_label[c.group], MANIFEST_CHECKS.index(c.name)),
     )
-    return SuiteResult(SUITE, tuple(cases), time.monotonic() - started)
+    return SuiteResult(SUITE, tuple(cases), time.monotonic() - started, checked.properties)
 
 
 def check_manifest_documents(
@@ -248,6 +251,7 @@ def check_manifest_documents(
     started = time.monotonic()
     seen_ids: dict[str, str] = {}
     cases: list[Case] = []
+    properties: list[tuple[str, str]] = []
     for label, document in documents:
         entries = _entries(document)
         checks: dict[str, list[str]] = {
@@ -263,7 +267,39 @@ def check_manifest_documents(
             "instructions": _instructions(document.get("exposes")),
         }
         cases += [case(SUITE, label, name, checks[name]) for name in MANIFEST_CHECKS]
-    return SuiteResult(SUITE, tuple(cases), time.monotonic() - started)
+        if not checks["schema"]:
+            marked = header_identity_entries(document)
+            if marked:
+                properties.append((f"{HEADER_IDENTITY_PROPERTY}.{label}", ", ".join(marked)))
+    return SuiteResult(SUITE, tuple(cases), time.monotonic() - started, tuple(properties))
+
+
+def header_identity_entries(document: Mapping[str, Any]) -> tuple[str, ...]:
+    """Ids of the entries that take a person's identity from a request header.
+
+    The core refuses to publish a port for these entries' services, also on
+    ``127.0.0.1`` (contract/exposes.md "Header identity"). A missing marker is
+    ``false``. A marker that is not a boolean, or a marked entry without a string
+    ``id``, raises ``ManifestError`` instead of being read as ``false``, so a
+    caller that skipped the schema check never opens a port by mistake.
+    """
+    section = document.get("exposes")
+    if not isinstance(section, list):
+        raise ManifestError("exposes: is not a list of entries")
+    marked: list[str] = []
+    for index, entry in enumerate(section):
+        if not isinstance(entry, Mapping) or "header_identity" not in entry:
+            continue
+        value = entry["header_identity"]
+        if not isinstance(value, bool):
+            raise ManifestError(f"exposes/{index}/header_identity: must be true or false")
+        if not value:
+            continue
+        entry_id = entry.get("id")
+        if not isinstance(entry_id, str):
+            raise ManifestError(f"exposes/{index}/id: missing on an entry with header_identity")
+        marked.append(entry_id)
+    return tuple(marked)
 
 
 def _entries(document: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:

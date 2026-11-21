@@ -258,6 +258,7 @@ INVALID: list[tuple[str, KeyPath, object]] = [
     ("ui target bad placeholder", (*UI, "targets", "run", "pattern"), "/runs/{Run Id}"),
     ("ui target after_done protocol relative", (*UI, "targets", "run", "after_done"), "//x"),
     ("ui target unknown field", (*UI, "targets", "run", "query"), "a=b"),
+    ("header_identity is a manifest field only", (*P, "header_identity"), True),
 ]
 
 

@@ -3,7 +3,8 @@
 ``papaia-kit conformance <suite>`` runs a suite and writes JUnit XML:
 
 - ``manifest``: the section ``exposes:`` against the schema, names against the
-  register and the checks beyond the schema (``contract/exposes.md``);
+  register and the checks beyond the schema (``contract/exposes.md``); it reports
+  the entries marked ``header_identity`` per manifest;
 - ``catalog-consumer``: the shared catalog reader vectors against the kit reader
   or a module's own reader behind a driver command;
 - ``recording``: a provider recording against its format and a pinned digest;
@@ -31,11 +32,13 @@ from papaia_kit.conformance.catalog_consumer import (
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
 from papaia_kit.conformance.manifest import (
     DELEGATION_HOLDERS,
+    HEADER_IDENTITY_PROPERTY,
     MANIFEST_CHECKS,
     DelegationHolder,
     ManifestError,
     check_manifest_documents,
     check_manifest_files,
+    header_identity_entries,
     load_compose_volumes,
     load_manifest,
 )
@@ -96,6 +99,7 @@ from papaia_kit.conformance.static import (
 __all__ = [
     "CHAIN_HOLDER",
     "DELEGATION_HOLDERS",
+    "HEADER_IDENTITY_PROPERTY",
     "MANIFEST_CHECKS",
     "NEVER_AUDIENCE",
     "REALM_CHECKS",
@@ -140,6 +144,7 @@ __all__ = [
     "dump_recording",
     "ecma_pattern_error",
     "exchange_clients",
+    "header_identity_entries",
     "junit_xml",
     "load_calls",
     "load_compose_volumes",

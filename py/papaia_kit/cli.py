@@ -19,6 +19,7 @@ from typing import Any
 
 from papaia_kit import __version__
 from papaia_kit.conformance import (
+    HEADER_IDENTITY_PROPERTY,
     SKIPPABLE_DIRS,
     CommandDriver,
     IssuerTokens,
@@ -654,6 +655,10 @@ def _conformance(args: argparse.Namespace) -> int:
         except (ValueError, ManifestError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return EXIT_USAGE
+        prefix = f"{HEADER_IDENTITY_PROPERTY}."
+        for name, ids in result.properties:
+            if name.startswith(prefix):
+                print(f"conformance manifest: header identity: {name.removeprefix(prefix)}: {ids}")
     elif args.command == "catalog-consumer":
         if args.driver is not None:
             try:

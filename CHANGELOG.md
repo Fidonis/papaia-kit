@@ -5,6 +5,18 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
+## [Unreleased]
+
+### Added
+
+- Manifest: optional `header_identity` marker per `exposes` entry (schema
+  `exposes.v1` 1.1.0) for services that take a person's identity from a
+  request header; the core refuses direct ports for them. The manifest suite
+  reports the marked entries per manifest (JUnit property
+  `header_identity.<file>` and one output line), and
+  `papaia_kit.conformance.header_identity_entries()` reads the marker
+  strictly.
+
 ## [0.1.1] - 2026-11-21
 
 First release built from a tag. Wheels that were built and vendored under

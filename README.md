@@ -444,7 +444,9 @@ information only, a mismatch is recorded as `origin_header_mismatch`. Details:
 `papaia-kit conformance <suite>` runs a conformance suite and writes JUnit XML
 with `--junit`; every module runs the suites for the contract surfaces it
 provides or consumes in its own CI. Checks, driver protocol and recording format
-are described in `contract/conformance.md`.
+are described in `contract/conformance.md`. The `manifest` suite also reports
+the entries marked `header_identity: true` (services that take a person's
+identity from a request header); the core never publishes a port for them.
 
 ```sh
 # Section exposes: of an add-on: schema, naming register, checks beyond the schema

@@ -62,6 +62,16 @@ reports only the case `load`.
 | `volumes` | Every `storage.secrets[].location` is declared in `volumes[]`; with `--compose`, every name in `volumes[]` is a top-level volume of the compose file and every volume of the compose file is declared |
 | `instructions` | No plain text reads like an instruction to a model (patterns in [`instruction-patterns.yaml`](instruction-patterns.yaml)); checked are the plain-text fields of the manifest and the `title` and `description` of embedded schemas, which reach models as tool descriptions |
 
+Besides the checks, the suite reports the entries marked `header_identity: true`
+(contract/exposes.md, "Header identity"): one JUnit property
+`header_identity.<file>` per manifest that marks entries, with their ids, and
+one line `conformance manifest: header identity: <file>: <ids>` on standard
+output. A manifest without
+marked entries, or one that fails the `schema` check, reports none. The core
+reads the marker with `header_identity_entries(document)`, which treats a
+missing field as `false` and raises `ManifestError` for any value that is not a
+boolean.
+
 ### Module name and own names
 
 The check `names` fails when:

@@ -892,3 +892,62 @@ def test_personal_data_requires_exit_export() -> None:
 @pytest.mark.parametrize("value", [{}, [], [{}]])
 def test_section_must_be_a_non_empty_list_of_entries(value: object) -> None:
     assert not is_valid(value)
+
+
+# --- header identity marker ---------------------------------------------------
+
+
+@pytest.mark.parametrize("base", ["mcp", "rest", "ui", "me", "full"])
+def test_header_identity_true_is_valid(base: str) -> None:
+    entries = with_value(base, "header_identity", True)
+    assert is_valid(entries), error_text(entries)
+
+
+@pytest.mark.parametrize("base", ["mcp", "ui"])
+def test_header_identity_false_is_valid(base: str) -> None:
+    entries = with_value(base, "header_identity", False)
+    assert is_valid(entries), error_text(entries)
+
+
+@pytest.mark.parametrize("value", ["true", "false", "yes", 1, 0, None, [], {}, [True]], ids=repr)
+def test_header_identity_must_be_a_boolean(value: object) -> None:
+    assert not is_valid(with_value("ui", "header_identity", value))
+
+
+def test_missing_header_identity_equals_false() -> None:
+    marker = schema()["$defs"]["Entry"]["properties"]["header_identity"]
+    assert marker["type"] == "boolean"
+    assert marker["default"] is False
+    assert "header_identity" not in schema()["$defs"]["Entry"]["required"]
+    for build in BASES.values():
+        entry = build()
+        assert "header_identity" not in entry
+        assert is_valid([entry]), error_text([entry])
+
+
+def test_header_identity_needs_a_person() -> None:
+    entry = mcp_entry()
+    entry["identity"] = ["service"]
+    del entry["standard_operations"]
+    entry["header_identity"] = True
+    assert not is_valid([entry])
+    entry["header_identity"] = False
+    assert is_valid([entry]), error_text([entry])
+
+
+def test_description_lists_header_identity_next_to_delegation() -> None:
+    prose = DOC_PATH.read_text(encoding="utf-8")
+    table = prose.split("## Entry fields", 1)[1].split("\n## ", 1)[0]
+    rows = [line.split("|")[1].strip() for line in table.splitlines() if line.startswith("| `")]
+    assert rows[rows.index("`delegation`") + 1] == "`header_identity`"
+    assert "## Header identity" in prose
+    section = prose.split("## Header identity", 1)[1].split("\n## ", 1)[0]
+    assert "`--allow-direct-port-access`" in section
+    assert "also on `127.0.0.1`" in section
+    assert "A missing field is `false`" in section
+
+
+def test_paperless_example_marks_its_web_interface() -> None:
+    entries = {entry["id"]: entry for entry in _manifest("paperless")["exposes"]}
+    assert entries["paperless.web"]["header_identity"] is True
+    assert "header_identity" not in entries["paperless.documents"]

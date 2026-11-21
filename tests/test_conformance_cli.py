@@ -139,3 +139,26 @@ def test_junit_xml_escapes_and_counts() -> None:
     (failure,) = root.iter("failure")
     assert failure.get("message") == '<x> & "y"'
     assert failure.text == '<x> & "y"\nsecond'
+
+
+def test_manifest_suite_reports_header_identity(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    document = yaml.safe_load(PROBE.read_text(encoding="utf-8"))
+    document["exposes"][0]["header_identity"] = True
+    path = tmp_path / "probe.papaia-app.yaml"
+    path.write_text(yaml.safe_dump(document, allow_unicode=True), encoding="utf-8")
+    junit = tmp_path / "manifest.xml"
+    assert main(["conformance", "manifest", str(path), "--junit", str(junit)]) == 0
+    out = capsys.readouterr().out
+    assert "header identity: probe.papaia-app.yaml: probe.notes" in out
+    (prop,) = parse(junit).iter("property")
+    assert prop.get("name") == "header_identity.probe.papaia-app.yaml"
+    assert prop.get("value") == "probe.notes"
+
+
+def test_manifest_suite_without_header_identity_prints_no_marker(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["conformance", "manifest", str(PROBE)]) == 0
+    assert "header identity" not in capsys.readouterr().out
