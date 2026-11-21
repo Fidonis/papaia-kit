@@ -7,6 +7,7 @@ module, add-on and server validates against these files; none keeps its own copy
 |---|---|---|---|
 | `platform-services.v1.schema.json` | `papaia.platform-services/1` | `platform/services.json` (catalog) | `contract/platform-services.md` |
 | `platform-groups.v1.schema.json` | `papaia.platform-groups/1` | `platform/groups.json` (group list) | `contract/platform-services.md` |
+| `me-contract.v2.schema.json` | personal-area contract, generation 2 | manifest key `personal_settings:` with `api: 2` and the bodies of the module API | `contract/me-contract.md` |
 
 Rules for every schema file:
 

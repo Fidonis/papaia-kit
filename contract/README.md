@@ -11,6 +11,7 @@ disagree, the schema wins and the prose is corrected.
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
 | [`conformance.md`](conformance.md): conformance suites `manifest`, `catalog-consumer`, `recording`, `realm`, `server`; recording format of provider suites | `recording.v1` |
 | [`exchange.md`](exchange.md): token exchange client `papaia_kit.exchange`, one audience per token, chain only as declared | none |
+| [`me-contract.md`](me-contract.md): personal-area contract version 2, declaration `personal_settings:` and module API (groups, fields, collections, data, deletion receipts, 412/428, idempotency key, fresh sign-in) | `me-contract.v2` |
 | [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
 
 `examples/` holds documents that validate against the schemas; the tests in

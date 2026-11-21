@@ -19,6 +19,20 @@ snapshot.
   section valid under 1.0.0 stays valid; a section with the marker is refused
   by a validator of 1.0.0.
 
+## me-contract.v2 2.0.0 (unreleased)
+
+- First version of the personal-area contract generation 2: the declaration
+  `personal_settings:` with `api: 2` (groups with roles and the fresh sign-in
+  marker `sensitive`, the field types of version 1 plus `multiline_text`,
+  `datetime`, `recurrence` and `provenance`, `editable` and `content` per
+  field, collection operations `create`, `update`, `delete`, `end`, `renew`
+  and `delete_all`, data categories with their deletion route) and the bodies
+  of the module API (write results with `operation_id` and `undo_token`,
+  deletion receipts, errors with `412 stale` and `428
+  precondition_required`, the `Idempotency-Key` value). Address and audience
+  come from the `exposes` entry of kind `me`; data classes use the platform
+  scale only. Unknown fields are rejected.
+
 ## audit.v1 1.1.0 (kit 0.1.1)
 
 - Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`

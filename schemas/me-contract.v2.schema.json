@@ -1,0 +1,861 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/me-contract.v2.schema.json",
+  "x-papaia-schema-version": "2.0.0",
+  "title": "papaia personal-area contract, version 2",
+  "description": "The root is the declaration a module makes about the personal settings and data it keeps for each person (manifest key personal_settings: with api: 2): structure and defaults only, never values or secrets. The definitions listed in $defs/api_message are the bodies of the module API version 2 that the personal area calls. Normative description: contract/me-contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["api", "module", "title", "exposes", "data", "groups"],
+  "properties": {
+    "api": {
+      "description": "Contract generation of the declaration. A declaration with api 1 is checked against the version 1 schema of the core; a higher one than the consumer serves is shown read-only.",
+      "const": 2
+    },
+    "module": {
+      "description": "Unique name of the module; for an add-on its manifest name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$(?!\\n)"
+    },
+    "title": {"$ref": "#/$defs/title"},
+    "exposes": {
+      "description": "Id of the module's exposes entry of kind me. Address, base path and audience of the module API come from that entry only.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$(?!\\n)"
+    },
+    "data": {"$ref": "#/$defs/data"},
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {"$ref": "#/$defs/group"}
+    }
+  },
+  "$defs": {
+    "api_message": {
+      "description": "Names of the definitions that describe a body of the module API.",
+      "enum": [
+        "read_response",
+        "settings_write",
+        "settings_write_result",
+        "items_page",
+        "item_write",
+        "item_write_result",
+        "delete_result",
+        "undo_request",
+        "undo_result",
+        "persons_response",
+        "summary_response",
+        "erasure_request",
+        "erasure_receipt",
+        "activity_response",
+        "error"
+      ]
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$(?!\\n)"
+    },
+    "path": {
+      "description": "Absolute path below the module's service. Segments of letters, digits, _, - and . that never start with a dot; no trailing slash.",
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$(?!\\n)"
+    },
+    "plain_text": {
+      "description": "Plain text: no control, zero-width or direction-changing characters, no markup, no links.",
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001f\\u007f<>\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2064\\ufeff]*$(?!\\n)",
+      "not": {"pattern": "[A-Za-z][A-Za-z0-9+.-]*://|[Ww][Ww][Ww]\\.|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]:|\\]\\("}
+    },
+    "title": {
+      "description": "At least one of de and en, at most 80 characters each; a missing language falls back to the other.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "de": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 80},
+        "en": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 80}
+      }
+    },
+    "hint": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "de": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 300},
+        "en": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 300}
+      }
+    },
+    "empty_hint": {
+      "description": "Text shown for an empty collection, with an example; both languages.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["de", "en"],
+      "properties": {
+        "de": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 200},
+        "en": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 200}
+      }
+    },
+    "data_class": {
+      "description": "The platform's eight-level scale (schemas/data-classes.json), least sensitive first.",
+      "enum": [
+        "public",
+        "internal",
+        "partner_contact",
+        "personal",
+        "employee",
+        "confidential",
+        "special",
+        "professional_secret"
+      ]
+    },
+    "erasure_mode": {"enum": ["none", "self", "request"]},
+    "group_role": {
+      "description": "Where the personal area places a group; a group without a role is shown on the module's settings page.",
+      "enum": ["reachability", "language", "memory", "reminders", "delegation", "accounts"]
+    },
+    "collection_operation": {"enum": ["create", "update", "delete", "end", "renew"]},
+    "item_operation": {"enum": ["update", "delete", "end", "renew"]},
+    "option_value": {
+      "oneOf": [
+        {"type": "string", "pattern": "^[a-z0-9/][a-z0-9_./-]{0,254}$(?!\\n)"},
+        {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+        {"type": "boolean"}
+      ]
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "title"],
+      "properties": {
+        "value": {"$ref": "#/$defs/option_value"},
+        "title": {"$ref": "#/$defs/title"}
+      }
+    },
+    "options": {
+      "description": "A fixed list, or runtime: the module names the options when it is read.",
+      "oneOf": [
+        {"const": "runtime"},
+        {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/option"}}
+      ]
+    },
+    "clock": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$(?!\\n)"},
+    "max_days": {"type": "integer", "minimum": 1, "maximum": 3660},
+    "recurrence_form": {"enum": ["none", "daily", "weekdays", "weekly", "monthly"]},
+    "weekday": {"enum": ["mo", "tu", "we", "th", "fr", "sa", "su"]},
+    "field": {
+      "description": "One field of a settings group or a collection item. The type decides which further properties are allowed.",
+      "type": "object",
+      "required": ["key", "type", "title"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "type": {
+          "enum": [
+            "boolean",
+            "choice",
+            "multi_choice",
+            "ordered_multi_choice",
+            "integer",
+            "text",
+            "multiline_text",
+            "time_range",
+            "date",
+            "datetime",
+            "recurrence",
+            "person",
+            "provenance"
+          ]
+        },
+        "title": {"$ref": "#/$defs/title"},
+        "hint": {"$ref": "#/$defs/hint"},
+        "replaces": {"$ref": "#/$defs/key"},
+        "editable": {
+          "description": "false: shown as text, never written; a write that carries the key is refused (read_only).",
+          "type": "boolean",
+          "default": true
+        },
+        "content": {
+          "description": "true: the value is content of the person; it is never logged or cached and every answer that carries it has Cache-Control: no-store.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "unevaluatedProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "boolean"}}},
+          "then": {"properties": {"default": {"type": "boolean"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "choice"}}},
+          "then": {
+            "required": ["options"],
+            "properties": {"options": {"$ref": "#/$defs/options"}, "default": {"$ref": "#/$defs/option_value"}}
+          }
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["multi_choice", "ordered_multi_choice"]}}},
+          "then": {
+            "required": ["options"],
+            "properties": {
+              "options": {"$ref": "#/$defs/options"},
+              "default": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/option_value"}}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "integer"}}},
+          "then": {
+            "required": ["min", "max"],
+            "properties": {
+              "min": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+              "max": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+              "default": {"type": "integer"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "text"}}},
+          "then": {
+            "required": ["max_length"],
+            "properties": {
+              "max_length": {"type": "integer", "minimum": 1, "maximum": 1000},
+              "pattern": {"type": "string", "minLength": 1, "maxLength": 200},
+              "default": {"type": "string", "maxLength": 1000}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "multiline_text"}}},
+          "then": {
+            "required": ["max_length"],
+            "properties": {
+              "max_length": {"type": "integer", "minimum": 1, "maximum": 4000},
+              "default": {"type": "string", "maxLength": 4000}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "time_range"}}},
+          "then": {"properties": {"default": {"$ref": "#/$defs/time_range_value"}}}
+        },
+        {
+          "if": {"properties": {"type": {"enum": ["date", "datetime"]}}},
+          "then": {"properties": {"max_days": {"$ref": "#/$defs/max_days"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "recurrence"}}},
+          "then": {
+            "properties": {
+              "forms": {
+                "description": "The forms the person may choose; all five when absent.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "uniqueItems": true,
+                "items": {"$ref": "#/$defs/recurrence_form"}
+              },
+              "default": {"$ref": "#/$defs/recurrence_value"}
+            }
+          }
+        },
+        {
+          "$comment": "A provenance is written by the module only.",
+          "if": {"properties": {"type": {"const": "provenance"}}},
+          "then": {"required": ["editable"], "properties": {"editable": {"const": false}}}
+        }
+      ]
+    },
+    "time_range_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {"start": {"$ref": "#/$defs/clock"}, "end": {"$ref": "#/$defs/clock"}}
+    },
+    "datetime_value": {
+      "description": "Wall-clock time in the named IANA time zone, without offset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "tz"],
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$(?!\\n)"
+        },
+        "tz": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(UTC|[A-Z][A-Za-z_-]+(/[A-Za-z0-9_+-]+){1,2})$(?!\\n)"
+        }
+      }
+    },
+    "recurrence_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form"],
+      "properties": {
+        "form": {"$ref": "#/$defs/recurrence_form"},
+        "weekdays": {"type": "array", "minItems": 1, "maxItems": 7, "uniqueItems": true, "items": {"$ref": "#/$defs/weekday"}},
+        "month_day": {"type": "integer", "minimum": 1, "maximum": 31}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"form": {"const": "weekly"}}},
+          "then": {"required": ["weekdays"], "not": {"required": ["month_day"]}}
+        },
+        {
+          "if": {"properties": {"form": {"const": "monthly"}}},
+          "then": {"required": ["month_day"], "not": {"required": ["weekdays"]}}
+        },
+        {
+          "if": {"properties": {"form": {"enum": ["none", "daily", "weekdays"]}}},
+          "then": {"not": {"anyOf": [{"required": ["weekdays"]}, {"required": ["month_day"]}]}}
+        }
+      ]
+    },
+    "provenance_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "created_at", "created_by"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {"enum": ["conversation", "me", "module"]},
+            "ref": {"$ref": "#/$defs/item_id"},
+            "title": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 80}
+          }
+        },
+        "created_at": {"$ref": "#/$defs/timestamp"},
+        "created_by": {"enum": ["person", "assistant", "module"]}
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "title", "data_class"],
+      "properties": {
+        "id": {"$ref": "#/$defs/key"},
+        "kind": {"enum": ["settings", "collection"], "default": "settings"},
+        "role": {"$ref": "#/$defs/group_role"},
+        "title": {"$ref": "#/$defs/title"},
+        "description": {"$ref": "#/$defs/hint"},
+        "data_class": {"$ref": "#/$defs/data_class"},
+        "sensitive": {
+          "description": "Fresh sign-in marker: true means every write to the group needs a sign-in at most 300 s old (403 step_up_required).",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "unevaluatedProperties": false,
+      "if": {"required": ["kind"], "properties": {"kind": {"const": "collection"}}},
+      "then": {
+        "required": ["item", "operations"],
+        "properties": {
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fields"],
+            "properties": {
+              "fields": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"$ref": "#/$defs/field"}}
+            }
+          },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {"$ref": "#/$defs/collection_operation"}
+          },
+          "delete_all": {
+            "description": "true: the person may delete every item of the collection at once (fresh sign-in, receipt).",
+            "type": "boolean",
+            "default": false
+          },
+          "empty_hint": {"$ref": "#/$defs/empty_hint"}
+        },
+        "allOf": [
+          {
+            "if": {"required": ["delete_all"], "properties": {"delete_all": {"const": true}}},
+            "then": {"properties": {"operations": {"contains": {"const": "delete"}}}}
+          },
+          {
+            "if": {"required": ["role"], "properties": {"role": {"const": "reminders"}}},
+            "then": {
+              "properties": {
+                "operations": {"contains": {"const": "create"}},
+                "item": {
+                  "properties": {
+                    "fields": {
+                      "allOf": [
+                        {"contains": {"properties": {"type": {"const": "datetime"}}}},
+                        {"contains": {"properties": {"type": {"const": "recurrence"}}}}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {"required": ["role"]},
+            "then": {"properties": {"role": {"enum": ["memory", "reminders", "delegation", "accounts"]}}}
+          }
+        ]
+      },
+      "else": {
+        "required": ["settings"],
+        "properties": {
+          "settings": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/field"}}
+        },
+        "allOf": [
+          {
+            "if": {"required": ["role"]},
+            "then": {"properties": {"role": {"enum": ["reachability", "language"]}}}
+          }
+        ]
+      }
+    },
+    "data": {
+      "description": "Where the person sees, exports and deletes what the module keeps about them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "export", "erasure"],
+      "properties": {
+        "summary": {"$ref": "#/$defs/path"},
+        "export": {"$ref": "#/$defs/path"},
+        "activity": {"$ref": "#/$defs/path"},
+        "erasure": {
+          "description": "The strongest way a category of the module can be deleted: self (the person deletes), request (the module registers a request to the data protection contact), none.",
+          "$ref": "#/$defs/erasure_mode"
+        },
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {"$ref": "#/$defs/data_category"}
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"erasure": {"const": "self"}}},
+          "then": {
+            "required": ["categories"],
+            "properties": {"categories": {"contains": {"properties": {"erasure": {"const": "self"}}}}}
+          }
+        },
+        {
+          "if": {"properties": {"erasure": {"const": "request"}}},
+          "then": {
+            "required": ["categories"],
+            "properties": {
+              "categories": {
+                "contains": {"properties": {"erasure": {"const": "request"}}},
+                "items": {"properties": {"erasure": {"enum": ["none", "request"]}}}
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"erasure": {"const": "none"}}},
+          "then": {"properties": {"categories": {"items": {"properties": {"erasure": {"const": "none"}}}}}}
+        }
+      ]
+    },
+    "data_category": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "erasure"],
+      "properties": {
+        "id": {"$ref": "#/$defs/key"},
+        "erasure": {"$ref": "#/$defs/erasure_mode"},
+        "erasure_endpoint": {"$ref": "#/$defs/path"}
+      },
+      "if": {"properties": {"erasure": {"const": "none"}}},
+      "then": {"not": {"required": ["erasure_endpoint"]}},
+      "else": {"required": ["erasure_endpoint"]}
+    },
+    "etag": {
+      "description": "Strong entity tag (RFC 9110), quoted, at most 128 characters; opaque.",
+      "type": "string",
+      "pattern": "^\"[\\u0021\\u0023-\\u007e]{1,126}\"$(?!\\n)"
+    },
+    "idempotency_key": {
+      "description": "Value of the Idempotency-Key header: a UUID as a structured-field string (quoted), new for every submitted form.",
+      "type": "string",
+      "pattern": "^\"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\"$(?!\\n)"
+    },
+    "operation_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$(?!\\n)"},
+    "receipt_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$(?!\\n)"},
+    "item_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$(?!\\n)"},
+    "undo_token": {
+      "description": "Opaque, single use, bound by the module to the person and the operation; valid 15 s.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,256}$(?!\\n)"
+    },
+    "correlation_id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$(?!\\n)"},
+    "timestamp": {
+      "description": "RFC 3339 time in UTC.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6})?Z$(?!\\n)"
+    },
+    "values": {
+      "$comment": "open object: the keys are the declared field keys and each value has the shape of its field type; the consumer checks them against the declaration.",
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {"$ref": "#/$defs/key"}
+    },
+    "runtime": {
+      "description": "What the module allows now; it may only narrow the declaration.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {"$ref": "#/$defs/key"},
+          "additionalProperties": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value"],
+              "properties": {"value": {"$ref": "#/$defs/option_value"}, "title": {"$ref": "#/$defs/title"}}
+            }
+          }
+        },
+        "bounds": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {"$ref": "#/$defs/key"},
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["min", "max"],
+                "properties": {"min": {"type": "integer"}, "max": {"type": "integer"}}
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["max_length"],
+                "properties": {"max_length": {"type": "integer", "minimum": 1, "maximum": 4000}}
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["max_days"],
+                "properties": {"max_days": {"$ref": "#/$defs/max_days"}}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "settings_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["etag", "values"],
+      "properties": {"etag": {"$ref": "#/$defs/etag"}, "values": {"$ref": "#/$defs/values"}, "runtime": {"$ref": "#/$defs/runtime"}}
+    },
+    "collection_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["etag", "count"],
+      "properties": {
+        "etag": {"$ref": "#/$defs/etag"},
+        "count": {"type": "integer", "minimum": 0},
+        "runtime": {"$ref": "#/$defs/runtime"}
+      }
+    },
+    "read_response": {
+      "description": "GET {base_path}: every group the person may use.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "groups"],
+      "properties": {
+        "contract": {"const": 2},
+        "module": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$(?!\\n)"},
+        "groups": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {"$ref": "#/$defs/key"},
+          "additionalProperties": {"anyOf": [{"$ref": "#/$defs/settings_state"}, {"$ref": "#/$defs/collection_state"}]}
+        }
+      }
+    },
+    "settings_write": {
+      "description": "PUT {base_path}/{group}: the whole group, every editable declared key.",
+      "$ref": "#/$defs/values"
+    },
+    "settings_write_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["etag", "values", "operation_id"],
+      "properties": {
+        "etag": {"$ref": "#/$defs/etag"},
+        "values": {"$ref": "#/$defs/values"},
+        "runtime": {"$ref": "#/$defs/runtime"},
+        "operation_id": {"$ref": "#/$defs/operation_id"},
+        "undo_token": {"$ref": "#/$defs/undo_token"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "etag", "state", "fields", "operations"],
+      "properties": {
+        "id": {"$ref": "#/$defs/item_id"},
+        "etag": {"$ref": "#/$defs/etag"},
+        "state": {"enum": ["active", "ended", "expired"]},
+        "fields": {"$ref": "#/$defs/values"},
+        "operations": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/item_operation"}}
+      }
+    },
+    "items_page": {
+      "description": "GET {base_path}/{group}/items?page_token=&limit=&q=: one page, at most 100 items.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["etag", "items", "next_page_token"],
+      "properties": {
+        "etag": {"$ref": "#/$defs/etag"},
+        "items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/item"}},
+        "next_page_token": {"oneOf": [{"type": "null"}, {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,256}$(?!\\n)"}]}
+      }
+    },
+    "item_write": {
+      "description": "Body of create, update, end and renew: the fields to set (a person as its id string).",
+      "$ref": "#/$defs/values"
+    },
+    "item_write_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "item"],
+      "properties": {
+        "operation_id": {"$ref": "#/$defs/operation_id"},
+        "undo_token": {"$ref": "#/$defs/undo_token"},
+        "item": {"$ref": "#/$defs/item"}
+      }
+    },
+    "delete_result": {
+      "description": "Answer of delete (one item) and delete_all (the whole collection).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "receipt_id", "deleted"],
+      "properties": {
+        "operation_id": {"$ref": "#/$defs/operation_id"},
+        "receipt_id": {"$ref": "#/$defs/receipt_id"},
+        "deleted": {"type": "integer", "minimum": 0}
+      }
+    },
+    "undo_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["undo_token"],
+      "properties": {"undo_token": {"$ref": "#/$defs/undo_token"}}
+    },
+    "undo_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id"],
+      "properties": {"operation_id": {"$ref": "#/$defs/operation_id"}}
+    },
+    "persons_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["persons"],
+      "properties": {
+        "persons": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "display"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$(?!\\n)"},
+              "display": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 80}
+            }
+          }
+        }
+      }
+    },
+    "summary_response": {
+      "description": "GET {data.summary}: categories with counts, purpose and retention, never content.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "categories"],
+      "properties": {
+        "contract": {"const": 2},
+        "categories": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "count", "purpose", "retention"],
+            "properties": {
+              "id": {"$ref": "#/$defs/key"},
+              "title": {"$ref": "#/$defs/title"},
+              "count": {"type": "integer", "minimum": 0},
+              "truncated": {"type": "boolean"},
+              "data_class": {"$ref": "#/$defs/data_class"},
+              "purpose": {"$ref": "#/$defs/hint"},
+              "retention": {"$ref": "#/$defs/hint"}
+            }
+          }
+        }
+      }
+    },
+    "erasure_request": {
+      "description": "POST {erasure_endpoint}: empty for self; for request the kind and an optional note of the person.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["erasure", "rectification"], "default": "erasure"},
+        "note": {"$ref": "#/$defs/plain_text", "maxLength": 2000}
+      }
+    },
+    "erasure_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receipt_id", "operation_id", "mode", "state"],
+      "properties": {
+        "receipt_id": {"$ref": "#/$defs/receipt_id"},
+        "operation_id": {"$ref": "#/$defs/operation_id"},
+        "mode": {"enum": ["self", "request"]},
+        "state": {"enum": ["done", "registered"]},
+        "deleted": {"type": "integer", "minimum": 0}
+      },
+      "if": {"properties": {"mode": {"const": "self"}}},
+      "then": {"required": ["deleted"], "properties": {"state": {"const": "done"}}},
+      "else": {"not": {"required": ["deleted"]}, "properties": {"state": {"const": "registered"}}}
+    },
+    "activity_response": {
+      "description": "GET {data.activity}: the person's own latest writes, newest first, without values.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["time", "operation_id", "action"],
+            "properties": {
+              "time": {"$ref": "#/$defs/timestamp"},
+              "operation_id": {"$ref": "#/$defs/operation_id"},
+              "group": {"$ref": "#/$defs/key"},
+              "category": {"$ref": "#/$defs/key"},
+              "action": {"enum": ["replace", "create", "update", "delete", "end", "renew", "delete_all", "undo", "erase", "request"]},
+              "correlation_id": {"$ref": "#/$defs/correlation_id"}
+            }
+          }
+        }
+      }
+    },
+    "field_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pointer", "code"],
+      "properties": {
+        "pointer": {
+          "description": "JSON Pointer (RFC 6901) into the request body.",
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^(/([^~/]|~[01])*)*$(?!\\n)"
+        },
+        "code": {
+          "enum": [
+            "required",
+            "unknown_key",
+            "read_only",
+            "wrong_type",
+            "not_an_option",
+            "duplicate",
+            "out_of_range",
+            "too_long",
+            "pattern_mismatch",
+            "invalid_time",
+            "invalid_date",
+            "invalid_datetime",
+            "unknown_time_zone",
+            "invalid_recurrence",
+            "unknown_person",
+            "not_allowed"
+          ]
+        },
+        "module_code": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$(?!\\n)"},
+        "message": {"$ref": "#/$defs/plain_text", "maxLength": 300}
+      }
+    },
+    "error": {
+      "description": "Error body (application/problem+json, RFC 9457) of the module API; code is the contract code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "code"],
+      "properties": {
+        "type": {"type": "string", "maxLength": 200, "pattern": "^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~-]+)*$(?!\\n)"},
+        "title": {"$ref": "#/$defs/plain_text", "minLength": 1, "maxLength": 120},
+        "status": {"type": "integer"},
+        "code": {
+          "enum": [
+            "malformed_request",
+            "unauthorized",
+            "forbidden",
+            "step_up_required",
+            "unknown_group",
+            "unknown_item",
+            "unknown_operation",
+            "not_allowed_now",
+            "conflict",
+            "undo_expired",
+            "stale",
+            "invalid",
+            "precondition_required",
+            "rate_limited",
+            "maintenance"
+          ]
+        },
+        "detail": {"$ref": "#/$defs/plain_text", "maxLength": 300},
+        "module_code": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$(?!\\n)"},
+        "correlation_id": {"$ref": "#/$defs/correlation_id"},
+        "etag": {"$ref": "#/$defs/etag"},
+        "max_age": {"type": "integer", "minimum": 0, "maximum": 300},
+        "errors": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/field_error"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"code": {"const": "malformed_request"}}}, "then": {"properties": {"status": {"enum": [400]}}}},
+        {"if": {"properties": {"code": {"const": "unauthorized"}}}, "then": {"properties": {"status": {"enum": [401]}}}},
+        {"if": {"properties": {"code": {"const": "forbidden"}}}, "then": {"properties": {"status": {"enum": [403]}}}},
+        {
+          "if": {"properties": {"code": {"const": "step_up_required"}}},
+          "then": {"required": ["max_age"], "properties": {"status": {"enum": [403]}}}
+        },
+        {"if": {"properties": {"code": {"const": "unknown_group"}}}, "then": {"properties": {"status": {"enum": [404]}}}},
+        {"if": {"properties": {"code": {"const": "unknown_item"}}}, "then": {"properties": {"status": {"enum": [404]}}}},
+        {"if": {"properties": {"code": {"const": "unknown_operation"}}}, "then": {"properties": {"status": {"enum": [404]}}}},
+        {"if": {"properties": {"code": {"const": "not_allowed_now"}}}, "then": {"properties": {"status": {"enum": [405, 409]}}}},
+        {"if": {"properties": {"code": {"const": "conflict"}}}, "then": {"properties": {"status": {"enum": [409]}}}},
+        {"if": {"properties": {"code": {"const": "undo_expired"}}}, "then": {"properties": {"status": {"enum": [409]}}}},
+        {
+          "if": {"properties": {"code": {"const": "stale"}}},
+          "then": {"required": ["etag"], "properties": {"status": {"enum": [412]}}}
+        },
+        {
+          "if": {"properties": {"code": {"const": "invalid"}}},
+          "then": {"required": ["errors"], "properties": {"status": {"enum": [422]}}}
+        },
+        {"if": {"properties": {"code": {"const": "precondition_required"}}}, "then": {"properties": {"status": {"enum": [428]}}}},
+        {"if": {"properties": {"code": {"const": "rate_limited"}}}, "then": {"properties": {"status": {"enum": [429]}}}},
+        {"if": {"properties": {"code": {"const": "maintenance"}}}, "then": {"properties": {"status": {"enum": [503]}}}}
+      ]
+    }
+  }
+}

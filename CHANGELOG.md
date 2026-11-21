@@ -16,6 +16,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `header_identity.<file>` and one output line), and
   `papaia_kit.conformance.header_identity_entries()` reads the marker
   strictly.
+- Personal-area contract version 2: schema `me-contract.v2`
+  (`schemas/me-contract.v2.schema.json`), normative text
+  `contract/me-contract.md` and shared vectors
+  `testing/vectors/me-contract.v2.json` (declarations, runtime entries that
+  widen the declaration, exchanges for `412`/`428`, idempotent repeat,
+  deletion receipts, fresh sign-in and expired undo).
 
 ## [0.1.1] - 2026-11-21
 
