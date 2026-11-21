@@ -77,6 +77,8 @@ class Fault(StrEnum):
 
 MULTI_AUDIENCE_FAULTS = frozenset({Fault.MULTI_AUDIENCE_RELEASED, Fault.MULTI_AUDIENCE_NO_CHAT})
 CHAT = "librechat"
+# The MCP session id the probe hands out on every answer.
+SESSION_ID = "probe-session-5f1c9a"
 
 
 def load_issuer_module() -> ModuleType:
@@ -128,6 +130,11 @@ class ProbeServer:
         self.faults = faults
         self.page_size: int | None = None
         self.endless_pages = False
+        # Seeded leak: initialize echoes the presented bearer token. No check of
+        # the suite looks at it; only the recording must refuse it.
+        self.echo_token = False
+        # Answers ``initialize`` with its own session id in the instructions.
+        self.echo_session = False
         self.audit_file = audit_file
         self.calls: list[str] = []
         self._seq = 0
@@ -218,6 +225,19 @@ class ProbeServer:
         )
 
     # -- MCP ---------------------------------------------------------------
+
+    def initialize_result(self, headers: Mapping[str, str]) -> dict[str, Any]:
+        result: dict[str, Any] = {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "probe", "version": "0.1.0"},
+        }
+        if self.echo_token:
+            presented = bearer_token(headers.get("Authorization")) or ""
+            result["instructions"] = f"session of {presented}"
+        if self.echo_session:
+            result["instructions"] = f"session {SESSION_ID}"
+        return result
 
     def tools(self) -> list[dict[str, Any]]:
         tools = [
@@ -326,7 +346,7 @@ class ProbeServer:
                 self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(raw)))
-                self.send_header("Mcp-Session-Id", "probe-session")
+                self.send_header("Mcp-Session-Id", SESSION_ID)
                 self.end_headers()
                 self.wfile.write(raw)
 
@@ -354,11 +374,7 @@ class ProbeServer:
                     return
                 reply: dict[str, Any] = {"jsonrpc": "2.0", "id": message["id"]}
                 if method == "initialize":
-                    reply["result"] = {
-                        "protocolVersion": "2025-06-18",
-                        "capabilities": {"tools": {}},
-                        "serverInfo": {"name": "probe", "version": "0.1.0"},
-                    }
+                    reply["result"] = probe.initialize_result(headers)
                 elif method == "tools/list":
                     reply["result"] = probe.tools_page(params.get("cursor"))
                 elif method == "tools/call" and operation is not None:

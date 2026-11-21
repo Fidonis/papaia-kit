@@ -27,8 +27,8 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 
 The server suite checks MCP entries (`kind: mcp`, operations `via: tools`);
 module interfaces described by OpenAPI (`via: rest`) are not covered yet.
-Provider recordings use the format below; the server suite does not write one
-yet.
+Provider recordings use the format below; the server suite writes one with
+`--record` (see [Recording the server suite](#recording-the-server-suite)).
 
 ## `manifest`
 
@@ -177,6 +177,15 @@ papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:
 
 An altered copy, a recording that breaks the format or a pin in another form
 fails the run.
+
+`dump_recording(document, secrets=[...])` additionally refuses a recording
+that contains one of the given values verbatim anywhere (in member names,
+nested values or inside longer strings), also when the value is not shaped
+like a JSON Web Token; the server suite passes every token it presented and
+every MCP session id the server handed out. An encoded, split or shortened
+copy of a value is not detected. A refusal names the place, never the value:
+a member name that holds a token or one of the given values is reported as
+`<redacted>`.
 
 ## `static`
 
@@ -429,6 +438,63 @@ servers with person rights); every other check always runs. A server that
 cannot be reached, or whose `initialize` fails, fails every check with the
 reason. Messages name operations, tool names (at most 64 characters), fields
 and statuses, never a token or any other value the server returned.
+
+### Recording the server suite
+
+```sh
+papaia-kit conformance server papaia-app.yaml --id probe.notes \
+  --url http://127.0.0.1:8000/mcp --issuer http://127.0.0.1:8080 \
+  --azp papaia-studio-gateway --role probe-user \
+  --calls conformance-calls.json --audit-file audit/probe.jsonl \
+  --record probe.recording.json --image-digest sha256:<digest of the image> \
+  --image registry.example.org/probe-mcp:0.1.0 --junit conformance-server.xml
+```
+
+With `--record FILE` the suite writes the run as a recording
+(`suite: server`) in the format above. `--image-digest` (the digest of the
+provider image under test, `sha256:<64 lower-case hex digits>`) is required
+with `--record`, `--image` (a lower-case image reference of at most 255
+characters) is optional; both without `--record` are a usage error (exit code
+`2`). The recording carries:
+
+- `kit_version`: the version of the kit that ran the suite;
+- `schema_version`: `x-papaia-schema-version` of `exposes.v1.schema.json`, the
+  declaration the suite checks against;
+- `provider`: the catalog id of the entry, `image` if given, `image_digest`;
+- one exchange per request the suite sent to the server, in the order sent:
+  `initialize`, `notifications/initialized`, every page of `tools/list` and
+  every `tools/call`. Token requests to the issuer are not part of it.
+
+| Exchange part | Content |
+|---|---|
+| `name` | `<check>: <method>[ <tool>] (<token>)`, where `<check>` is the check that sent it (`start` for the session set-up) and `<token>` is `valid token`, `no token` or `token of <azp> for <audiences>`; at most 200 characters |
+| `request` | `transport: mcp`, the JSON-RPC `method`, the `path` of the server URL, the headers `content-type`, `accept` and `x-papaia-correlation-id`, and the JSON-RPC message as `body` |
+| `response` | the HTTP `status`, the `content-type` header as sent, and as `body` the JSON answer (`application/json`, `application/problem+json`) or the JSON-RPC response of the request in an event stream; no body for an empty or unreadable answer |
+
+`authorization`, `mcp-session-id`, `mcp-protocol-version` and every other
+header are never recorded. The recording is written only when every check of
+the run passed, it has at most 1000 exchanges, at most 16 MiB, it contains no
+string shaped like a JSON Web Token, none of the tokens the suite presented and
+none of the MCP session ids the server handed out (each refused wherever it
+appears verbatim, also when it is not shaped like a JSON Web Token; an
+encoded, split or shortened copy is not detected), and it validates against
+`recording.v1`. The JUnit result has one more case, `recording`, after the
+checks; when the file is not written it fails with the reason (`not written:
+<n> check(s) of the suite failed`, or the places that break the format, never
+the value; a member name that holds a token is reported as `<redacted>`).
+When no recording is written, a file an earlier run left at `FILE` is
+removed, so a published path never holds a stale recording; the file at
+`FILE` is the result of the run only when the command exits `0`. A
+recording that cannot be written or a stale file that cannot be removed
+fails the run (exit code `1`). The file is written through a temporary file in the same
+directory and a rename, so a consumer never sees half a recording. On success
+the command prints `recording written: <file> (sha256:<digest>)`; the provider
+publishes the file as CI artifact together with that digest, and consumers pin
+it ([`recording`](#recording-and-the-recording-format)).
+
+The recording holds the answers of the server to the test person of the run
+(for example the scopes of `describe_access`): providers run the suite against
+synthetic test data only.
 
 ## `realm`
 

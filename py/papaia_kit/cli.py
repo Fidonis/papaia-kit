@@ -6,9 +6,11 @@ import argparse
 import json
 import math
 import os
+import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -22,6 +24,7 @@ from papaia_kit.conformance import (
     IssuerTokens,
     KitReaderDriver,
     ManifestError,
+    Provider,
     RealmError,
     ServerSuiteError,
     ServerTarget,
@@ -38,8 +41,11 @@ from papaia_kit.conformance import (
     load_calls,
     load_manifest,
     load_realm_export,
+    load_recording,
     load_static_exceptions,
     read_realm_admin,
+    record_server_suite,
+    recording_digest,
     run_catalog_consumer,
     run_server_suite,
     run_static,
@@ -82,6 +88,8 @@ EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 ADMIN_TOKEN_ENV = "PAPAIA_KIT_ADMIN_TOKEN"  # noqa: S105 - name of a variable
 MAX_ADMIN_TIMEOUT = 300.0
 _MAX_TOKEN_FILE = 64 * 1024
+_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+_IMAGE = re.compile(r"[a-z0-9][a-z0-9._/:@-]{0,254}")
 
 
 def _license_inputs(parser: argparse.ArgumentParser) -> None:
@@ -276,7 +284,40 @@ def _server_parser(suites: Any) -> argparse.ArgumentParser:
         default=5.0,
         help="seconds to wait for the audit rows to appear",
     )
+    server.add_argument(
+        "--record",
+        type=Path,
+        help="write the run as provider recording to this file (only when every check passes)",
+    )
+    server.add_argument(
+        "--image-digest",
+        type=_digest,
+        help="digest sha256:<hex> of the provider image under test (required with --record)",
+    )
+    server.add_argument("--image", type=_image, help="reference of the provider image (optional)")
     return server
+
+
+def _digest(text: str) -> str:
+    if not _DIGEST.fullmatch(text):
+        raise argparse.ArgumentTypeError("expected sha256:<64 lower-case hex digits>")
+    return text
+
+
+def _image(text: str) -> str:
+    if not _IMAGE.fullmatch(text):
+        raise argparse.ArgumentTypeError(
+            "expected a lower-case image reference of at most 255 characters"
+        )
+    return text
+
+
+def _check_record_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """``--image-digest`` and ``--image`` belong to ``--record``, which needs the digest."""
+    if args.record is None and (args.image_digest is not None or args.image is not None):
+        parser.error("--image-digest and --image are only allowed with --record")
+    if args.record is not None and args.image_digest is None:
+        parser.error("--record needs --image-digest sha256:<hex> of the provider image")
 
 
 def _admin_timeout(text: str) -> float:
@@ -530,10 +571,57 @@ def _server(args: argparse.Namespace) -> int:
             timeout=args.timeout,
             audit_wait=args.audit_wait,
         )
+        provider = (
+            Provider(image_digest=args.image_digest, image=args.image)
+            if args.record is not None
+            else None
+        )
     except (ManifestError, ServerSuiteError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
-    return _report(run_server_suite(target), args.junit)
+    if provider is None:
+        return _report(run_server_suite(target), args.junit)
+    result, data = record_server_suite(target, provider)
+    code = _report(result, args.junit)
+    if data is None:
+        # A file of an earlier run must not pass for the result of this one.
+        return _remove_stale(args.record) or code
+    try:
+        _write_atomic(args.record, data)
+    except OSError as exc:
+        print(f"error: cannot write the recording: {exc.strerror}", file=sys.stderr)
+        return _remove_stale(args.record) or EXIT_FAIL
+    print(f"recording written: {args.record} ({recording_digest(load_recording(data))})")
+    return code
+
+
+def _remove_stale(path: Path) -> int:
+    """Remove a recording an earlier run left at ``path``; ``EXIT_FAIL`` when that fails."""
+    if not (path.is_file() or path.is_symlink()):
+        return EXIT_OK
+    try:
+        path.unlink()
+    except OSError as exc:
+        print(f"error: cannot remove the earlier {path}: {exc.strerror}", file=sys.stderr)
+        return EXIT_FAIL
+    print(f"recording not written; removed the earlier {path}", file=sys.stderr)
+    return EXIT_OK
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    """``data`` to ``path`` through a temporary file in the same directory and a rename."""
+    handle = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed before the rename
+        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+    )
+    try:
+        with handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        Path(handle.name).replace(path)
+    except BaseException:
+        Path(handle.name).unlink(missing_ok=True)
+        raise
 
 
 def _static(args: argparse.Namespace) -> int:
@@ -588,7 +676,10 @@ def _conformance(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.group == "conformance" and args.command == "server":
+        _check_record_args(parser, args)
     handlers = {
         "licenses": _licenses,
         "repo": _repo,

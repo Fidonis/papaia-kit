@@ -17,6 +17,12 @@ the server wrote (JSON lines, ``papaia.audit/1``). Checks, one case each:
   mode, so that step 2 of the check chain is exercised on its own and not only
   through the ``azp`` allow list of step 3.
 
+With a ``Provider`` (``record_server_suite``, CLI ``--record``) the run is also
+written as a provider recording (``papaia.conformance-recording/1``): every
+request to the server and its answer, without credentials. A recording is
+written only when every check passed and no token value appears in it; the case
+``recording`` reports why it was not.
+
 Messages name operations, tool names, fields and statuses, never a token or
 any other value the server returned.
 """
@@ -25,17 +31,26 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
+from papaia_kit import __version__
 from papaia_kit.audit import AuditEventError, validate_event
-from papaia_kit.conformance.result import SuiteResult, case
+from papaia_kit.conformance.recording import (
+    RECORDING_FORMAT,
+    RecordingError,
+    dump_recording,
+    schema_version,
+)
+from papaia_kit.conformance.result import Case, SuiteResult, case
 from papaia_kit.correlation import CORRELATION_HEADER, mcp_meta, new_correlation_id
 from papaia_kit.errors import CONTENT_TYPE, ErrorClass, ErrorEnvelope, parse_envelope
 
@@ -50,6 +65,15 @@ SERVER_CHECKS = (
     "foreign-azp",
     "multi-audience",
 )
+# Case of a recording run (``--record``), after the checks of ``SERVER_CHECKS``.
+RECORDING_CHECK = "recording"
+# The declaration the suite checks against; its version goes into the recording.
+DECLARATION_SCHEMA = "exposes.v1.schema.json"
+MAX_EXCHANGES = 1000
+MAX_EXCHANGE_NAME = 200
+MAX_HEADER_VALUE = 1024
+# Request headers a recording keeps; credentials and the session id never enter it.
+RECORDED_REQUEST_HEADERS = ("content-type", "accept", "x-papaia-correlation-id")
 STANDARD_OPERATIONS = ("describe_access", "check_access")
 WRITE_EFFECTS = frozenset({"write", "send", "delete"})
 RIGHTS = frozenset({"read", "write", "delete"})
@@ -68,6 +92,8 @@ PROTOCOL_VERSION = "2025-06-18"
 HTTP_OK = 200
 HTTP_ERROR = 400
 HTTP_UNAUTHORIZED = 401
+_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+_IMAGE = re.compile(r"[a-z0-9][a-z0-9._/:@-]{0,254}")
 
 
 class ServerSuiteError(ValueError):
@@ -76,6 +102,22 @@ class ServerSuiteError(ValueError):
 
 class TransportError(Exception):
     """The server or the issuer could not be reached or answered unreadably."""
+
+
+@dataclass(frozen=True)
+class Provider:
+    """The provider image under test, as named in its recording."""
+
+    image_digest: str
+    image: str | None = None
+
+    def __post_init__(self) -> None:
+        if not _DIGEST.fullmatch(self.image_digest):
+            raise ServerSuiteError("image digest must be sha256:<64 lower-case hex digits>")
+        if self.image is not None and not _IMAGE.fullmatch(self.image):
+            raise ServerSuiteError(
+                "image must be a lower-case image reference of at most 255 characters"
+            )
 
 
 def check_url(url: str, what: str) -> str:
@@ -107,6 +149,8 @@ class Reply:
     content_type: str
     body: bytes
     session_id: str | None
+    # The Content-Type header as sent, for the recording.
+    content_type_header: str = ""
 
 
 class Http:
@@ -133,8 +177,9 @@ class Http:
     def _reply(status: int, headers: Any, raw: bytes) -> Reply:
         if len(raw) > MAX_RESPONSE_BYTES:
             raise TransportError("answer is larger than 1 MiB")
-        content_type = str(headers.get("Content-Type", "")).split(";")[0].strip().lower()
-        return Reply(status, content_type, raw, headers.get("Mcp-Session-Id"))
+        header = str(headers.get("Content-Type", ""))
+        content_type = header.partition(";")[0].strip().lower()
+        return Reply(status, content_type, raw, headers.get("Mcp-Session-Id"), header)
 
 
 class TokenSource(Protocol):
@@ -289,6 +334,13 @@ class _Run:
     expects: list[_Expect] = field(default_factory=list)
     failures: dict[str, list[str]] = field(default_factory=dict)
     next_id: int = 0
+    # Recording run only: the exchanges so far, and the check that sends now.
+    exchanges: list[dict[str, Any]] | None = None
+    check: str = "start"
+    # What each issued token is, for the exchange names (never the value itself).
+    labels: dict[str, str] = field(default_factory=dict)
+    # Every MCP session id the server handed out; a recording carries none of them.
+    sessions: set[str] = field(default_factory=set)
 
     def fail(self, check: str, message: str) -> None:
         self.failures.setdefault(check, []).append(message)
@@ -297,7 +349,49 @@ class _Run:
         target = self.target
         value = target.tokens.token(sub=target.subject, azp=azp, aud=aud, roles=target.roles)
         self.issued.append(value)
+        audiences = ", ".join(aud) if isinstance(aud, list) else aud
+        self.labels.setdefault(value, f"token of {azp} for {audiences}")
         return value
+
+    def record(
+        self,
+        message: Mapping[str, Any],
+        headers: Mapping[str, str],
+        token: str | None,
+        reply: Reply,
+    ) -> None:
+        """Append one request and its answer, without credentials, when recording."""
+        if self.exchanges is None:
+            return
+        if reply.session_id:
+            self.sessions.add(reply.session_id)
+        method = str(message.get("method"))
+        params = message.get("params")
+        tool = params.get("name") if method == "tools/call" and isinstance(params, dict) else None
+        if not token:
+            who = "no token"
+        elif token == self.token:
+            who = "valid token"
+        else:
+            who = self.labels.get(token, "other token")
+        name = f"{self.check}: {method}{f' {tool}' if isinstance(tool, str) else ''} ({who})"
+        kept = {k.lower(): v for k, v in headers.items() if k.lower() in RECORDED_REQUEST_HEADERS}
+        request: dict[str, Any] = {
+            "transport": "mcp",
+            "method": method,
+            "path": urlsplit(self.target.url).path or "/",
+            "headers": {k: v[:MAX_HEADER_VALUE] for k, v in kept.items()},
+            "body": dict(message),
+        }
+        response: dict[str, Any] = {"status": reply.status}
+        if reply.content_type_header:
+            response["headers"] = {"content-type": reply.content_type_header[:MAX_HEADER_VALUE]}
+        body = _recorded_body(reply, message.get("id"))
+        if body is not None:
+            response["body"] = body
+        self.exchanges.append(
+            {"name": name[:MAX_EXCHANGE_NAME], "request": request, "response": response}
+        )
 
     def send(
         self, method: str, params: dict[str, Any] | None, *, token: str | None, cid: str
@@ -307,22 +401,20 @@ class _Run:
         message: dict[str, Any] = {"jsonrpc": "2.0", "id": self.next_id, "method": method}
         if params is not None:
             message["params"] = params
+        headers = self._headers(token, cid)
         reply = self.http.post(
-            self.target.url,
-            json.dumps(message).encode(),
-            self._headers(token, cid),
-            self.target.timeout,
+            self.target.url, json.dumps(message).encode(), headers, self.target.timeout
         )
+        self.record(message, headers, token, reply)
         return reply, _response_message(reply, self.next_id)
 
     def notify(self, method: str, *, cid: str) -> None:
         message = {"jsonrpc": "2.0", "method": method}
-        self.http.post(
-            self.target.url,
-            json.dumps(message).encode(),
-            self._headers(self.token, cid),
-            self.target.timeout,
+        headers = self._headers(self.token, cid)
+        reply = self.http.post(
+            self.target.url, json.dumps(message).encode(), headers, self.target.timeout
         )
+        self.record(message, headers, self.token, reply)
 
     def _headers(self, token: str | None, cid: str) -> dict[str, str]:
         headers = {
@@ -363,6 +455,18 @@ def _response_message(reply: Reply, request_id: int) -> dict[str, Any] | None:
         if isinstance(message, dict) and message.get("id") == request_id:
             return message
     return None
+
+
+def _recorded_body(reply: Reply, request_id: object) -> Any:
+    """The answer as JSON for the recording: the body, or the matching event-stream message."""
+    if reply.content_type == "text/event-stream":
+        return _response_message(reply, request_id) if isinstance(request_id, int) else None
+    if reply.content_type not in ("application/json", CONTENT_TYPE) or not reply.body:
+        return None
+    try:
+        return json.loads(reply.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        return None
 
 
 def _payload(  # noqa: PLR0911 - one return per way a tool answer can fail
@@ -834,10 +938,9 @@ def _start(run: _Run) -> str | None:
     return None
 
 
-def run_server_suite(target: ServerTarget, *, http: Http | None = None) -> SuiteResult:
-    """Run every check of the server suite against ``target``; never skips a check."""
-    started = time.monotonic()
-    run = _Run(target, http or Http())
+def _execute(run: _Run) -> list[Case]:
+    """Every check of the suite on ``run``, one case each; never skips a check."""
+    target = run.target
     checks = [
         c
         for c in SERVER_CHECKS
@@ -850,13 +953,67 @@ def run_server_suite(target: ServerTarget, *, http: Http | None = None) -> Suite
         if blocked is not None:
             run.fail(name, f"cannot run: {blocked}")
             continue
+        run.check = name
         try:
             check(run)
         except TransportError as exc:
             run.fail(name, str(exc))
     if blocked is None:
         _check_audit(run)
-    cases = tuple(
-        case(SUITE, target.catalog_id, name, run.failures.get(name, [])) for name in checks
-    )
-    return SuiteResult(SUITE, cases, time.monotonic() - started)
+    return [case(SUITE, target.catalog_id, name, run.failures.get(name, [])) for name in checks]
+
+
+def run_server_suite(target: ServerTarget, *, http: Http | None = None) -> SuiteResult:
+    """Run every check of the server suite against ``target``; never skips a check."""
+    started = time.monotonic()
+    cases = _execute(_Run(target, http or Http()))
+    return SuiteResult(SUITE, tuple(cases), time.monotonic() - started)
+
+
+def record_server_suite(
+    target: ServerTarget, provider: Provider, *, http: Http | None = None
+) -> tuple[SuiteResult, bytes | None]:
+    """Run the suite and record it; the recording only when every check passed.
+
+    The result has the case ``recording`` after the checks. Its failures say
+    why there is no recording: a failed check, too many exchanges, a presented
+    token or MCP session id in the recording, or another break of
+    ``papaia.conformance-recording/1``.
+    """
+    started = time.monotonic()
+    run = _Run(target, http or Http(), exchanges=[])
+    cases = _execute(run)
+    data: bytes | None = None
+    failed = sum(1 for c in cases if not c.ok)
+    exchanges = run.exchanges or []
+    if failed:
+        problems = [f"not written: {failed} check(s) of the suite failed"]
+    elif len(exchanges) > MAX_EXCHANGES:
+        problems = [f"not written: {len(exchanges)} exchanges, at most {MAX_EXCHANGES}"]
+    else:
+        document = _recording_document(target, provider, exchanges)
+        try:
+            data = dump_recording(document, secrets=[*run.issued, run.token, *sorted(run.sessions)])
+            problems = []
+        except RecordingError as exc:
+            problems = [f"not written: {problem}" for problem in exc.problems]
+    cases.append(case(SUITE, target.catalog_id, RECORDING_CHECK, problems))
+    return SuiteResult(SUITE, tuple(cases), time.monotonic() - started), data
+
+
+def _recording_document(
+    target: ServerTarget, provider: Provider, exchanges: list[dict[str, Any]]
+) -> dict[str, Any]:
+    described: dict[str, Any] = {"catalog_id": target.catalog_id}
+    if provider.image is not None:
+        described["image"] = provider.image
+    described["image_digest"] = provider.image_digest
+    return {
+        "format": RECORDING_FORMAT,
+        "kit_version": __version__,
+        "suite": SUITE,
+        "schema_version": schema_version(DECLARATION_SCHEMA),
+        "provider": described,
+        "recorded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "exchanges": exchanges,
+    }

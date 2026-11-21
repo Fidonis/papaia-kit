@@ -14,7 +14,7 @@
 - ``server``: a running MCP server against its declaration, with tokens of the
   kit test issuer (``tools/list``, standard operations, error envelope, audit
   row per write, refusal of foreign audience, foreign ``azp`` and several
-  audiences).
+  audiences); with ``--record`` it also writes the provider recording.
 
 See ``contract/conformance.md``.
 """
@@ -62,15 +62,19 @@ from papaia_kit.conformance.recording import (
     dump_recording,
     load_recording,
     recording_digest,
+    schema_version,
 )
 from papaia_kit.conformance.result import Case, SuiteResult, junit_xml
 from papaia_kit.conformance.server import (
+    RECORDING_CHECK,
     SERVER_CHECKS,
     IssuerTokens,
+    Provider,
     ServerSuiteError,
     ServerTarget,
     TokenSource,
     load_calls,
+    record_server_suite,
     run_server_suite,
     select_entry,
 )
@@ -95,6 +99,7 @@ __all__ = [
     "MANIFEST_CHECKS",
     "NEVER_AUDIENCE",
     "REALM_CHECKS",
+    "RECORDING_CHECK",
     "RECORDING_FORMAT",
     "SERVER_CHECKS",
     "Case",
@@ -112,6 +117,7 @@ __all__ = [
     "KitReaderDriver",
     "ManifestError",
     "Observation",
+    "Provider",
     "ReaderDriver",
     "Realm",
     "RealmError",
@@ -143,10 +149,12 @@ __all__ = [
     "load_static_exceptions",
     "read_realm_admin",
     "realm_from_export",
+    "record_server_suite",
     "recording_digest",
     "run_catalog_consumer",
     "run_static",
     "scan_source",
     "run_server_suite",
+    "schema_version",
     "select_entry",
 ]

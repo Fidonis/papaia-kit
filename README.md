@@ -496,6 +496,14 @@ uv run --locked papaia-kit conformance server papaia-app.yaml --url http://127.0
   --calls conformance-calls.json --audit-file audit/server.jsonl --junit conformance-server.xml
 ```
 
+With `--record FILE --image-digest sha256:<digest>` the run is also written as
+the provider recording (request and response pairs, schema version, image
+digest, no credentials), but only when every check passed; otherwise a file
+an earlier run left there is removed, so the file is valid only on exit 0. The
+command prints
+the digest of the recording; consumers pin it and check their copy with
+`papaia-kit conformance recording FILE --pin sha256:<digest>`.
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,
