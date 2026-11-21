@@ -20,6 +20,7 @@ from papaia_kit.names import (
     builtin,
     entries,
     exchange_scope,
+    has_exchange_prefix,
     is_valid,
     lookup,
     person_id,
@@ -440,6 +441,25 @@ def test_exchange_scope_rejects_removed_audience(audience: str, succ: str) -> No
 def test_exchange_scope_rejects_non_audience(audience: str) -> None:
     with pytest.raises(InvalidName):
         exchange_scope(audience)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("aud-flow", True),
+        ("aud-", True),
+        ("aud-NOT_VALID", True),
+        ("flow", False),
+        ("Aud-flow", False),
+    ],
+)
+def test_has_exchange_prefix_reads_the_form_only(name: str, expected: bool) -> None:
+    assert has_exchange_prefix(name) is expected
+
+
+def test_has_exchange_prefix_takes_a_string() -> None:
+    with pytest.raises(TypeError):
+        has_exchange_prefix(None)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("value", [["flow", "mcp-wiki"], ("flow",), {"flow"}, None, 1])

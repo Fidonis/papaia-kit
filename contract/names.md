@@ -97,7 +97,9 @@ scope = exchange_scope("papaia-studio")  # "aud-papaia-studio"
 `exchange_scope` takes exactly one audience as a string; a list, set or tuple
 is a `TypeError`, so a token request can never ask for two audiences. It is the
 only supported way to build `aud-<audience>`; code must not concatenate the
-prefix itself.
+prefix itself. Code that only reads scope names, such as a realm check, tells
+an exchange scope by its form with `has_exchange_prefix(name)` instead of
+holding the prefix itself.
 
 ## Person identifier
 

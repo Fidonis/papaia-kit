@@ -42,6 +42,8 @@ class SuiteResult:
     name: str
     cases: tuple[Case, ...]
     duration: float = 0.0
+    # Facts about the run that are not checks, such as files left out (JUnit properties).
+    properties: tuple[tuple[str, str], ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -70,6 +72,10 @@ def junit_xml(results: Sequence[SuiteResult]) -> bytes:
             time=f"{result.duration:.3f}",
             timestamp=stamp,
         )
+        if result.properties:
+            listed = ET.SubElement(suite, "properties")
+            for name, value in result.properties:
+                ET.SubElement(listed, "property", name=name, value=_xml_text(value))
         for item in result.cases:
             element = ET.SubElement(
                 suite, "testcase", classname=f"{item.suite}.{item.group}", name=item.name, time="0"

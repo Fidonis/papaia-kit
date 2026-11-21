@@ -21,6 +21,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `manifest` | CI of every add-on; the core over the `exposes.yaml` of its profiles | `exposes:` against the schema, names against the register, the checks beyond the schema of [`exposes.md`](exposes.md) |
 | `catalog-consumer` | CI of every module that reads the catalog | the shared reader vectors (`vectors/catalog_reader.json`, `vectors/visible_modules.json`) against the module's reader |
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
+| `static` | CI of every module, over its server code | no generated code runs on the server, no query text built from text, scopes only through the kit, no hard-coded model names |
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
 | `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp` and several audiences |
 
@@ -177,6 +178,177 @@ papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:
 An altered copy, a recording that breaks the format or a pin in another form
 fails the run.
 
+## `static`
+
+```sh
+papaia-kit conformance static src/ --junit conformance-static.xml
+papaia-kit conformance static services/gateway/src services/control-plane/src --exceptions static-exceptions.toml
+papaia-kit conformance static /extracted/usr/lib/python3.12/site-packages/papaia_app --root /extracted
+papaia-kit conformance static src/ --require-approved
+```
+
+The suite reads the server code of a module: Python through its syntax tree,
+JavaScript and TypeScript (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`,
+`.cts`, `.tsx`) through a lexer that follows comments, quoted strings,
+template literals (with nested `${…}`) and regular expression literals across
+lines, so a query in a multi-line template literal, code after an inline
+`/* … */`, code after a string that contains `//` and a continuation line
+that starts with `*` are all read. A module passes the paths of its server
+code; browser code (for example a Studio app bundle that runs in its
+sandboxed frame) is not server code.
+
+Inside the given directories the suite does not read:
+
+| Reason (`skipped.<reason>`) | What | Where |
+|---|---|---|
+| `tests` | directories `tests`, `test`, `testing`, `__tests__`, `fixtures`, `examples`, `example`; files `test_*.py`, `*_test.py`, `conftest.py`, `*.test.*`, `*.spec.*` | at any depth |
+| `dependencies` | directories `node_modules`, `site-packages`, `venv`, `__pycache__` | at any depth |
+| `build-output` | directories `dist`, `build` | only directly under a given path; a package named `build` deeper down is read |
+| `generated` | `*.d.ts`, `*.min.js` | at any depth |
+| `hidden` | directories starting with `.` | at any depth |
+| `symlinks` | symbolic links (never followed) | at any depth |
+
+The suite prints the number of source files left out per reason to stderr
+and writes it as JUnit properties `skipped.<reason>`, so nothing is left out
+silently. `--include-dir NAME` (repeatable) reads directories of that name
+after all, for example `--include-dir site-packages` when the joint tests
+check the code installed into an image; a path given directly is always
+read, even if its own name is on the list. A path that holds no source file
+is a usage error, so a wrong path cannot pass.
+
+Each file gives one case per rule (`classname` `static.<file>`, `name` the
+rule); a Python file that does not parse (also one nested too deeply for
+the parser), a file larger than 2 MiB, a file that is not UTF-8 or a file
+whose string constants, pasted at their uses, come to more than 32 MiB of
+text gives only the failed case `load`, wherever in the file the bound runs
+out. Every pass over a JavaScript/TypeScript file is linear in its size,
+also on invalid input such as unbalanced brackets. Python files are parsed
+by the standard library (`ast.parse`), whose time the suite does not bound:
+its time grows with the square of the holes of one f-string (measured with
+CPython 3.12: one f-string of `{a}` holes, 0.5 MB 4.5 s, 1 MB 16.5 s, 2 MB
+72 s). CI jobs that run the suite set a job time limit. A failure names file,
+line and subject, never more of the source. Every finding belongs to the
+function or class it is in (`within`: the dotted name such as
+`Repo.run`, or `<module>`). Two findings of the same rule and subject on one
+line are two places (each has its own column), so `subprocess.run(a);
+subprocess.run(b)` counts twice.
+
+| Rule | Reported | Requirement |
+|---|---|---|
+| `code-exec` | Python: `eval`, `exec`, `compile`, `pickle.load(s)`, `marshal.load(s)`, `runpy.run_*`, `code.interact`, `yaml.unsafe_load*`, and `yaml.load`/`yaml.load_all` without `SafeLoader`, `CSafeLoader`, `BaseLoader` or a class of the same file derived from one; the same callables reached through `getattr(module, "name")`, and `getattr` on `builtins`, `os`, `subprocess`, `importlib`, `pickle` or `marshal` with a name that is not a literal; `__import__` and `importlib.import_module` with a module name that is not a literal; `subprocess`, `os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.posix_spawn*`, `asyncio.create_subprocess_*` and `pty.spawn` with `shell=True` or with any argument that is not a literal (a string or a list of strings written in the code); `builtins` written as `__builtins__` (`__builtins__.eval`, `getattr(__builtins__, "eval")`) and the evaluation functions read by subscript from `builtins.__dict__`, `vars(builtins)` or `__builtins__`, also with `.get("eval")` on these mappings. JavaScript/TypeScript: `eval` used as a name anywhere (`eval(x)`, `eval?.(x)`, `(0, eval)(x)`, `const e = eval`, `f(eval)`; not a property `o.eval` or an object key `{ eval: … }`); `Function(`, `new Function(`, `Function?.(` and `(0, Function)(`; both also as a member of `globalThis`, `window`, `self` or `global`; `import(` and `require(` with a non-literal module, timers with a text argument, the modules `child_process`, `vm` and `worker_threads` | PLT-63 |
+| `query-build` | Text assembled at runtime (Python: f-string, `+`, `%`, `.format()`, `sep.join([...])`; JavaScript/TypeScript: template literal with `${…}`, `+`) that is query text — a statement at its start (`SELECT … FROM`, `INSERT INTO`, `UPDATE … SET`, `DELETE FROM`, `MERGE INTO`, `WITH … AS (`, `CREATE`/`DROP`/`ALTER`/`TRUNCATE` of a schema object) or a clause in capitals anywhere in it (`WHERE`/`AND`/`OR`/`HAVING`/`ON` with a comparison, `ORDER BY`, `GROUP BY`, `JOIN … ON`, `LIMIT n`, `VALUES (`, `RETURNING`), so a query built step by step (`base + f" WHERE id = {x}"`) is found too. String constants count as literal text: in Python those assigned once at module or class level (by bare name, and inside a class also as `self.Q`, `cls.Q` or `K.Q`; `QUERY.format(t)`, `self.Q % x`), in JavaScript/TypeScript every declarator of a `const` at file level (`const NAME = "…"`, also with a type annotation, `as const`, `as T` or `satisfies T`, several declarators in one `const`, and a value that is a `+` chain of literals and earlier constants) wherever it is used (`${NAME}`, `NAME + x`, `.concat`, joins). A `+` chain is read as one text (`"aud" + "-" + x`, `A + D + x`); in JavaScript/TypeScript its operands are literals, constants, templates (a literal or constant inside `${…}` counts as text), `.concat(…)` calls and `[…].join(sep)` with a literal or constant separator, also inside grouping parentheses (`"aud" + ("-" + x)` is one chain and one place, also for `query-build`); the parentheses of a call are not looked through. In Python also any text assembled at runtime that is passed as the query to `.execute`, `.executemany`, `.executescript`, `.exec_driver_sql`, `.fetchrow`, `.fetchval`, `.raw` or `sqlalchemy.text`, whatever its shape | PLT-63 |
+| `scope-build` | An `aud-` scope built from strings, the bare prefix `"aud-"` itself, and in Python any import of the kit's `AUD_PREFIX` (`from papaia_kit.names.rules import AUD_PREFIX`) or attribute read of it (`rules.AUD_PREFIX`). The built forms, also with the prefix held in a constant (see `query-build`): Python `f"aud-{x}"`, `f"{P}{x}"`, `f"{P2}-{x}"`, `"aud-" + x`, `P + x`, `"aud-{}".format(x)`, `"{}{}".format(P, x)`, `"aud-%s" % x`, `"%s-%s" % ("aud", x)`, `"%(a)s-%(b)s" % {"a": "aud", "b": x}`, `"{a}-{b}".format_map({"a": "aud", "b": x})`, `"{a}-{b}".format(**{"a": "aud", "b": x})`, `"-".join(["aud", x])`, `"-".join(["aud"] + [x])`, `getattr(rules, "AUD_PREFIX") + x`, `getattr(rules, "AUD_" + "PREFIX") + x`, and after `from papaia_kit.names.rules import *` the bare `AUD_PREFIX + x` (the star import is reported too); JavaScript/TypeScript `` `aud-${x}` ``, `` `${P}${x}` ``, `"aud-" + x`, `"aud" + "-" + x`, `P + x`, `A + "-" + x`, `"aud".concat("-", x)`, `P.concat(x)`, `["aud", x].join("-")`, `[P, x].join("-")`, `["aud", x].join(S)` with a constant `S`, `"aud" + ("-" + x)`, `"aud".concat("-") + x`, `"aud" + "-".concat(x)`, `["aud", "-"].join("") + x`, `` `${"aud"}-${x}` ``. A scope that starts in an operand after a runtime value is reported at that operand, in both languages: a parenthesised operand (`a + ("aud-" + x)`), an operand with a runtime value of its own (`` a + `aud-${x}` ``, `a + "aud-".concat(x)`, `a + ["aud-", x].join("")`) and the bare prefix literal anywhere in a chain (`a + "aud-" + x`, `"x" + "aud-" + y`). A join that builds a scope is one place; its prefix element is not reported again. Each builder is reported where it is, so an excepted prefix constant at `<module>` does not cover a builder in a function. Scopes are built only with `exchange_scope()` ([`names.md`](names.md)) | PLT-12 |
+| `model-name` | A model or provider name in a string literal of the code (docstrings and comments excepted); modules address models only through the platform alias of the model gateway | PLT-41 |
+
+Query text that the code composes from its own fixed fragments is still
+reported: a reviewer confirms each such place once, in the exception list,
+instead of the suite guessing where a fragment comes from.
+
+### Known limits
+
+The rules read the code as written; they do not follow values through the
+program. A green run is a required condition for PLT-63-A1, not a proof that
+no generated code runs. The review of a module and the runtime tests of the
+joint acceptance (PLT-63-A2) cover what the suite cannot see:
+
+- Text is followed only within one expression. Query text built in several
+  statements from pieces that are not query-shaped on their own (`q = "SEL";
+  q += "ECT …"`), constants imported from another file (except the kit's
+  `AUD_PREFIX` in Python, see `scope-build`), constants of a function body or
+  declared with `let`/`var`, f-string values with a conversion or format
+  spec (`f"{P!s}{x}"`), and text assembled in another file are not found. A clause in lowercase
+  (`" where id = "`) is found only as part of a whole statement at the start
+  of the text.
+- Python: callables bound to another name at runtime (`fn = eval; fn(x)`),
+  calls through objects whose type the suite cannot know (an `execute`
+  method of a class named otherwise, `self.run(cmd)` wrapping `subprocess`),
+  `getattr` with a module held in a variable, `globals()`/`locals()` lookups,
+  class constants of a base class or a nested class, the kit prefix
+  re-exported under another module, a builtins mapping bound to another
+  name (`b = __builtins__; b["eval"](x)`), `%` with a mapping that is not a
+  dict display (`"%(a)s" % values`, also for `format_map` and `format(**…)`),
+  and other deserializers than those listed are not reported.
+- JavaScript/TypeScript: the lexer has no full grammar. Text between JSX tags
+  is read as code (a quote in it opens a string up to the end of the line),
+  and a `/` after `)` is always division. `eval` and `Function` read by
+  bracket access (`globalThis["eval"]`), `Function` passed on as a value
+  (it also names the type of every function), the constructor of a function
+  (`(() => 0).constructor(x)`) and bracket access to `child_process` members
+  are not reported unless the module name appears as a string. An `eval`
+  right before `:` after `{`, `,` or `;` is read as an object key. A `+`
+  chain is read by its operands, not by operator precedence (a chain behind
+  `*` or `-` is still read as text). A file-level `const` whose declarator
+  is continued on the next line before a `,` (`const A = x\n, B = "y"`)
+  ends at the line break, and a `const` inside text already read as a
+  declarator (more declarations on one line without `;`, or after an
+  unbalanced bracket) is not read. `.concat` is followed on a literal, a
+  constant, a template, a join or another `.concat` call, not on a
+  parenthesised value (`(P + "").concat(x)` is reported only for its `+`
+  chain). A parenthesised operand after a runtime value is read up to the
+  end of the whole chain, not of its parentheses, so `a + ("aud" + "-") + x`
+  is reported in JavaScript/TypeScript (the Python scanner reads the
+  parentheses as their own text, `"aud-"` without a runtime value, and
+  stays quiet there). Inside `${…}` only a single literal or constant counts as text
+  (`` `${"au" + "d"}-${x}` `` is not reported). A function header whose
+  return type is longer than 200 characters is not named (its findings
+  belong to the enclosing block).
+- The anchor `within` of a finding in JavaScript/TypeScript comes from the
+  block headers (`function f`, `class C`, `m(…) {`, `const f = (…) => {`);
+  an anonymous callback belongs to the named function around it.
+
+### Exception list
+
+Findings pass only through an entry of `static-exceptions.toml` in the
+repository root (or the file named with `--exceptions`):
+
+```toml
+version = 1
+
+[[exception]]
+rule = "code-exec"                     # code-exec | query-build | scope-build | model-name
+path = "src/app/doctor.py"             # relative to the repository root (--root)
+within = "Doctor.check_database"       # enclosing function or class, dotted; or "<module>"
+subject = "subprocess.run"             # as the failure reports it: function, "aud-", "query" or the model name
+count = 1                              # findings of this subject in this function (optional, default 1)
+input = "fixed"                        # fixed | operator-config
+reason = "Runs the fixed pg_isready binary without a shell; no request value reaches the call."
+expires = 2027-05-20
+approved_by = "security officer"
+```
+
+- One entry per place: rule, file, enclosing function or class (`within`)
+  and subject. It covers exactly `count` findings there (default 1, at most
+  50). A finding of the same rule and subject in another function of the same
+  file is not covered, and one more finding in the same function than
+  `count` makes every finding of that place fail
+  (`(2 found, 1 excepted in <within>)`). Line numbers are not part of the
+  entry, so unrelated edits do not break it.
+- Unknown or missing fields, a path outside the repository, a `within` that
+  is not `<module>` or a dotted name, an unknown rule, a `count` outside
+  1–50, a reason shorter than 20 characters, a duplicate entry or an
+  `expires` that is not a TOML date make the list unusable (exit code `2`).
+- `input` states where the excepted place takes its input from: `fixed`
+  (literals and the repository's own configuration) or `operator-config`
+  (configuration of the installation). A value that a person, an event or a
+  model can feed is never an exception (PLT-63-A1); the list has no value for
+  it.
+- An entry past its `expires` date no longer applies: its findings fail again,
+  and so does the case of the entry (`static-exceptions`). An entry that
+  matches no finding, or fewer findings than its `count`, fails as well, so
+  the list never grows stale or wider than the code.
+- The joint acceptance requires the security officer's countersignature for
+  every entry; no entry stays open without an expiry date. Until then an
+  entry may carry `approved_by = "<role> (security officer countersignature
+  pending)"`: such an entry is temporary and holds only until the joint
+  acceptance, where every pending entry is countersigned or removed. The
+  check of the joint acceptance (the stage 0 exit suite) runs the suite with
+  `--require-approved` over every module: an entry whose `approved_by`
+  contains the word `pending`, or does not contain the words `security
+  officer`, then makes the list unusable (exit code `2`), so a pending entry
+  cannot pass the acceptance unnoticed. The gate checks the wording only; it
+  is no proof that the entry was countersigned. The joint acceptance still
+  reads every entry and confirms the countersignature. The regular CI runs
+  without it.
 ## `server`
 
 ```sh

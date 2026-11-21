@@ -7,6 +7,8 @@
 - ``catalog-consumer``: the shared catalog reader vectors against the kit reader
   or a module's own reader behind a driver command;
 - ``recording``: a provider recording against its format and a pinned digest;
+- ``static``: server code against the rules on generated code execution, built
+  queries, built scopes and hard-coded model names;
 - ``realm``: clients with token exchange versus audiences, read from a realm
   export or read-only from the admin API (separation rule, security 1.2);
 - ``server``: a running MCP server against its declaration, with tokens of the
@@ -72,6 +74,20 @@ from papaia_kit.conformance.server import (
     run_server_suite,
     select_entry,
 )
+from papaia_kit.conformance.static import (
+    EXCEPTION_INPUTS,
+    SKIP_REASONS,
+    SKIPPABLE_DIRS,
+    STATIC_RULES,
+    Finding,
+    Sources,
+    StaticException,
+    StaticExceptionError,
+    collect_sources,
+    load_static_exceptions,
+    run_static,
+    scan_source,
+)
 
 __all__ = [
     "CHAIN_HOLDER",
@@ -83,9 +99,14 @@ __all__ = [
     "SERVER_CHECKS",
     "Case",
     "CommandDriver",
+    "EXCEPTION_INPUTS",
+    "SKIPPABLE_DIRS",
+    "SKIP_REASONS",
+    "STATIC_RULES",
     "DelegationHolder",
     "DriverError",
     "DriverFactory",
+    "Finding",
     "Fetch",
     "IssuerTokens",
     "KitReaderDriver",
@@ -95,6 +116,9 @@ __all__ = [
     "Realm",
     "RealmError",
     "RecordingError",
+    "Sources",
+    "StaticException",
+    "StaticExceptionError",
     "ServerSuiteError",
     "ServerTarget",
     "SuiteResult",
@@ -106,6 +130,7 @@ __all__ = [
     "check_realm",
     "check_realm_export_file",
     "check_recording_file",
+    "collect_sources",
     "dump_recording",
     "ecma_pattern_error",
     "exchange_clients",
@@ -115,10 +140,13 @@ __all__ = [
     "load_manifest",
     "load_realm_export",
     "load_recording",
+    "load_static_exceptions",
     "read_realm_admin",
     "realm_from_export",
     "recording_digest",
     "run_catalog_consumer",
+    "run_static",
+    "scan_source",
     "run_server_suite",
     "select_entry",
 ]

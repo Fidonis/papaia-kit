@@ -17,6 +17,7 @@ from typing import Any
 
 from papaia_kit import __version__
 from papaia_kit.conformance import (
+    SKIPPABLE_DIRS,
     CommandDriver,
     IssuerTokens,
     KitReaderDriver,
@@ -24,6 +25,7 @@ from papaia_kit.conformance import (
     RealmError,
     ServerSuiteError,
     ServerTarget,
+    StaticExceptionError,
     SuiteResult,
     UrllibFetch,
     audiences,
@@ -36,9 +38,11 @@ from papaia_kit.conformance import (
     load_calls,
     load_manifest,
     load_realm_export,
+    load_static_exceptions,
     read_realm_admin,
     run_catalog_consumer,
     run_server_suite,
+    run_static,
     select_entry,
 )
 from papaia_kit.conformance.result import case
@@ -146,6 +150,53 @@ def _parser() -> argparse.ArgumentParser:
     recording = suites.add_parser("recording", help="provider recording against format and pin")
     recording.add_argument("recording", type=Path)
     recording.add_argument("--pin", help="pinned digest sha256:<hex> of the recording")
+    static = _static_parser(suites)
+    realm = _realm_parser(suites)
+    for suite in (manifest, consumer, recording, static, realm, _server_parser(suites)):
+        suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
+    return parser
+
+
+def _static_parser(
+    suites: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> argparse.ArgumentParser:
+    """Arguments of ``conformance static``."""
+    static = suites.add_parser(
+        "static",
+        help="server code: generated code execution, built queries and scopes, model names",
+    )
+    static.add_argument("path", type=Path, nargs="+", help="server source files or directories")
+    static.add_argument(
+        "--root", type=Path, default=Path(), help="repository root; paths are reported from it"
+    )
+    static.add_argument(
+        "--exceptions",
+        type=Path,
+        help="exception list (default: static-exceptions.toml in the root, if present)",
+    )
+    static.add_argument(
+        "--include-dir",
+        action="append",
+        default=[],
+        choices=sorted(SKIPPABLE_DIRS),
+        metavar="NAME",
+        help="also read directories with this name (for example site-packages in an image)",
+    )
+    static.add_argument(
+        "--require-approved",
+        action="store_true",
+        help=(
+            "reject exceptions whose approved_by does not name the security officer "
+            "or says pending (joint acceptance)"
+        ),
+    )
+    return static
+
+
+def _realm_parser(
+    suites: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> argparse.ArgumentParser:
+    """Arguments of ``conformance realm``."""
     realm = suites.add_parser(
         "realm", help="clients with token exchange versus audiences (separation rule)"
     )
@@ -168,9 +219,7 @@ def _parser() -> argparse.ArgumentParser:
         default=10.0,
         help=f"seconds per admin request (above 0, at most {MAX_ADMIN_TIMEOUT:g})",
     )
-    for suite in (manifest, consumer, recording, realm, _server_parser(suites)):
-        suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
-    return parser
+    return realm
 
 
 def _server_parser(suites: Any) -> argparse.ArgumentParser:
@@ -412,11 +461,28 @@ def _server(args: argparse.Namespace) -> int:
     return _report(run_server_suite(target), args.junit)
 
 
+def _static(args: argparse.Namespace) -> int:
+    default = args.root / "static-exceptions.toml"
+    listed = args.exceptions or (default if default.is_file() else None)
+    try:
+        result = run_static(
+            args.path,
+            root=args.root,
+            exceptions=load_static_exceptions(listed, require_approved=args.require_approved),
+            include_dirs=args.include_dir,
+        )
+    except (ValueError, StaticExceptionError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    counts = ", ".join(f"{k.removeprefix('skipped.')} {v}" for k, v in result.properties)
+    print(f"conformance static: files not read, skipped: {counts}", file=sys.stderr)
+    return _report(result, args.junit)
+
+
 def _conformance(args: argparse.Namespace) -> int:
-    if args.command == "realm":
-        return _realm(args)
-    if args.command == "server":
-        return _server(args)
+    handlers = {"realm": _realm, "server": _server, "static": _static}
+    if (handler := handlers.get(args.command)) is not None:
+        return handler(args)
     if args.command == "manifest":
         try:
             result = check_manifest_files(

@@ -187,6 +187,17 @@ def builtin(name: str, kind: Kind | str) -> Entry | None:
     return _BUILTIN_INDEX.get((name, _kind(kind)))
 
 
+def has_exchange_prefix(name: str) -> bool:
+    """Whether ``name`` has the form of an exchange scope (``aud-…``).
+
+    It reads the form only, so a realm check finds every exchange scope even
+    when its audience breaks the rules; ``validate`` checks the whole name.
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, not {type(name).__name__}")
+    return name.startswith(AUD_PREFIX)
+
+
 def exchange_scope(audience: str) -> str:
     """The client scope ``aud-<audience>`` that requests exactly this one audience.
 

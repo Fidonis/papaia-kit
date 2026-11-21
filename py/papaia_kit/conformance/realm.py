@@ -34,6 +34,7 @@ from typing import Any, Protocol
 from urllib.parse import quote, urlsplit
 
 from papaia_kit.conformance.result import Case, SuiteResult, case
+from papaia_kit.names import has_exchange_prefix
 
 SUITE = "realm"
 REALM_CHECKS = (
@@ -54,7 +55,6 @@ NEVER_AUDIENCE = ("flow-console", "flow-engine", "papaia-data-ui")
 # Resource servers that never hold token exchange, with the module's one exchange
 # client (PLT-11-A1 as changed by its review: for Flow ``flow-engine``, never ``flow``).
 NEVER_EXCHANGE = {"flow": "flow-engine"}
-EXCHANGE_SCOPE_PREFIX = "aud-"
 AUDIENCE_MAPPER = "oidc-audience-mapper"
 AUDIENCE_RESOLVE_MAPPER = "oidc-audience-resolve-mapper"
 _AUDIENCE_KEYS = ("included.client.audience", "included.custom.audience")
@@ -912,7 +912,7 @@ def default_audiences(realm: Realm, client: Client) -> tuple[dict[str, list[str]
     defaults = [
         realm.scopes[s]
         for s in client.default_scopes
-        if s in realm.scopes and not s.startswith(EXCHANGE_SCOPE_PREFIX)
+        if s in realm.scopes and not has_exchange_prefix(s)
     ]
     found: dict[str, list[str]] = {}
     unknown: list[str] = []
@@ -990,7 +990,7 @@ def _exchange_default_scopes(realm: Realm) -> list[str]:
         problems += [
             f"exchange client {cid!r} has {scope!r} as default scope"
             for scope in client.default_scopes
-            if scope.startswith(EXCHANGE_SCOPE_PREFIX)
+            if has_exchange_prefix(scope)
         ]
         found, unknown = default_audiences(realm, client)
         problems += [

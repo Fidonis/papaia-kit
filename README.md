@@ -439,8 +439,22 @@ uv run --locked papaia-kit conformance catalog-consumer --junit conformance-cata
 
 # A provider recording against its format and the pinned digest
 uv run --locked papaia-kit conformance recording tests/golden/probe/recording.json --pin sha256:<digest>
+
+# Server code: no generated code execution, no built query text or scopes, no model names
+uv run --locked papaia-kit conformance static src/ --junit conformance-static.xml
 ```
 
+The `static` suite takes exceptions only from the repository's
+`static-exceptions.toml`: one entry per place (file, enclosing function or
+class, subject, count) with reason, input source, expiry date and approval.
+It reports how many files it left out per reason; `--include-dir` reads a
+skipped directory such as `site-packages` of an image. The kit runs it over
+its own package (`make check-static`). `--require-approved` rejects entries
+whose `approved_by` does not name the security officer or still says
+pending (a wording check; the joint acceptance, which runs the suite with
+it, still reads the countersignatures).
+The rules are heuristics; their known limits are listed in
+[`contract/conformance.md`](contract/conformance.md).
 `papaia-kit conformance realm` checks the separation rule of the realm: the
 clients with token exchange and the audiences (including audiences from client
 roles) intersect in exactly `{papaia-data}`. It reads a realm export or, with
