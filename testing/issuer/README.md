@@ -24,6 +24,7 @@ Token request (at most 4 KiB, unknown fields refused, status 400 with
 | `roles` | optional list of at most 16 distinct names |
 | `kind` | `person` (default: adds `sid`, `person_id` and `auth_time`) or `service` |
 | `lifetime` | seconds, 1 to 3600, default 300 |
+| `auth_age` | persons only: seconds, 0 to 86400, default 0; `auth_time` is `iat` minus this value (a sign-in that is no longer fresh, for the `me-v2` suite) |
 
 The tokens carry `iss`, `sub`, `azp`, `aud`, `iat`, `exp`, `typ: Bearer`,
 `roles`, `jti` and, for persons, `sid`, `person_id` and `auth_time`, like the access tokens

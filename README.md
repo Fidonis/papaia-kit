@@ -617,6 +617,27 @@ command prints
 the digest of the recording; consumers pin it and check their copy with
 `papaia-kit conformance recording FILE --pin sha256:<digest>`.
 
+`papaia-kit conformance me-v2` checks a running personal-area module API
+against its declaration (`personal_settings:`, contract version 2) in the CI of
+every module with an entry of kind `me`, against its test instance: `401`,
+read of all groups, `428`, `412`, idempotency, field errors, the demand for a
+fresh sign-in and the deletion receipt. Tokens come from the kit test issuer;
+`--record` writes the provider recording as for the server suite:
+
+```sh
+uv run --locked papaia-kit conformance me-v2 papaia-app.yaml --url http://127.0.0.1:8080/api/me \
+  --issuer http://127.0.0.1:8081 --audience papaia-studio-me --junit conformance-me-v2.xml
+```
+
+`papaia-kit conformance handover` compares the digest of the handover schema
+`papaia.data-handover/1` (Data's `schemas/data-handover-1.json` or Studio's
+copy) with the digest Studio pins and the one of the bill of materials:
+
+```sh
+uv run --locked papaia-kit conformance handover schemas/data-handover-1.json \
+  --pin-file tests/contract/data-handover-1.sha256 --bom suite-1.10.0.yaml --junit conformance-handover.xml
+```
+
 ## Naming register
 
 `papaia_kit.names` holds the binding names of audiences, exchange scopes,

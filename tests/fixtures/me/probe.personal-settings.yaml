@@ -1,0 +1,45 @@
+# Declaration of the reference personal-area module of the me-v2 suite tests
+# (tests/me_probe.py): a settings group with a read-only field, a group marked
+# for a fresh sign-in, a collection with delete_all and a category the person
+# deletes.
+personal_settings:
+  api: 2
+  module: papaia-probe
+  title: {de: "Probe", en: "Probe"}
+  exposes: probe.me
+  data:
+    summary: /api/me/data/summary
+    export: /api/me/data/export
+    erasure: self
+    categories:
+      - {id: notes, erasure: self, erasure_endpoint: /api/me/data/notes/erase}
+  groups:
+    - id: display
+      title: {de: "Anzeige", en: "Display"}
+      data_class: personal
+      settings:
+        - key: detail
+          type: choice
+          default: short
+          options:
+            - {value: short, title: {de: "Kurz", en: "Short"}}
+            - {value: full, title: {de: "Ausführlich", en: "Detailed"}}
+          title: {de: "Ausführlichkeit", en: "Level of detail"}
+        - {key: compact, type: boolean, default: false, title: {de: "Kompakt", en: "Compact"}}
+        - {key: since, type: text, max_length: 40, editable: false, title: {de: "Seit", en: "Since"}}
+    - id: security
+      title: {de: "Sicherheit", en: "Security"}
+      data_class: personal
+      sensitive: true
+      settings:
+        - {key: alerts, type: boolean, default: true, title: {de: "Hinweise", en: "Alerts"}}
+    - id: notes
+      kind: collection
+      title: {de: "Notizen", en: "Notes"}
+      data_class: personal
+      item:
+        fields:
+          - {key: text, type: multiline_text, max_length: 200, content: true,
+             title: {de: "Text", en: "Text"}}
+      operations: [create, update, delete]
+      delete_all: true

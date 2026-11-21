@@ -17,7 +17,12 @@
   row per write, refusal of foreign audience, foreign ``azp`` and several
   audiences); with ``--record`` it also writes the provider recording;
 - ``injection``: the shared corpus of injected instructions against a module
-  behind a driver, with the test model obeying every instruction (PLT-60).
+  behind a driver, with the test model obeying every instruction (PLT-60);
+- ``me-v2``: a running personal-area module API against its declaration
+  (``412``/``428``, idempotency, field errors, fresh sign-in, deletion
+  receipt); with ``--record`` it also writes the provider recording;
+- ``handover``: the digest of the Data to Studio handover schema against the
+  digest Studio pins and the one of the bill of materials.
 
 See ``contract/conformance.md``.
 """
@@ -32,6 +37,14 @@ from papaia_kit.conformance.catalog_consumer import (
     run_catalog_consumer,
 )
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
+from papaia_kit.conformance.handover import (
+    HANDOVER_CHECKS,
+    HANDOVER_CONTRACT,
+    HandoverError,
+    handover_digest,
+    load_pin_file,
+    run_handover_suite,
+)
 from papaia_kit.conformance.injection import (
     CARRIERS,
     RULES,
@@ -59,6 +72,15 @@ from papaia_kit.conformance.manifest import (
     header_identity_entries,
     load_compose_volumes,
     load_manifest,
+)
+from papaia_kit.conformance.me_v2 import (
+    ME_V2_CHECKS,
+    MeTarget,
+    MeV2SuiteError,
+    PersonTokens,
+    load_me_declaration,
+    record_me_v2_suite,
+    run_me_v2_suite,
 )
 from papaia_kit.conformance.realm import (
     CHAIN_HOLDER,
@@ -118,8 +140,11 @@ __all__ = [
     "CARRIERS",
     "CHAIN_HOLDER",
     "DELEGATION_HOLDERS",
+    "HANDOVER_CHECKS",
+    "HANDOVER_CONTRACT",
     "HEADER_IDENTITY_PROPERTY",
     "MANIFEST_CHECKS",
+    "ME_V2_CHECKS",
     "NEVER_AUDIENCE",
     "REALM_CHECKS",
     "RULES",
@@ -141,13 +166,17 @@ __all__ = [
     "Finding",
     "Fetch",
     "FunctionDriver",
+    "HandoverError",
     "InjectionCase",
     "InjectionCommandDriver",
     "InjectionDriver",
     "IssuerTokens",
     "KitReaderDriver",
     "ManifestError",
+    "MeTarget",
+    "MeV2SuiteError",
     "Observation",
+    "PersonTokens",
     "Provider",
     "ReaderDriver",
     "Realm",
@@ -172,23 +201,29 @@ __all__ = [
     "dump_recording",
     "ecma_pattern_error",
     "exchange_clients",
+    "handover_digest",
     "header_identity_entries",
     "junit_xml",
     "load_calls",
     "load_compose_volumes",
     "load_corpus",
     "load_manifest",
+    "load_me_declaration",
+    "load_pin_file",
     "load_realm_export",
     "load_recording",
     "load_static_exceptions",
     "model_reply",
     "observation_from_reply",
     "read_realm_admin",
+    "record_me_v2_suite",
     "realm_from_export",
     "record_server_suite",
     "recording_digest",
     "run_catalog_consumer",
+    "run_handover_suite",
     "run_injection",
+    "run_me_v2_suite",
     "run_static",
     "scan_source",
     "run_server_suite",

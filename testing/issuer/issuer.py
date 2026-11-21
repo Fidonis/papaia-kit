@@ -11,8 +11,9 @@ Endpoints:
 
 - ``GET /.well-known/openid-configuration``: issuer, ``jwks_uri``, ``token_endpoint``
 - ``GET /jwks``: the public key
-- ``POST /token`` (``application/json``): ``{sub, azp, aud, roles?, kind?, lifetime?}``
-  answers ``{access_token, token_type, expires_in}``
+- ``POST /token`` (``application/json``): ``{sub, azp, aud, roles?, kind?, lifetime?,
+  auth_age?}`` answers ``{access_token, token_type, expires_in}``; ``auth_age`` (persons
+  only) puts the sign-in that many seconds before ``iat``
 """
 
 from __future__ import annotations
@@ -37,7 +38,9 @@ MAX_LIFETIME = 3600
 MAX_BODY = 4096
 MAX_AUDIENCES = 4
 MAX_ROLES = 16
-FIELDS = frozenset({"sub", "azp", "aud", "roles", "kind", "lifetime"})
+# A day: enough for any freshness rule of the contract (at most 300 s today).
+MAX_AUTH_AGE = 86_400
+FIELDS = frozenset({"sub", "azp", "aud", "roles", "kind", "lifetime", "auth_age"})
 REQUIRED = frozenset({"sub", "azp", "aud"})
 
 _SUBJECT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@|+-]{0,127}")
@@ -83,6 +86,13 @@ def claims_for(request: object, issuer: str, now: int) -> dict[str, Any]:
         raise BadRequestError("lifetime must be an integer")
     if not 1 <= lifetime <= MAX_LIFETIME:
         raise BadRequestError(f"lifetime must be 1 to {MAX_LIFETIME} seconds")
+    auth_age = request.get("auth_age", 0)
+    if isinstance(auth_age, bool) or not isinstance(auth_age, int):
+        raise BadRequestError("auth_age must be an integer")
+    if not 0 <= auth_age <= MAX_AUTH_AGE:
+        raise BadRequestError(f"auth_age must be 0 to {MAX_AUTH_AGE} seconds")
+    if "auth_age" in request and kind != "person":
+        raise BadRequestError("auth_age is only allowed for persons")
     claims: dict[str, Any] = {
         "iss": issuer,
         "sub": sub,
@@ -97,8 +107,9 @@ def claims_for(request: object, issuer: str, now: int) -> dict[str, Any]:
     if kind == "person":
         claims["sid"] = secrets.token_hex(12)
         claims["person_id"] = sub
-        # The sign-in of the session, as the realm sets it for interactive tokens.
-        claims["auth_time"] = now
+        # The sign-in of the session, as the realm sets it for interactive tokens;
+        # ``auth_age`` lets a suite present a sign-in that is no longer fresh.
+        claims["auth_time"] = now - auth_age
     return claims
 
 

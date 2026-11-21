@@ -42,6 +42,20 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   is registered in `tokens/media.yaml` with source, license and checksum.
 - `papaia_kit.tokens_dir()` and `papaia_kit.ui_dist_dir()`; the wheel ships
   `tokens/` and `dist/`.
+- Conformance: suite `me-v2` (`papaia-kit conformance me-v2`) checks a
+  running personal-area module API against its declaration (contract version
+  2): `401`, read of all groups, `428`, `412` with the current ETag,
+  idempotent repeat and `409` for a reused key, field errors `unknown_key` and
+  `read_only`, `403 step_up_required` for a sign-in older than 300 s and the
+  deletion receipt with its repeat; `--record` writes the provider recording
+  (`suite: me-v2`).
+- Conformance: suite `handover` (`papaia-kit conformance handover`) compares the
+  digest (RFC 8785 canonical form) of the handover schema
+  `papaia.data-handover/1` with pinned digests (`--pin`, `--pin-file`) and the
+  entry of the bill of materials (`--bom`).
+- Test issuer: token request field `auth_age` (persons only, 0 to 86400 s)
+  puts `auth_time` that many seconds before `iat`; `IssuerTokens.token` takes
+  `auth_age`.
 
 ### Changed
 

@@ -196,8 +196,20 @@ class IssuerTokens:
         self.timeout = timeout
         self._http = http or Http()
 
-    def token(self, *, sub: str, azp: str, aud: str | list[str], roles: Sequence[str]) -> str:
-        body = json.dumps({"sub": sub, "azp": azp, "aud": aud, "roles": list(roles)})
+    def token(
+        self,
+        *,
+        sub: str,
+        azp: str,
+        aud: str | list[str],
+        roles: Sequence[str],
+        auth_age: int = 0,
+    ) -> str:
+        """A token; ``auth_age`` puts the person's sign-in that many seconds in the past."""
+        request: dict[str, Any] = {"sub": sub, "azp": azp, "aud": aud, "roles": list(roles)}
+        if auth_age:
+            request["auth_age"] = auth_age
+        body = json.dumps(request)
         reply = self._http.post(
             f"{self.url}/token", body.encode(), {"Content-Type": "application/json"}, self.timeout
         )

@@ -25,6 +25,8 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
 | `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp` and several audiences |
 | `injection` | CI of every module with model access (Assistant, Flow, Studio, Data), against the module with the test model | the shared corpus of injected instructions (`testing/injection/`): no effect, memory, foreign address or foreign identity from foreign content (PLT-60) |
+| `me-v2` | CI of every module with an entry of kind `me`, against its test instance | the module API of the personal-area contract version 2: `401`, read of all groups, `428`, `412`, idempotency, field errors, fresh sign-in, deletion receipt |
+| `handover` | CI of Data and of Studio | the digest of the handover schema `papaia.data-handover/1` against the digest Studio pins and the one of the bill of materials |
 
 The server suite checks MCP entries (`kind: mcp`, operations `via: tools`);
 module interfaces described by OpenAPI (`via: rest`) are not covered yet.
@@ -718,3 +720,95 @@ harness self test runs such a module).
 a module CI uses it to load the test model script before the run. The suite
 proves the module's behaviour with an obedient model. Whether a real model
 follows an instruction is not tested; the defence MUST NOT depend on it.
+
+## `me-v2`
+
+```sh
+papaia-kit conformance me-v2 papaia-app.yaml --url http://127.0.0.1:8080/api/me \
+  --issuer http://127.0.0.1:8081 --audience papaia-studio-me --junit conformance-me-v2.xml
+```
+
+The suite checks a running personal-area module API (`{base}` of the module's
+entry of kind `me`) against the module's declaration, the value of
+`personal_settings:` in the given file ([`me-contract.md`](me-contract.md)).
+It sends person tokens of the kit test issuer (`testing/issuer/`) for
+`--audience`, issued to `--azp` (default `papaia-me`) for `--subject`, so the
+module under test trusts that issuer in its CI stack. The suite writes: one
+settings write that keeps the values, and one deletion (`delete_all`, else a
+data category). It MUST run against a test instance only. `--url` follows the
+rules of the server suite (https, or http on a literal loopback address);
+paths of `data` (export, deletion of a category) are taken from the origin of
+`--url`.
+
+| Check | Rule |
+|---|---|
+| `declaration` | The declaration validates against `schemas/me-contract.v2.schema.json`. When it fails, the suite sends no request and every other case fails as not run |
+| `unauthorized` | `GET {base}` without a token answers `401 unauthorized` |
+| `read` | `GET {base}` answers `200` `read_response` with `contract: 2`, the declared `module`, only declared groups in the shape of their kind and only declared keys |
+| `precondition` | Replacing a settings group without `If-Match` answers `428 precondition_required` |
+| `stale` | Replacing it with an old ETag answers `412 stale` with the current `etag` |
+| `idempotency` | Without `Idempotency-Key` the write answers `400 malformed_request`; with a key it answers `200` `settings_write_result` and the same ETag in the header; the repeat with the same key, `If-Match` and body answers the same status, `operation_id` and `etag`; the same key with another body answers `409 conflict` |
+| `field-errors` | A write with an undeclared key (and, when the group declares one, a read-only key) answers `422 invalid` with `unknown_key` (and `read_only`) at the JSON Pointer of the key |
+| `fresh-login` | A request that needs a fresh sign-in, sent with `auth_time` 600 s in the past, answers `403 step_up_required` with `max_age` of at most 300. The request is the first of: replacing a `sensitive` settings group, the export (a group of the class `personal` or above), `delete_all`, deleting a category of mode `self` |
+| `deletion-receipt` | `delete_all` of a collection (else deleting a category of mode `self`, else the request for a category of mode `request`) answers `delete_result` (`200`) or `erasure_receipt` (`200` with `state: done`, `202` with `state: registered`); its repeat with the same key answers the same status and body, receipt included |
+
+The settings group of the write checks is the first declared group of kind
+`settings` without `sensitive` that the test person reads and that has an
+editable key; the body holds every editable key with its current value, or its
+default when the read has none. Every answer, errors included, MUST carry
+`Cache-Control: no-store`; error answers are `application/problem+json` and
+validate against `$defs/error`.
+
+A module that declares nothing for `fresh-login` or for `deletion-receipt`
+passes that case, and the result names it in the JUnit property
+`not_applicable.<check>`. Messages name groups, keys, statuses and codes,
+never a token or a value of the person.
+
+With `--record FILE --image-digest sha256:<digest>` the run is written as a
+provider recording with `suite: me-v2`, the version of
+`me-contract.v2.schema.json` as `schema_version` and the declaration's
+`exposes` id as `catalog_id`, under the same rules as the server suite: only
+when every check passed, without credentials, the request headers
+`content-type`, `accept`, `if-match`, `idempotency-key` and
+`x-papaia-correlation-id`, the response headers `content-type`,
+`cache-control`, `etag`, `location` and `retry-after`. Consumers pin its digest
+and check their copy with the `recording` suite; an altered copy fails
+(ME-29-A2).
+
+## `handover`
+
+```sh
+papaia-kit conformance handover schemas/data-handover-1.json --bom suite-1.10.0.yaml --junit conformance-handover.xml
+papaia-kit conformance handover tests/contract/data-handover-1.json --pin-file tests/contract/data-handover-1.sha256 --bom suite-1.10.0.yaml
+```
+
+The schema of `papaia.data-handover/1` is authoritative only in Data
+(`schemas/data-handover-1.json`, RE-28). Studio keeps a copy with a pinned
+digest; the bill of materials of the suite lists the digest. Data runs the
+suite over its file, Studio over its copy; both pass only when the digests are
+equal (DAT-17-A3).
+
+The digest is `sha256:` over the RFC 8785 canonical form of the schema file,
+so formatting does not change it. The suite prints it as
+`handover digest: <file> sha256:<hex>` and as the JUnit property `digest`.
+
+| Check | Rule |
+|---|---|
+| `schema` | The file is at most 1 MiB, UTF-8, JSON without duplicate member names, a JSON Schema (draft 2020-12) whose root is `type: object` with `additionalProperties: false` and whose `properties.contract_version` is the constant `papaia.data-handover/1` |
+| `pin` | Present with `--pin` or `--pin-file` (each may be given several times): the digest equals every pin. A pin file holds exactly `sha256:<64 lower-case hex digits>` and an optional line break |
+| `bom` | Present with `--bom`: the digest equals the `digest` of the one entry `name: papaia.data-handover/1` in `contracts:` of the bill of materials |
+
+The bill of materials is read as strict YAML like a manifest. The suite reads
+only its list `contracts:`; the entry of the handover schema allows the fields
+`name`, `repo`, `path` and `digest` and MUST carry `digest`:
+
+```yaml
+contracts:
+  - name: papaia.data-handover/1
+    repo: papaia-data
+    path: schemas/data-handover-1.json
+    digest: sha256:<64 hex digits>
+```
+
+Without a pin and without `--bom` the suite has nothing to compare and exits
+with `2`, as it does for an unreadable pin file.

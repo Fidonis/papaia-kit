@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/data-handover-1.json",
+  "title": "papaia.data-handover/1 (test copy of the handover schema)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "idempotency_key", "title", "analysis", "dataset", "metrics",
+               "charts", "data_class", "review_status", "return_url"],
+  "properties": {
+    "contract_version": {"const": "papaia.data-handover/1"},
+    "idempotency_key": {"type": "string", "format": "uuid"},
+    "title": {"type": "string", "maxLength": 120},
+    "analysis": {"$ref": "#/$defs/Ref"},
+    "dataset": {"$ref": "#/$defs/Ref"},
+    "metrics": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Ref"}},
+    "charts": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "metric"],
+      "properties": {
+        "kind": {"enum": ["kachel", "balken", "linie", "tabelle"]},
+        "metric": {"$ref": "#/$defs/Ref"},
+        "dimensions": {"type": "array", "items": {"type": "string"}},
+        "filters": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["field", "op", "viewer_changeable"],
+          "properties": {"field": {"type": "string"}, "op": {"enum": ["eq", "in", "between", "gte", "lte"]},
+                         "value": {}, "viewer_changeable": {"type": "boolean"}}}}
+      }}},
+    "data_class": {"$ref": "#/$defs/DataClass"},
+    "review_status": {"enum": ["geprueft", "ungeprueft"]},
+    "return_url": {"type": "string", "pattern": "^https://"}
+  },
+  "$defs": {
+    "Ref": {"type": "object", "additionalProperties": false, "required": ["id", "version"],
+            "properties": {"id": {"type": "string"}, "version": {"type": "integer", "minimum": 1}}},
+    "DataClass": {"enum": ["public", "internal", "partner_contact", "personal", "employee",
+                           "confidential", "special", "professional_secret"]}
+  }
+}

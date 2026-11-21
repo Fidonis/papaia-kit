@@ -22,9 +22,12 @@ from papaia_kit.conformance import (
     HEADER_IDENTITY_PROPERTY,
     SKIPPABLE_DIRS,
     CommandDriver,
+    HandoverError,
     IssuerTokens,
     KitReaderDriver,
     ManifestError,
+    MeTarget,
+    MeV2SuiteError,
     Provider,
     RealmError,
     ServerSuiteError,
@@ -41,13 +44,18 @@ from papaia_kit.conformance import (
     junit_xml,
     load_calls,
     load_manifest,
+    load_me_declaration,
+    load_pin_file,
     load_realm_export,
     load_recording,
     load_static_exceptions,
     read_realm_admin,
+    record_me_v2_suite,
     record_server_suite,
     recording_digest,
     run_catalog_consumer,
+    run_handover_suite,
+    run_me_v2_suite,
     run_server_suite,
     run_static,
     select_entry,
@@ -61,6 +69,7 @@ from papaia_kit.conformance.injection import (
     run_injection,
 )
 from papaia_kit.conformance.injection import DEFAULT_SUBJECT as INJECTION_SUBJECT
+from papaia_kit.conformance.me_v2 import ME_CLIENT
 from papaia_kit.conformance.result import case
 from papaia_kit.conformance.server import (
     DEFAULT_FOREIGN_AUDIENCE,
@@ -209,7 +218,8 @@ def _parser() -> argparse.ArgumentParser:
     realm = _realm_parser(suites)
     injection = _injection_parser(suites)
     servers = _server_parser(suites)
-    for suite in (manifest, consumer, recording, static, realm, servers, injection):
+    parsers = (manifest, consumer, recording, static, realm, _handover_parser(suites))
+    for suite in (*parsers, servers, injection, _me_v2_parser(suites)):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
 
@@ -392,6 +402,51 @@ def _server_parser(suites: Any) -> argparse.ArgumentParser:
     )
     server.add_argument("--image", type=_image, help="reference of the provider image (optional)")
     return server
+
+
+def _handover_parser(suites: Any) -> argparse.ArgumentParser:
+    """Arguments of ``conformance handover``; ``suites`` is the subparsers action."""
+    handover: argparse.ArgumentParser = suites.add_parser(
+        "handover", help="digest of the handover schema against Studio's pin and the bill"
+    )
+    handover.add_argument("schema", type=Path, help="data-handover-1.json (Data's file or a copy)")
+    handover.add_argument(
+        "--pin", type=_digest, action="append", default=[], help="pinned digest sha256:<hex>"
+    )
+    handover.add_argument(
+        "--pin-file", type=Path, action="append", default=[], help="file with the pinned digest"
+    )
+    handover.add_argument("--bom", type=Path, help="bill of materials (YAML, contracts:)")
+    return handover
+
+
+def _me_v2_parser(suites: Any) -> argparse.ArgumentParser:
+    """Arguments of ``conformance me-v2``; ``suites`` is the subparsers action."""
+    me: argparse.ArgumentParser = suites.add_parser(
+        "me-v2", help="a running personal-area module API against its declaration (test instance)"
+    )
+    me.add_argument("declaration", type=Path, help="file with the personal_settings: declaration")
+    me.add_argument(
+        "--url", required=True, help="module API {base}, e.g. http://127.0.0.1:8080/api/me"
+    )
+    me.add_argument("--issuer", required=True, help="base URL of the kit test issuer")
+    me.add_argument("--audience", required=True, help="audience of the module's me entry")
+    me.add_argument("--azp", default=ME_CLIENT, help=f"client of the tokens (default {ME_CLIENT})")
+    me.add_argument("--role", action="append", default=[], help="role of the test person")
+    me.add_argument("--subject", default=DEFAULT_SUBJECT, help="sub of the test person")
+    me.add_argument("--timeout", type=_admin_timeout, default=10.0, help="seconds per request")
+    me.add_argument(
+        "--record",
+        type=Path,
+        help="write the run as provider recording to this file (only when every check passes)",
+    )
+    me.add_argument(
+        "--image-digest",
+        type=_digest,
+        help="digest sha256:<hex> of the provider image under test (required with --record)",
+    )
+    me.add_argument("--image", type=_image, help="reference of the provider image (optional)")
+    return me
 
 
 def _digest(text: str) -> str:
@@ -678,16 +733,60 @@ def _server(args: argparse.Namespace) -> int:
     if provider is None:
         return _report(run_server_suite(target), args.junit)
     result, data = record_server_suite(target, provider)
-    code = _report(result, args.junit)
+    return _write_recording(args.record, data, _report(result, args.junit))
+
+
+def _me_v2(args: argparse.Namespace) -> int:
+    try:
+        target = MeTarget(
+            url=args.url,
+            declaration=load_me_declaration(args.declaration),
+            tokens=IssuerTokens(args.issuer, timeout=args.timeout),
+            audience=args.audience,
+            azp=args.azp,
+            subject=args.subject,
+            roles=tuple(args.role),
+            timeout=args.timeout,
+        )
+        provider = (
+            Provider(image_digest=args.image_digest, image=args.image)
+            if args.record is not None
+            else None
+        )
+    except (MeV2SuiteError, ServerSuiteError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if provider is None:
+        return _report(run_me_v2_suite(target), args.junit)
+    result, data = record_me_v2_suite(target, provider)
+    return _write_recording(args.record, data, _report(result, args.junit))
+
+
+def _handover(args: argparse.Namespace) -> int:
+    try:
+        pins = [("--pin", value) for value in args.pin]
+        pins += [(str(path), load_pin_file(path)) for path in args.pin_file]
+        result = run_handover_suite(args.schema, pins=pins, bom=args.bom)
+    except HandoverError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    for name, value in result.properties:
+        if name == "digest":
+            print(f"handover digest: {args.schema.name} {value}")
+    return _report(result, args.junit)
+
+
+def _write_recording(path: Path, data: bytes | None, code: int) -> int:
+    """Write a recording of a passing run; remove an earlier file when there is none."""
     if data is None:
         # A file of an earlier run must not pass for the result of this one.
-        return _remove_stale(args.record) or code
+        return _remove_stale(path) or code
     try:
-        _write_atomic(args.record, data)
+        _write_atomic(path, data)
     except OSError as exc:
         print(f"error: cannot write the recording: {exc.strerror}", file=sys.stderr)
-        return _remove_stale(args.record) or EXIT_FAIL
-    print(f"recording written: {args.record} ({recording_digest(load_recording(data))})")
+        return _remove_stale(path) or EXIT_FAIL
+    print(f"recording written: {path} ({recording_digest(load_recording(data))})")
     return code
 
 
@@ -770,6 +869,8 @@ def _conformance(args: argparse.Namespace) -> int:
         "realm": _realm,
         "server": _server,
         "static": _static,
+        "me-v2": _me_v2,
+        "handover": _handover,
     }
     if (handler := handlers.get(args.command)) is not None:
         return handler(args)
@@ -821,7 +922,7 @@ def _tokens(args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.group == "conformance" and args.command == "server":
+    if args.group == "conformance" and args.command in ("server", "me-v2"):
         _check_record_args(parser, args)
     handlers = {
         "licenses": _licenses,

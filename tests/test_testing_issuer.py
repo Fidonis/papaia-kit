@@ -227,3 +227,32 @@ def test_container_entrypoint_cannot_start_without_public_url() -> None:
     module = load_issuer_module()
     with pytest.raises(SystemExit):
         module.main(args[args.index("--host") :])
+
+
+def test_auth_age_moves_the_sign_in_into_the_past() -> None:
+    # A stale sign-in lets the me-v2 suite exercise the fresh sign-in demand (ME-19).
+    module = load_issuer_module()
+    now = 1_800_000_000
+    request = {"sub": "kit-anna", "azp": "papaia-me", "aud": "probe-me", "auth_age": 600}
+    claims = module.claims_for(request, TEST_ISS, now)
+    assert claims["iat"] == now
+    assert claims["auth_time"] == now - 600
+    fresh = module.claims_for({**request, "auth_age": 0}, TEST_ISS, now)
+    assert fresh["auth_time"] == now
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"auth_age": -1},
+        {"auth_age": 86_401},
+        {"auth_age": True},
+        {"auth_age": "600"},
+        {"auth_age": 600, "kind": "service"},
+    ],
+)
+def test_auth_age_is_validated(extra: dict[str, object]) -> None:
+    module = load_issuer_module()
+    request = {"sub": "kit-anna", "azp": "papaia-me", "aud": "probe-me", **extra}
+    with pytest.raises(module.BadRequestError):
+        module.claims_for(request, TEST_ISS, 1_800_000_000)
