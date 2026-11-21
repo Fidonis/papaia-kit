@@ -56,6 +56,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - Test issuer: token request field `auth_age` (persons only, 0 to 86400 s)
   puts `auth_time` that many seconds before `iat`; `IssuerTokens.token` takes
   `auth_age`.
+- Probe add-on (`probe-addon/`, PLT-49): manifest with `exposes:` (tool
+  server `probe.notes` with read, write and delete of a note, the standard
+  operations and the event `probe.note.deleted`; personal-area entry
+  `probe.me`), one personal setting, data classes and storage declared, and a
+  small MCP server that uses the kit check chain and audit writer. It passes
+  the manifest and the server suite; `python -m probe_mcp manifest --id <id>`
+  writes the manifest under a fresh id, and `make probe-live` installs it in
+  Docker, runs the server suite and checks that uninstalling leaves nothing
+  behind.
 
 ### Changed
 

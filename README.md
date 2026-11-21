@@ -21,7 +21,7 @@ The kit is a library. It runs no service of its own.
 | `dist/` | Files generated from `tokens/` (stylesheets, Tailwind preset, fonts, icons); never edited by hand |
 | `tools/` | `build.py`, the generator of `dist/` |
 | `testing/` | Test doubles, fixtures and shared test vectors (`testing/vectors/`) |
-| `probe-addon/` | Minimal example add-on proving the contract end to end |
+| `probe-addon/` | Probe add-on: small MCP server proving the contract end to end, see `probe-addon/README.md` |
 
 Python subpackages: `catalog`, `exchange`, `authz`, `audit`, `erasure`,
 `errors`, `assertion`, `conformance`, `names`, `tasks`, `ui`, plus `licenses`

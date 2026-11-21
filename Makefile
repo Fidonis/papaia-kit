@@ -53,8 +53,8 @@ check-glossary: ## Glossary against its schema, and the kit's own texts against 
 	$(KIT) words check --source templates --source docs --source mails --source messages
 
 .PHONY: check-static
-check-static: ## Static suite over the kit's own package (exceptions in static-exceptions.toml)
-	$(KIT) conformance static py/papaia_kit
+check-static: ## Static suite over the kit's package and the probe server (exceptions in static-exceptions.toml)
+	$(KIT) conformance static py/papaia_kit probe-addon/probe_mcp
 
 .PHONY: check-licenses
 check-licenses: ## Dependency licenses against the policy, plus the seeded-violation self test
@@ -107,3 +107,8 @@ release-verify: ## Rebuild TAG locally and compare it with the registry REGISTRY
 .PHONY: test
 test: ## Unit tests
 	$(UV_RUN) python -m pytest
+
+.PHONY: probe-live
+probe-live: ## Probe add-on in Docker: install, server suite, uninstall, residue check (PROJECT, PORT, SUBNET)
+	$(UV_RUN) python -I probe-addon/testing/live_check.py $(if $(PROJECT),--project "$(PROJECT)") \
+		$(if $(PORT),--port "$(PORT)") $(if $(SUBNET),--subnet "$(SUBNET)")

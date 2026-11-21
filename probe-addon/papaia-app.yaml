@@ -1,0 +1,200 @@
+# Probe add-on: a small MCP server with one read, one write and one delete
+# operation, one event and one personal setting. It proves that a new
+# connection appears in every module from its catalog entry alone (PLT-49).
+# The server reads this file at start: what it reports in tools/list, the
+# schemas it checks and the event it emits come from here and nowhere else.
+# `python -m probe_mcp manifest --id <id>` writes the same manifest under a
+# fresh id (catalog ids, audience, role and event name) that no module knows.
+name: probe
+version: 0.1.0
+description: "Probe connection of the integration contract (synthetic notes, one setting)"
+
+exposes:
+  - id: probe.notes
+    kind: mcp
+    title: {de: "Probe-Notizen", en: "Probe notes"}
+    description:
+      de: "Kurze Notizen je Person zum Nachweis einer neuen Anbindung"
+      en: "Short notes per person that prove a new connection"
+    address: {service: probe-mcp, port: 8000, path: /mcp}
+    audience: mcp-probe-notes
+    identity: [person]
+    standard_operations: [describe_access, check_access]
+    roles:
+      - name: probe-user
+        title: {de: "Probe-Notizen nutzen", en: "Use probe notes"}
+    requires:
+      addon_api: [12]
+    operations:
+      - name: read_note
+        version: 1
+        title: {de: "Notiz lesen", en: "Read note"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id]
+          properties:
+            note_id: {type: string, pattern: "^[a-z0-9-]{1,64}$"}
+        output_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id, text]
+          properties:
+            note_id: {type: string}
+            text: {type: string}
+        data_class_max: internal
+        resource: {type: note, id_field: note_id}
+        rights_check: server
+      - name: write_note
+        version: 1
+        title: {de: "Notiz schreiben", en: "Write note"}
+        via: tools
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id, text]
+          properties:
+            note_id: {type: string, pattern: "^[a-z0-9-]{1,64}$"}
+            text: {type: string, maxLength: 2000}
+        output_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id, created]
+          properties:
+            note_id: {type: string}
+            created: {type: boolean}
+        data_class_max: internal
+        resource: {type: note, id_field: note_id}
+        rights_check: server
+      - name: delete_note
+        version: 1
+        title: {de: "Notiz löschen", en: "Delete note"}
+        via: tools
+        effect: delete
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id]
+          properties:
+            note_id: {type: string, pattern: "^[a-z0-9-]{1,64}$"}
+        output_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id, deleted]
+          properties:
+            note_id: {type: string}
+            deleted: {type: boolean}
+        data_class_max: internal
+        resource: {type: note, id_field: note_id}
+        rights_check: server
+      - name: describe_access
+        version: 1
+        title: {de: "Eigene Rechte anzeigen", en: "Describe own access"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: check_access
+        version: 1
+        title: {de: "Rechte prüfen", en: "Check access"}
+        via: tools
+        effect: check
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [resources, right]
+          properties:
+            resources:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, id]
+                properties:
+                  type: {const: note}
+                  id: {type: string, maxLength: 64}
+            right: {enum: [read, write, delete]}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: note, id_field: resources}
+        rights_check: server
+    events:
+      - name: probe.note.deleted
+        version: 1
+        title: {de: "Notiz gelöscht", en: "Note deleted"}
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id]
+          properties:
+            note_id: {type: string, pattern: "^[a-z0-9-]{1,64}$"}
+        data_class_max: internal
+    volumes:
+      - name: probe-data
+        backup: include
+    export:
+      exit: {format: papaia.probe-export/1, schema: schemas/probe-export-1.json}
+    storage:
+      personal_data: true
+      retention: {until: deleted_by_person}
+      categories:
+        - id: notes
+          title: {de: "Notizen", en: "Notes"}
+          purpose: {de: "Notizen der Person für den Nachweis", en: "Notes of the person for the proof"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. f DSGVO", en: "Art. 6(1)(f) GDPR"}
+          retention: {until: deleted_by_person}
+          data_class: internal
+          erasure: me_api
+        - id: settings
+          title: {de: "Einstellung", en: "Setting"}
+          purpose: {de: "Persönliche Einstellung der Probe", en: "Personal setting of the probe"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. f DSGVO", en: "Art. 6(1)(f) GDPR"}
+          retention: {until: account_deleted}
+          data_class: personal
+          erasure: me_api
+  - id: probe.me
+    kind: me
+    title: {de: "Probe in Mein Bereich", en: "Probe in my area"}
+    address: {service: probe-mcp, port: 8000, path: /api/me/settings}
+    audience: mcp-probe-notes
+    identity: [person]
+
+# Declaration of the personal setting (personal-settings contract version 1).
+# The module API behind `endpoint` is served by the same container.
+personal_settings:
+  api: 1
+  module: probe
+  title: {de: "Probe", en: "Probe"}
+  endpoint:
+    service: probe-mcp
+    port: 8000
+    base_path: /api/me/settings
+    audience: mcp-probe-notes
+  data:
+    summary: /api/me/data/summary
+    export: /api/me/data/export
+    erasure: self
+  groups:
+    - id: notes
+      title: {de: "Probe-Notizen", en: "Probe notes"}
+      data_class: personal
+      sensitive: false
+      settings:
+        - key: announce_deletions
+          type: boolean
+          default: true
+          title: {de: "Löschungen melden", en: "Report deletions"}
+          hint:
+            de: "Beim Löschen einer Notiz das Ereignis Notiz gelöscht senden"
+            en: "Send the event Note deleted when a note is deleted"

@@ -81,6 +81,8 @@ include = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The probe add-on is not part of the wheel; its tests import it from its directory.
+pythonpath = ["probe-addon"]
 addopts = "-ra --strict-markers"
 
 [tool.ruff]
@@ -94,7 +96,7 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "RET", "SIM", "S", "PL"]
 ignore = ["PLR0913"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["papaia_kit", "tests"]
+known-first-party = ["papaia_kit", "probe_mcp", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S105", "S106", "S603", "S607", "PLR2004"]
@@ -109,8 +111,8 @@ line-ending = "lf"
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["py", "tests", "testing/issuer", "release", "tools"]
-mypy_path = "py"
+files = ["py", "tests", "testing/issuer", "release", "tools", "probe-addon"]
+mypy_path = "py:probe-addon"
 explicit_package_bases = true
 exclude = ["^tests/fixtures/static/"]
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
