@@ -5,6 +5,16 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
+## [Unreleased]
+
+### Added
+
+- Tasks: schema `task-item.v1` (`papaia.task-item/1`) with the bodies of
+  `GET /api/v1/me/tasks` and `/summary`, and `papaia_kit.tasks.collect()`,
+  which reads Flow, Data and Studio with the person's exchanged token, merges,
+  sorts and counts, and returns a hint line per unavailable source
+  (`contract/tasks.md`).
+
 ## [0.1.2] - 2026-11-21
 
 Release for the personal-area contract version 2: consumers that read

@@ -22,8 +22,8 @@ The kit is a library. It runs no service of its own.
 | `probe-addon/` | Minimal example add-on proving the contract end to end |
 
 Python subpackages: `catalog`, `exchange`, `authz`, `audit`, `erasure`,
-`errors`, `assertion`, `conformance`, `names`, `ui`, plus `licenses` and `repo`
-for the repository checks below.
+`errors`, `assertion`, `conformance`, `names`, `tasks`, `ui`, plus `licenses`
+and `repo` for the repository checks below.
 
 `papaia_kit.data_classes` reads the one data class scale
 (`schemas/data-classes.json`) and compares classes by their order; see
@@ -43,6 +43,29 @@ correlation_id = correlation_id_from_headers(request.headers)  # keeps or replac
 outgoing = correlation_headers(correlation_id)  # for every follow-up call
 validate_event(event)  # raises AuditEventError naming fields, never values
 ```
+
+## Meine Aufgaben
+
+Flow, Data and Studio serve the tasks of a person at `GET /api/v1/me/tasks`
+and `GET /api/v1/me/tasks/summary` in `papaia.task-item/1`
+(`schemas/task-item.v1.schema.json`). `papaia_kit.tasks.collect()` is the one
+place that merges them, so every module shows the same list and count. Rules
+and fields are in `contract/tasks.md`.
+
+```python
+from papaia_kit import tasks as pk_tasks
+
+result = pk_tasks.collect(
+    person_token, catalog=catalog, exchange=exchange_client, correlation_id=correlation_id
+)
+result.tasks  # sorted by due date, items without one last
+result.count  # number for the counter
+result.hints()  # "Flow ist gerade nicht erreichbar. ..." per unavailable source
+```
+
+A module passes its own tasks as `LocalSource` instead of calling itself. Only
+the two task routes are called, each with a token exchanged for that source's
+audience; nothing is cached between calls.
 
 ## Audit writer
 

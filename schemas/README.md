@@ -36,6 +36,7 @@ Rules for every schema file:
 | `healthz.v1.schema.json` | Response of `/healthz` of every module; see `../contract/exposes.md`, section Health. |
 | `audit.v1.schema.json` | Audit event (`papaia.audit/1`); `#/$defs/submission` is the form a source writes, the root is the stored and exported form; see `../contract/audit.md`. |
 | `injection-corpus.v1.schema.json` | One file of the corpus of injected instructions (`papaia.injection-corpus/1`), kit cases in `../testing/injection/`; see `../contract/conformance.md`, section injection. |
+| `task-item.v1.schema.json` | Task item (`papaia.task-item/1`) of "Meine Aufgaben"; `#/$defs/list` and `#/$defs/summary` are the bodies of `GET /api/v1/me/tasks` and `/summary`; see `../contract/tasks.md`. |
 | `recording.v1.schema.json` | Recording of a provider suite (`papaia.conformance-recording/1`): request and response pairs, schema version, provider image digest; see `../contract/conformance.md`. |
 
 The Python package exposes this directory as `papaia_kit.schemas_dir()`; the

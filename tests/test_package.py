@@ -27,6 +27,7 @@ SUBPACKAGES = (
     "assertion",
     "conformance",
     "names",
+    "tasks",
     "ui",
     "licenses",
     "repo",

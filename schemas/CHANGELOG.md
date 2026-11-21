@@ -8,6 +8,15 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0 was an untagged
 snapshot.
 
+## task-item.v1 1.0.0 (unreleased)
+
+- First version: one entry of "Meine Aufgaben" (`papaia.task-item/1`) with
+  `format`, `id`, `source`, `kind`, `title`, `href` and `due_at` required, and
+  the optional fields Flow serves today (`subject`, `folder`, `created_at`,
+  `risk_level`, `ref`, `decide`) plus `open_in` and `app_ref`. `#/$defs/list`
+  is the body of `GET /api/v1/me/tasks`, `#/$defs/summary` the body of
+  `GET /api/v1/me/tasks/summary`. Unknown fields are rejected.
+
 ## exposes.v1 1.1.0 (kit 0.1.2)
 
 - Optional boolean `header_identity` per entry (default `false`): the service
