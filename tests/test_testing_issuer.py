@@ -10,6 +10,7 @@ import urllib.request
 from collections.abc import Iterator
 from typing import Any
 
+import jwt
 import pytest
 
 from papaia_kit.authz import (
@@ -256,3 +257,72 @@ def test_auth_age_is_validated(extra: dict[str, object]) -> None:
     request = {"sub": "kit-anna", "azp": "papaia-me", "aud": "probe-me", **extra}
     with pytest.raises(module.BadRequestError):
         module.claims_for(request, TEST_ISS, 1_800_000_000)
+
+
+# --- preferred_username (persons only) ---------------------------------------------
+
+
+def test_person_token_with_preferred_username_carries_the_claim(issuer: str) -> None:
+    # Servers that map the person to a backend user by name read this claim.
+    value = token(issuer, roles=["r"], preferred_username="anna.berger@kit")
+    claims = jwt.decode(value, options={"verify_signature": False})
+    assert claims["preferred_username"] == "anna.berger@kit"
+    assert claims["sub"] == "kit-anna"
+    principal = chain_for(issuer).check(value, read_request())
+    assert principal.sub == "kit-anna"
+
+
+def test_without_preferred_username_the_claim_is_absent(issuer: str) -> None:
+    claims = jwt.decode(token(issuer, roles=["r"]), options={"verify_signature": False})
+    assert "preferred_username" not in claims
+    module = load_issuer_module()
+    request = {"sub": "kit-anna", "azp": "papaia-me", "aud": "probe-me"}
+    assert "preferred_username" not in module.claims_for(request, TEST_ISS, 1_800_000_000)
+
+
+def test_service_token_with_preferred_username_is_refused(issuer: str) -> None:
+    body = {
+        "sub": "svc-probe-sync",
+        "azp": "svc-probe-sync",
+        "aud": "mcp-probe-notes",
+        "kind": "service",
+        "preferred_username": "svc-probe-sync",
+    }
+    status, answer = post(f"{issuer}/token", json.dumps(body).encode())
+    assert status == 400
+    assert answer == {"error": "preferred_username is only allowed for persons"}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "anna berger",
+        "-anna",
+        ".anna",
+        "anna/berger",
+        "änna",
+        "anna\nberger",
+        "a" * 129,
+        None,
+        42,
+        True,
+        ["anna"],
+    ],
+)
+def test_preferred_username_follows_the_rules_of_sub(issuer: str, value: object) -> None:
+    body = {"sub": "kit-anna", "azp": "papaia-studio-gateway", "aud": "mcp-probe-notes"}
+    status, answer = post(
+        f"{issuer}/token", json.dumps({**body, "preferred_username": value}).encode()
+    )
+    assert status == 400
+    # The message names the field, never the value.
+    assert answer == {"error": "preferred_username is malformed"}
+
+
+def test_preferred_username_accepts_every_character_of_sub() -> None:
+    module = load_issuer_module()
+    name = "A0._:@|+-" + "z" * 119
+    request = {"sub": "kit-anna", "azp": "papaia-me", "aud": "probe-me", "preferred_username": name}
+    claims = module.claims_for(request, TEST_ISS, 1_800_000_000)
+    assert claims["preferred_username"] == name

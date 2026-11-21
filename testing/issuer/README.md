@@ -25,19 +25,20 @@ Token request (at most 4 KiB, unknown fields refused, status 400 with
 | `kind` | `person` (default: adds `sid`, `person_id` and `auth_time`) or `service` |
 | `lifetime` | seconds, 1 to 3600, default 300 |
 | `auth_age` | persons only: seconds, 0 to 86400, default 0; `auth_time` is `iat` minus this value (a sign-in that is no longer fresh, for the `me-v2` suite) |
+| `preferred_username` | persons only (refused for `service`): 1 to 128 characters `[A-Za-z0-9._:@\|+-]`, the rule of `sub`; becomes the claim `preferred_username`. Without the field the token has no such claim |
 
 The tokens carry `iss`, `sub`, `azp`, `aud`, `iat`, `exp`, `typ: Bearer`,
-`roles`, `jti` and, for persons, `sid`, `person_id` and `auth_time`, like the access tokens
-of the platform realm, so they pass the kit check chain (`papaia_kit.authz`)
-of a server configured with this issuer. The signing key is generated at
-start, held in memory only and lost on exit; restart the issuer and the server
-under test together.
+`roles`, `jti` and, for persons, `sid`, `person_id`, `auth_time` and, when
+requested, `preferred_username`, like the access tokens of the platform realm,
+so they pass the kit check chain (`papaia_kit.authz`) of a server configured
+with this issuer. The signing key is generated at start, held in memory only
+and lost on exit; restart the issuer and the server under test together.
 
 ## Container
 
 ```sh
-docker build -t papaia-kit-test-issuer:0.1.1 testing/issuer
-docker run --rm -p 127.0.0.1:8080:8080 papaia-kit-test-issuer:0.1.1 \
+docker build -t papaia-kit-test-issuer:0.1.3 testing/issuer
+docker run --rm -p 127.0.0.1:8080:8080 papaia-kit-test-issuer:0.1.3 \
   --issuer https://issuer.kit.test/realms/papaia --public-url http://issuer:8080
 ```
 

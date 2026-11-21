@@ -57,8 +57,10 @@ class SpyTokens:
         self.inner = IssuerTokens(issuer)
         self.values: list[str] = []
 
-    def token(self, *, sub: str, azp: str, aud: str | list[str], roles: Any) -> str:
-        value = self.inner.token(sub=sub, azp=azp, aud=aud, roles=roles)
+    def token(
+        self, *, sub: str, azp: str, aud: str | list[str], roles: Any, username: str | None = None
+    ) -> str:
+        value = self.inner.token(sub=sub, azp=azp, aud=aud, roles=roles, username=username)
         self.values.append(value)
         return value
 

@@ -6,9 +6,12 @@ import json
 import xml.etree.ElementTree as ET  # noqa: S405 - parses the suite's own output
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
+import jwt
 import pytest
 
+from papaia_kit import cli
 from papaia_kit.cli import main
 from papaia_kit.conformance import (
     SERVER_CHECKS,
@@ -298,3 +301,132 @@ def test_cli_usage_errors_exit_2(tmp_path: Path, capsys: pytest.CaptureFixture[s
     err = capsys.readouterr().err
     assert "https" in err
     assert "no mcp entry 'x.y'" in err
+
+
+# --- preferred_username of the person tokens ------------------------------------
+
+
+class _TokenEndpoint:
+    """Stands in for the issuer's token endpoint and keeps every request body."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict[str, Any]] = []
+
+    def post(self, url: str, body: bytes, headers: Any, timeout: float) -> server_suite.Reply:
+        self.requests.append(json.loads(body))
+        return server_suite.Reply(200, "application/json", b'{"access_token": "t"}', None)
+
+
+def test_issuer_tokens_send_preferred_username_only_when_given() -> None:
+    endpoint = _TokenEndpoint()
+    tokens = IssuerTokens("http://127.0.0.1:1", http=endpoint)  # type: ignore[arg-type]
+    tokens.token(sub="kit-anna", azp=STUDIO, aud="mcp-a", roles=[], username="anna.berger")
+    tokens.token(sub="kit-anna", azp=STUDIO, aud="mcp-a", roles=[])
+    assert endpoint.requests[0]["preferred_username"] == "anna.berger"
+    assert "preferred_username" not in endpoint.requests[1]
+
+
+def test_username_defaults_to_the_subject(issuer: str, tmp_path: Path) -> None:
+    default = target(issuer, "http://127.0.0.1:1/mcp", tmp_path / "a.jsonl", subject="kit-anna")
+    assert default.username is None
+    assert default.token_username == "kit-anna"
+    named = target(
+        issuer, "http://127.0.0.1:1/mcp", tmp_path / "a.jsonl", username="anna.berger@kit"
+    )
+    assert named.token_username == "anna.berger@kit"
+
+
+@pytest.mark.parametrize("value", ["", "anna berger", "-anna", "änna", "a" * 129])
+def test_malformed_username_is_refused(issuer: str, tmp_path: Path, value: str) -> None:
+    with pytest.raises(ServerSuiteError, match="username"):
+        target(issuer, "http://127.0.0.1:1/mcp", tmp_path / "a.jsonl", username=value)
+
+
+@pytest.fixture
+def seen_claims(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Claims of every token the CLI's suite run gets from the issuer."""
+    seen: list[dict[str, Any]] = []
+
+    class SeenTokens(IssuerTokens):
+        def token(self, **kwargs: Any) -> str:
+            value = super().token(**kwargs)
+            seen.append(jwt.decode(value, options={"verify_signature": False}))
+            return value
+
+    monkeypatch.setattr(cli, "IssuerTokens", SeenTokens)
+    return seen
+
+
+def _cli_server(issuer: str, probe_url: str, tmp_path: Path, *extra: str) -> int:
+    calls = tmp_path / "calls.json"
+    calls.write_text(json.dumps(probe_calls()), encoding="utf-8")
+    return main(
+        [
+            "conformance",
+            "server",
+            str(PROBE_MANIFEST),
+            "--url",
+            probe_url,
+            "--issuer",
+            issuer,
+            "--azp",
+            STUDIO,
+            "--role",
+            ROLE,
+            "--calls",
+            str(calls),
+            "--audit-file",
+            str(tmp_path / "audit.jsonl"),
+            *extra,
+        ]
+    )
+
+
+def test_cli_username_reaches_every_token_request(
+    issuer: str, tmp_path: Path, seen_claims: list[dict[str, Any]]
+) -> None:
+    with running_probe(issuer, tmp_path / "audit.jsonl") as probe:
+        code = _cli_server(issuer, probe.url, tmp_path, "--username", "anna.berger@kit")
+    assert code == 0
+    assert seen_claims
+    assert {c["preferred_username"] for c in seen_claims} == {"anna.berger@kit"}
+    assert {c["sub"] for c in seen_claims} == {server_suite.DEFAULT_SUBJECT}
+
+
+def test_cli_username_defaults_to_the_subject(
+    issuer: str, tmp_path: Path, seen_claims: list[dict[str, Any]]
+) -> None:
+    with running_probe(issuer, tmp_path / "audit.jsonl") as probe:
+        code = _cli_server(issuer, probe.url, tmp_path)
+    assert code == 0
+    assert seen_claims
+    assert {c["preferred_username"] for c in seen_claims} == {server_suite.DEFAULT_SUBJECT}
+
+
+def test_cli_username_follows_a_named_subject(
+    issuer: str, tmp_path: Path, seen_claims: list[dict[str, Any]]
+) -> None:
+    # The probe owns its notes for the default subject only, so the run itself
+    # may fail here; what matters is the claim pair of every token.
+    with running_probe(issuer, tmp_path / "audit.jsonl") as probe:
+        _cli_server(issuer, probe.url, tmp_path, "--subject", "kit-anna")
+    assert seen_claims
+    assert {(c["sub"], c["preferred_username"]) for c in seen_claims} == {("kit-anna", "kit-anna")}
+
+
+def test_cli_malformed_username_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code = _cli_server(
+        "http://127.0.0.1:1", "http://127.0.0.1:1/mcp", tmp_path, "--username", "a b"
+    )
+    assert code == 2
+    assert "username" in capsys.readouterr().err
+
+
+def test_cli_help_documents_username(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main(["conformance", "server", "--help"])
+    assert stop.value.code == 0
+    out = " ".join(capsys.readouterr().out.split())
+    assert "--username" in out
+    assert "preferred_username" in out
+    assert "default: the value of --subject" in out

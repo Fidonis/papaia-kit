@@ -8,7 +8,7 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0 was an untagged
 snapshot.
 
-## task-item.v1 1.0.0 (unreleased)
+## task-item.v1 1.0.0 (kit 0.1.3)
 
 - First version: one entry of "Meine Aufgaben" (`papaia.task-item/1`) with
   `format`, `id`, `source`, `kind`, `title`, `href` and `due_at` required, and
@@ -17,7 +17,7 @@ snapshot.
   is the body of `GET /api/v1/me/tasks`, `#/$defs/summary` the body of
   `GET /api/v1/me/tasks/summary`. Unknown fields are rejected.
 
-## platform-services.v1 (unreleased)
+## platform-services.v1 (kit 0.1.3)
 
 - Optional top-level block `delegations` with `idle_days` and `max_days`,
   each from 1 to 365: the delegation lifetime in effect for the installation,
@@ -28,7 +28,7 @@ snapshot.
   `max_days` is rejected by the catalog reader. Every catalog valid before
   stays valid.
 
-## exposes.v1 1.2.0 (unreleased)
+## exposes.v1 1.2.0 (kit 0.1.3)
 
 - `delegation.max_idle_days` and `delegation.max_age_days` accept up to 365
   days each (before: 30 and 180). `max_idle_days` greater than `max_age_days`
@@ -36,7 +36,7 @@ snapshot.
   under 1.1.0 stays valid; a manifest above the old limits is refused by a
   validator of 1.1.0.
 
-## audit.v1 1.3.0 (unreleased)
+## audit.v1 1.3.0 (kit 0.1.3)
 
 - Event type `delegation_lifetime_changed`: a change of the installation's
   delegation lifetime.

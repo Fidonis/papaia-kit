@@ -694,6 +694,12 @@ uv run --locked papaia-kit conformance server papaia-app.yaml --url http://127.0
   --calls conformance-calls.json --audit-file audit/server.jsonl --junit conformance-server.xml
 ```
 
+Every token is a person token with `sub` from `--subject` (default
+`kit-conformance-person`) and the claim `preferred_username` from `--username`
+(default: the value of `--subject`; 1 to 128 characters `[A-Za-z0-9._:@|+-]`).
+A server that maps the person to a backend user by name gets that name with
+`--username`, for example the user of its test instance.
+
 With `--record FILE --image-digest sha256:<digest>` the run is also written as
 the provider recording (request and response pairs, schema version, image
 digest, no credentials), but only when every check passed; otherwise a file
@@ -1036,7 +1042,7 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.1.2-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.1.3-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
@@ -1047,8 +1053,8 @@ a fallback. Details in `contract/exchange.md`.
 After the release commit is tagged:
 
 ```sh
-make release TAG=v0.1.2 REGISTRY=/abs/path/to/registry
-make release-verify TAG=v0.1.2 REGISTRY=/abs/path/to/registry
+make release TAG=v0.1.3 REGISTRY=/abs/path/to/registry
+make release-verify TAG=v0.1.3 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not

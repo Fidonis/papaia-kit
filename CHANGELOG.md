@@ -7,6 +7,17 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-11-21
+
+Release for servers that map the person to a backend user by name: the kit
+test issuer issues `preferred_username` and the server suite passes it. It
+also ships everything added since 0.1.2 (task items, delegation lifetime,
+design tokens, the probe add-on, the `me-v2`, `handover` and `model` suites,
+the module context assertion, the shell, patterns, fixed texts and formats).
+Consumers re-vendor the wheel from the release registry and update `kit.lock`
+and `uv.lock` (see "Releases and pinning" in the README); CI stacks use the
+issuer image `papaia-kit-test-issuer:0.1.3`.
+
 ### Added
 
 - Shell: markup contract `contract/shell/` (`shell.md` with zones and
@@ -37,7 +48,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   log, version, data state: no) and shared vectors; `papaia_kit.ui.formats`
   and the TypeScript functions `formatMoment`, `formatNumber`, `momentHtml`
   run them (`make test` now also runs the TypeScript tests).
-
+- Test issuer: optional token request field `preferred_username` (persons
+  only, refused for `kind: service`; 1 to 128 characters with the rule of
+  `sub`) becomes the claim of that name. Without the field the token has no
+  such claim, as before.
+- Conformance: `papaia-kit conformance server --username NAME` puts
+  `preferred_username` into every person token of the run (default: the value
+  of `--subject`); a malformed name, or a malformed subject without
+  `--username`, exits 2. `IssuerTokens.token` and `ServerTarget` take
+  `username`.
 - Tasks: schema `task-item.v1` (`papaia.task-item/1`) with the bodies of
   `GET /api/v1/me/tasks` and `/summary`, and `papaia_kit.tasks.collect()`,
   which reads Flow, Data and Studio with the person's exchanged token, merges,
@@ -114,6 +133,9 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Changed
 
+- Conformance: the server suite sends `preferred_username` with every token
+  request, so a `TokenSource` used with `ServerTarget` must accept the keyword
+  `username`.
 - Manifest: `delegation.max_idle_days` and `delegation.max_age_days` accept up
   to 365 days each (schema `exposes.v1` 1.2.0, before 30 and 180); examples
   declare 90 / 180. The declared values never set the lifetime in effect.

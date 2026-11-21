@@ -81,6 +81,8 @@ DEFAULT_FOREIGN_AZP = "papaia-kit-testclient"
 DEFAULT_FOREIGN_AUDIENCE = "mcp-kit-foreign"
 CHAT_CLIENT = "librechat"
 DEFAULT_SUBJECT = "kit-conformance-person"
+# ``preferred_username`` follows the character rules of ``sub`` at the kit test issuer.
+_USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@|+-]{0,127}")
 UNKNOWN_FIELD = "papaia_kit_unknown_field"
 MAX_CHECK_RESOURCES = 100
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -183,9 +185,20 @@ class Http:
 
 
 class TokenSource(Protocol):
-    """Issues test tokens; the kit test issuer in CI."""
+    """Issues test person tokens; the kit test issuer in CI.
 
-    def token(self, *, sub: str, azp: str, aud: str | list[str], roles: Sequence[str]) -> str: ...
+    ``username`` is the ``preferred_username`` claim of the token; ``None`` leaves it out.
+    """
+
+    def token(
+        self,
+        *,
+        sub: str,
+        azp: str,
+        aud: str | list[str],
+        roles: Sequence[str],
+        username: str | None = None,
+    ) -> str: ...
 
 
 class IssuerTokens:
@@ -204,11 +217,18 @@ class IssuerTokens:
         aud: str | list[str],
         roles: Sequence[str],
         auth_age: int = 0,
+        username: str | None = None,
     ) -> str:
-        """A token; ``auth_age`` puts the person's sign-in that many seconds in the past."""
+        """A person token.
+
+        ``auth_age`` puts the person's sign-in that many seconds in the past;
+        ``username`` asks for the ``preferred_username`` claim (absent when ``None``).
+        """
         request: dict[str, Any] = {"sub": sub, "azp": azp, "aud": aud, "roles": list(roles)}
         if auth_age:
             request["auth_age"] = auth_age
+        if username is not None:
+            request["preferred_username"] = username
         body = json.dumps(request)
         reply = self._http.post(
             f"{self.url}/token", body.encode(), {"Content-Type": "application/json"}, self.timeout
@@ -280,6 +300,8 @@ class ServerTarget:
     audit_file: Path
     trust: str = "addon"
     subject: str = DEFAULT_SUBJECT
+    # ``preferred_username`` of the person tokens; ``None`` means the subject.
+    username: str | None = None
     foreign_azp: str = DEFAULT_FOREIGN_AZP
     foreign_audience: str = DEFAULT_FOREIGN_AUDIENCE
     timeout: float = 10.0
@@ -302,6 +324,10 @@ class ServerTarget:
             raise ServerSuiteError("identity of the entry must be a list")
         if self.trust not in ("addon", "platform"):
             raise ServerSuiteError("trust must be addon or platform")
+        if not _USERNAME.fullmatch(self.token_username):
+            # Without --username the subject is the username, so it must follow the same rule.
+            what = "subject (the default username)" if self.username is None else "username"
+            raise ServerSuiteError(f"{what} must be 1 to 128 characters [A-Za-z0-9._:@|+-]")
         if self.trust == "platform" and self.azp == CHAT_CLIENT:
             # Step 2 needs a released client whose two-audience token must be
             # refused; the chat is the one client allowed several audiences.
@@ -312,6 +338,11 @@ class ServerTarget:
     @property
     def catalog_id(self) -> str:
         return str(self.entry.get("id"))
+
+    @property
+    def token_username(self) -> str:
+        """``preferred_username`` of every person token: ``username`` or else the subject."""
+        return self.subject if self.username is None else self.username
 
     @property
     def audience(self) -> str:
@@ -359,7 +390,13 @@ class _Run:
 
     def issue(self, azp: str, aud: str | list[str]) -> str:
         target = self.target
-        value = target.tokens.token(sub=target.subject, azp=azp, aud=aud, roles=target.roles)
+        value = target.tokens.token(
+            sub=target.subject,
+            azp=azp,
+            aud=aud,
+            roles=target.roles,
+            username=target.token_username,
+        )
         self.issued.append(value)
         audiences = ", ".join(aud) if isinstance(aud, list) else aud
         self.labels.setdefault(value, f"token of {azp} for {audiences}")

@@ -2,18 +2,21 @@
 
 It signs access tokens shaped like those of the platform realm (``iss``,
 ``sub``, ``azp``, ``aud``, ``iat``, ``exp``, ``typ: Bearer``, ``roles``, and
-``sid``, ``person_id`` and ``auth_time`` for persons) with an RSA key that is generated at
-start, held in memory only and lost on exit. Anyone who can reach the token
-endpoint gets any token, so the issuer runs only in a disposable test stack,
-bound to loopback or an internal network, and no product image ever trusts it.
+``sid``, ``person_id``, ``auth_time`` and, on request, ``preferred_username``
+for persons) with an RSA key that is generated at start, held in memory only
+and lost on exit. Anyone who can reach the token endpoint gets any token, so
+the issuer runs only in a disposable test stack, bound to loopback or an
+internal network, and no product image ever trusts it.
 
 Endpoints:
 
 - ``GET /.well-known/openid-configuration``: issuer, ``jwks_uri``, ``token_endpoint``
 - ``GET /jwks``: the public key
 - ``POST /token`` (``application/json``): ``{sub, azp, aud, roles?, kind?, lifetime?,
-  auth_age?}`` answers ``{access_token, token_type, expires_in}``; ``auth_age`` (persons
-  only) puts the sign-in that many seconds before ``iat``
+  auth_age?, preferred_username?}`` answers ``{access_token, token_type, expires_in}``;
+  ``auth_age`` (persons only) puts the sign-in that many seconds before ``iat``;
+  ``preferred_username`` (persons only, same characters as ``sub``) becomes the claim
+  of that name, which is absent without it
 """
 
 from __future__ import annotations
@@ -40,7 +43,9 @@ MAX_AUDIENCES = 4
 MAX_ROLES = 16
 # A day: enough for any freshness rule of the contract (at most 300 s today).
 MAX_AUTH_AGE = 86_400
-FIELDS = frozenset({"sub", "azp", "aud", "roles", "kind", "lifetime", "auth_age"})
+FIELDS = frozenset(
+    {"sub", "azp", "aud", "roles", "kind", "lifetime", "auth_age", "preferred_username"}
+)
 REQUIRED = frozenset({"sub", "azp", "aud"})
 
 _SUBJECT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@|+-]{0,127}")
@@ -60,6 +65,26 @@ def _names(value: object, field: str, *, limit: int, allow_empty: bool) -> list[
     if not all(isinstance(item, str) and _NAME.fullmatch(item) for item in items):
         raise BadRequestError(f"{field} holds a malformed name")
     return list(items)
+
+
+def _person_fields(request: dict[str, Any], kind: object) -> tuple[int, str | None]:
+    """``auth_age`` and ``preferred_username`` of a request; both only for persons."""
+    auth_age = request.get("auth_age", 0)
+    if isinstance(auth_age, bool) or not isinstance(auth_age, int):
+        raise BadRequestError("auth_age must be an integer")
+    if not 0 <= auth_age <= MAX_AUTH_AGE:
+        raise BadRequestError(f"auth_age must be 0 to {MAX_AUTH_AGE} seconds")
+    if "auth_age" in request and kind != "person":
+        raise BadRequestError("auth_age is only allowed for persons")
+    username = request.get("preferred_username")
+    if "preferred_username" not in request:
+        return auth_age, None
+    # Same characters as ``sub``: a name a server can look up, never free text.
+    if not isinstance(username, str) or not _SUBJECT.fullmatch(username):
+        raise BadRequestError("preferred_username is malformed")
+    if kind != "person":
+        raise BadRequestError("preferred_username is only allowed for persons")
+    return auth_age, username
 
 
 def claims_for(request: object, issuer: str, now: int) -> dict[str, Any]:
@@ -86,13 +111,7 @@ def claims_for(request: object, issuer: str, now: int) -> dict[str, Any]:
         raise BadRequestError("lifetime must be an integer")
     if not 1 <= lifetime <= MAX_LIFETIME:
         raise BadRequestError(f"lifetime must be 1 to {MAX_LIFETIME} seconds")
-    auth_age = request.get("auth_age", 0)
-    if isinstance(auth_age, bool) or not isinstance(auth_age, int):
-        raise BadRequestError("auth_age must be an integer")
-    if not 0 <= auth_age <= MAX_AUTH_AGE:
-        raise BadRequestError(f"auth_age must be 0 to {MAX_AUTH_AGE} seconds")
-    if "auth_age" in request and kind != "person":
-        raise BadRequestError("auth_age is only allowed for persons")
+    auth_age, username = _person_fields(request, kind)
     claims: dict[str, Any] = {
         "iss": issuer,
         "sub": sub,
@@ -110,6 +129,9 @@ def claims_for(request: object, issuer: str, now: int) -> dict[str, Any]:
         # The sign-in of the session, as the realm sets it for interactive tokens;
         # ``auth_age`` lets a suite present a sign-in that is no longer fresh.
         claims["auth_time"] = now - auth_age
+        if username is not None:
+            # Servers that map the person to a backend user by name read this claim.
+            claims["preferred_username"] = username
     return claims
 
 

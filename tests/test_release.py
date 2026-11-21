@@ -129,8 +129,23 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_patch_release_for_the_me_contract_v2() -> None:
-    assert VERSION == "0.1.2"
+def test_version_is_the_patch_release_for_the_issuer_username() -> None:
+    # 0.1.2 is taken by the me contract v2 release; preferred_username ships in 0.1.3.
+    assert VERSION == "0.1.3"
+
+
+def test_issuer_image_tag_follows_the_version() -> None:
+    readme = (REPO_ROOT / "testing" / "issuer" / "README.md").read_text(encoding="utf-8")
+    tags = re.findall(r"papaia-kit-test-issuer:(\S+)", readme)
+    assert tags
+    assert set(tags) == {VERSION}
+
+
+def test_release_commands_in_the_readme_follow_the_version() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    tags = re.findall(r"make release(?:-verify)? TAG=(v\d+\.\d+\.\d+)", readme)
+    assert tags
+    assert set(tags) == {TAG}
 
 
 def test_cryptography_range_is_not_capped_below_the_consumers_release() -> None:

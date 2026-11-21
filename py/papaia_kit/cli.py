@@ -424,6 +424,11 @@ def _server_parser(suites: Any) -> argparse.ArgumentParser:
         "--audit-file", type=Path, required=True, help="audit rows of the server (JSON lines)"
     )
     server.add_argument("--subject", default=DEFAULT_SUBJECT, help="sub of the test person")
+    server.add_argument(
+        "--username",
+        help="preferred_username of the test person in every token, for servers that map "
+        "the person to a backend user by name (default: the value of --subject)",
+    )
     server.add_argument("--foreign-azp", default=DEFAULT_FOREIGN_AZP)
     server.add_argument("--foreign-audience", default=DEFAULT_FOREIGN_AUDIENCE)
     server.add_argument("--timeout", type=_admin_timeout, default=10.0, help="seconds per request")
@@ -760,6 +765,7 @@ def _server(args: argparse.Namespace) -> int:
             audit_file=args.audit_file,
             trust=args.trust,
             subject=args.subject,
+            username=args.username,
             foreign_azp=args.foreign_azp,
             foreign_audience=args.foreign_audience,
             timeout=args.timeout,
