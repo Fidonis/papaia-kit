@@ -65,6 +65,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   writes the manifest under a fresh id, and `make probe-live` installs it in
   Docker, runs the server suite and checks that uninstalling leaves nothing
   behind.
+- Kit test model (`testing/pruefmodell/`, image for test stacks only): a
+  scripted chat completions service with the modes `normal`, `no_tools`,
+  `no_json_schema`, `invalid_json`, `slow`, `status_429`, `budget`,
+  `status_503` and `injection`, answer variants `a` and `b`, a control
+  interface on its own port and a recording of every request without keys.
+- Conformance: suite `model` (`papaia-kit conformance model RECORDING
+  --manifest FILE`) checks every recorded model request against the
+  declared model needs: gateway routes only, declared platform aliases only,
+  only the allowed request features (M-03).
 
 ### Changed
 

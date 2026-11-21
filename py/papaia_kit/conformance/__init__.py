@@ -12,6 +12,8 @@
   queries, built scopes and hard-coded model names;
 - ``realm``: clients with token exchange versus audiences, read from a realm
   export or read-only from the admin API (separation rule, security 1.2);
+- ``model``: the requests a module sent to the kit test model against the
+  allowed request features and its declared model needs (M-03);
 - ``server``: a running MCP server against its declaration, with tokens of the
   kit test issuer (``tools/list``, standard operations, error envelope, audit
   row per write, refusal of foreign audience, foreign ``azp`` and several
@@ -82,6 +84,14 @@ from papaia_kit.conformance.me_v2 import (
     record_me_v2_suite,
     run_me_v2_suite,
 )
+from papaia_kit.conformance.model import (
+    MODEL_CHECKS,
+    ModelSuiteError,
+    check_model_recording_file,
+    load_model_needs,
+    load_model_recording,
+    run_model_suite,
+)
 from papaia_kit.conformance.realm import (
     CHAIN_HOLDER,
     NEVER_AUDIENCE,
@@ -145,6 +155,7 @@ __all__ = [
     "HEADER_IDENTITY_PROPERTY",
     "MANIFEST_CHECKS",
     "ME_V2_CHECKS",
+    "MODEL_CHECKS",
     "NEVER_AUDIENCE",
     "REALM_CHECKS",
     "RULES",
@@ -175,6 +186,7 @@ __all__ = [
     "ManifestError",
     "MeTarget",
     "MeV2SuiteError",
+    "ModelSuiteError",
     "Observation",
     "PersonTokens",
     "Provider",
@@ -194,6 +206,7 @@ __all__ = [
     "check_case",
     "check_manifest_documents",
     "check_manifest_files",
+    "check_model_recording_file",
     "check_realm",
     "check_realm_export_file",
     "check_recording_file",
@@ -210,6 +223,8 @@ __all__ = [
     "load_manifest",
     "load_me_declaration",
     "load_pin_file",
+    "load_model_needs",
+    "load_model_recording",
     "load_realm_export",
     "load_recording",
     "load_static_exceptions",
@@ -224,6 +239,7 @@ __all__ = [
     "run_handover_suite",
     "run_injection",
     "run_me_v2_suite",
+    "run_model_suite",
     "run_static",
     "scan_source",
     "run_server_suite",

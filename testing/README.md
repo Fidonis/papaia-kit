@@ -20,6 +20,14 @@ with `papaia-kit conformance injection` in their CI; the wheel ships it under
 in every file when a case changes. See `contract/conformance.md`, section
 injection.
 
+## Kit test model
+
+`pruefmodell/` is a scripted stand-in for a language model behind the model
+gateway: it answers chat completion requests from a script, has modes for
+missing features, errors and slow answers, and records every request (without
+keys) for `papaia-kit conformance model`. Test stacks only; see
+[`pruefmodell/README.md`](pruefmodell/README.md).
+
 ## Test vectors
 
 `vectors/` holds valid and invalid examples of the contract formats. Every

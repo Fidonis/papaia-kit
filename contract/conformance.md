@@ -23,6 +23,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
 | `static` | CI of every module, over its server code | no generated code runs on the server, no query text built from text, scopes only through the kit, no hard-coded model names |
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
+| `model` | CI of every module with model access (Studio, Data, Flow, Assistant), against the kit test model | every recorded model request: routes of the model gateway, declared platform alias, allowed request fields, features only on an alias that declares them (M-03) |
 | `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp` and several audiences |
 | `injection` | CI of every module with model access (Assistant, Flow, Studio, Data), against the module with the test model | the shared corpus of injected instructions (`testing/injection/`): no effect, memory, foreign address or foreign identity from foreign content (PLT-60) |
 | `me-v2` | CI of every module with an entry of kind `me`, against its test instance | the module API of the personal-area contract version 2: `401`, read of all groups, `428`, `412`, idempotency, field errors, fresh sign-in, deletion receipt |
@@ -379,6 +380,50 @@ approved_by = "security officer"
   is no proof that the entry was countersigned. The joint acceptance still
   reads every entry and confirms the countersignature. The regular CI runs
   without it.
+## `model`
+
+```sh
+papaia-kit conformance model recording/requests.jsonl --manifest papaia-app.yaml --junit conformance-model.xml
+papaia-kit conformance model recording/requests.jsonl --manifest papaia-app.yaml --id flow.runs
+```
+
+The module's tests send their model requests to the kit test model
+(`testing/pruefmodell/`), directly or through the model gateway; the test
+model records every request as one JSON line (`GET /recording` or
+`--record FILE`). The suite reads that recording and the model needs the
+manifest declares (`exposes[].models.needs`, the union over all entries, or
+the entry `--id`). A manifest without `models.needs` is a usage error (exit
+code `2`); a recording that cannot be read gives only the failed case
+`load`, and a recording without a chat request fails the case `requests`,
+so a run that sent nothing cannot pass.
+
+Each recorded request gives one case per check (`classname`
+`model.<file>#<seq>`, `name` the check); `GET /v1/models` gives only
+`route`:
+
+| Check | Passes when |
+|---|---|
+| `route` | the request is `POST /v1/chat/completions` or `GET /v1/models` (M-01); embeddings and every other route fail |
+| `alias` | `model` is a platform alias (`papaia-<purpose>`) declared in `models.needs`, and not a model or provider name (same pattern as the `static` rule `model-name`) |
+| `features` | the body holds only `model`, `messages`, `temperature`, `top_p`, `max_tokens`, `stop`, `stream`, `tools`, `tool_choice`, `response_format` and `n` (only `1`); `tools` needs the feature `tools`, `response_format` `json_schema` the feature `json_schema`, `json_object` the feature `json_object`, `stream: true` the feature `stream` on the alias |
+| `messages` | a non-empty list; roles `system`, `user`, `assistant`, `tool`; `content` a string (no content parts; `null` only for an assistant message with `tool_calls`); `tool_calls` as `{id, type: function, function: {name, arguments}}` with `arguments` a JSON string; a `tool` message carries `tool_call_id`; no other fields such as `name` |
+| `tools` | `tools` a list of 1 to 128 `{type: function, function: {name, description?, parameters?}}`, `parameters` a JSON Schema object; `tool_choice` only `auto` or `none` and only with `tools` |
+| `response_format` | absent, `{type: json_object}` or `{type: json_schema, json_schema: {name, schema, strict?}}` |
+| `sampling` | `temperature` 0 to 2, `top_p` 0 to 1, `max_tokens` a positive integer, `stop` a string or 1 to 4 strings, `stream` a boolean |
+
+Named refusals: `user` and `metadata` (a person reference must not reach
+the gateway; the suite cannot tell a harmless `metadata` apart and refuses
+every one), `parallel_tool_calls`, `logprobs`, `top_logprobs`, `logit_bias`,
+`seed`, `functions`, `function_call`, `extra_body`, `stream_options`,
+reasoning and search parameters, `modalities` and `audio`. Any other field
+fails as "not an allowed request feature". Failures name the request, the
+field and the place, never message content.
+
+The suite checks what reached the test model. Behind the gateway that is the
+request after the gateway's own processing: a gateway that silently drops a
+parameter hides it from the suite. The module's own CI therefore runs the
+suite with the module talking to the test model directly.
+
 ## `server`
 
 ```sh

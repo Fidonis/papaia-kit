@@ -28,6 +28,7 @@ from papaia_kit.conformance import (
     ManifestError,
     MeTarget,
     MeV2SuiteError,
+    ModelSuiteError,
     Provider,
     RealmError,
     ServerSuiteError,
@@ -37,6 +38,7 @@ from papaia_kit.conformance import (
     UrllibFetch,
     audiences,
     check_manifest_files,
+    check_model_recording_file,
     check_realm,
     check_realm_export_file,
     check_recording_file,
@@ -45,6 +47,7 @@ from papaia_kit.conformance import (
     load_calls,
     load_manifest,
     load_me_declaration,
+    load_model_needs,
     load_pin_file,
     load_realm_export,
     load_recording,
@@ -218,7 +221,8 @@ def _parser() -> argparse.ArgumentParser:
     realm = _realm_parser(suites)
     injection = _injection_parser(suites)
     servers = _server_parser(suites)
-    parsers = (manifest, consumer, recording, static, realm, _handover_parser(suites))
+    model = _model_parser(suites)
+    parsers = (manifest, consumer, recording, static, realm, model, _handover_parser(suites))
     for suite in (*parsers, servers, injection, _me_v2_parser(suites)):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
@@ -238,6 +242,19 @@ def _names_parser(
     check_names.add_argument("name", nargs="+")
     scope = nam.add_parser("scope", help="print the exchange scope of one audience")
     scope.add_argument("audience")
+
+
+def _model_parser(suites: Any) -> argparse.ArgumentParser:
+    """Arguments of ``conformance model``; ``suites`` is the subparsers action."""
+    model: argparse.ArgumentParser = suites.add_parser(
+        "model", help="recorded model requests of a module against the allowed features"
+    )
+    model.add_argument("recording", type=Path, help="request recording of the kit test model")
+    model.add_argument(
+        "--manifest", type=Path, required=True, help="papaia-app.yaml with models.needs"
+    )
+    model.add_argument("--id", help="catalog id of one entry (default: the needs of all entries)")
+    return model
 
 
 def _static_parser(
@@ -863,6 +880,15 @@ def _static(args: argparse.Namespace) -> int:
     return _report(result, args.junit)
 
 
+def _model(args: argparse.Namespace) -> int:
+    try:
+        needs = load_model_needs(load_manifest(args.manifest), args.id)
+    except (ManifestError, ModelSuiteError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    return _report(check_model_recording_file(args.recording, needs), args.junit)
+
+
 def _conformance(args: argparse.Namespace) -> int:
     handlers = {
         "injection": _injection,
@@ -871,6 +897,7 @@ def _conformance(args: argparse.Namespace) -> int:
         "static": _static,
         "me-v2": _me_v2,
         "handover": _handover,
+        "model": _model,
     }
     if (handler := handlers.get(args.command)) is not None:
         return handler(args)

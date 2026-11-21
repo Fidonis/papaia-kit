@@ -559,7 +559,15 @@ uv run --locked papaia-kit conformance recording tests/golden/probe/recording.js
 
 # Server code: no generated code execution, no built query text or scopes, no model names
 uv run --locked papaia-kit conformance static src/ --junit conformance-static.xml
+
+# Model requests recorded by the kit test model: declared aliases and allowed features only
+uv run --locked papaia-kit conformance model recording/requests.jsonl --manifest papaia-app.yaml --junit conformance-model.xml
 ```
+
+The kit test model (`testing/pruefmodell/`, test stacks only) answers chat
+completion requests from a script, simulates missing features, errors and
+slow answers, and records every request (without keys) for the `model`
+suite; see [`testing/pruefmodell/README.md`](testing/pruefmodell/README.md).
 
 The `static` suite takes exceptions only from the repository's
 `static-exceptions.toml`: one entry per place (file, enclosing function or
