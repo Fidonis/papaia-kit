@@ -253,16 +253,21 @@ def read_journal(module: str, directories: Iterable[Path]) -> list[JournalEntry]
     return _ordered(module, _merge(module, views))
 
 
-def _salvage(path: Path, module: str) -> set[str]:
-    """Ids of the valid lines of a damaged file, only to count the backlog."""
-    ids: set[str] = set()
+def _salvage(path: Path, module: str) -> dict[str, int]:
+    """Id and highest ``seq`` of the valid lines of a damaged file.
+
+    Only to count the backlog and to find entries beyond a module's applied
+    ``seq``; a salvaged line is never replayed.
+    """
+    seqs: dict[str, int] = {}
     with contextlib.suppress(OSError):
         fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_CLOEXEC)
         with os.fdopen(fd, "rb") as fh:
             for raw in fh.read().splitlines():
                 with contextlib.suppress(ValueError, JournalError):
-                    ids.update(e.id for e in _parse(raw + b"\n", module, path.name))
-    return ids
+                    for e in _parse(raw + b"\n", module, path.name):
+                        seqs[e.id] = max(e.seq, seqs.get(e.id, 0))
+    return seqs
 
 
 @dataclass
@@ -273,7 +278,7 @@ class _Place:
     lines: list[JournalEntry] = field(default_factory=list)
     entries: dict[str, JournalEntry] = field(default_factory=dict)
     problem: str | None = None
-    salvaged: set[str] = field(default_factory=set)
+    salvaged: dict[str, int] = field(default_factory=dict)
 
     @property
     def usable(self) -> bool:
@@ -608,7 +613,7 @@ class ErasureJournal:
         ids = set(known)
         for place in (local, mirror):
             if place is not None:
-                ids |= place.salvaged  # a damaged copy is never counted as delivered
+                ids |= place.salvaged.keys()  # a damaged copy is never counted as delivered
         target_pending = len(ids - set(target.entries)) if target.usable else len(ids)
         if mirror is None:
             mirror_pending = 0
@@ -639,7 +644,7 @@ class ErasureJournal:
         ``retention``), never free text; ``object_ref`` names the object (for a
         delivery: reminder and due time), never its content.
         """
-        checked_kind = check_kind(kind)
+        checked_kind = check_kind(kind, self.module)
         check_object_ref(object_ref)
         check_reason(reason)
         subject_ref = self._key.subject_ref(sub)
@@ -708,6 +713,23 @@ class ErasureJournal:
                 entries=tuple(_ordered(self.module, merged)),
                 unavailable=tuple(p.name for p in places if not p.usable),
             )
+
+    @property
+    def target_dir(self) -> Path:
+        return self._target_dir
+
+    def _check_view(self) -> tuple[_Place, _Place, _Place | None, int | None]:
+        """Places as the next delivery leaves them, for the start check.
+
+        Like :meth:`status` it writes nothing, takes no lock and never raises
+        for a place; a place that does not fit the ones before it is marked
+        ``conflict``.
+        """
+        local, target, mirror = self._load()
+        with contextlib.suppress(JournalError):
+            self._deliver(local, target, mirror, dry=True)
+        self._union(local, target, mirror)
+        return local, target, mirror, self._renumbered_from()
 
     def acknowledge_renumbering(self) -> None:
         """Clear ``renumbered_from`` after ``recover-snapshot`` replayed the journal."""

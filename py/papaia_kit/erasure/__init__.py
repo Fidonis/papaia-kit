@@ -11,6 +11,7 @@ gate call it.
 """
 
 from papaia_kit.erasure._entry import (
+    CORE_SOURCES,
     JOURNAL_SCHEMA,
     ErasureKey,
     JournalConflictError,
@@ -20,6 +21,21 @@ from papaia_kit.erasure._entry import (
     JournalGapError,
     JournalUnavailableError,
     Kind,
+    kinds_for,
+)
+from papaia_kit.erasure._epoch import (
+    EPOCH_FILE,
+    EPOCH_FORMAT,
+    EPOCH_SCHEMA,
+    STATE_EPOCH_BEHIND_MESSAGE,
+    Epoch,
+    EpochState,
+    ModuleNotReadyError,
+    StartGate,
+    StateEpochCheck,
+    check_state_epoch,
+    read_epoch,
+    write_epoch,
 )
 from papaia_kit.erasure._journal import (
     ErasureJournal,
@@ -28,10 +44,24 @@ from papaia_kit.erasure._journal import (
     PlaceState,
     read_journal,
 )
+from papaia_kit.erasure._lifecycle import (
+    LifecycleAction,
+    LifecycleHandler,
+    LifecycleRequestError,
+    LifecycleResponse,
+    parse_lifecycle_request,
+)
 from papaia_kit.erasure._replay import ReplayError, ReplayResult, ReplayTrigger, replay
 
 __all__ = [
+    "CORE_SOURCES",
+    "EPOCH_FILE",
+    "EPOCH_FORMAT",
+    "EPOCH_SCHEMA",
     "JOURNAL_SCHEMA",
+    "STATE_EPOCH_BEHIND_MESSAGE",
+    "Epoch",
+    "EpochState",
     "ErasureJournal",
     "ErasureKey",
     "JournalConflictError",
@@ -43,10 +73,22 @@ __all__ = [
     "JournalStatus",
     "JournalUnavailableError",
     "Kind",
+    "LifecycleAction",
+    "LifecycleHandler",
+    "LifecycleRequestError",
+    "LifecycleResponse",
+    "ModuleNotReadyError",
     "PlaceState",
     "ReplayError",
     "ReplayResult",
     "ReplayTrigger",
+    "StartGate",
+    "StateEpochCheck",
+    "check_state_epoch",
+    "kinds_for",
+    "parse_lifecycle_request",
+    "read_epoch",
     "read_journal",
     "replay",
+    "write_epoch",
 ]

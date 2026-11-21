@@ -244,7 +244,7 @@ def test_delivery_entry_names_reminder_and_due_time(dirs: Dirs) -> None:
     ("kwargs", "message"),
     [
         ({"kind": "delete"}, "kind"),
-        ({"kind": "revoke"}, "kind"),
+        ({"kind": "session_revoke"}, "kind"),  # a core kind, foreign to a module journal
         ({"object_ref": ""}, "object_ref"),
         ({"object_ref": "memory 41"}, "object_ref"),
         ({"object_ref": "note:Anna hat Geburtstag"}, "object_ref"),

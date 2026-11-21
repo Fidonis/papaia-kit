@@ -55,12 +55,58 @@ class Kind(StrEnum):
 
     ``erase`` removes one object, ``erase_subject`` every object of one person,
     ``delivery`` marks a reminder as delivered so that a restored reminder is not
-    sent twice.
+    sent twice, ``revoke`` revokes a delegation at its holder again. The core
+    sources write the account, role, session, credential and key kinds in the
+    same format; :func:`kinds_for` names the kinds of each journal.
     """
 
     ERASE = "erase"
     ERASE_SUBJECT = "erase_subject"
     DELIVERY = "delivery"
+    # revocation of a delegation at its holder; erasure-replay revokes it again
+    REVOKE = "revoke"
+    # core source "identity" (papaia-lifecycle), applied again by the core start gate
+    ACCOUNT_DISABLE = "account_disable"
+    ACCOUNT_DELETE = "account_delete"
+    ROLE_REVOKE = "role_revoke"
+    SESSION_REVOKE = "session_revoke"
+    CREDENTIAL_RESET = "credential_reset"
+    # core source "model-gateway": a virtual key revoked or rotated (key id only)
+    KEY_REVOKE = "key_revoke"
+
+
+IDENTITY_SOURCE = "identity"
+CHAT_SOURCE = "core-chat"
+GATEWAY_SOURCE = "model-gateway"
+CORE_SOURCES = (IDENTITY_SOURCE, CHAT_SOURCE, GATEWAY_SOURCE)
+
+_IDENTITY_KINDS = frozenset(
+    {
+        Kind.ACCOUNT_DISABLE,
+        Kind.ACCOUNT_DELETE,
+        Kind.ROLE_REVOKE,
+        Kind.SESSION_REVOKE,
+        Kind.CREDENTIAL_RESET,
+    }
+)
+_KINDS_BY_SOURCE: dict[str, frozenset[Kind]] = {
+    IDENTITY_SOURCE: _IDENTITY_KINDS,
+    CHAT_SOURCE: frozenset({Kind.ERASE, Kind.ERASE_SUBJECT}),
+    GATEWAY_SOURCE: frozenset({Kind.ERASE, Kind.ERASE_SUBJECT, Kind.KEY_REVOKE}),
+}
+_MODULE_KINDS = frozenset({Kind.ERASE, Kind.ERASE_SUBJECT, Kind.DELIVERY, Kind.REVOKE})
+
+
+def kinds_for(module: str) -> frozenset[Kind]:
+    """Kinds the journal of ``module`` may hold.
+
+    The core sources ``identity``, ``core-chat`` and ``model-gateway`` hold the
+    kinds the core start gate applies again; every other journal is a module's
+    and holds ``erase``, ``erase_subject``, ``delivery`` and ``revoke``. A
+    reader refuses a line of another kind, so an account or key entry cannot be
+    planted in a module journal (or the other way round).
+    """
+    return _KINDS_BY_SOURCE.get(check_module(module), _MODULE_KINDS)
 
 
 def check_module(module: object) -> str:
@@ -69,15 +115,17 @@ def check_module(module: object) -> str:
     return module
 
 
-def check_kind(kind: object) -> Kind:
+def check_kind(kind: object, module: str | None = None) -> Kind:
+    checked: Kind | None = None
     if isinstance(kind, Kind):
-        return kind
-    if isinstance(kind, str):
-        try:
-            return Kind(kind)
-        except ValueError:
-            pass
-    raise ValueError("kind must be one of " + ", ".join(k.value for k in Kind))
+        checked = kind
+    elif isinstance(kind, str):
+        checked = next((k for k in Kind if k.value == kind), None)
+    if checked is None:
+        raise ValueError("kind must be one of " + ", ".join(k.value for k in Kind))
+    if module is not None and checked not in kinds_for(module):
+        raise ValueError(f"kind {checked.value} is not allowed in the journal of {module}")
+    return checked
 
 
 def check_object_ref(object_ref: object) -> str:
@@ -255,7 +303,7 @@ class JournalEntry:
             id=entry_id,
             module=module,
             seq=seq,
-            kind=check_kind(record["kind"]),
+            kind=check_kind(record["kind"], module),
             object_ref=check_object_ref(record["object_ref"]),
             subject_ref=subject_ref,
             at=at,

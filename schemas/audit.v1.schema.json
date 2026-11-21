@@ -217,7 +217,13 @@
         "free_sql_blocked",
         "person_request_created",
         "person_request_confirmed",
-        "person_request_rejected"
+        "person_request_rejected",
+        "erasure_replayed",
+        "post_restore_applied",
+        "lifecycle_request_rejected",
+        "state_epoch_behind",
+        "state_epoch_unverified",
+        "state_epoch_unknown"
       ]
     },
     "token_free": {

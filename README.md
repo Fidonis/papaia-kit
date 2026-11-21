@@ -119,10 +119,17 @@ with db.transaction() as tx:
 ### Format and key
 
 - One JSON line per entry in `<module>.jsonl`: `id`, `module`, `seq` (gap-free
-  per module), `kind` (`erase`, `erase_subject`, `delivery`), `object_ref`,
+  per module), `kind`, `object_ref`,
   `subject_ref`, `at` (UTC), `reason`, and `provisional_seq` only on a
   renumbered entry (below). Schema: `schemas/erasure-journal-entry.v1.schema.json`.
   Readers refuse unknown fields, duplicate JSON keys and malformed lines.
+- `kind` per journal (`kinds_for(module)`; readers refuse any other kind):
+  module journals hold `erase`, `erase_subject`, `delivery` and `revoke` (a
+  delegation revoked at its holder; `erasure-replay` revokes it again). The core
+  sources use the same format: `identity` holds `account_disable`,
+  `account_delete`, `role_revoke`, `session_revoke` and `credential_reset`;
+  `core-chat` holds `erase` and `erase_subject`; `model-gateway` holds those two
+  and `key_revoke` (the key id, never the key value).
 - `subject_ref` is `HMAC-SHA256(erasure-hmac, sub)`; the journal never holds the
   `sub` or the key. `ErasureKey.matches(sub, subject_ref)` resolves a reference
   only with the key.
@@ -146,8 +153,9 @@ with db.transaction() as tx:
   journal. It is not removed: a replay later deletes the object, which is safe
   because the person asked for the deletion. Retry the deletion; it writes a new
   entry.
-- The kit writes no audit row. The caller writes the `papaia.audit/1` row of the
-  deletion and of `erasure-replay`.
+- `record` writes no audit row. The caller writes the `papaia.audit/1` row of
+  the deletion. `StartGate` and `LifecycleHandler` (below) hand their rows to
+  the sink the caller passes.
 
 ### Places and backlog
 
@@ -258,6 +266,79 @@ the module state, for example a target replaced by an older copy) for the audit
 event and `doctor`. Only `papaia-ctl restore`, `rollback`, `recover-snapshot`
 and the core start gate (`lifecycle`) trigger a replay; no module replays on its
 own.
+
+### State epoch check at module start
+
+A module state can come back without `restore`: a hypervisor restores a VM
+backup, or volumes are copied back by hand. No `erasure-replay` runs then. At
+start each module compares the erasure `seq` it applied (kept in its own
+database, see the caller contract) with the journal:
+
+```python
+from papaia_kit.erasure import LifecycleHandler, StartGate
+
+gate = StartGate(journal, db.applied_erasure_seq, audit=audit_writer_sink, writer="assist")
+gate.check()  # before serving anything; not ready until then
+
+gate.require_ready()  # every request except POST /internal/lifecycle
+if gate.background_allowed():  # before every step, schedule, delivery, erasure run
+    ...
+gate.check_if_due()  # every minute; rechecks a provisional result every 15 min
+gate.health()  # body of GET /healthz: ok, degraded or down
+```
+
+Sources are the journal at the backup target with its `epoch` file, the mirror
+and the local copy. `<backup target>/erasure-journal/epoch`
+(`schemas/erasure-epoch.v1.schema.json`) is written by the core only
+(`write_epoch`): `generation` of the installation and the last `seq` per module
+and core source. Results (`doctor state_epoch`):
+
+| State | When | Ready | `doctor` |
+|---|---|---|---|
+| `current` | target and `epoch` readable, no entry beyond the applied `seq` | yes | `pass` (`warn` if the journal is shorter than the module state) |
+| `unverified` | target unreachable, damaged or `epoch` damaged; no source that could be read shows a backlog | yes, provisionally; checked again every 15 min | `warn`, audit `state_epoch_unverified` |
+| `behind` | any source that could be read holds an entry beyond the applied `seq` (a damaged or conflicting target, mirror or local copy included: their intact lines count), `epoch` names a higher `seq`, or an entry was renumbered | no requests, no background work | `fail`, audit `state_epoch_behind` |
+| `unknown` | neither target nor mirror nor local copy usable, or the applied `seq` is unreadable | no | `fail`, audit `state_epoch_unknown` |
+
+Behind the journal the module shows: "Datenstand älter als das Löschjournal
+(z. B. nach Rückspielen einer VM-Sicherung). Ausführen: papaia-ctl
+recover-snapshot". It never replays on its own. Refused requests get the
+envelope `PK-UPSTREAM-001` (503, `Retry-After: 60`) from
+`ModuleNotReadyError.envelope(correlation_id)`.
+
+`POST /internal/lifecycle` carries the core's actions `{"action":
+"erasure-replay"}` and `{"action": "post-restore"}` (nothing else; at most
+1 KiB). The module's server terminates mTLS and passes the caller from the
+verified client certificate:
+
+```python
+handler = LifecycleHandler(
+    journal=journal,
+    gate=gate,
+    applied_seq=db.applied_erasure_seq,
+    apply_entry=apply_entry,  # idempotent, stores entry.seq in the same transaction
+    post_restore=post_restore,  # returns counts only, or None for a module without one
+    audit=audit_writer_sink,
+    writer="assist",
+)
+response = handler.handle(body, caller=peer_identity, correlation_id=header_value)
+```
+
+Only `papaia-lifecycle` is served by default (`403 PK-ACCESS-001` otherwise);
+a malformed body gets `400 PK-INPUT-001`, an unreachable journal `503
+PK-UPSTREAM-001`, a damaged one `409 PK-CONFLICT-001`, a failing handler `500
+PK-INTERNAL-001`. If clearing the renumbering marker or checking the gate
+again fails after the entries were applied, the answer is `503
+PK-UPSTREAM-001` (local copy not writable) or `500 PK-INTERNAL-001`, with an
+`erasure_replayed` submission of result `error` that counts the applied
+entries. A successful replay checks the gate again and answers with
+counts only: `applied`, `applied_seq`, `by_kind`, `provisional`,
+`journal_behind`, `state`, `ready`. Each request hands one `papaia.audit/1`
+submission (without `source_seq`, which the audit writer assigns) to `audit`:
+`erasure_replayed`, `post_restore_applied` or `lifecycle_request_rejected`.
+Pass the audit writer as the sink, for example
+`audit=lambda event: audit_writer.write(conn, event)` inside the module's
+transaction.
 
 ### Residual risk
 

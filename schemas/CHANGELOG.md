@@ -6,6 +6,19 @@ Each schema carries its version in the top-level keyword `x-papaia-schema-versio
 version tightens documentation or fixes a pattern without changing which
 documents are valid on purpose. Newest entry first.
 
+## erasure-epoch.v1 (unreleased)
+
+- First version: `<backup target>/erasure-journal/epoch` with `format`
+  (`papaia.erasure-epoch/1`), `generation` and the last `seq` per module and
+  core source. Unknown fields are rejected.
+
+## erasure-journal-entry.v1 (unreleased)
+
+- New kinds `revoke` (module journals) and, for the core sources,
+  `account_disable`, `account_delete`, `role_revoke`, `session_revoke`,
+  `credential_reset` (`identity`) and `key_revoke` (`model-gateway`). The
+  schema names the kinds allowed per journal.
+
 ## error.v1 1.0.0 (unreleased)
 
 - The schema now carries `x-papaia-schema-version`; earlier states of the
@@ -37,6 +50,12 @@ documents are valid on purpose. Newest entry first.
   `object_ref.type` and `source`.
 - Size, depth, node, integer and date checks beyond the schema are listed in
   `contract/audit.md`.
+- Events of the erasure journal at module start and of the core's lifecycle
+  actions: `erasure_replayed`, `post_restore_applied`,
+  `lifecycle_request_rejected`, `state_epoch_behind`, `state_epoch_unverified`
+  (provisionally ready, result `allowed`), `state_epoch_unknown` (nothing to
+  check against or the module's applied `seq` unreadable, never ready, result
+  `denied`).
 
 ## healthz.v1 1.0.0 (unreleased)
 

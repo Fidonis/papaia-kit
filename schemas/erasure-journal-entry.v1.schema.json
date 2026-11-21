@@ -5,6 +5,37 @@
   "description": "One line of <backup target>/erasure-journal/<module>.jsonl. References only, never content. Written by papaia_kit.erasure.",
   "type": "object",
   "additionalProperties": false,
+  "allOf": [
+    {
+      "description": "Core source identity (papaia-lifecycle): account, role, session and credential entries only.",
+      "if": {"properties": {"module": {"const": "identity"}}, "required": ["module"]},
+      "then": {
+        "properties": {
+          "kind": {
+            "enum": ["account_disable", "account_delete", "role_revoke", "session_revoke", "credential_reset"]
+          }
+        }
+      }
+    },
+    {
+      "description": "Core source core-chat: deletions only.",
+      "if": {"properties": {"module": {"const": "core-chat"}}, "required": ["module"]},
+      "then": {"properties": {"kind": {"enum": ["erase", "erase_subject"]}}}
+    },
+    {
+      "description": "Core source model-gateway: deletions and revoked keys.",
+      "if": {"properties": {"module": {"const": "model-gateway"}}, "required": ["module"]},
+      "then": {"properties": {"kind": {"enum": ["erase", "erase_subject", "key_revoke"]}}}
+    },
+    {
+      "description": "Every other journal belongs to a module.",
+      "if": {
+        "properties": {"module": {"not": {"enum": ["identity", "core-chat", "model-gateway"]}}},
+        "required": ["module"]
+      },
+      "then": {"properties": {"kind": {"enum": ["erase", "erase_subject", "delivery", "revoke"]}}}
+    }
+  ],
   "required": ["id", "module", "seq", "kind", "object_ref", "subject_ref", "at", "reason"],
   "properties": {
     "id": {
@@ -24,8 +55,19 @@
       "maximum": 9007199254740991
     },
     "kind": {
-      "description": "erase: one object; erase_subject: every object of one person; delivery: reminder delivered.",
-      "enum": ["erase", "erase_subject", "delivery"]
+      "description": "erase: one object; erase_subject: every object of one person; delivery: reminder delivered; revoke: delegation revoked at its holder. Core source identity: account_disable, account_delete, role_revoke, session_revoke, credential_reset. Core source model-gateway: key_revoke (key id only). The allOf rules below name the kinds of each journal.",
+      "enum": [
+        "erase",
+        "erase_subject",
+        "delivery",
+        "revoke",
+        "account_disable",
+        "account_delete",
+        "role_revoke",
+        "session_revoke",
+        "credential_reset",
+        "key_revoke"
+      ]
     },
     "object_ref": {
       "description": "Identifier of the object (for delivery: reminder and due time), without spaces and without content.",
