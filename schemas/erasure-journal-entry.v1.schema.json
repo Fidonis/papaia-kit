@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/erasure-journal-entry.v1.schema.json",
+  "title": "Erasure journal entry",
+  "description": "One line of <backup target>/erasure-journal/<module>.jsonl. References only, never content. Written by papaia_kit.erasure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "module", "seq", "kind", "object_ref", "subject_ref", "at", "reason"],
+  "properties": {
+    "id": {
+      "description": "UUID v4 of the entry.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "module": {
+      "description": "Module that owns the journal; equals the file name without .jsonl.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    },
+    "seq": {
+      "description": "Sequence number per module, gap-free from 1, assigned by the backup target.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "kind": {
+      "description": "erase: one object; erase_subject: every object of one person; delivery: reminder delivered.",
+      "enum": ["erase", "erase_subject", "delivery"]
+    },
+    "object_ref": {
+      "description": "Identifier of the object (for delivery: reminder and due time), without spaces and without content.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@+#=-]{0,255}$"
+    },
+    "subject_ref": {
+      "description": "HMAC-SHA256 of the person's sub under the installation key erasure-hmac, lower-case hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "at": {
+      "description": "Time of the entry, UTC with milliseconds.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "reason": {
+      "description": "Short reason code such as user_request, art17 or retention; never free text.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+    },
+    "provisional_seq": {
+      "description": "Only on an entry delivered to the backup target under another seq than first handed out (recorded while the target was not usable and the local copy was older than the target): the seq first handed out. Readers treat lines with one id as one entry; the line with provisional_seq carries the final seq.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  }
+}

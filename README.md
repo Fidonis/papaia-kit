@@ -54,6 +54,198 @@ make lint        # ruff, mypy, yamllint, shellcheck, typecheck, wording, license
 make test        # pytest
 ```
 
+## Erasure journal
+
+`papaia_kit.erasure` is the only writer of the erasure journal. Each module with
+personal data keeps one journal so that deletions survive a restore.
+
+```python
+from papaia_kit.erasure import ErasureJournal, ErasureKey, Kind
+
+journal = ErasureJournal(
+    "assist",
+    key=ErasureKey.from_file(Path("/run/secrets/erasure-hmac")),
+    target_dir=Path("/backup/erasure-journal"),  # <backup target>/erasure-journal
+    local_dir=Path("/var/lib/papaia-erasure"),  # volume papaia-erasure, backup: exclude
+    mirror_dir=None,  # optional --erasure-mirror
+)
+
+with db.transaction() as tx:
+    entry = journal.record(Kind.ERASE, object_ref="memory:41", sub=sub, reason="user_request")
+    tx.delete_memory(41)
+    tx.set_applied_erasure_seq(entry.seq)
+```
+
+### Format and key
+
+- One JSON line per entry in `<module>.jsonl`: `id`, `module`, `seq` (gap-free
+  per module), `kind` (`erase`, `erase_subject`, `delivery`), `object_ref`,
+  `subject_ref`, `at` (UTC), `reason`, and `provisional_seq` only on a
+  renumbered entry (below). Schema: `schemas/erasure-journal-entry.v1.schema.json`.
+  Readers refuse unknown fields, duplicate JSON keys and malformed lines.
+- `subject_ref` is `HMAC-SHA256(erasure-hmac, sub)`; the journal never holds the
+  `sub` or the key. `ErasureKey.matches(sub, subject_ref)` resolves a reference
+  only with the key.
+- The key file `erasure-hmac` holds the key as hexadecimal text: 64 to 2048
+  digits (32 to 1024 bytes), optionally followed by one line break. Generate it
+  with `openssl rand -hex 32`. Raw binary content is refused, so every component
+  that reads the key computes the same `subject_ref`.
+- `object_ref` and `reason` are identifiers and short codes; spaces and free
+  text are refused so that no content reaches the journal.
+
+### Caller contract
+
+- Call `record` in the same transaction as the deletion, before it commits, and
+  store the returned `entry.seq` as the module's applied erasure seq in that
+  transaction. Without it the module sits behind its own journal after the first
+  deletion, and the start check and `doctor state_epoch` report it as older than
+  the journal.
+- If `record` raises, the deletion must not go ahead: the local copy is missing,
+  not writable or damaged.
+- If the deletion rolls back after `record` returned, the entry stays in the
+  journal. It is not removed: a replay later deletes the object, which is safe
+  because the person asked for the deletion. Retry the deletion; it writes a new
+  entry.
+- The kit writes no audit row. The caller writes the `papaia.audit/1` row of the
+  deletion and of `erasure-replay`.
+
+### Places and backlog
+
+- The backup target assigns the final `seq`. If the target is unreachable,
+  read-only or holds a damaged file, the deletion goes ahead: the entry stays in
+  the local copy with a provisional `seq` (the highest number the local copy and
+  a reachable mirror know, plus one) and the next `record` or `flush()` delivers
+  it. `status().ok` stays false until then.
+- Delivery compares entries by `id`, never by `seq` alone. If the target already
+  holds the provisional number for another entry (the local copy came from the
+  same VM backup as the module, or was lost), the entry is delivered under the
+  next free `seq` and carries `provisional_seq`; `status().renumbered_from` is
+  set and `replay` rewinds behind that number, so deletions journaled at the
+  target after the backup apply as well.
+- The target's line of an entry is final. The local copy and the mirror append
+  it when theirs differs (in one file the last line of an entry wins; files are
+  never rewritten), and readers prefer it over any other place.
+- Once the local copy holds the target's line of an entry, that line is final
+  for the writer too (marker `.<module>.final` in the local copy: every line up
+  to that `seq` is the target's). If the target later shows another `seq` for
+  such an entry (for example two entries with swapped `seq`), the target is
+  `conflict`: nothing is delivered to it, the local copy and the mirror keep
+  their lines, deletions go ahead with the entry in the local copy and the
+  mirror, and `entries()` refuses to read. Only an entry the local copy holds
+  under a provisional `seq` may arrive at the target under another one.
+- While the target is not usable, entries that only the mirror holds (the local
+  copy was restored or lost) are taken into the local copy; one whose `seq` the
+  local copy already uses gets the next free provisional `seq`. No write leaves
+  two entries under one `seq` in a place; a line that would is held back and
+  reported.
+- `status()` never raises for a place: `local`, `target` and `mirror` are
+  `ok`, `unreachable`, `corrupt` or `conflict`, with the backlog per place and
+  `problems` (file and line number, never content). It runs the same check as
+  `entries()` on the places as the next delivery leaves them, so `ok` is never
+  true while a replay would fail. Entries of a damaged local copy or mirror
+  count towards `target_pending`. It is the input of `doctor erasure_journal`
+  and does not wait for the writer lock.
+- The writer never creates the target or mirror directory, so a missing mount
+  shows as unreachable. Journal files are opened without following symlinks.
+  Concurrent writers of one module are serialised with a lock file in the local
+  copy.
+
+### Mounts of the target and the mirror
+
+`record` reads and appends to the target and the mirror inside the deletion. A
+network mount that hangs instead of failing would hold up every deletion of the
+module. Mount both so that a dead server returns an error within seconds:
+
+- NFS: `soft,timeo=50,retrans=2`, never
+  `hard` (nfs(5): linear back-off, an error after about 30 seconds).
+- SMB/CIFS: `soft` (the default) with `echo_interval=10`.
+
+These values come from the documentation (nfs(5), mount.cifs(8)) and have not
+been tested against a dead server yet. Check the time until `record` returns
+with the target stopped before relying on them.
+- Anything else: mount it on the host, check it there and bind-mount the
+  directory only while the check passes.
+
+A place that returns an error counts as unreachable and the deletion goes ahead
+with the entry in the local copy. `status()` takes no lock, but it still reads
+each place, so the same mount options keep `doctor` from hanging.
+
+### Operator repair
+
+| `status()` shows | Effect | Repair |
+|---|---|---|
+| `target` or `mirror` `unreachable` | Deletions continue; entries wait in the local copy. | Mount the place or restore write access; run `flush()` (any deletion does it as well). |
+| `target` or `mirror` `corrupt` | Deletions continue; nothing is written to that place; a replay refuses to run. | Move the file aside, keep a copy for inspection, remove the line named in `problems` (or two entries with one `seq`), put the file back; run `flush()`. |
+| `local` `corrupt` | Deletions of the module are blocked. | Move `<module>.jsonl` out of the volume `papaia-erasure` for inspection; the next `flush()` rebuilds the local copy from target and mirror. Entries that existed only in the damaged copy must be delivered by hand. |
+| `local` or `mirror` `conflict` | Deletions continue; a replay refuses to run. One entry differs in content between this place and the target (or the local copy), or two entries would share one `seq`. | Compare the files by `id` (`problems` names the places, not the content). Find out which line was changed; the target's file is not trustworthy by default, since every module can write it (residual risk below). Fix the changed line, run `flush()`. |
+| `renumbered_from` set | The module state may be older than the journal. | Run `papaia-ctl recover-snapshot`; after a successful replay call `acknowledge_renumbering()`. |
+
+### Replay after a restore
+
+Module action `erasure-replay`:
+
+```python
+from papaia_kit.erasure import ReplayTrigger, replay
+
+read = journal.entries()  # delivers pending entries, then target + mirror + local copy
+if read.provisional:
+    ...  # target unavailable: mark the run provisional (sicherheit 4.9 (2), (2a) (v))
+result = replay(
+    read.entries, applied_seq=db_applied_seq, handler=apply_entry, trigger=ReplayTrigger.RESTORE
+)
+```
+
+Without a writer instance, `read_journal(module, [d for d in (target_dir, local_dir,
+mirror_dir) if d is not None])` reads the configured places. Pass the target
+first: for one entry the line of the first directory wins. It is strict: a
+missing or unreadable directory raises `JournalUnavailableError` (an unmounted
+target never looks like an empty journal); inside an existing directory a
+missing file is an empty journal. Run `flush()` first if a place was down, or
+use `journal.entries()`, which delivers before it reads. A stale local copy
+that still holds an undelivered entry under a `seq` the target gave another
+entry makes `read_journal` raise `JournalConflictError` until the next
+`flush()`; a restore path should use `journal.entries()`. `read_journal` has
+no final marker: it does not detect a `seq` rewritten at the target, while the
+writer does.
+
+`replay` applies every entry after the module's applied `seq` in order and
+refuses a journal with a missing `seq`, two entries for one `seq` or one entry
+with different content. The handler deletes (`erase`, `erase_subject`) or marks
+a reminder delivered (`delivery`), is idempotent and stores the applied `seq` in
+the same transaction. `ReplayResult` carries the counts per kind,
+`replayed_from`, `journal_end` and `journal_behind` (the journal is shorter than
+the module state, for example a target replaced by an older copy) for the audit
+event and `doctor`. Only `papaia-ctl restore`, `rollback`, `recover-snapshot`
+and the core start gate (`lifecycle`) trigger a replay; no module replays on its
+own.
+
+### Residual risk
+
+All modules mount the shared `erasure-journal` directory read-write, so a module
+can change or delete the journal of another module and the core's `epoch` file
+there. Two effects follow:
+
+- Loss: a module can truncate or rewrite another module's journal. The writer
+  limits the effect (a damaged file at the target or mirror blocks no deletion,
+  the local copy re-delivers its own entries, a mirror keeps a second copy, a
+  changed `seq` of an entry the local copy holds as final marks the target
+  `conflict`), but entries recorded while a module's local copy was lost can be
+  lost with it. Not detected: a `seq` rewritten for an entry the local copy
+  holds only under a provisional `seq`, or while the local copy has no valid
+  final marker (it was replaced without it); the local copy and the mirror then
+  take the target's line over and a replay can skip a deletion.
+- Injection: a compromised module can append a valid `erase` or
+  `erase_subject` line to another module's journal at the next free `seq`. The
+  line is a well-formed entry, so the writer accepts it and delivers it to the
+  local copy; a later restore or rollback replays it and deletes data of the
+  other module. The writer cannot tell such a line from a real one.
+
+Until each module has its own mount at the target (its own journal read-write,
+other modules' journals not mounted or read-only, `epoch` writable only for
+the core), run the journal with one module per target directory, or treat it
+as a single-module setup. A shared read-write directory is not fit for
+production with several modules.
+
 ## Repository checks
 
 The kit ships the checks every papaia repository runs in CI:
