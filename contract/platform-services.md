@@ -46,6 +46,7 @@ rights server-side on every call.
 | `branding` | no | The single source of the installation's brand: `name` (≤ 60), `suffix` (≤ 60), `logo_sha256`, `contact {name, mail?, phone?}`. The logo is the file `platform/brand-logo` next to the catalog; each module serves it from its own origin under `/_kit/brand/logo` and checks the digest. No add-on carries its own branding. |
 | `platform_notices` | no | Set by the core only (test mode, emergency stop, maintenance): `{id, level, text {de, en}}` with `level` `info` or `warning`, at most 20. No module keeps notices of its own. |
 | `approvals` | no | `single_admin_exception` (default `false`), the only four-eyes exception of the platform |
+| `delegations` | no | Delegation lifetime in effect for the installation: `idle_days` and `max_days`, defaults by security profile (90 / 180, `kritis` 7 / 30), see 2.6 |
 
 ### 2.2 Entry
 
@@ -72,7 +73,8 @@ rights server-side on every call.
 
 Manifest fields that serve the core alone stay out of the catalog: `storage`,
 `delegation`, `header_identity`, `service_accounts`, `volumes`, `export`,
-`requires` and `models.needs`. The catalog is mounted into every consuming module, so it carries
+`requires` and `models.needs`. (The top-level `delegations` block is not the manifest field
+`delegation`: it is the installation's setting, see 2.6.) The catalog is mounted into every consuming module, so it carries
 no account owners, no credential references and no backup or retention detail.
 
 ### 2.3 Operation
@@ -123,6 +125,42 @@ roles of the module's own token.
   `/` and can never be an absolute or protocol-relative URL.
 - Every pattern also rejects a trailing line break, in ECMA-262 and in Python
   regular expressions alike.
+
+### 2.6 Delegation lifetime
+
+A delegation (offline session of a person at `flow-engine` or `assist-gate`)
+expires after `idle_days` without use or `max_days` after the grant, whichever
+comes first. Both values are one setting per installation: the administration
+changes them without a code change, the core writes them to the realm (Offline
+Session Idle, Offline Session Max) and publishes them here on every render.
+
+| Field | Default | Bounds |
+|---|---|---|
+| `delegations.idle_days` | 90 (`kritis`: 7) | 1–365 (`kritis`: 1–7) |
+| `delegations.max_days` | 180 (`kritis`: 30) | 1–365 (`kritis`: 1–30) |
+
+- `idle_days` is never greater than `max_days`. The schema enforces the bounds
+  and the `kritis` upper limits (a `kritis` catalog with 30 / 180 is invalid);
+  the catalog reader rejects a catalog whose `idle_days` is greater than
+  `max_days` once defaults are applied
+  (`delegations/idle_days: greater than max_days`).
+- A missing value means the default of the security profile in the table. The
+  core publishes both values; the defaults exist so that a catalog of a core
+  without the setting stays valid and means the contract defaults. Defaults
+  are filled per field, so a partial block can be invalid: `{"max_days": 60}`
+  in `standard` or `{"max_days": 6}` in `kritis` leaves `idle_days` at its
+  default (90 or 7), which is greater than `max_days`, and the reader rejects
+  the catalog. A shorter `max_days` therefore always comes with an
+  `idle_days` that is not greater.
+- Holders and the personal area compute every expiry date they show (card,
+  receipt, list of delegations) from these values with the kit's
+  `Catalog.delegation_lifetime` (`DelegationLifetime.expires_at`), never from a
+  number of their own and never from `max_idle_days` / `max_age_days` of their
+  manifest. A shortened setting takes effect on existing delegations at their
+  next renewal; the shown dates follow the catalog in use.
+- The values are no secret and no personal data; a change of the setting is
+  the audit event `delegation_lifetime_changed` of the core, with the old and
+  new values in `detail` (`contract/audit.md`).
 
 ## 3. `groups.json`
 

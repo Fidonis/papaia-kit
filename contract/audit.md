@@ -175,7 +175,7 @@ gaps and changes without access to the store.
 | `data_class` | no | one of the eight data classes |
 | `error_code` | no | module error code or error class |
 | `client_ip` | no | client address at the edge, for sign-in events |
-| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind` (below) |
+| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind`; for a delegation lifetime change `idle_days_old`, `idle_days_new`, `max_days_old`, `max_days_new` (below) |
 | `token_iat` | server operation | `iat` of the presented token, seconds since the epoch |
 | `token_auth_time` | server operation | `auth_time` of the presented token (time of the sign-in); null when the token has none, for example a service account |
 | `token_remaining_s` | server operation | seconds from the check of the token to its `exp`; 0 when the token is past `exp` within the 30 s tolerance |
@@ -214,6 +214,29 @@ otherwise). The `sub`, the `subject_ref`, the `object_ref` and the `reason`
 of a journal entry never appear in a row: the journal holds references to
 deleted personal data, and the audit trail does not repeat them. `by_kind`
 keys are the journal kinds of `erasure-journal-entry.v1` and nothing else.
+
+**Delegation lifetime rows** (since schema 1.3.0). The core writes one
+`delegation_lifetime_changed` row for every change of the installation's
+delegation lifetime (`delegations.idle_days` and `delegations.max_days` of
+`platform-services.v1`, sicherheit 1.10), with `sub` and `identity_kind:
+person` of the administrator who made the change and `time` of the change.
+`detail` carries the values in days before and after the change:
+
+| Field | Meaning |
+|---|---|
+| `idle_days_old`, `idle_days_new` | days without use before and after the change |
+| `max_days_old`, `max_days_new` | maximum age before and after the change |
+
+Each value is an integer from 1 to 365. The four fields come together or not
+at all, and only in a `delegation_lifetime_changed` row; any other event with
+one of them is rejected. A row with result `allowed` must carry all four. A
+row for a refused change (for example 400 days, or more than 7 / 30 days in
+profile `kritis`) has result `denied`, `error_code` `PK-INPUT-001` and no
+values, because the requested value may lie outside the range the row can
+hold. The old values are those in effect before the change, including
+the profile defaults when nothing was set. The schema bounds each value on
+its own; that `idle_days` is not greater than `max_days` is checked by the
+core before the change is accepted.
 
 ## Never in an event
 
@@ -309,7 +332,8 @@ applies these checks in addition to the schema. Test vectors marked
    reject them as `$: not plain JSON` instead of converting them to strings.
 3. **Integers are integers.** Counters and amounts (`source_seq`, `seq`,
    `detail.rows`, `bytes`, `count`, `duration_ms`, `spid` and the erasure
-   journal counters and positions, including the values of `by_kind`) are written as JSON
+   journal counters and positions, including the values of `by_kind`, and the
+   day values of a delegation lifetime change) are written as JSON
    integers without fraction or exponent. JSON Schema accepts `3.0` as an
    integer; the hash chain (`JCS(body)`) and the `bigint` columns of
    `papaia-audit` do not treat it as `3`. The schema has no non-integer number,

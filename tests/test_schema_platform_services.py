@@ -117,6 +117,13 @@ VALID: list[tuple[str, KeyPath, object]] = [
     ("no branding", ("branding",), DROP),
     ("internal address over https", (*P, "address"), "https://paperless-mcp:8443/mcp"),
     ("chained exchange to catalog sources", (*P, "downstream"), [{"kind": "catalog_sources"}]),
+    # delegation lifetime (E-22): up to 365 days each in profile standard
+    ("delegations 365 / 365", ("delegations",), {"idle_days": 365, "max_days": 365}),
+    ("delegations 1 / 1", ("delegations",), {"idle_days": 1, "max_days": 1}),
+    ("delegations without idle_days", ("delegations", "idle_days"), DROP),
+    ("delegations without max_days", ("delegations", "max_days"), DROP),
+    ("no delegations block", ("delegations",), DROP),
+    ("no security profile with 365 days", ("security_profile",), DROP),
 ]
 
 
@@ -125,8 +132,68 @@ def test_valid_variants(label: str, path: KeyPath, value: object) -> None:
     assert errors(CHECK, mutate(EXAMPLE, path, value)) == [], label
 
 
+def test_example_catalog_publishes_the_default_delegation_lifetime() -> None:
+    assert EXAMPLE["delegations"] == {"idle_days": 90, "max_days": 180}
+
+
+def test_delegation_defaults_depend_on_the_profile_and_are_no_schema_default() -> None:
+    # A fixed 'default' keyword would be wrong in profile kritis (7 / 30): a tool
+    # that fills schema defaults would write 90 / 180 into a kritis catalog,
+    # which the kritis branch rejects. The description names both profiles.
+    block = load_json(SCHEMAS / SCHEMA_FILE)["properties"]["delegations"]
+    assert "default" not in block
+    for name in ("idle_days", "max_days"):
+        assert "default" not in block["properties"][name], name
+    assert "90 / 180 days in standard" in block["description"]
+    assert "7 / 30 days in kritis" in block["description"]
+    assert block["properties"]["idle_days"]["maximum"] == 365
+    assert block["properties"]["max_days"]["maximum"] == 365
+
+
+def _kritis(delegations: dict[str, int] | None) -> dict[str, Any]:
+    document: dict[str, Any] = mutate(EXAMPLE, ("security_profile",), "kritis")
+    if delegations is None:
+        del document["delegations"]
+    else:
+        document["delegations"] = delegations
+    return document
+
+
+@pytest.mark.parametrize(
+    "delegations",
+    [
+        {"idle_days": 7, "max_days": 30},
+        {"idle_days": 1, "max_days": 14},
+        {"idle_days": 7},
+        {"max_days": 30},
+        {},
+        None,
+    ],
+    ids=["7/30", "1/14", "idle only", "max only", "empty block", "no block"],
+)
+def test_kritis_accepts_lifetimes_up_to_7_and_30_days(delegations: dict[str, int] | None) -> None:
+    assert errors(CHECK, _kritis(delegations)) == []
+
+
+@pytest.mark.parametrize(
+    "delegations",
+    [
+        {"idle_days": 30, "max_days": 180},
+        {"idle_days": 90, "max_days": 180},
+        {"idle_days": 8, "max_days": 30},
+        {"idle_days": 7, "max_days": 31},
+        {"idle_days": 365, "max_days": 365},
+        {"idle_days": 8},
+        {"max_days": 31},
+    ],
+    ids=["30/180", "90/180", "8/30", "7/31", "365/365", "idle 8 only", "max 31 only"],
+)
+def test_kritis_rejects_lifetimes_above_7_and_30_days(delegations: dict[str, int]) -> None:
+    assert errors(CHECK, _kritis(delegations)) != []
+
+
 def test_ca_is_allowed_under_kritis() -> None:
-    document = mutate(EXAMPLE, ("security_profile",), "kritis")
+    document = _kritis({"idle_days": 7, "max_days": 30})
     document["services"][P[1]]["ca"] = "/run/papaia/pki/ca.pem"
     assert errors(CHECK, document) == []
 
@@ -149,6 +216,17 @@ INVALID: list[tuple[str, KeyPath, object]] = [
     ("missing models", ("models",), DROP),
     ("unknown security profile", ("security_profile",), "relaxed"),
     ("ca outside kritis", (*P, "ca"), "/run/papaia/pki/ca.pem"),
+    # delegation lifetime
+    ("delegations idle 366", ("delegations", "idle_days"), 366),
+    ("delegations max 366", ("delegations", "max_days"), 366),
+    ("delegations max 400", ("delegations", "max_days"), 400),
+    ("delegations idle zero", ("delegations", "idle_days"), 0),
+    ("delegations max negative", ("delegations", "max_days"), -1),
+    ("delegations idle not an integer", ("delegations", "idle_days"), 90.5),
+    ("delegations idle as text", ("delegations", "idle_days"), "90"),
+    ("delegations idle null", ("delegations", "idle_days"), None),
+    ("delegations not an object", ("delegations",), [90, 180]),
+    ("delegations unknown field", ("delegations", "purposes"), ["flow.run"]),
     # branding
     ("branding without name", ("branding", "name"), DROP),
     ("branding name too long", ("branding", "name"), "x" * 61),

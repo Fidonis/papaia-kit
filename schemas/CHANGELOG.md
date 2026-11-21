@@ -17,6 +17,36 @@ snapshot.
   is the body of `GET /api/v1/me/tasks`, `#/$defs/summary` the body of
   `GET /api/v1/me/tasks/summary`. Unknown fields are rejected.
 
+## platform-services.v1 (unreleased)
+
+- Optional top-level block `delegations` with `idle_days` and `max_days`,
+  each from 1 to 365: the delegation lifetime in effect for the installation,
+  published by the core. A missing value means the default of the security
+  profile (90 / 180 days, `kritis` 7 / 30); the schema has no `default`
+  keyword for them because the default depends on the profile. In security profile
+  `kritis` the schema accepts at most 7 and 30 days. `idle_days` greater than
+  `max_days` is rejected by the catalog reader. Every catalog valid before
+  stays valid.
+
+## exposes.v1 1.2.0 (unreleased)
+
+- `delegation.max_idle_days` and `delegation.max_age_days` accept up to 365
+  days each (before: 30 and 180). `max_idle_days` greater than `max_age_days`
+  stays a failure of the manifest conformance check. Every manifest valid
+  under 1.1.0 stays valid; a manifest above the old limits is refused by a
+  validator of 1.1.0.
+
+## audit.v1 1.3.0 (unreleased)
+
+- Event type `delegation_lifetime_changed`: a change of the installation's
+  delegation lifetime.
+- Optional `detail` fields of that event: `idle_days_old`, `idle_days_new`,
+  `max_days_old` and `max_days_new`, integers from 1 to 365. The four come
+  together or not at all and only with `delegation_lifetime_changed`; a row of
+  that event with result `allowed` must carry them. No field became required
+  for any other event, so every row valid under 1.2.0 stays valid; a row with the new
+  event or fields is refused by a validator of 1.2.0.
+
 ## exposes.v1 1.1.0 (kit 0.1.2)
 
 - Optional boolean `header_identity` per entry (default `false`): the service

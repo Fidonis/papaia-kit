@@ -18,9 +18,11 @@ A file is accepted only when all of these hold. Otherwise it is **invalid**.
 | Schema | `platform-services.v1` or `platform-groups.v1`; unknown fields are rejected at every level |
 | Unique ids | Entry `id`, switcher `ui[].id` across the whole catalog, group `id` |
 | Entry hash | Each entry has an RFC 8785 canonical form, and its `content_hash` equals `sha256:` + SHA-256 of the canonical form of the entry without `content_hash` |
+| Delegation lifetime | `delegations.idle_days` is not greater than `delegations.max_days`, after missing values take the defaults of the security profile (90 / 180, `kritis` 7 / 30) |
 
 Error messages name the place and the rule (`services/3/content_hash: does not
 match the entry`, `services/3/content_hash: entry has no canonical form`,
+`delegations/idle_days: greater than max_days`,
 `file: duplicate member name`, `file: nesting too deep`), never the offending
 value or member name, and are bounded to 20 per file, so they can be logged and
 shown by `doctor` as they are. Any other failure of the check itself counts as
@@ -101,7 +103,7 @@ request; the switcher is never the control.
 | File | Content |
 |---|---|
 | `vectors/visible_modules.json` | One catalog, role sets with the expected switcher order, link cases (`open`, `locked`, `hidden`, `absent`) |
-| `vectors/catalog_reader.json` | Ordered file versions against one path (absent before the first read, valid, not JSON, unknown field, hash mismatch, duplicate id, duplicate member name, lone surrogate, number out of range, integer above 2^53, nesting too deep, new, changed, stopped, removed entry, file removed) with the expected state in use, absent flag and changes |
+| `vectors/catalog_reader.json` | Ordered file versions against one path (absent before the first read, valid, not JSON, unknown field, hash mismatch, duplicate id, delegation `idle_days` greater than `max_days`, delegation lifetime above 7 / 30 days in `kritis`, duplicate member name, lone surrogate, number out of range, integer above 2^53, nesting too deep, new, changed, stopped, removed entry, file removed) with the expected state in use, absent flag and changes |
 
 Every implementation of the reader runs both files unchanged. The Python
 package finds them under `papaia_kit.contract_dir() / "vectors"`.

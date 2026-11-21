@@ -141,6 +141,14 @@ current case and every case after it. The suite writes each file version the
 way the core does (temporary file, then rename) and reports one case per
 vector step, switcher case and link case.
 
+Since the `delegations` block of `platform-services.v1`, two steps expect the
+reader to refuse a catalog with a delegation lifetime the contract forbids:
+`idle_days` greater than `max_days` after the profile defaults are applied
+(a rule beyond the schema, `contract/catalog-reader.md`) and values above
+7 / 30 days in profile `kritis` (a schema rule). A reader that does not come
+from the kit must enforce the `idle_days` ≤ `max_days` rule itself, or these
+steps fail after the module takes up the new vectors.
+
 ## `recording` and the recording format
 
 A provider suite records request and response pairs against the running

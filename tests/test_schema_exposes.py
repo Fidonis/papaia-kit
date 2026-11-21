@@ -183,7 +183,7 @@ def full_entry() -> Json:
             ],
             "delegation": {
                 "purposes": ["flow.run"],
-                "max_idle_days": 30,
+                "max_idle_days": 90,
                 "max_age_days": 180,
             },
             "models": {
@@ -296,6 +296,10 @@ def test_schema_is_valid_json_schema_2020_12() -> None:
 
 def test_schema_id_names_the_file() -> None:
     assert schema()["$id"].endswith("/" + SCHEMA_PATH.name)
+
+
+def test_schema_version_names_the_lifetime_change() -> None:
+    assert schema()["x-papaia-schema-version"] == "1.2.0"
 
 
 def test_schema_version_string_has_a_changelog_entry() -> None:
@@ -423,6 +427,20 @@ def test_description_limits_me_entries_to_persons() -> None:
     assert "Entries of kind `me` accept only `person`" in prose
 
 
+@pytest.mark.parametrize(("idle", "age"), [(365, 365), (90, 180), (1, 1), (7, 30)])
+def test_delegation_lifetime_up_to_365_days_is_accepted(idle: int, age: int) -> None:
+    entries = full_entry()
+    entries["delegation"].update(max_idle_days=idle, max_age_days=age)
+    assert is_valid([entries]), error_text([entries])
+
+
+def test_description_states_the_delegation_lifetime_bounds() -> None:
+    prose = DOC_PATH.read_text(encoding="utf-8")
+    assert "`max_idle_days` and `max_age_days` are each at most 365" in prose
+    assert "never computes an expiry date from these declared values" in prose
+    assert "max_idle_days is at most 30" not in prose.replace("`", "")
+
+
 def test_description_lists_the_fixed_delegation_purposes() -> None:
     prose = DOC_PATH.read_text(encoding="utf-8")
     for purpose in ("flow.run", "assist.event", "assist.room-check", "assist.tools"):
@@ -474,6 +492,12 @@ def _operations(name: str) -> dict[str, str]:
         for entry in _manifest(name)["exposes"]
         for op in entry.get("operations", [])
     }
+
+
+def test_flow_example_declares_the_default_delegation_lifetime() -> None:
+    (entry,) = [e for e in _manifest("flow")["exposes"] if "delegation" in e]
+    assert entry["delegation"]["max_idle_days"] == 90
+    assert entry["delegation"]["max_age_days"] == 180
 
 
 def test_paperless_declares_its_writing_tools() -> None:
@@ -698,8 +722,11 @@ INVALID_VALUES = [
         "service_accounts/0/audiences",
         [f"mcp-s{i}" for i in range(13)],
     ),
-    ("delegation idle over 30", "full", "delegation/max_idle_days", 31),
-    ("delegation age over 180", "full", "delegation/max_age_days", 181),
+    ("delegation idle over 365", "full", "delegation/max_idle_days", 366),
+    ("delegation age over 365", "full", "delegation/max_age_days", 366),
+    ("delegation idle zero", "full", "delegation/max_idle_days", 0),
+    ("delegation age zero", "full", "delegation/max_age_days", 0),
+    ("delegation idle not an integer", "full", "delegation/max_idle_days", 90.5),
     ("delegation without purposes", "full", "delegation/purposes", []),
     ("delegation purpose unknown", "full", "delegation/purposes", ["evil.anything"]),
     ("delegation purpose of no holder", "full", "delegation/purposes", ["flow.event"]),

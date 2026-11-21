@@ -485,6 +485,17 @@ if catalog is not None:
     switcher = visible_modules(catalog, id_token_claims["roles"])
 ```
 
+Holders of delegations and the personal area take every expiry date they show
+from the installation's setting in the catalog (`delegations`, defaults 90 days
+without use and 180 days in all, at most 365 each, `kritis` at most 7 / 30),
+never from a number of their own (`contract/platform-services.md` section 2.6):
+
+```python
+lifetime = catalog.delegation_lifetime  # published values, else profile defaults
+card_until = lifetime.max_expires_at(now)  # latest end shown on the grant card
+expires = lifetime.expires_at(delegation.granted_at, delegation.last_redeemed_at)
+```
+
 ## Check chain
 
 `papaia_kit.authz.CheckChain` checks every bearer token on the server: RS256 or

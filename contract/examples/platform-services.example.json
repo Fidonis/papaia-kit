@@ -26,6 +26,7 @@
     {"alias": "papaia-embed", "features": ["embeddings"], "context": 8192, "max_class": "confidential"}
   ],
   "approvals": {"single_admin_exception": false},
+  "delegations": {"idle_days": 90, "max_days": 180},
   "services": [
     {
       "id": "paperless.documents",

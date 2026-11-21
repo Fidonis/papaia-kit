@@ -116,7 +116,8 @@ TOKEN_TIME_FIELDS = ("token_iat", "token_auth_time", "token_remaining_s")
 def test_token_time_fields_are_an_optional_minor_revision() -> None:
     # E-51: optional fields only, so every row written before stays valid.
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
-    assert schema["x-papaia-schema-version"] in ("1.1.0", "1.2.0")
+    major, minor, _ = map(int, schema["x-papaia-schema-version"].split("."))
+    assert (major, minor) >= (1, 1)
     body = schema["$defs"]["body"]
     for name in TOKEN_TIME_FIELDS:
         assert name in body["properties"], name
@@ -197,9 +198,10 @@ ERASURE_DETAIL_FIELDS = (
 
 def test_erasure_journal_rows_are_an_optional_minor_revision() -> None:
     # Optional detail fields and new event names only: every row valid under
-    # 1.1.0 stays valid (E-51).
+    # 1.1.0 stays valid (E-51). The fields came with 1.2.0.
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
-    assert schema["x-papaia-schema-version"] == "1.2.0"
+    version = tuple(int(part) for part in schema["x-papaia-schema-version"].split("."))
+    assert version >= (1, 2, 0)
     detail = schema["$defs"]["detail"]
     assert detail["additionalProperties"] is False
     assert "required" not in detail
@@ -229,6 +231,7 @@ def test_event_names_cover_the_specified_events() -> None:
     assert "operation" in names
     for name in (
         "delegation_granted",
+        "delegation_lifetime_changed",
         "exchange_rejected",
         "audit_read",
         "login_failed",
@@ -574,6 +577,77 @@ def test_nested_non_string_key_is_not_plain_json(change: Row) -> None:
     with pytest.raises(AuditEventError) as exc:
         validate_event(row)
     assert exc.value.problems == ("$: not plain JSON",)
+
+
+def test_lifetime_change_event_is_a_minor_revision() -> None:
+    # E-22: a change of the delegation lifetime is its own audit event; a new
+    # event name adds to the vocabulary, so every row written before stays valid.
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    assert schema["x-papaia-schema-version"] == "1.3.0"
+    assert "delegation_lifetime_changed" in schema["$defs"]["event"]["enum"]
+
+
+LIFETIME_DETAIL_FIELDS = ("idle_days_old", "idle_days_new", "max_days_old", "max_days_new")
+
+
+def test_lifetime_values_are_optional_detail_fields() -> None:
+    # sicherheit 1.10: each change records the old and the new value. The four
+    # fields are optional in detail, so every row valid under 1.2.0 stays valid.
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    detail = schema["$defs"]["detail"]
+    assert "required" not in detail
+    for name in LIFETIME_DETAIL_FIELDS:
+        assert name in detail["properties"], name
+
+
+@pytest.mark.parametrize("name", LIFETIME_DETAIL_FIELDS)
+@pytest.mark.parametrize(("value", "valid"), [(1, True), (365, True), (0, False), (366, False)])
+def test_lifetime_value_bounds(name: str, value: int, valid: bool) -> None:
+    row = _resolve(VALID["delegation_lifetime_change"])
+    row["detail"][name] = value
+    assert _raw_validator("submission").is_valid(row) is valid
+    if valid:
+        validate_event(row)
+    else:
+        with pytest.raises(AuditEventError):
+            validate_event(row)
+
+
+@pytest.mark.parametrize("missing", LIFETIME_DETAIL_FIELDS)
+def test_lifetime_values_come_as_a_set_of_four(missing: str) -> None:
+    row = _resolve(VALID["delegation_lifetime_change"])
+    del row["detail"][missing]
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+@pytest.mark.parametrize("name", LIFETIME_DETAIL_FIELDS)
+def test_lifetime_values_belong_to_the_lifetime_event_only(name: str) -> None:
+    row = _resolve(VALID["sql_call_with_detail"])
+    row["detail"][name] = 30
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+def test_allowed_lifetime_change_requires_the_values() -> None:
+    row = _resolve(VALID["delegation_lifetime_change"])
+    del row["detail"]
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+def test_refused_lifetime_change_may_omit_the_values() -> None:
+    # A refused change (for example 400 days) names no new value: it would be
+    # outside the range the event may record.
+    validate_event(_resolve(VALID["delegation_lifetime_change_refused"]))
+
+
+def test_lifetime_change_problems_never_repeat_the_value() -> None:
+    row = _resolve(VALID["delegation_lifetime_change"])
+    row["detail"]["max_days_new"] = 98765
+    with pytest.raises(AuditEventError) as exc:
+        validate_event(row)
+    assert not any("98765" in problem for problem in exc.value.problems)
 
 
 def test_schema_version_has_a_changelog_entry() -> None:

@@ -8,9 +8,11 @@ a single value:
 - the kit schema (``platform-services.v1``, ``platform-groups.v1``), which
   rejects unknown fields at every level;
 - what JSON Schema cannot express: unique entry ids, unique switcher ids, unique
-  group ids, and per entry a ``content_hash`` that matches the entry; an entry
-  without an RFC 8785 canonical form (lone surrogate, integer a double cannot
-  hold) is invalid.
+  group ids, per entry a ``content_hash`` that matches the entry (an entry
+  without an RFC 8785 canonical form, such as a lone surrogate or an integer a
+  double cannot hold, is invalid), and a delegation lifetime whose
+  ``idle_days`` is not greater than its ``max_days`` once the profile defaults
+  are applied.
 
 A file that fails any check raises :class:`CatalogError`; its messages name the
 place and the rule, never the offending value, so they can be logged as they are.
@@ -33,6 +35,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from papaia_kit._resources import schemas_dir
 from papaia_kit.catalog.canonical import content_hash
+from papaia_kit.catalog.delegations import DelegationLifetime, resolve_lifetime
 
 __all__ = [
     "GROUPS_FORMAT",
@@ -125,6 +128,8 @@ class Catalog:
     entries: Mapping[str, Entry]
     surfaces: tuple[Surface, ...]
     data: Mapping[str, Any]
+    delegation_lifetime: DelegationLifetime
+    """Lifetime in effect for delegations: published values, else the profile defaults."""
 
     def entry(self, entry_id: str) -> Entry | None:
         return self.entries.get(entry_id)
@@ -208,7 +213,12 @@ def parse_services(data: bytes) -> Catalog:
                     data=ui,
                 )
             )
-    if problems:
+    lifetime: DelegationLifetime | None = None
+    try:
+        lifetime = resolve_lifetime(document)
+    except ValueError:
+        problems.append("delegations/idle_days: greater than max_days")
+    if problems or lifetime is None:
         raise CatalogError(problems)
     return Catalog(
         digest=_digest(data),
@@ -216,6 +226,7 @@ def parse_services(data: bytes) -> Catalog:
         entries=MappingProxyType(entries),
         surfaces=tuple(surfaces),
         data=_freeze(document),
+        delegation_lifetime=lifetime,
     )
 
 

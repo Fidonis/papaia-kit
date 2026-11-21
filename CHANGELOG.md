@@ -14,6 +14,27 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   which reads Flow, Data and Studio with the person's exchanged token, merges,
   sorts and counts, and returns a hint line per unavailable source
   (`contract/tasks.md`).
+- Catalog: optional block `delegations` (`idle_days`, `max_days`) in
+  `papaia.platform-services/1` for the delegation lifetime of the
+  installation; `Catalog.delegation_lifetime` returns the published values or
+  the profile defaults (90 / 180 days, `kritis` 7 / 30), and
+  `DelegationLifetime` computes expiry dates from them. The reader rejects a
+  catalog whose `idle_days` is greater than `max_days`; the schema rejects
+  values above 7 / 30 days in profile `kritis`. Two catalog reader vectors
+  cover both cases. The `catalog-consumer` suite runs them against every
+  module's reader: a reader that does not come from the kit must enforce
+  `idle_days` ≤ `max_days` (after profile defaults) to pass the suite once
+  the module takes up this release.
+- Audit: event type `delegation_lifetime_changed` with the old and new
+  values in `detail` (`idle_days_old`, `idle_days_new`, `max_days_old`,
+  `max_days_new`, 1 to 365 days; schema `audit.v1` 1.3.0). An allowed change
+  must carry all four.
+
+### Changed
+
+- Manifest: `delegation.max_idle_days` and `delegation.max_age_days` accept up
+  to 365 days each (schema `exposes.v1` 1.2.0, before 30 and 180); examples
+  declare 90 / 180. The declared values never set the lifetime in effect.
 
 ## [0.1.2] - 2026-11-21
 

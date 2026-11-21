@@ -275,8 +275,15 @@ fixed sentence for each one:
 | `assist.room-check` | assistant | checks in group rooms, with the person's own consent |
 | `assist.tools` | assistant | tools outside a session, such as checking links before delivery |
 
-The ids are sealed with the delegation, so a database writer cannot widen them. `max_idle_days` is at most 30,
-`max_age_days` at most 180 and not below `max_idle_days`.
+The ids are sealed with the delegation, so a database writer cannot widen them.
+
+`max_idle_days` and `max_age_days` are each at most 365 days, and `max_idle_days` is not greater than
+`max_age_days`. They state the longest lifetime the module is built for; they do not set the lifetime. The
+lifetime in effect is one setting per installation, chosen by the administration and published by the core in
+the platform catalog (`delegations.idle_days`, default 90, and `delegations.max_days`, default 180; in security
+profile `kritis` at most 7 and 30 days, see [`platform-services.md`](platform-services.md#26-delegation-lifetime)).
+A holder, and the personal area, never computes an expiry date from these declared values or from a number of
+its own: cards, receipts and the delegation list show dates from the published setting.
 
 A delegation is held at exactly one client. `delegation` is allowed only in the manifest of the purpose's holder:
 `flow.*` only for Flow (client `flow-engine`), `assist.*` only for the assistant (client `assist-gate`). A
@@ -563,7 +570,7 @@ exposes:
         credential: private_key_jwt
     delegation:
       purposes: [flow.run]
-      max_idle_days: 30
+      max_idle_days: 90
       max_age_days: 180
     requires:
       addon_api: [12]

@@ -226,7 +226,7 @@ def with_delegation(name: str, purposes: list[str]) -> Json:
     document["name"] = name
     document["exposes"][0]["delegation"] = {
         "purposes": purposes,
-        "max_idle_days": 30,
+        "max_idle_days": 90,
         "max_age_days": 180,
     }
     return document
@@ -283,6 +283,28 @@ def test_idle_days_must_not_exceed_age_days() -> None:
     assert failed(run(document), "accounts") == [
         "exposes/0/delegation/max_idle_days: 30 is greater than max_age_days 20"
     ]
+
+
+def test_idle_days_up_to_365_above_age_days_fail() -> None:
+    document = flow()
+    document["exposes"][0]["delegation"].update(max_idle_days=365, max_age_days=200)
+    assert failed(run(document), "accounts") == [
+        "exposes/0/delegation/max_idle_days: 365 is greater than max_age_days 200"
+    ]
+
+
+@pytest.mark.parametrize(("idle", "age"), [(365, 365), (90, 180), (7, 30)])
+def test_lifetime_up_to_365_days_passes(idle: int, age: int) -> None:
+    document = flow()
+    document["exposes"][0]["delegation"].update(max_idle_days=idle, max_age_days=age)
+    result = run(document)
+    assert result.ok, [(c.name, c.failures) for c in result.cases if not c.ok]
+
+
+def test_lifetime_above_365_days_fails_the_schema_case() -> None:
+    document = flow()
+    document["exposes"][0]["delegation"].update(max_idle_days=366, max_age_days=366)
+    assert failed(run(document), "schema")
 
 
 # --- volumes ------------------------------------------------------------------

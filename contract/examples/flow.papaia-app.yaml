@@ -97,7 +97,7 @@ exposes:
         credential: private_key_jwt
     delegation:
       purposes: [flow.run]
-      max_idle_days: 30
+      max_idle_days: 90
       max_age_days: 180
     models:
       needs:

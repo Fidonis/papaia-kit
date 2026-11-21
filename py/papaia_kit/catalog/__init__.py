@@ -17,6 +17,11 @@ from papaia_kit.catalog.approval import (
     require_entry,
 )
 from papaia_kit.catalog.canonical import canonical_json, content_hash
+from papaia_kit.catalog.delegations import (
+    DELEGATION_DAYS_LIMIT,
+    DelegationLifetime,
+    default_lifetime,
+)
 from papaia_kit.catalog.document import (
     GROUPS_FORMAT,
     MAX_BYTES,
@@ -45,6 +50,7 @@ from papaia_kit.catalog.reader import (
 from papaia_kit.catalog.visible import LinkState, link_state, visible_modules
 
 __all__ = [
+    "DELEGATION_DAYS_LIMIT",
     "GROUPS_FORMAT",
     "INTERNAL_CHECK_ERROR",
     "MAX_AGE_SECONDS",
@@ -58,6 +64,7 @@ __all__ = [
     "Catalog",
     "CatalogError",
     "Changes",
+    "DelegationLifetime",
     "Entry",
     "EntryRemovedError",
     "Group",
@@ -72,6 +79,7 @@ __all__ = [
     "approval_state",
     "canonical_json",
     "content_hash",
+    "default_lifetime",
     "diff",
     "link_state",
     "parse_groups",
