@@ -585,6 +585,24 @@ card_until = lifetime.max_expires_at(now)  # latest end shown on the grant card
 expires = lifetime.expires_at(delegation.granted_at, delegation.last_redeemed_at)
 ```
 
+Every approval in every module follows the one four-eyes setting of the
+installation (`approvals.four_eyes`, default `off`, always `on` in profile
+`kritis`; `contract/platform-services.md` section 2.7). Modules keep no setting
+of their own:
+
+```python
+from papaia_kit.catalog import four_eyes_required, review_decision
+
+decision = review_decision(catalog, submitter=version.author_sub, approver=token.sub)
+if not decision.allowed:
+    raise_error(decision.error_code)  # PK-REVIEW-SELF, only while four eyes are on
+audit_detail = dict(decision.audit_detail)  # {"selbstfreigabe": True} for a self-approval
+```
+
+`four_eyes_required(catalog)` is `True` in `kritis`, with `on`, and for a
+missing catalog (fail closed). The approver's role is still checked
+server-side.
+
 ## Check chain
 
 `papaia_kit.authz.CheckChain` checks every bearer token on the server: RS256 or
@@ -598,19 +616,6 @@ A refusal raises `AuthzDenied` with an error envelope and hands one
 comes from the configured upstream origins; the `X-Papaia-Origin-Azp` header is
 information only, a mismatch is recorded as `origin_header_mismatch`. Details:
 `contract/authz.md`.
-
-## Module context assertion
-
-`papaia_kit.assertion` tells a server which app, run, step or analysis called
-it. The calling module signs the header `X-Papaia-Module-Context` with its own
-P-256 key (`ModuleContextSigner`): ES256, bound to the bearer token by `ath`,
-at most 60 seconds valid, single-use `jti`. `ContextGuard` applies the server
-mode from `PAPAIA_MODULE_CONTEXT_MODE`: `off` (default), `log` (verify and log
-the origin, never refuse) or `enforce` (refuse with `PK-CONTEXT-001`, HTTP 403,
-and one `papaia.audit/1` row). The assertion grants nothing; rights come from
-the token. Shared test vectors: `testing/vectors/module-context.v1.json`,
-compared byte for byte with `papaia-kit assertion vectors --compare <copy>`.
-Details: `contract/assertion.md`.
 
 ## Conformance suites
 
@@ -693,12 +698,6 @@ uv run --locked papaia-kit conformance server papaia-app.yaml --url http://127.0
   --issuer http://127.0.0.1:8080 --azp papaia-studio-gateway --role probe-user \
   --calls conformance-calls.json --audit-file audit/server.jsonl --junit conformance-server.xml
 ```
-
-Every token is a person token with `sub` from `--subject` (default
-`kit-conformance-person`) and the claim `preferred_username` from `--username`
-(default: the value of `--subject`; 1 to 128 characters `[A-Za-z0-9._:@|+-]`).
-A server that maps the person to a backend user by name gets that name with
-`--username`, for example the user of its test instance.
 
 With `--record FILE --image-digest sha256:<digest>` the run is also written as
 the provider recording (request and response pairs, schema version, image
@@ -1042,7 +1041,7 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.1.3-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.1.4-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
@@ -1053,8 +1052,8 @@ a fallback. Details in `contract/exchange.md`.
 After the release commit is tagged:
 
 ```sh
-make release TAG=v0.1.3 REGISTRY=/abs/path/to/registry
-make release-verify TAG=v0.1.3 REGISTRY=/abs/path/to/registry
+make release TAG=v0.1.4 REGISTRY=/abs/path/to/registry
+make release-verify TAG=v0.1.4 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not

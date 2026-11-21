@@ -27,6 +27,7 @@ from papaia_kit.audit import (
     event_names,
     validate_event,
 )
+from papaia_kit.catalog import SELF_APPROVAL_FLAG
 from papaia_kit.erasure import Kind
 from tests.conftest import REPO_ROOT
 
@@ -232,6 +233,7 @@ def test_event_names_cover_the_specified_events() -> None:
     for name in (
         "delegation_granted",
         "delegation_lifetime_changed",
+        "four_eyes_changed",
         "exchange_rejected",
         "audit_read",
         "login_failed",
@@ -583,7 +585,8 @@ def test_lifetime_change_event_is_a_minor_revision() -> None:
     # E-22: a change of the delegation lifetime is its own audit event; a new
     # event name adds to the vocabulary, so every row written before stays valid.
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
-    assert schema["x-papaia-schema-version"] == "1.3.0"
+    version = tuple(int(part) for part in schema["x-papaia-schema-version"].split("."))
+    assert version >= (1, 3, 0)
     assert "delegation_lifetime_changed" in schema["$defs"]["event"]["enum"]
 
 
@@ -648,6 +651,108 @@ def test_lifetime_change_problems_never_repeat_the_value() -> None:
     with pytest.raises(AuditEventError) as exc:
         validate_event(row)
     assert not any("98765" in problem for problem in exc.value.problems)
+
+
+# ------------------------------------------------- four-eyes setting (E-18)
+
+
+def test_four_eyes_event_is_a_minor_revision() -> None:
+    # Ä-52 A4/A5: every change of approvals.four_eyes is its own event. A new
+    # event name and optional detail fields only, so every row valid under
+    # 1.3.0 stays valid.
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    assert schema["x-papaia-schema-version"] == "1.4.0"
+    assert "four_eyes_changed" in schema["$defs"]["event"]["enum"]
+    detail = schema["$defs"]["detail"]
+    assert "required" not in detail
+    for name in FOUR_EYES_DETAIL_FIELDS:
+        assert detail["properties"][name]["enum"] == ["on", "off"], name
+    assert detail["properties"]["selbstfreigabe"] == {
+        "description": detail["properties"]["selbstfreigabe"]["description"],
+        "const": True,
+    }
+
+
+FOUR_EYES_DETAIL_FIELDS = ("four_eyes_old", "four_eyes_new")
+
+
+@pytest.mark.parametrize(("old", "new"), [("off", "on"), ("on", "off")])
+def test_allowed_four_eyes_change_records_both_values(old: str, new: str) -> None:
+    row = _resolve(VALID["four_eyes_change"])
+    row["detail"] = {"four_eyes_old": old, "four_eyes_new": new}
+    validate_event(row)
+
+
+@pytest.mark.parametrize("value", ["on", "off"])
+def test_allowed_four_eyes_change_must_change_the_value(value: str) -> None:
+    row = _resolve(VALID["four_eyes_change"])
+    row["detail"] = {"four_eyes_old": value, "four_eyes_new": value}
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+@pytest.mark.parametrize("missing", FOUR_EYES_DETAIL_FIELDS)
+def test_four_eyes_values_come_as_a_pair(missing: str) -> None:
+    for base in ("four_eyes_change", "four_eyes_change_refused_in_kritis"):
+        row = _resolve(VALID[base])
+        del row["detail"][missing]
+        with pytest.raises(AuditEventError):
+            validate_event(row)
+
+
+@pytest.mark.parametrize("name", FOUR_EYES_DETAIL_FIELDS)
+def test_four_eyes_values_belong_to_the_four_eyes_event_only(name: str) -> None:
+    row = _resolve(VALID["sql_call_with_detail"])
+    row["detail"] = {"four_eyes_old": "off", "four_eyes_new": "on"}
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+    del row["detail"][name]
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+def test_refused_switch_off_in_kritis_is_stored_as_denied() -> None:
+    # Ä-52 A5: the refusal is in the audit, with the value in effect and the
+    # value asked for; the value itself stays on.
+    row = _resolve(VALID["four_eyes_change_refused_in_kritis"])
+    assert row["result"] == "denied"
+    assert row["detail"] == {"four_eyes_old": "on", "four_eyes_new": "off"}
+    validate_event(row)
+    assert _raw_validator("submission").is_valid(row)
+
+
+def test_refused_four_eyes_change_may_omit_the_values() -> None:
+    validate_event(_resolve(VALID["four_eyes_change_refused_without_values"]))
+
+
+def test_four_eyes_change_problems_never_repeat_the_value() -> None:
+    row = _resolve(VALID["four_eyes_change"])
+    row["detail"]["four_eyes_new"] = "zz-unique-value"
+    with pytest.raises(AuditEventError) as exc:
+        validate_event(row)
+    assert not any("zz-unique-value" in problem for problem in exc.value.problems)
+
+
+def test_self_approval_flag_is_allowed_on_any_allowed_approval() -> None:
+    # Ä-52 A4: a module records an approval by the submitter while the setting
+    # is off with the flag selbstfreigabe: true.
+    for base in ("self_approval_flagged", "operation_write_by_caller"):
+        row = _resolve(VALID[base])
+        row["detail"] = {"selbstfreigabe": True}
+        validate_event(row)
+
+
+@pytest.mark.parametrize("result", ["denied", "error"])
+def test_self_approval_flag_belongs_to_allowed_rows_only(result: str) -> None:
+    row = _resolve(VALID["self_approval_flagged"])
+    row["result"] = result
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+def test_self_approval_flag_matches_the_kit_name() -> None:
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    assert SELF_APPROVAL_FLAG in schema["$defs"]["detail"]["properties"]
 
 
 def test_schema_version_has_a_changelog_entry() -> None:

@@ -26,7 +26,10 @@ codes:
   PK-REVIEW-SELF: forbidden_or_not_found
 
 # Module codes that show the text of a kit code character for character
-# (interface spec, pattern 8, review of one's own version).
+# (interface spec, pattern 8, review of one's own version). PK-REVIEW-SELF and
+# its aliases are used only while approvals.four_eyes is on (always in
+# profile kritis); with the setting off the submitter's approval goes through
+# with the audit flag selbstfreigabe (contract/platform-services.md 2.7).
 aliases:
   STUDIO-REVIEW-001: PK-REVIEW-SELF
   FLOW-REVIEW-SELF: PK-REVIEW-SELF

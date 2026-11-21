@@ -175,7 +175,7 @@ gaps and changes without access to the store.
 | `data_class` | no | one of the eight data classes |
 | `error_code` | no | module error code or error class |
 | `client_ip` | no | client address at the edge, for sign-in events |
-| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind`; for a delegation lifetime change `idle_days_old`, `idle_days_new`, `max_days_old`, `max_days_new` (below) |
+| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind`; for a delegation lifetime change `idle_days_old`, `idle_days_new`, `max_days_old`, `max_days_new`; for a four-eyes setting change `four_eyes_old`, `four_eyes_new`; the self-approval flag `selbstfreigabe` (below) |
 | `token_iat` | server operation | `iat` of the presented token, seconds since the epoch |
 | `token_auth_time` | server operation | `auth_time` of the presented token (time of the sign-in); null when the token has none, for example a service account |
 | `token_remaining_s` | server operation | seconds from the check of the token to its `exp`; 0 when the token is past `exp` within the 30 s tolerance |
@@ -237,6 +237,31 @@ hold. The old values are those in effect before the change, including
 the profile defaults when nothing was set. The schema bounds each value on
 its own; that `idle_days` is not greater than `max_days` is checked by the
 core before the change is accepted.
+
+**Four-eyes rows** (since schema 1.4.0). The core writes one
+`four_eyes_changed` row for every change of the installation's four-eyes
+setting (`approvals.four_eyes` of `platform-services.v1`, E-18, sicherheit
+1.3), with `sub` and `identity_kind: person` of the administrator and `time`
+of the change. `detail` carries both values:
+
+| Field | Meaning |
+|---|---|
+| `four_eyes_old` | `on` or `off`, the value in effect before the change (the default `off` when nothing was set) |
+| `four_eyes_new` | `on` or `off`, the value after the change; in a refused row the value asked for |
+
+The two fields come together or not at all, and only in a `four_eyes_changed`
+row. A row with result `allowed` must carry both, and they differ: setting the
+value it already has is no change and writes no row. An attempt to switch the
+setting off in profile `kritis` is refused, the value stays `on`, and the core
+writes the row with result `denied`, an `error_code` and `four_eyes_old: on`,
+`four_eyes_new: off`. A refusal for a missing right may omit the values.
+
+**Self-approval flag.** While `approvals.four_eyes` is `off`, a module that
+lets the submitter approve their own object (an app version, a figure, a run
+definition, a connection) adds `"selbstfreigabe": true` to `detail` of the
+approval's row. The field only takes `true`, only in a row with result
+`allowed`, and is absent for every approval by a second person. The kit names
+it `papaia_kit.catalog.SELF_APPROVAL_FLAG`; `review_decision` returns it.
 
 ## Never in an event
 

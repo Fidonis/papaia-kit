@@ -3,7 +3,8 @@ its hash and derives the modules visible to a set of roles.
 
 Every module reads ``platform/services.json`` and ``platform/groups.json`` with
 this package and nothing else, so behaviour on an invalid, new, changed or
-vanished file is the same everywhere. See ``contract/platform-services.md``
+vanished file is the same everywhere. ``four_eyes_required`` gives every module
+the one four-eyes rule of the installation. See ``contract/platform-services.md``
 section 4 and ``contract/catalog-reader.md``.
 """
 
@@ -37,6 +38,16 @@ from papaia_kit.catalog.document import (
     parse_groups,
     parse_services,
 )
+from papaia_kit.catalog.four_eyes import (
+    FOUR_EYES_DEFAULT,
+    SELF_APPROVAL_FLAG,
+    SELF_REVIEW_CODE,
+    FourEyes,
+    ReviewDecision,
+    four_eyes_required,
+    four_eyes_setting,
+    review_decision,
+)
 from papaia_kit.catalog.reader import (
     INTERNAL_CHECK_ERROR,
     MAX_AGE_SECONDS,
@@ -51,6 +62,7 @@ from papaia_kit.catalog.visible import LinkState, link_state, visible_modules
 
 __all__ = [
     "DELEGATION_DAYS_LIMIT",
+    "FOUR_EYES_DEFAULT",
     "GROUPS_FORMAT",
     "INTERNAL_CHECK_ERROR",
     "MAX_AGE_SECONDS",
@@ -59,6 +71,8 @@ __all__ = [
     "REMOVED_CAUSE",
     "REMOVED_ERROR_CLASS",
     "REMOVED_ERROR_CODE",
+    "SELF_APPROVAL_FLAG",
+    "SELF_REVIEW_CODE",
     "SERVICES_FORMAT",
     "ApprovalState",
     "Catalog",
@@ -67,12 +81,14 @@ __all__ = [
     "DelegationLifetime",
     "Entry",
     "EntryRemovedError",
+    "FourEyes",
     "Group",
     "GroupList",
     "GroupsReader",
     "LinkState",
     "Reader",
     "ReaderStatus",
+    "ReviewDecision",
     "ServicesReader",
     "State",
     "Surface",
@@ -81,9 +97,12 @@ __all__ = [
     "content_hash",
     "default_lifetime",
     "diff",
+    "four_eyes_required",
+    "four_eyes_setting",
     "link_state",
     "parse_groups",
     "parse_services",
     "require_entry",
+    "review_decision",
     "visible_modules",
 ]

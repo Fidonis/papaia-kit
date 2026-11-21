@@ -7,6 +7,38 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-11-21
+
+Release for the four-eyes setting (E-18): the core vendors it to publish
+`approvals.four_eyes` in the catalog and to write `four_eyes_changed`, and the
+modules vendor it to read the setting with `four_eyes_required` and
+`review_decision`. Consumers re-vendor the wheel from the release registry
+and update `kit.lock` and `uv.lock` (see "Releases and pinning" in the
+README). A core in profile `kritis` that takes up this release must publish
+`approvals.four_eyes: "on"`, or the catalog reader of the modules rejects
+its catalog.
+
+### Added
+
+- Catalog: `approvals.four_eyes` (`on`/`off`, default `off`) in
+  `papaia.platform-services/1`, the only four-eyes setting of the platform; a
+  `kritis` catalog must state `on`. Helpers `four_eyes_setting(catalog)`,
+  `four_eyes_required(catalog)` (`True` in `kritis`, with `on`, and for a
+  missing or unchecked catalog) and `review_decision(catalog, submitter=…,
+  approver=…)`, which refuses the submitter's own approval with
+  `PK-REVIEW-SELF` while four eyes are on and otherwise returns the audit
+  flag `selbstfreigabe: true` (`SELF_APPROVAL_FLAG`).
+- Audit: event type `four_eyes_changed` with `four_eyes_old` and
+  `four_eyes_new` in `detail`, also for a refused switch-off in `kritis`
+  (result `denied`), and the `detail` flag `selbstfreigabe` (schema `audit.v1`
+  1.4.0).
+
+### Changed
+
+- Catalog: `approvals.single_admin_exception` is removed; a catalog that
+  carries it is invalid. `PK-REVIEW-SELF` and its module aliases are used only
+  while four eyes are on.
+
 ## [0.1.3] - 2026-11-21
 
 Release for servers that map the person to a backend user by name: the kit

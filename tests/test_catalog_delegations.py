@@ -31,6 +31,9 @@ def _catalog(profile: str | None, delegations: dict[str, int] | None) -> bytes:
         document.pop("security_profile", None)
     else:
         document["security_profile"] = profile
+    if profile == "kritis":
+        # The four-eyes setting is always on and stated explicitly in kritis.
+        document["approvals"] = {"four_eyes": "on"}
     if delegations is None:
         document.pop("delegations", None)
     else:

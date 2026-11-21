@@ -8,6 +8,33 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0 was an untagged
 snapshot.
 
+## audit.v1 1.4.0 (kit 0.1.4)
+
+- Event type `four_eyes_changed`: a change of the installation's four-eyes
+  setting `approvals.four_eyes`, also a refused one (result `denied`).
+- Optional `detail` fields of that event: `four_eyes_old` and
+  `four_eyes_new` (`on` or `off`). They come together or not at all and only
+  with `four_eyes_changed`; a row of that event with result `allowed` must
+  carry two different values.
+- Optional `detail` field `selbstfreigabe` (only `true`, only with result
+  `allowed`): an approval by the submitter while the setting is `off`.
+- No field became required for any other event, so every row valid under
+  1.3.0 stays valid; a row with the new event or fields is refused by a
+  validator of 1.3.0.
+
+## platform-services.v1 (four-eyes setting, kit 0.1.4)
+
+- `approvals.four_eyes` (`on` or `off`, default `off`) replaces
+  `approvals.single_admin_exception`, which is rejected now. In security
+  profile `kritis` the schema requires `approvals.four_eyes: "on"`.
+- Removing the field changes which documents are valid. It stays in
+  `platform-services.v1` without a new major file because no released
+  producer ever wrote it: the core renders no `approvals` block before it
+  takes up this release, and a module reads the setting only through the kit.
+  A `kritis` catalog of an older core, which has no `approvals` block, is
+  rejected by the reader of this release; the core takes up the release
+  together with the setting.
+
 ## task-item.v1 1.0.0 (kit 0.1.3)
 
 - First version: one entry of "Meine Aufgaben" (`papaia.task-item/1`) with

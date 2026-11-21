@@ -206,6 +206,7 @@
             "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
           },
           "security_profile": "kritis",
+          "approvals": {"four_eyes": "on"},
           "delegations": {"idle_days": 30, "max_days": 180},
           "services": [
             {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 from typing import Any
 
@@ -152,6 +153,7 @@ def test_delegation_defaults_depend_on_the_profile_and_are_no_schema_default() -
 
 def _kritis(delegations: dict[str, int] | None) -> dict[str, Any]:
     document: dict[str, Any] = mutate(EXAMPLE, ("security_profile",), "kritis")
+    document["approvals"] = {"four_eyes": "on"}
     if delegations is None:
         del document["delegations"]
     else:
@@ -190,6 +192,108 @@ def test_kritis_accepts_lifetimes_up_to_7_and_30_days(delegations: dict[str, int
 )
 def test_kritis_rejects_lifetimes_above_7_and_30_days(delegations: dict[str, int]) -> None:
     assert errors(CHECK, _kritis(delegations)) != []
+
+
+# Four-eyes setting (E-18, Ä-52): one installation setting for every module.
+
+
+def _approvals(profile: str | None, approvals: object) -> dict[str, Any]:
+    document: dict[str, Any] = copy.deepcopy(EXAMPLE)
+    if profile is None:
+        document.pop("security_profile", None)
+    else:
+        document["security_profile"] = profile
+        if profile == "kritis":
+            document["delegations"] = {"idle_days": 7, "max_days": 30}
+    if approvals is DROP:
+        document.pop("approvals", None)
+    else:
+        document["approvals"] = approvals
+    return document
+
+
+def test_example_catalog_publishes_the_default_four_eyes_setting() -> None:
+    assert EXAMPLE["approvals"] == {"four_eyes": "off"}
+
+
+def test_four_eyes_is_the_only_approval_setting() -> None:
+    block = load_json(SCHEMAS / SCHEMA_FILE)["properties"]["approvals"]
+    assert block["additionalProperties"] is False
+    assert set(block["properties"]) == {"four_eyes"}
+    assert block["properties"]["four_eyes"]["enum"] == ["on", "off"]
+    assert block["properties"]["four_eyes"]["default"] == "off"
+
+
+@pytest.mark.parametrize(
+    ("profile", "approvals"),
+    [
+        ("standard", {"four_eyes": "off"}),
+        ("standard", {"four_eyes": "on"}),
+        ("standard", {}),
+        ("standard", DROP),
+        (None, {"four_eyes": "on"}),
+        (None, {"four_eyes": "off"}),
+        (None, DROP),
+        ("kritis", {"four_eyes": "on"}),
+    ],
+    ids=[
+        "standard off",
+        "standard on",
+        "standard empty block",
+        "standard no block",
+        "no profile on",
+        "no profile off",
+        "no profile no block",
+        "kritis on",
+    ],
+)
+def test_four_eyes_values_accepted(profile: str | None, approvals: object) -> None:
+    assert errors(CHECK, _approvals(profile, approvals)) == []
+
+
+@pytest.mark.parametrize(
+    ("profile", "approvals"),
+    [
+        ("kritis", {"four_eyes": "off"}),
+        ("kritis", {}),
+        ("kritis", DROP),
+        ("standard", {"single_admin_exception": False}),
+        ("standard", {"single_admin_exception": True}),
+        ("standard", {"four_eyes": "off", "single_admin_exception": False}),
+        ("kritis", {"four_eyes": "on", "single_admin_exception": False}),
+        ("standard", {"four_eyes": True}),
+        ("standard", {"four_eyes": False}),
+        ("standard", {"four_eyes": "ON"}),
+        ("standard", {"four_eyes": "yes"}),
+        ("standard", {"four_eyes": ""}),
+        ("standard", {"four_eyes": None}),
+        ("standard", {"four_eyes": "on\n"}),
+        ("standard", {"four_eyes": "off", "size_profile": "small"}),
+        ("standard", ["four_eyes"]),
+        ("standard", "on"),
+    ],
+    ids=[
+        "kritis off",
+        "kritis empty block",
+        "kritis no block",
+        "old field false",
+        "old field true",
+        "old field next to off",
+        "old field next to on in kritis",
+        "boolean true",
+        "boolean false",
+        "upper case",
+        "unknown value",
+        "empty value",
+        "null",
+        "trailing newline",
+        "unknown field",
+        "block not an object",
+        "block as text",
+    ],
+)
+def test_four_eyes_values_rejected(profile: str | None, approvals: object) -> None:
+    assert errors(CHECK, _approvals(profile, approvals)) != []
 
 
 def test_ca_is_allowed_under_kritis() -> None:

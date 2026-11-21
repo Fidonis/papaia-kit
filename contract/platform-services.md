@@ -45,7 +45,7 @@ rights server-side on every call.
 | `models` | yes | Model aliases: `alias` (`papaia-…`), `features`, `context`, `max_class`, `test_backend` |
 | `branding` | no | The single source of the installation's brand: `name` (≤ 60), `suffix` (≤ 60), `logo_sha256`, `contact {name, mail?, phone?}`. The logo is the file `platform/brand-logo` next to the catalog; each module serves it from its own origin under `/_kit/brand/logo` and checks the digest. No add-on carries its own branding. |
 | `platform_notices` | no | Set by the core only (test mode, emergency stop, maintenance): `{id, level, text {de, en}}` with `level` `info` or `warning`, at most 20. No module keeps notices of its own. |
-| `approvals` | no | `single_admin_exception` (default `false`), the only four-eyes exception of the platform |
+| `approvals` | no (`kritis`: yes) | `four_eyes` (`on`/`off`, default `off`; `kritis`: always `on`), the only four-eyes setting of the platform, see 2.7 |
 | `delegations` | no | Delegation lifetime in effect for the installation: `idle_days` and `max_days`, defaults by security profile (90 / 180, `kritis` 7 / 30), see 2.6 |
 
 ### 2.2 Entry
@@ -161,6 +161,47 @@ Session Idle, Offline Session Max) and publishes them here on every render.
 - The values are no secret and no personal data; a change of the setting is
   the audit event `delegation_lifetime_changed` of the core, with the old and
   new values in `detail` (`contract/audit.md`).
+
+### 2.7 Four-eyes setting
+
+One setting decides for every module whether an approval needs a second
+person: publishing a Studio app, setting a Data figure to "reviewed",
+activating a Flow run definition, approving a connection and the approvals of
+the core that follow the setting (E-18). Approvals that need two persons
+whatever the setting says (resolving pseudonyms, the deletion lock, the audit
+person query, Flow run approvals) are not governed by it.
+
+| Field | Default | Values |
+|---|---|---|
+| `approvals.four_eyes` | `off` (`kritis`: always `on`) | `on`, `off` |
+
+- In security profile `kritis` the core always publishes `"four_eyes": "on"`;
+  the schema rejects a `kritis` catalog without the field or with `off`, and
+  the setting cannot be switched off. In every other profile the default is
+  `off`, and the administration switches it on or off for the whole
+  installation.
+- `on`: an approval needs a second person who holds the module's reviewer
+  role or the platform role `papaia-confirm`; the submitter's own approval is
+  refused with `PK-REVIEW-SELF` (pattern 8 of the interface specification,
+  naming the missing second person) or its module alias.
+- `off`: the submitter may approve their own object if they hold the
+  approving role. The audit row of that approval carries
+  `"selbstfreigabe": true` in `detail`, and the interface shows "selbst
+  geprüft". `PK-REVIEW-SELF` is not used while the setting is off.
+- Modules read the setting with the kit helper and keep no setting of their
+  own: no environment variable, database flag, preset or size profile, and no
+  rule that depends on the number of administrators.
+  `four_eyes_required(catalog)` is `True` in `kritis` or with `on`, and also
+  when the catalog is missing or was not checked by the reader (fail closed);
+  `review_decision(catalog, submitter=…, approver=…)` applies the person rule
+  and returns the error code or the audit flag. The module still checks the
+  approver's role server-side on every request.
+- The setting is no secret and no personal data. Every change is the audit
+  event `four_eyes_changed` of the core with the old and new value in
+  `detail`; a refused attempt to switch it off in `kritis` is stored with
+  result `denied` (`contract/audit.md`).
+- The earlier field `approvals.single_admin_exception` is gone; a catalog that
+  carries it is invalid.
 
 ## 3. `groups.json`
 

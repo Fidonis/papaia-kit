@@ -25,7 +25,7 @@
     {"alias": "papaia-chat", "features": ["chat", "tools", "json_schema", "stream"], "context": 32768, "max_class": "confidential"},
     {"alias": "papaia-embed", "features": ["embeddings"], "context": 8192, "max_class": "confidential"}
   ],
-  "approvals": {"single_admin_exception": false},
+  "approvals": {"four_eyes": "off"},
   "delegations": {"idle_days": 90, "max_days": 180},
   "services": [
     {

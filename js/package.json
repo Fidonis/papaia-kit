@@ -1,6 +1,6 @@
 {
   "name": "@papaia/kit",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "TypeScript binding of the papaia contract kit for user interfaces.",
   "license": "Apache-2.0",
   "private": true,
