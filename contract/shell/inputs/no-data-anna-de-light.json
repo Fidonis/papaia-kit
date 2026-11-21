@@ -126,7 +126,7 @@
         "state": "running",
         "trust": "platform",
         "title": {
-          "de": "Assistenz",
+          "de": "Assistant",
           "en": "Assistant"
         },
         "identity": [
@@ -136,7 +136,7 @@
           {
             "id": "assistant",
             "title": {
-              "de": "Assistenz",
+              "de": "Assistant",
               "en": "Assistant"
             },
             "icon": "assistant",
@@ -149,7 +149,7 @@
             "opens_in": "same_tab"
           }
         ],
-        "content_hash": "sha256:3374cf69e72aaa660d8771da9323ea616cec6df5252749598189909e02ce7471"
+        "content_hash": "sha256:3cd975189c8a6ce40a6768cac3aff025820b03b5cb5cf1f1ffd96f2f481b7441"
       },
       {
         "id": "me",

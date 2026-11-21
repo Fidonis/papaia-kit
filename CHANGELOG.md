@@ -110,6 +110,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   to 365 days each (schema `exposes.v1` 1.2.0, before 30 and 180); examples
   declare 90 / 180. The declared values never set the lifetime in effect.
 
+### Fixed
+
+- Display name of the assistant module is "Assistant" in German and English.
+  Glossary entry 45: `de.term` "Assistant", `de.plural` "Assistants";
+  "Assistenz" and "Assistenzen" are replaced words, so the word check reports
+  them; definitions of entries 1, 44, 45, 46 and 48 and the fixed module name
+  use "Assistant" (role display "Assistant-Verwalter"). The catalog example,
+  the catalog reader and visible-modules vectors and the me-contract examples
+  carry the new title (entry `content_hash` values updated). Technical
+  identifiers (`papaia-assist`, `assist-api`, `assist-gate`, audiences, roles,
+  ids) are unchanged.
+
 ## [0.1.2] - 2026-11-21
 
 Release for the personal-area contract version 2: consumers that read

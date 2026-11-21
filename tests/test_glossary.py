@@ -92,7 +92,7 @@ def test_fixed_section_holds_address_module_names_and_roles() -> None:
         "studio": ("Studio", "Studio"),
         "data": ("Data", "Data"),
         "flow": ("Flow", "Flow"),
-        "assist": ("Assistenz", "Assistant"),
+        "assist": ("Assistant", "Assistant"),
         "me": ("Mein Bereich", "My area"),
         "manager": ("Manager", "Manager"),
     }
@@ -120,7 +120,7 @@ def test_fixed_section_holds_address_module_names_and_roles() -> None:
         ("studio", "member", "de", "Studio-Anwender"),
         ("flow", "author", "de", "Flow-Autor"),
         ("data", "reviewer", "de", "Data-Prüfer"),
-        ("assist", "administrator", "de", "Assistenz-Verwalter"),
+        ("assist", "administrator", "de", "Assistant-Verwalter"),
         ("studio", "member", "en", "Studio Member"),
         ("flow", "author", "en", "Flow Author"),
         ("data", "reviewer", "en", "Data Reviewer"),

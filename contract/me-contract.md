@@ -29,7 +29,7 @@ It holds structure and defaults only, never values and never secrets.
 personal_settings:
   api: 2
   module: papaia-assist
-  title: {de: "Assistenz", en: "Assistant"}
+  title: {de: "Assistant", en: "Assistant"}
   exposes: assist.me
   data:
     summary: /api/me/data/summary
@@ -60,7 +60,7 @@ personal_settings:
       item:
         fields:
           - {key: text, type: multiline_text, max_length: 2000, content: true,
-             title: {de: "Was soll sich die Assistenz merken?", en: "What should the assistant remember?"}}
+             title: {de: "Was soll sich Assistant merken?", en: "What should Assistant remember?"}}
           - {key: origin, type: provenance, editable: false, title: {de: "Herkunft", en: "Origin"}}
       operations: [create, update, delete]
       delete_all: true
@@ -348,7 +348,7 @@ least one category is `self`, with `request` at least one is `request` and none 
  "categories": [
    {"id": "memory", "title": {"de": "Gedächtnis", "en": "Memory"}, "count": 4,
     "data_class": "personal",
-    "purpose": {"de": "Damit die Assistenz Ihre Vorlieben kennt.", "en": "So the assistant knows your preferences."},
+    "purpose": {"de": "Damit Assistant Ihre Vorlieben kennt.", "en": "So Assistant knows your preferences."},
     "retention": {"de": "Bis Sie den Eintrag löschen.", "en": "Until you delete the entry."}}
  ]}
 ```

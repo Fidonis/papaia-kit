@@ -201,10 +201,10 @@
       "kind": "ui",
       "state": "running",
       "trust": "platform",
-      "content_hash": "sha256:8867243a31ec7f89f2509422a1b71a5496ae9a94e032970c2113c506afd158d7",
-      "title": {"de": "Assistenz", "en": "Assistant"},
+      "content_hash": "sha256:46b1ab50d8db65ed3014d1acb87fc0cce16b3d41d4b267b64f5a8b57282e1d05",
+      "title": {"de": "Assistant", "en": "Assistant"},
       "identity": ["person"],
-      "ui": [{"id": "assistant", "title": {"de": "Assistenz", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member"], "admin_url": "/admin/emergency-stop", "opens_in": "same_tab"}]
+      "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member"], "admin_url": "/admin/emergency-stop", "opens_in": "same_tab"}]
     },
     {
       "id": "me",

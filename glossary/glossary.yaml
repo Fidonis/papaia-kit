@@ -30,7 +30,7 @@ entries:
     de:
       term: Modul
       plural: Module
-      definition: Einer der fünf Bereiche Studio, Data, Flow, Assistenz und Mein Bereich.
+      definition: Einer der fünf Bereiche Studio, Data, Flow, Assistant und Mein Bereich.
       replaces: []
     en:
       term: Module
@@ -779,35 +779,35 @@ entries:
     nr: 44
     restricted: true
     scope: [ui, admin, doc]
-    note: Not the first navigation entry of the assistant.
+    note: Not the navigation entry of Assistant for a conversation (entry 46).
     de:
       term: Chat
       plural: Chats
-      definition: Die Chat-Oberfläche der Plattform.
+      definition: Die Chat-Oberfläche der Plattform, nicht das Gespräch in Assistant.
       replaces: []
     en:
       term: Chat
       plural: Chats
-      definition: The chat interface of the platform.
+      definition: The chat interface of the platform, not the conversation in Assistant.
       replaces: []
 
   - id: assistenz
     nr: 45
     restricted: false
     scope: [ui, admin, doc]
-    note: The call name of an assistant is configurable.
+    note: Display name "Assistant" in both languages (E-14); the call name of an assistant is configurable.
     de:
-      term: Assistenz
-      plural: Assistenzen
-      definition: Das Modul und seine Assistenzen.
+      term: Assistant
+      plural: Assistants
+      definition: Das Modul Assistant und seine Assistants; der Rufname ist einstellbar.
       replaces:
+        - '(?<!\w)Assistenz(en)?(?!\w)'
         - '(?<!\w)Assistent(en|in|innen)?(?!\w)'
         - '(?<!\w)(?-i:Assist)(?!\w)'
-        - '(?<!\w)(?-i:Assistant)(s)?(?!\w)'
     en:
       term: Assistant
       plural: Assistants
-      definition: The module and its assistants.
+      definition: The module Assistant and its assistants; the call name is configurable.
       replaces:
         - '(?<!\w)(?-i:Assist)(?!\w)'
 
@@ -815,17 +815,17 @@ entries:
     nr: 46
     restricted: false
     scope: [ui, admin, doc]
-    note: '"Chat" in the assistant is limited by entry 44.'
+    note: '"Chat" in Assistant is limited by entry 44.'
     de:
       term: Gespräch
       plural: Gespräche
-      definition: Unterhaltung mit der Assistenz.
+      definition: Unterhaltung mit Assistant.
       replaces:
         - '(?<!\w)Chatfenster(n)?(?!\w)'
     en:
       term: Conversation
       plural: Conversations
-      definition: Talk with the assistant.
+      definition: Talk with Assistant.
       replaces:
         - '(?<!\w)Chat\s+windows?(?!\w)'
 
@@ -853,11 +853,11 @@ entries:
     note: '"Notizen" and "Wissen" are not used for it.'
     de:
       term: Gedächtnis
-      definition: Was sich die Assistenz dauerhaft gemerkt hat.
+      definition: Was sich Assistant dauerhaft gemerkt hat.
       replaces: []
     en:
       term: Memory
-      definition: What the assistant has kept permanently.
+      definition: What Assistant has kept permanently.
       replaces: []
 
   - id: erinnerung
@@ -1216,7 +1216,7 @@ fixed:
     - {id: studio, de: Studio, en: Studio}
     - {id: data, de: Data, en: Data}
     - {id: flow, de: Flow, en: Flow}
-    - {id: assist, de: Assistenz, en: Assistant}
+    - {id: assist, de: Assistant, en: Assistant}
     - {id: me, de: Mein Bereich, en: My area}
     - {id: manager, de: Manager, en: Manager}
   # Role display "<module>-<level>" / "<module> <level>" (E-12, entry 14).
