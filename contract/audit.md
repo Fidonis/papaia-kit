@@ -116,6 +116,21 @@ outbox by hand to clear a stall; that would create the gap described above.
 The writer logs reason codes and row counts only, never an event or a
 response.
 
+**Outbox in a file of its own.** A source without a database of its own (an
+MCP server whose effect happens in a remote service) uses `FileAuditWriter`:
+the same two tables in a SQLite file on a persistent volume, for example
+`/var/lib/<source>/audit/outbox.sqlite3`. The effect cannot share a
+transaction with the outbox, so `record(event)` writes each row in a
+transaction of its own, right after the remote call returns (`allowed` or
+`error`) and before the source answers. A crash between the remote call and
+`record` loses that one row; this is the accepted residual risk. The file
+survives a restart of the source like any other outbox, and delivery,
+ordering and acknowledgement are unchanged. The writer creates the directory
+with mode 0700 and the file with mode 0600, tightens both if they belong to
+the source's user, and refuses a symbolic link, a non-regular file and a
+directory or file of another user. The database runs in WAL mode with
+`synchronous=FULL`.
+
 ## Two forms of one event
 
 | Form | Schema | Carries |
@@ -161,9 +176,22 @@ gaps and changes without access to the store.
 | `error_code` | no | module error code or error class |
 | `client_ip` | no | client address at the edge, for sign-in events |
 | `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash` |
+| `token_iat` | server operation | `iat` of the presented token, seconds since the epoch |
+| `token_auth_time` | server operation | `auth_time` of the presented token (time of the sign-in); null when the token has none, for example a service account |
+| `token_remaining_s` | server operation | seconds from the check of the token to its `exp`; 0 when the token is past `exp` within the 30 s tolerance |
 
 "operation" means the field is required and not null when `event` is
 `operation`. Optional fields may be omitted or null.
+
+**Token times** (since schema 1.1.0). `token_iat`, `token_auth_time` and
+`token_remaining_s` are optional integers from 0 to 2^63 - 1, or null. A
+non-null value is allowed only in a row with `role: server` and
+`event: operation`; any other row with one is rejected. A server fills them
+from `Principal.audit_fields()` of the check chain (`contract/authz.md`), so
+its row of PLT-11-A2 shows `iat`, `auth_time` and the remaining lifetime of
+the token that arrived, never the token. Rows written before 1.1.0 stay
+valid; a validator of 1.0.0 rejects a row that carries the new fields, so
+`papaia-audit` is updated before or together with its sources.
 
 ## Never in an event
 

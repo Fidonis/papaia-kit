@@ -99,6 +99,12 @@ def test_person_token_passes_the_kit_check_chain(issuer: str) -> None:
     assert principal.sub == "kit-anna"
     assert principal.person_id == "kit-anna"
     assert principal.azp == "papaia-studio-gateway"
+    # A person token names its sign-in time, so a server row carries auth_time (PLT-11-A2).
+    assert principal.auth_time is not None
+    assert principal.auth_time == principal.issued_at
+    fields = principal.audit_fields()
+    assert fields["token_auth_time"] == fields["token_iat"] == principal.issued_at
+    assert 0 <= fields["token_remaining_s"] <= 300
 
 
 def test_foreign_tokens_from_the_issuer_are_refused_by_the_chain(issuer: str) -> None:
@@ -124,7 +130,9 @@ def test_service_token_has_no_session(issuer: str) -> None:
         roles=frozenset(),
         no_role_required=True,
     )
-    assert chain.check(service, request).person_id is None
+    principal = chain.check(service, request)
+    assert principal.person_id is None
+    assert principal.auth_time is None
 
 
 @pytest.mark.parametrize(

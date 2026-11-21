@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.papaia.dev/audit.v1.schema.json",
-  "x-papaia-schema-version": "1.0.0",
+  "x-papaia-schema-version": "1.1.0",
   "title": "papaia.audit/1 event (stored form)",
   "description": "One audit event as papaia-audit stores and exports it: the submitted body plus source, seq, prev_hash and hash, which only papaia-audit assigns. A source submits the form '#/$defs/submission'. Events never carry tokens, payloads, titles, search texts, form values or SQL literals; every string is limited to identifiers, and unknown fields are rejected at every level. Rules in contract/audit.md.",
   "type": "object",
@@ -144,6 +144,18 @@
           "anyOf": [{"$ref": "#/$defs/ip_address"}, {"type": "null"}]
         },
         "detail": {"anyOf": [{"$ref": "#/$defs/detail"}, {"type": "null"}]},
+        "token_iat": {
+          "description": "iat of the presented token (NumericDate, seconds since the epoch). Only in an operation row with role 'server'; never the token itself.",
+          "anyOf": [{"$ref": "#/$defs/numeric_date"}, {"type": "null"}]
+        },
+        "token_auth_time": {
+          "description": "auth_time of the presented token, the time of the sign-in (NumericDate); null when the token carries none, for example a service account. Only in an operation row with role 'server'.",
+          "anyOf": [{"$ref": "#/$defs/numeric_date"}, {"type": "null"}]
+        },
+        "token_remaining_s": {
+          "description": "Seconds from the check of the presented token to its exp, 0 when already past exp within the tolerance. Only in an operation row with role 'server'.",
+          "anyOf": [{"$ref": "#/$defs/amount"}, {"type": "null"}]
+        },
         "event": {"$ref": "#/$defs/event"}
       },
       "required": ["format", "time", "source_seq", "correlation_id", "writer", "result", "event"],
@@ -175,6 +187,20 @@
           "if": {"properties": {"origin_azp": {"type": "string"}}, "required": ["origin_azp"]},
           "then": {"required": ["origin_source"], "properties": {"origin_source": {"type": "string"}}},
           "else": {"properties": {"origin_source": {"type": "null"}}}
+        },
+        {
+          "description": "Token times belong to the server's row of an operation only.",
+          "if": {
+            "anyOf": [
+              {"properties": {"token_iat": {"not": {"type": "null"}}}, "required": ["token_iat"]},
+              {"properties": {"token_auth_time": {"not": {"type": "null"}}}, "required": ["token_auth_time"]},
+              {"properties": {"token_remaining_s": {"not": {"type": "null"}}}, "required": ["token_remaining_s"]}
+            ]
+          },
+          "then": {
+            "required": ["role", "event"],
+            "properties": {"role": {"const": "server"}, "event": {"const": "operation"}}
+          }
         }
       ]
     },
@@ -338,6 +364,12 @@
     },
     "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$(?!\\n)"},
     "counter": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+    "numeric_date": {
+      "description": "Seconds since 1970-01-01T00:00:00Z without leap seconds (RFC 7519), as an integer.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
     "amount": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807}
   }
 }

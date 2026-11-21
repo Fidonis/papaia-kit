@@ -22,11 +22,11 @@ Token request (at most 4 KiB, unknown fields refused, status 400 with
 | `azp` | required, a client name (`[a-z][a-z0-9-]*`, at most 63) |
 | `aud` | required, one name or a list of 1 to 4 distinct names |
 | `roles` | optional list of at most 16 distinct names |
-| `kind` | `person` (default: adds `sid` and `person_id`) or `service` |
+| `kind` | `person` (default: adds `sid`, `person_id` and `auth_time`) or `service` |
 | `lifetime` | seconds, 1 to 3600, default 300 |
 
 The tokens carry `iss`, `sub`, `azp`, `aud`, `iat`, `exp`, `typ: Bearer`,
-`roles`, `jti` and, for persons, `sid` and `person_id`, like the access tokens
+`roles`, `jti` and, for persons, `sid`, `person_id` and `auth_time`, like the access tokens
 of the platform realm, so they pass the kit check chain (`papaia_kit.authz`)
 of a server configured with this issuer. The signing key is generated at
 start, held in memory only and lost on exit; restart the issuer and the server

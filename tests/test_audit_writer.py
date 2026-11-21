@@ -8,6 +8,9 @@ import json
 import logging
 import random
 import sqlite3
+import stat
+import subprocess
+import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -17,7 +20,7 @@ import pytest
 
 from papaia_kit.audit import AuditEventError
 from papaia_kit.audit.outbox import MAX_BATCH, OutboxError, outbox_ddl
-from papaia_kit.audit.writer import AsyncAuditWriter, AuditWriter, Backoff
+from papaia_kit.audit.writer import AsyncAuditWriter, AuditWriter, Backoff, FileAuditWriter
 from tests.audit_ingest import (
     AsyncFakeIngest,
     AsyncSqliteConnection,
@@ -473,3 +476,145 @@ def test_async_run_delivers_and_stops(db: Path, ingest: FakeIngest) -> None:
 
     asyncio.run(scenario())
     assert ingest.order == [1, 2, 3]
+
+
+# --- outbox in a file of its own (sources without a database, E-52) -------------
+
+
+def make_file_writer(directory: Path, ingest: FakeIngest, **options: Any) -> FileAuditWriter:
+    return FileAuditWriter(directory / "outbox.sqlite3", ingest, **options)
+
+
+def test_file_writer_records_each_event_in_its_own_transaction(
+    tmp_path: Path, ingest: FakeIngest
+) -> None:
+    writer = make_file_writer(tmp_path / "audit", ingest)
+    assert [writer.record(event()), writer.record(event())] == [1, 2]
+    # Committed: another connection sees both rows at once.
+    assert outbox_rows(writer.path) == [1, 2]
+    assert writer.status().depth == 2
+    assert writer.deliver_once().ok
+    assert ingest.order == [1, 2]
+    assert outbox_rows(writer.path) == []
+
+
+def test_file_writer_rejects_an_invalid_event_and_keeps_the_counter(
+    tmp_path: Path, ingest: FakeIngest
+) -> None:
+    writer = make_file_writer(tmp_path / "audit", ingest)
+    with pytest.raises(AuditEventError):
+        writer.record(event(token="secret-value"))
+    with pytest.raises(AuditEventError):
+        writer.record(event(source_seq=7))
+    assert outbox_rows(writer.path) == []
+    assert writer.record(event()) == 1
+
+
+def test_file_writer_stores_a_server_row_with_token_times(
+    tmp_path: Path, ingest: FakeIngest
+) -> None:
+    vectors = json.loads((REPO_ROOT / "testing/vectors/audit.v1.json").read_text("utf-8"))
+    row = next(
+        v["row"] for v in vectors["valid"] if v["name"] == "operation_at_server_with_token_times"
+    )
+    del row["source_seq"]
+    writer = make_file_writer(tmp_path / "audit", ingest)
+    writer.record(row)
+    assert writer.deliver_once().ok
+    stored = ingest.stored[1]
+    assert (stored["token_iat"], stored["token_auth_time"], stored["token_remaining_s"]) == (
+        1795000000,
+        1794999100,
+        240,
+    )
+
+
+_CHILD = """
+import os, sys
+from papaia_kit.audit.transport import IngestError
+from papaia_kit.audit.writer import FileAuditWriter
+
+class Unreachable:
+    def send(self, body):
+        raise IngestError("unreachable")
+
+event = {
+    "format": "papaia.audit/1", "time": "2026-11-20T09:14:03.310Z",
+    "correlation_id": "c0a8-4e2f-91", "writer": "mcp-paperless", "role": "server",
+    "sub": "4c0a9e1d", "identity_kind": "person", "azp": "flow-engine",
+    "catalog_id": "paperless.documents", "operation": "add_note", "effect": "write",
+    "result": "allowed", "event": "operation", "token_iat": 1795000000,
+    "token_auth_time": 1794999100, "token_remaining_s": 240,
+}
+writer = FileAuditWriter(sys.argv[1], Unreachable())
+for _ in range(int(sys.argv[2])):
+    writer.record(event)
+writer.deliver_once()
+os._exit(0)  # end without any clean-up, as a killed container does
+"""
+
+
+def test_file_outbox_survives_a_restart(tmp_path: Path, ingest: FakeIngest) -> None:
+    path = tmp_path / "audit" / "outbox.sqlite3"
+    for count in (3, 2):
+        subprocess.run([sys.executable, "-c", _CHILD, str(path), str(count)], check=True)
+    restarted = FileAuditWriter(path, ingest)
+    assert restarted.status().depth == 5
+    assert restarted.record(event()) == 6
+    while outbox_rows(path):
+        assert restarted.deliver_once().ok
+    assert ingest.order == [1, 2, 3, 4, 5, 6]
+    assert ingest.stored[1]["token_remaining_s"] == 240
+
+
+def test_file_writer_creates_a_private_directory_and_file(
+    tmp_path: Path, ingest: FakeIngest
+) -> None:
+    directory = tmp_path / "audit"
+    writer = make_file_writer(directory, ingest)
+    writer.record(event())
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    for file in directory.iterdir():
+        assert stat.S_IMODE(file.stat().st_mode) & 0o077 == 0, file.name
+
+
+def test_file_writer_tightens_its_own_open_directory(tmp_path: Path, ingest: FakeIngest) -> None:
+    directory = tmp_path / "audit"
+    directory.mkdir(mode=0o755)
+    directory.chmod(0o755)
+    (directory / "outbox.sqlite3").touch(mode=0o644)
+    (directory / "outbox.sqlite3").chmod(0o644)
+    make_file_writer(directory, ingest)
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    assert stat.S_IMODE((directory / "outbox.sqlite3").stat().st_mode) == 0o600
+
+
+def test_file_writer_refuses_a_symlinked_outbox(tmp_path: Path, ingest: FakeIngest) -> None:
+    directory = tmp_path / "audit"
+    directory.mkdir(mode=0o700)
+    target = tmp_path / "elsewhere.sqlite3"
+    target.touch()
+    (directory / "outbox.sqlite3").symlink_to(target)
+    with pytest.raises(OutboxError):
+        make_file_writer(directory, ingest)
+
+
+def test_file_writer_refuses_a_symlinked_directory(tmp_path: Path, ingest: FakeIngest) -> None:
+    real = tmp_path / "real"
+    real.mkdir(mode=0o700)
+    (tmp_path / "audit").symlink_to(real, target_is_directory=True)
+    with pytest.raises(OutboxError):
+        make_file_writer(tmp_path / "audit", ingest)
+
+
+@pytest.mark.parametrize("path", ["relative/outbox.sqlite3", ""])
+def test_file_writer_needs_an_absolute_path(path: str, ingest: FakeIngest) -> None:
+    with pytest.raises(ValueError):
+        FileAuditWriter(path, ingest)
+
+
+def test_file_writer_refuses_a_directory_as_outbox(tmp_path: Path, ingest: FakeIngest) -> None:
+    (tmp_path / "audit" / "outbox.sqlite3").mkdir(parents=True, mode=0o700)
+    (tmp_path / "audit").chmod(0o700)
+    with pytest.raises(OutboxError):
+        make_file_writer(tmp_path / "audit", ingest)

@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jsonschema import Draft202012Validator, FormatChecker
 
 import papaia_kit
+from papaia_kit.audit import validate_event
 from papaia_kit.authz import (
     ALGORITHMS,
     LEEWAY_SECONDS,
@@ -233,6 +234,85 @@ def test_valid_person_token_passes_and_carries_identity(
     assert fields["identity_kind"] == "person"
     assert fields["service_account"] is None
     assert fields["role"] == "server"
+
+
+TOKEN_TIME_FIELDS = {"token_iat", "token_auth_time", "token_remaining_s"}
+
+
+def _server_row(principal: Principal) -> dict[str, Any]:
+    """The server's own operation row for an allowed request, as a source writes it."""
+    return {
+        "format": "papaia.audit/1",
+        "time": "2026-11-20T09:14:03.310Z",
+        "writer": "mcp-paperless",
+        "catalog_id": "paperless.documents",
+        "operation": "search",
+        "effect": "read",
+        "result": "allowed",
+        "event": "operation",
+        "source_seq": 1,
+        **principal.audit_fields(),
+    }
+
+
+def test_server_row_carries_the_token_times(issuer: TestIssuer, make_chain: ChainFactory) -> None:
+    # PLT-11-A2: iat, auth_time and the remaining lifetime, never the token.
+    chain, _ = make_chain(now=NOW + 10.9)
+    token = issuer.issue(iat=NOW, lifetime=240, auth_time=NOW - 900)
+    principal = chain.check(token, request())
+    assert principal.issued_at == NOW
+    assert principal.auth_time == NOW - 900
+    assert principal.checked_at == NOW + 10
+    fields = principal.audit_fields()
+    assert set(fields) >= TOKEN_TIME_FIELDS
+    assert fields["token_iat"] == NOW
+    assert fields["token_auth_time"] == NOW - 900
+    assert fields["token_remaining_s"] == 230
+    row = _server_row(principal)
+    validate_event(row)
+    dumped = json.dumps(row)
+    for part in token.split("."):
+        assert part not in dumped
+
+
+def test_remaining_lifetime_is_never_negative(issuer: TestIssuer, make_chain: ChainFactory) -> None:
+    # Inside the 30 s tolerance a token may be past exp; the row then says 0.
+    chain, _ = make_chain(now=NOW + 240 + 29)
+    principal = chain.check(issuer.issue(iat=NOW, lifetime=240), request())
+    assert principal.audit_fields()["token_remaining_s"] == 0
+
+
+def test_token_without_auth_time_records_null(issuer: TestIssuer, make_chain: ChainFactory) -> None:
+    chain, _ = make_chain()
+    token = issuer.issue(sub="svc-flow-ingest-id", azp=SERVICE, person=False)
+    principal = chain.check(
+        token, request(identity_kinds=frozenset({IdentityKind.PERSON, IdentityKind.SERVICE}))
+    )
+    assert principal.auth_time is None
+    fields = principal.audit_fields()
+    assert fields["token_auth_time"] is None
+    assert fields["token_iat"] == NOW
+    validate_event(_server_row(principal))
+
+
+@pytest.mark.parametrize("value", ["1795000000", 1.5e9, True, None, -1, 2**63])
+def test_auth_time_must_be_a_non_negative_integer(
+    issuer: TestIssuer, make_chain: ChainFactory, value: object
+) -> None:
+    chain, audit = make_chain()
+    token = issuer.issue(auth_time=value)
+    assert denied(chain, token).reason is Reason.CLAIMS
+    assert not TOKEN_TIME_FIELDS & set(audit.rows[0])
+
+
+@pytest.mark.parametrize("claim", ["iat", "exp", "nbf"])
+def test_time_claims_must_not_be_negative(
+    issuer: TestIssuer, make_chain: ChainFactory, claim: str
+) -> None:
+    chain, _ = make_chain(now=5)
+    claims = issuer.claims(iat=0, lifetime=240)
+    claims[claim] = -1
+    assert denied(chain, issuer.token(claims)).reason is Reason.CLAIMS
 
 
 def test_es256_tokens_are_accepted(issuer: TestIssuer, make_chain: ChainFactory) -> None:

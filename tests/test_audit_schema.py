@@ -109,6 +109,56 @@ def test_schema_rejects_unknown_fields_at_every_level() -> None:
         assert schema["$defs"][name]["additionalProperties"] is False, name
 
 
+TOKEN_TIME_FIELDS = ("token_iat", "token_auth_time", "token_remaining_s")
+
+
+def test_token_time_fields_are_an_optional_minor_revision() -> None:
+    # E-51: optional fields only, so every row written before stays valid.
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    assert schema["x-papaia-schema-version"] == "1.1.0"
+    body = schema["$defs"]["body"]
+    for name in TOKEN_TIME_FIELDS:
+        assert name in body["properties"], name
+        assert name not in body["required"], name
+    for rule in body["allOf"]:
+        assert not set(TOKEN_TIME_FIELDS) & set(rule.get("then", {}).get("required", []))
+
+
+@pytest.mark.parametrize("name", TOKEN_TIME_FIELDS)
+def test_token_time_alone_is_accepted_at_the_server(name: str) -> None:
+    row = _resolve(VALID["operation_at_server_with_token_times"])
+    for other in TOKEN_TIME_FIELDS:
+        if other != name:
+            del row[other]
+    validate_event(row)
+    row[name] = None
+    validate_event(row)
+
+
+@pytest.mark.parametrize("name", TOKEN_TIME_FIELDS)
+def test_token_time_is_refused_outside_a_server_operation(name: str) -> None:
+    caller = _resolve(VALID["operation_write_by_caller"])
+    caller[name] = 0
+    with pytest.raises(AuditEventError) as raised:
+        validate_event(caller)
+    assert any(p.startswith("$.role") for p in raised.value.problems), raised.value.problems
+    caller[name] = None  # null says "not known" and is allowed in every row
+    validate_event(caller)
+    other = _resolve(VALID["audit_export_counted"])
+    other[name] = 0
+    with pytest.raises(AuditEventError):
+        validate_event(other)
+
+
+def test_token_time_problems_never_repeat_the_value() -> None:
+    row = _resolve(VALID["operation_at_server_with_token_times"])
+    row["token_iat"] = "eyJhbGciOiJub25lIn0.e30."
+    with pytest.raises(AuditEventError) as raised:
+        validate_event(row)
+    assert "eyJ" not in str(raised.value)
+    assert any(p.startswith("$.token_iat") for p in raised.value.problems)
+
+
 def _patterns(node: object) -> Iterator[str]:
     if isinstance(node, dict):
         for key, value in node.items():

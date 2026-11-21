@@ -2,7 +2,7 @@
 
 It signs access tokens shaped like those of the platform realm (``iss``,
 ``sub``, ``azp``, ``aud``, ``iat``, ``exp``, ``typ: Bearer``, ``roles``, and
-``sid`` with ``person_id`` for persons) with an RSA key that is generated at
+``sid``, ``person_id`` and ``auth_time`` for persons) with an RSA key that is generated at
 start, held in memory only and lost on exit. Anyone who can reach the token
 endpoint gets any token, so the issuer runs only in a disposable test stack,
 bound to loopback or an internal network, and no product image ever trusts it.
@@ -97,6 +97,8 @@ def claims_for(request: object, issuer: str, now: int) -> dict[str, Any]:
     if kind == "person":
         claims["sid"] = secrets.token_hex(12)
         claims["person_id"] = sub
+        # The sign-in of the session, as the realm sets it for interactive tokens.
+        claims["auth_time"] = now
     return claims
 
 

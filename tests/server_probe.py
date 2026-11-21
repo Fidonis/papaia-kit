@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import threading
+import time
 import urllib.request
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -212,6 +213,8 @@ class ProbeServer:
             origin_source="azp",
             origin_asserted_by=None,
             correlation_id=correlation_id_from_headers(headers),
+            auth_time=claims.get("auth_time"),
+            checked_at=int(time.time()),
         )
 
     # -- MCP ---------------------------------------------------------------

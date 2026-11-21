@@ -6,6 +6,16 @@ Each schema carries its version in the top-level keyword `x-papaia-schema-versio
 version tightens documentation or fixes a pattern without changing which
 documents are valid on purpose. Newest entry first.
 
+## audit.v1 1.1.0 (unreleased)
+
+- Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`
+  (integers from 0, or null) for the server's row of an operation: `iat` and
+  `auth_time` of the presented token and the seconds from the check to its
+  `exp`. A non-null value in any other row (`role` other than `server`, or
+  `event` other than `operation`) is rejected. No field became required, so
+  every row valid under 1.0.0 stays valid; a row with these fields is refused
+  by a validator of 1.0.0.
+
 ## erasure-epoch.v1 (unreleased)
 
 - First version: `<backup target>/erasure-journal/epoch` with `format`

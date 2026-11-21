@@ -50,7 +50,7 @@ A failure ends the chain. The answer never tells whether an object exists.
 
 | Step | Check | Failure |
 |---|---|---|
-| 1 | Signature against the realm keys; algorithms RS256 and ES256 only (`none`, HMAC and every other algorithm refused before a key is looked up; a key is used only with the algorithm of its type; RSA at least 2048 bits, EC only P-256); `crit` header refused; header `typ`, if present, `JWT` or `at+jwt` (`application/at+jwt`); `iss` exactly the configured issuer; claim `typ` exactly `Bearer` (access token; ID, refresh and logout tokens are refused, RFC 8725 3.11); `exp`, `iat` (and `nbf` if present) integer NumericDates with 30 s tolerance | `unauthenticated` 401 |
+| 1 | Signature against the realm keys; algorithms RS256 and ES256 only (`none`, HMAC and every other algorithm refused before a key is looked up; a key is used only with the algorithm of its type; RSA at least 2048 bits, EC only P-256); `crit` header refused; header `typ`, if present, `JWT` or `at+jwt` (`application/at+jwt`); `iss` exactly the configured issuer; claim `typ` exactly `Bearer` (access token; ID, refresh and logout tokens are refused, RFC 8725 3.11); `exp`, `iat` (and `nbf` if present) integer NumericDates from 0 to 2^63 - 1 with 30 s tolerance; `auth_time`, if present, such an integer as well | `unauthenticated` 401 |
 | 2 | `aud` exactly the own audience (a string or an array with one element). Several audiences only at a server with `trust: platform`, only from `librechat`, without duplicates and including the own audience | `unauthenticated` 401 |
 | 3 | `azp` in the allow list of the own audience. An empty list, or no entry for the own audience, refuses every token (fail closed) | `unauthenticated` 401 |
 | 4 | Identity kind: `person` (`person_id` = `sub`, session id present) or `service` (service account client, no session id), by `papaia_kit.names.person_id`; missing or malformed `sub` is refused; the operation must admit the kind | `unauthenticated` 401, kind not admitted `forbidden_or_not_found` 403 |
@@ -64,6 +64,21 @@ query, body or headers are never used for "own data".
 
 The `scope` claim is never read. A scope naming an audience does not replace
 `aud`, a scope naming a role does not replace `roles`.
+
+## The server's row of an allowed request
+
+`Principal` carries the verified identity and the token times: `issued_at`
+(`iat`), `expires_at` (`exp`), `auth_time` (None when the token has none, as
+for a service account) and `checked_at` (the time of the check in whole
+seconds). `remaining_seconds` is `expires_at - checked_at`, at least 0.
+`Principal.audit_fields()` returns the identity part of the server's own
+`papaia.audit/1` row (`role: server`, `correlation_id`, `sub`,
+`identity_kind`, `service_account`, `azp`, `aud`, `origin_azp`,
+`origin_source`, `origin_asserted_by`) and the token times `token_iat`,
+`token_auth_time` and `token_remaining_s` (PLT-11-A2). The server adds
+`format`, `time`, `writer`, `catalog_id`, `operation`, `effect`, `result` and
+`event: operation` and hands the row to its audit writer. The token itself is
+never part of it. Rows of a rejection carry no token times.
 
 ## Rejections
 

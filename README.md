@@ -79,6 +79,23 @@ connection (psycopg `AsyncConnection`, aiosqlite) and
 `ThreadedIngestTransport(transport)`; start `writer.run(stop)` as a task in the
 lifespan handler and set `stop` on shutdown.
 
+A source without a database of its own (an MCP server in front of a remote
+service) keeps the outbox in a SQLite file on a persistent volume and writes
+each row in a transaction of its own, right after the remote call returns:
+
+```python
+from papaia_kit.audit.writer import FileAuditWriter
+
+writer = FileAuditWriter("/var/lib/mcp-paperless/audit/outbox.sqlite3", transport)
+principal = chain.check(token, request)
+result = call_the_remote_service()
+writer.record({**row_of_the_operation, **principal.audit_fields()})  # committed on return
+```
+
+`principal.audit_fields()` adds the token times `token_iat`,
+`token_auth_time` and `token_remaining_s` to the server's row, never the
+token. An asyncio server calls `record` through `asyncio.to_thread`.
+
 The `postgres` dialect works with psycopg 3 (sync and async) and psycopg2;
 `sqlite` with `sqlite3` and aiosqlite. `write` locks the source's counter row
 until the caller's transaction ends, so keep transactions that write audit

@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import math
 import re
 import time
 from collections.abc import Callable, Mapping
@@ -37,6 +38,8 @@ from papaia_kit.names import InvalidClaims, person_id
 AUDIT_FORMAT = "papaia.audit/1"
 LEEWAY_SECONDS = 30
 MAX_TOKEN_LENGTH = 16384
+# Largest NumericDate the chain accepts: the integer limit of papaia.audit/1.
+MAX_NUMERIC_DATE = 2**63 - 1
 ORIGIN_HEADER = "X-Papaia-Origin-Azp"
 CORRELATION_HEADER = "X-Papaia-Correlation-Id"
 MISMATCH_EVENT = "origin_header_mismatch"
@@ -110,9 +113,22 @@ class Principal:
     origin_source: str
     origin_asserted_by: str | None
     correlation_id: str
+    auth_time: int | None
+    """``auth_time`` of the token (time of the sign-in); None when the token has none."""
+    checked_at: int
+    """Time of the check in whole seconds since the epoch; the remaining lifetime counts from it."""
+
+    @property
+    def remaining_seconds(self) -> int:
+        """Seconds from the check to ``exp``; 0 for a token past ``exp`` within the tolerance."""
+        return max(0, self.expires_at - self.checked_at)
 
     def audit_fields(self) -> dict[str, Any]:
-        """Identity part of the server's own ``papaia.audit/1`` row for this request."""
+        """Identity and token time part of the server's own ``papaia.audit/1`` row.
+
+        The token times are ``iat``, ``auth_time`` and the remaining lifetime of
+        the presented token (PLT-11-A2); the token itself is never part of it.
+        """
         return {
             "correlation_id": self.correlation_id,
             "role": "server",
@@ -124,6 +140,9 @@ class Principal:
             "origin_azp": self.origin_azp,
             "origin_source": self.origin_source,
             "origin_asserted_by": self.origin_asserted_by,
+            "token_iat": self.issued_at,
+            "token_auth_time": self.auth_time,
+            "token_remaining_s": self.remaining_seconds,
         }
 
 
@@ -181,10 +200,17 @@ def _header_problem(header: Mapping[str, Any] | None) -> Reason | None:
 
 
 def _numeric_date(claims: Mapping[str, Any], name: str, *, required: bool) -> int | None:
+    """A NumericDate claim as an integer from 0 to the int64 limit of papaia.audit/1.
+
+    A claim that is present must be such an integer, also when it is optional;
+    an explicit null counts as malformed.
+    """
     value = claims.get(name)
     if value is None and not required and name not in claims:
         return None
     if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(name)
+    if not 0 <= value <= MAX_NUMERIC_DATE:
         raise ValueError(name)
     return value
 
@@ -235,7 +261,8 @@ class CheckChain:
     """Checks a bearer token for one request, in the order of security 2.1.
 
     1. signature (RS256/ES256 against the realm keys), ``iss`` exact, access
-       token type (``typ: Bearer``), ``exp``, ``nbf``, ``iat`` with 30 s tolerance
+       token type (``typ: Bearer``), ``exp``, ``nbf``, ``iat`` with 30 s tolerance;
+       ``auth_time``, when present, a NumericDate as well
     2. ``aud`` is exactly the own audience; several audiences only at a
        ``trust: platform`` server and only from the chat client
     3. ``azp`` is in the allow list of the own audience (empty list: refuse all)
@@ -369,6 +396,9 @@ class CheckChain:
             origin_source=trail.origin[1],
             origin_asserted_by=trail.asserted,
             correlation_id=correlation_id,
+            # Checked as a NumericDate in step 1.
+            auth_time=claims.get("auth_time"),
+            checked_at=math.floor(now),
         )
 
     def _verify(
@@ -425,6 +455,7 @@ class CheckChain:
             expires = _numeric_date(claims, "exp", required=True)
             issued = _numeric_date(claims, "iat", required=True)
             not_before = _numeric_date(claims, "nbf", required=False)
+            _numeric_date(claims, "auth_time", required=False)
         except ValueError:
             raise deny(Reason.CLAIMS, _UNAUTHENTICATED) from None
         assert expires is not None and issued is not None  # noqa: S101 - required above
