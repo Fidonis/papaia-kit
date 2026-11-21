@@ -41,6 +41,8 @@ TOP_LEVEL_DIRS = (
     "contract",
     "glossary",
     "tokens",
+    "dist",
+    "tools",
     "testing",
     "probe-addon",
 )
@@ -96,8 +98,46 @@ def test_license_policy_is_discoverable() -> None:
     assert (papaia_kit.policy_dir() / "license-policy.toml").is_file()
 
 
+def test_design_tokens_and_generated_files_are_discoverable() -> None:
+    assert (papaia_kit.tokens_dir() / "papaia.tokens.json").is_file()
+    assert (papaia_kit.ui_dist_dir() / "css" / "tokens.css").is_file()
+
+
 def test_package_is_typed() -> None:
     assert (Path(papaia_kit.__file__).parent / "py.typed").is_file()
+
+
+WHEEL_FILES = (
+    "papaia_kit/_data/schemas/README.md",
+    "papaia_kit/_data/schemas/platform-services.v1.schema.json",
+    "papaia_kit/_data/schemas/platform-groups.v1.schema.json",
+    "papaia_kit/_data/schemas/data-classes.json",
+    "papaia_kit/_data/schemas/inventory.v1.schema.json",
+    "papaia_kit/_data/schemas/exposes.v1.schema.json",
+    "papaia_kit/_data/policy/license-policy.toml",
+    "papaia_kit/_data/schemas/error.v1.schema.json",
+    "papaia_kit/_data/contract/errors.yaml",
+    "papaia_kit/_data/contract/messages/codes.en.yaml",
+    "papaia_kit/_data/schemas/audit.v1.schema.json",
+    "papaia_kit/_data/vectors/audit.v1.json",
+    "papaia_kit/_data/vectors/correlation-id.json",
+    "papaia_kit/_data/schemas/me-contract.v2.schema.json",
+    "papaia_kit/_data/contract/me-contract.md",
+    "papaia_kit/_data/vectors/me-contract.v2.json",
+    "papaia_kit/_data/injection/documents.yaml",
+    "papaia_kit/_data/schemas/injection-corpus.v1.schema.json",
+    "papaia_kit/_data/contract/vectors/visible_modules.json",
+    "papaia_kit/_data/contract/vectors/catalog_reader.json",
+    "papaia_kit/_data/glossary/glossary.yaml",
+    "papaia_kit/_data/glossary/glossary.schema.json",
+    "papaia_kit/py.typed",
+    "papaia_kit/_data/tokens/papaia.tokens.json",
+    "papaia_kit/_data/tokens/contrast-pairs.yaml",
+    "papaia_kit/_data/dist/css/tokens.css",
+    "papaia_kit/_data/dist/tailwind/preset.cjs",
+    "papaia_kit/_data/dist/fonts/manrope-latin-500-normal.woff2",
+    "papaia_kit/_data/dist/icons/sprite.svg",
+)
 
 
 def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
@@ -111,29 +151,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
     assert len(wheels) == 1
     with zipfile.ZipFile(wheels[0]) as wheel:
         names = set(wheel.namelist())
-        assert "papaia_kit/_data/schemas/README.md" in names
-        assert "papaia_kit/_data/schemas/platform-services.v1.schema.json" in names
-        assert "papaia_kit/_data/schemas/platform-groups.v1.schema.json" in names
-        assert "papaia_kit/_data/schemas/data-classes.json" in names
-        assert "papaia_kit/_data/schemas/inventory.v1.schema.json" in names
-        assert "papaia_kit/_data/schemas/exposes.v1.schema.json" in names
-        assert "papaia_kit/_data/policy/license-policy.toml" in names
-        assert "papaia_kit/_data/schemas/error.v1.schema.json" in names
-        assert "papaia_kit/_data/contract/errors.yaml" in names
-        assert "papaia_kit/_data/contract/messages/codes.en.yaml" in names
-        assert "papaia_kit/_data/schemas/audit.v1.schema.json" in names
-        assert "papaia_kit/_data/vectors/audit.v1.json" in names
-        assert "papaia_kit/_data/vectors/correlation-id.json" in names
-        assert "papaia_kit/_data/schemas/me-contract.v2.schema.json" in names
-        assert "papaia_kit/_data/contract/me-contract.md" in names
-        assert "papaia_kit/_data/vectors/me-contract.v2.json" in names
-        assert "papaia_kit/_data/injection/documents.yaml" in names
-        assert "papaia_kit/_data/schemas/injection-corpus.v1.schema.json" in names
-        assert "papaia_kit/_data/contract/vectors/visible_modules.json" in names
-        assert "papaia_kit/_data/contract/vectors/catalog_reader.json" in names
-        assert "papaia_kit/_data/glossary/glossary.yaml" in names
-        assert "papaia_kit/_data/glossary/glossary.schema.json" in names
-        assert "papaia_kit/py.typed" in names
+        missing = [name for name in WHEEL_FILES if name not in names]
+        assert missing == []
         assert any(n.endswith(".dist-info/licenses/LICENSE") for n in names)
         site = tmp_path / "site"
         wheel.extractall(site)
@@ -142,6 +161,7 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         "print(papaia_kit.schemas_dir()); print(papaia_kit.policy_dir()); "
         "print(papaia_kit.contract_dir()); print(papaia_kit.vectors_dir()); "
         "print(papaia_kit.injection_dir()); "
+        "print(papaia_kit.tokens_dir()); print(papaia_kit.ui_dist_dir()); "
         "from papaia_kit import data_classes; print(data_classes.highest().id); "
         "print(papaia_kit.glossary_dir()); "
         "from papaia_kit.ui.glossary import load_glossary; print(len(load_glossary().entries))"
@@ -152,9 +172,18 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-    schemas, policy, contract, vectors, injection, highest, glossary, entries = (
-        result.stdout.splitlines()
-    )
+    (
+        schemas,
+        policy,
+        contract,
+        vectors,
+        injection,
+        tokens,
+        ui_dist,
+        highest,
+        glossary,
+        entries,
+    ) = result.stdout.splitlines()
     assert highest == "professional_secret"
     assert Path(glossary) == site / "papaia_kit" / "_data" / "glossary"
     assert entries == "68"
@@ -163,6 +192,8 @@ def test_wheel_ships_schemas_policy_and_finds_them(tmp_path: Path) -> None:
     assert Path(contract) == site / "papaia_kit" / "_data" / "contract"
     assert Path(vectors) == site / "papaia_kit" / "_data" / "vectors"
     assert Path(injection) == site / "papaia_kit" / "_data" / "injection"
+    assert Path(tokens) == site / "papaia_kit" / "_data" / "tokens"
+    assert Path(ui_dist) == site / "papaia_kit" / "_data" / "dist"
 
 
 def test_cli_reports_version(capsys: pytest.CaptureFixture[str]) -> None:

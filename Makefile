@@ -21,7 +21,7 @@ bootstrap: ## Install the Python and Node tool chains from the lock files
 	cd js && npm ci --ignore-scripts
 
 .PHONY: lint
-lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-static check-licenses check-notice ## Run every linter and repository check
+lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-static check-licenses check-notice check-tokens ## Run every linter and repository check
 
 .PHONY: lint-py
 lint-py: ## ruff (lint and format check) and mypy --strict
@@ -71,6 +71,15 @@ check-notice: ## THIRD_PARTY_LICENSES.md is current
 .PHONY: notice
 notice: ## Regenerate THIRD_PARTY_LICENSES.md
 	$(KIT) licenses render $(LICENSE_INPUTS)
+
+.PHONY: tokens
+tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, icons)
+	$(UV_RUN) python tools/build.py
+
+.PHONY: check-tokens
+check-tokens: ## dist/ is current and the colour pairs meet the WCAG contrast thresholds
+	$(UV_RUN) python tools/build.py --check
+	$(KIT) tokens contrast
 
 .PHONY: check-commits
 check-commits: ## Author, committer, sign-off and wording for RANGE (e.g. origin/main..HEAD)

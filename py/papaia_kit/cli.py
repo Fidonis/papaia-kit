@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from papaia_kit import __version__
+from papaia_kit import __version__, tokens_dir
 from papaia_kit.conformance import (
     HEADER_IDENTITY_PROPERTY,
     SKIPPABLE_DIRS,
@@ -93,6 +93,14 @@ from papaia_kit.repo import (
     write_baseline,
 )
 from papaia_kit.ui import words_cli
+from papaia_kit.ui.tokens import (
+    ContrastPairError,
+    TokenError,
+    check_contrast,
+    contrast_report,
+    load_pairs,
+    load_tokens,
+)
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 # Access token of the read-only admin account for ``conformance realm --admin-url``.
@@ -122,6 +130,15 @@ def _license_inputs(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--npm-lock", type=Path, action="append", default=[])
     parser.add_argument("--records", type=Path, action="append", default=[])
     parser.add_argument("--edition", help="standalone edition rule from the policy")
+
+
+def _tokens_parser(groups: Any) -> None:
+    """Arguments of ``tokens``; ``groups`` is the top-level subparsers action."""
+    tokens = groups.add_parser("tokens", help="design tokens")
+    tok = tokens.add_subparsers(dest="command", required=True)
+    contrast = tok.add_parser("contrast", help="WCAG contrast of the colour pairs, both themes")
+    contrast.add_argument("--tokens", type=Path, help="token file (default: the kit's)")
+    contrast.add_argument("--pairs", type=Path, help="pair list (default: the kit's)")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -162,6 +179,8 @@ def _parser() -> argparse.ArgumentParser:
 
     _names_parser(groups)
     words_cli.add_parser(groups)
+
+    _tokens_parser(groups)
 
     conformance = groups.add_parser("conformance", help="conformance suites of the contract")
     suites = conformance.add_subparsers(dest="command", required=True)
@@ -787,6 +806,18 @@ def _conformance(args: argparse.Namespace) -> int:
     return _report(result, args.junit)
 
 
+def _tokens(args: argparse.Namespace) -> int:
+    source = tokens_dir()
+    try:
+        tokens = load_tokens(args.tokens or source / "papaia.tokens.json")
+        results = check_contrast(tokens, load_pairs(args.pairs or source / "contrast-pairs.yaml"))
+    except (TokenError, ContrastPairError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    print(contrast_report(results))
+    return EXIT_OK if all(r.ok for r in results) else EXIT_FAIL
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
@@ -798,6 +829,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "names": _names,
         "conformance": _conformance,
         "words": words_cli.run,
+        "tokens": _tokens,
     }
     try:
         return handlers[args.group](args)

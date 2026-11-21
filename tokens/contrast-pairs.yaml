@@ -1,0 +1,47 @@
+# Colour pairs that must meet WCAG 2.1 contrast in both themes (PLT-75-A5).
+#
+# Every pair names two colour roles of tokens/papaia.tokens.json
+# (light.color.<role>, dark.color.<role>). `kind` selects the threshold:
+#   text        normal text, 4.5 : 1 (WCAG 1.4.3)
+#   large-text  text of at least 18.66 px bold or 24 px, 3 : 1 (WCAG 1.4.3)
+#   ui          boundaries of controls and focus indicators, 3 : 1 (WCAG 1.4.11)
+# A pair applies to both themes. `papaia-kit tokens contrast` checks the list;
+# text is never drawn with opacity, so the solid colours are the ones measured.
+version: 1
+thresholds:
+  text: 4.5
+  large-text: 3.0
+  ui: 3.0
+pairs:
+  # Text on the two surfaces and on the active navigation row.
+  - {fg: text, bg: surface-raised, kind: text, use: "body text on cards, header, sidebar"}
+  - {fg: text, bg: surface-page, kind: text, use: "body text on the page ground"}
+  - {fg: text, bg: nav-active-bg, kind: text, use: "label of the active navigation row"}
+  - {fg: text-muted, bg: surface-raised, kind: text, use: "brand suffix, navigation group headings"}
+  - {fg: text-muted, bg: surface-page, kind: text, use: "secondary text on the page ground"}
+  # Navigation, links and focus.
+  - {fg: secondary, bg: surface-raised, kind: text, use: "links and navigation on raised surfaces"}
+  - {fg: secondary, bg: surface-page, kind: text, use: "links on the page ground"}
+  - {fg: secondary, bg: nav-active-bg, kind: text, use: "active navigation row and current module"}
+  - {fg: secondary, bg: surface-raised, kind: ui, use: "focus ring on raised surfaces"}
+  - {fg: secondary, bg: surface-page, kind: ui, use: "focus ring on the page ground"}
+  # Filled roles and the text on them.
+  - {fg: on-primary, bg: primary, kind: text, use: "label of the primary button"}
+  - {fg: primary, bg: surface-raised, kind: ui, use: "primary button against raised surfaces"}
+  - {fg: primary, bg: surface-page, kind: ui, use: "primary button against the page ground"}
+  - {fg: on-secondary, bg: secondary, kind: text, use: "label on secondary fills"}
+  - {fg: on-accent, bg: accent, kind: text, use: "update available badge"}
+  - {fg: on-neutral, bg: neutral, kind: text, use: "label on neutral fills"}
+  # State colours as fills and as text.
+  - {fg: on-info, bg: info, kind: text, use: "label on info fills"}
+  - {fg: on-success, bg: success, kind: text, use: "label on success fills"}
+  - {fg: on-warning, bg: warning, kind: text, use: "label on warning fills"}
+  - {fg: on-error, bg: error, kind: text, use: "label of the dangerous button and error fills"}
+  - {fg: info, bg: surface-raised, kind: text, use: "info text"}
+  - {fg: info, bg: surface-page, kind: text, use: "info text on the page ground"}
+  - {fg: success, bg: surface-raised, kind: text, use: "success text"}
+  - {fg: success, bg: surface-page, kind: text, use: "success text on the page ground"}
+  - {fg: warning, bg: surface-raised, kind: text, use: "warning text"}
+  - {fg: warning, bg: surface-page, kind: text, use: "warning text on the page ground"}
+  - {fg: error, bg: surface-raised, kind: text, use: "error text and field errors"}
+  - {fg: error, bg: surface-page, kind: text, use: "error text on the page ground"}

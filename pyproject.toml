@@ -58,6 +58,8 @@ packages = ["py/papaia_kit"]
 "glossary" = "papaia_kit/_data/glossary"
 "testing/vectors" = "papaia_kit/_data/vectors"
 "testing/injection" = "papaia_kit/_data/injection"
+"tokens" = "papaia_kit/_data/tokens"
+"dist" = "papaia_kit/_data/dist"
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -68,6 +70,9 @@ include = [
     "glossary/",
     "testing/vectors/",
     "testing/injection/",
+    "tokens/",
+    "dist/",
+    "tools/",
     "LICENSE",
     "NOTICE",
     "README.md",
@@ -104,7 +109,7 @@ line-ending = "lf"
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["py", "tests", "testing/issuer", "release"]
+files = ["py", "tests", "testing/issuer", "release", "tools"]
 mypy_path = "py"
 explicit_package_bases = true
 exclude = ["^tests/fixtures/static/"]

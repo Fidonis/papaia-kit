@@ -6,6 +6,8 @@ __pycache__/
 .eggs/
 build/
 dist/
+# Generated user interface files of the kit (tools/build.py) are checked in.
+!/dist/
 .venv/
 venv/
 .python-venv/

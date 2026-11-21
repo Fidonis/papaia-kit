@@ -48,3 +48,13 @@ def vectors_dir() -> Path:
 def injection_dir() -> Path:
     """Directory holding the corpus of injected instructions (``papaia.injection-corpus/1``)."""
     return _data_dir("injection", "testing/injection")
+
+
+def tokens_dir() -> Path:
+    """Directory holding the design token file, the contrast pairs and the media sources."""
+    return _data_dir("tokens")
+
+
+def ui_dist_dir() -> Path:
+    """Directory holding the generated user interface files (CSS, fonts, icons, presets)."""
+    return _data_dir("dist")

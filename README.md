@@ -17,7 +17,9 @@ The kit is a library. It runs no service of its own.
 | `js/` | TypeScript package `@papaia/kit` for user interfaces |
 | `contract/` | Normative prose accompanying the schemas |
 | `glossary/` | Glossary binding for user-facing texts |
-| `tokens/` | Design tokens |
+| `tokens/` | Design tokens (one source of all values), see `tokens/README.md` |
+| `dist/` | Files generated from `tokens/` (stylesheets, Tailwind preset, fonts, icons); never edited by hand |
+| `tools/` | `build.py`, the generator of `dist/` |
 | `testing/` | Test doubles, fixtures and shared test vectors (`testing/vectors/`) |
 | `probe-addon/` | Minimal example add-on proving the contract end to end |
 
@@ -130,9 +132,32 @@ Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.
 
 ```sh
 make bootstrap   # uv sync --locked, npm ci
-make lint        # ruff, mypy, yamllint, shellcheck, typecheck, wording, licenses
+make lint        # ruff, mypy, yamllint, shellcheck, typecheck, wording, licenses, tokens
 make test        # pytest
 make release TAG=vX.Y.Z REGISTRY=/abs/path   # see "Building a release"
+```
+
+## Design tokens
+
+`tokens/papaia.tokens.json` holds every colour, radius, font and layout value
+of the user interfaces, in both themes, with the values of the manager. Modules
+include `dist/css/papaia-kit.css` (or use `dist/tailwind/preset.cjs`) and ship
+the fonts and the icon sprite from `dist/`; nothing is loaded from another
+host. Details, names and the media register are in `tokens/README.md`.
+
+```sh
+make tokens                                   # regenerate dist/ after a change in tokens/
+make check-tokens                             # dist/ current, contrast pairs pass
+uv run --locked papaia-kit tokens contrast    # WCAG contrast of tokens/contrast-pairs.yaml
+```
+
+```python
+from papaia_kit import tokens_dir, ui_dist_dir
+from papaia_kit.ui.tokens import load_tokens
+
+tokens = load_tokens(tokens_dir() / "papaia.tokens.json")
+tokens.themes["dark"].variables["--pk-color-primary"]  # "#2b6fa8"
+css = ui_dist_dir() / "css" / "papaia-kit.css"
 ```
 
 ## Erasure journal

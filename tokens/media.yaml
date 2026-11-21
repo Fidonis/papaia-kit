@@ -1,0 +1,293 @@
+# Register of the media files the kit ships (fonts, icons).
+#
+# One entry per file under assets/: source (URL and release), license
+# (SPDX), rights holder, retrieval date, SHA-256 and the license text under
+# licenses/. tools/build.py refuses a file without an entry, an entry
+# without a file and every checksum that does not match. A file without an
+# entry is not used.
+version: 1
+licenses:
+  ofl-manrope:
+    spdx: OFL-1.1
+    file: licenses/OFL-1.1-Manrope.txt
+    sha256: d826ab6583b12c26807d8716a545bdbbb672df04f48608a364ba9efdbe501c30
+  ofl-ibm-plex-sans:
+    spdx: OFL-1.1
+    file: licenses/OFL-1.1-IBM-Plex-Sans.txt
+    sha256: b7281c58df5d3b75d98dfa9a6a598705042f4cd8f90b92d9edb1c2db1b8275b9
+  ofl-ibm-plex-mono:
+    spdx: OFL-1.1
+    file: licenses/OFL-1.1-IBM-Plex-Mono.txt
+    sha256: 75bbaf6297cdb14f613e4a7344dbcb71d7b5383c5fed54d15ecce3189326f94a
+  isc-lucide:
+    spdx: ISC
+    file: licenses/ISC-Lucide.txt
+    sha256: b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57
+  mit-papaia-manager:
+    spdx: MIT
+    file: licenses/MIT-papaia-manager.txt
+    sha256: f70fee6eaa31fe0b63cb2edc5f97da8eacf85aea7805064d5745f7b413c3763d
+media:
+  - file: assets/fonts/ibm-plex-mono-latin-400-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.1.1.tgz
+    release: "@fontsource/ibm-plex-mono 5.1.1, files/ibm-plex-mono-latin-400-normal.woff2"
+    holder: IBM Corp.
+    license: ofl-ibm-plex-mono
+    retrieved: "2026-11-21"
+    sha256: 3c5a451f9ec27a354b0c2bcca636c6ec17a651281aabf29f8427e210a1d31e85
+  - file: assets/fonts/ibm-plex-sans-latin-400-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.1.1.tgz
+    release: "@fontsource/ibm-plex-sans 5.1.1, files/ibm-plex-sans-latin-400-normal.woff2"
+    holder: IBM Corp.
+    license: ofl-ibm-plex-sans
+    retrieved: "2026-11-21"
+    sha256: db71f8a28ad8501544fb4e7668e3c6d0b731760b6f20de3525ebaeba597f1922
+  - file: assets/fonts/ibm-plex-sans-latin-500-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.1.1.tgz
+    release: "@fontsource/ibm-plex-sans 5.1.1, files/ibm-plex-sans-latin-500-normal.woff2"
+    holder: IBM Corp.
+    license: ofl-ibm-plex-sans
+    retrieved: "2026-11-21"
+    sha256: 5ef914e59b0047a261844d96acabb60c34d3acab6b85ea24198726ce4781fd37
+  - file: assets/fonts/ibm-plex-sans-latin-600-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.1.1.tgz
+    release: "@fontsource/ibm-plex-sans 5.1.1, files/ibm-plex-sans-latin-600-normal.woff2"
+    holder: IBM Corp.
+    license: ofl-ibm-plex-sans
+    retrieved: "2026-11-21"
+    sha256: 31535a91ce3f6b8ed3ddedadab1e49957e2220263a640df1a3f14f6fdfe15eb6
+  - file: assets/fonts/manrope-latin-500-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/manrope/-/manrope-5.1.1.tgz
+    release: "@fontsource/manrope 5.1.1, files/manrope-latin-500-normal.woff2"
+    holder: The Manrope Project Authors
+    license: ofl-manrope
+    retrieved: "2026-11-21"
+    sha256: 43974f76e756e6e5c6bb6e260c493c87eee0be51fc860be66c7b61da5a14046d
+  - file: assets/fonts/manrope-latin-700-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/manrope/-/manrope-5.1.1.tgz
+    release: "@fontsource/manrope 5.1.1, files/manrope-latin-700-normal.woff2"
+    holder: The Manrope Project Authors
+    license: ofl-manrope
+    retrieved: "2026-11-21"
+    sha256: a97cf33c625a19ecd47ffb685ff3d140fee83b441c4297ccfed3d300e79757a7
+  - file: assets/fonts/manrope-latin-800-normal.woff2
+    kind: font
+    source: https://registry.npmjs.org/@fontsource/manrope/-/manrope-5.1.1.tgz
+    release: "@fontsource/manrope 5.1.1, files/manrope-latin-800-normal.woff2"
+    holder: The Manrope Project Authors
+    license: ofl-manrope
+    retrieved: "2026-11-21"
+    sha256: 2c93dbed269346e87b7b3c2e1edae26678743afb6abd60a3d8e6734b3b4e5a6a
+  - file: assets/icons/check.svg
+    kind: icon
+    symbol: check
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/check.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 698aac9a66eb55d194a2be824920c9bda99636408be74b4637ab18fd4dee9350
+  - file: assets/icons/chevron-down.svg
+    kind: icon
+    symbol: chevron-down
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/chevron-down.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: fb37dfa296cf78239c213e6f86b156cf8cd4f53e7d0bf4e1605541417da0d79b
+  - file: assets/icons/circle-help.svg
+    kind: icon
+    symbol: help
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/circle-help.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 1e8f6fa1caae64c0bd91e038c952b77d9be725233bfc3b7b361d0b35679b8604
+  - file: assets/icons/circle-user.svg
+    kind: icon
+    symbol: me
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/circle-user.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 938cb9cf67b03d7ab6d71e367d3230034bda9f75c37365b3ed91dceb6abb3279
+  - file: assets/icons/copy.svg
+    kind: icon
+    symbol: copy
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/copy.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 2cf5dbb3b925cbaa6fd77173c158ff8fe9b5ee72ff1a0014dec2035e5eba6604
+  - file: assets/icons/database.svg
+    kind: icon
+    symbol: data
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/database.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 7fbf74d45d295c88d0a7fdaf7c35ca4ffdbe92089747ab9591c88ef7250d7a69
+  - file: assets/icons/external-link.svg
+    kind: icon
+    symbol: external-link
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/external-link.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 4935bca7ac6567f7fd292ec9ed063abe69b00f9012b1d9a8e72e54477ed34c65
+  - file: assets/icons/info.svg
+    kind: icon
+    symbol: info
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/info.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 2e903372220059b0e44e44b282a942da5bf30328abc07fd8c59f7becba28f3b1
+  - file: assets/icons/languages.svg
+    kind: icon
+    symbol: language
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/languages.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 43c1393129b2ef29ca49416cce33db73276a181383b4c99eca8e535870db5e28
+  - file: assets/icons/layout-dashboard.svg
+    kind: icon
+    symbol: studio
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/layout-dashboard.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 4492339465132383d17dc9c6f6cae748d303783c0cd839a10a5ab0c71ead8d71
+  - file: assets/icons/lock.svg
+    kind: icon
+    symbol: lock
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/lock.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 20353c8dbaad15330316fdffbde835bbf19574421b6087d408b555bb2fa60fbb
+  - file: assets/icons/log-out.svg
+    kind: icon
+    symbol: sign-out
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/log-out.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: ea1d133fc110a74cb9303b391862366b918d9826009a480a883048809ecce4e9
+  - file: assets/icons/menu.svg
+    kind: icon
+    symbol: menu
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/menu.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 34b86dbd809f5dd9ea2b705d918844d28e391fb2de3abd02726a6a8397b16715
+  - file: assets/icons/message-square.svg
+    kind: icon
+    symbol: chat
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/message-square.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: b2094a1adfac069972cab670d604fbb05570bf9d3e72698e1d4121a5ce98a380
+  - file: assets/icons/moon.svg
+    kind: icon
+    symbol: moon
+    source: https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html
+    release: "papaia-manager releases/1.7.0 7ac88e5, lines 881-883"
+    holder: Fidonis GmbH
+    license: mit-papaia-manager
+    retrieved: "2026-11-21"
+    sha256: d1f7809ce932496dc4fd9f586ba5d8344fbef1c86c6f45c715c810920806d358
+  - file: assets/icons/settings.svg
+    kind: icon
+    symbol: manager
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/settings.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 6ad5c5be716c157c2635093b2c8e7b82be7ed30941b9d51a430f5379ed571ba6
+  - file: assets/icons/sidebar-collapse.svg
+    kind: icon
+    symbol: sidebar-collapse
+    source: https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html
+    release: "papaia-manager releases/1.7.0 7ac88e5, lines 859-861"
+    holder: Fidonis GmbH
+    license: mit-papaia-manager
+    retrieved: "2026-11-21"
+    sha256: 26f30d642f4fc9ad1f60580ff6bc2d30859d4a3ee67b4270df4740e09361a8e3
+  - file: assets/icons/sidebar-expand.svg
+    kind: icon
+    symbol: sidebar-expand
+    source: https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html
+    release: "papaia-manager releases/1.7.0 7ac88e5, lines 862-864"
+    holder: Fidonis GmbH
+    license: mit-papaia-manager
+    retrieved: "2026-11-21"
+    sha256: a522fb3615d63527f7ef7698c99e09d57fa53aa480627932c8995413dffe691f
+  - file: assets/icons/sparkles.svg
+    kind: icon
+    symbol: assistant
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/sparkles.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 2c3b8800a94cac596be8cd4e1dfc0921b20a6e455a0dc9d04f0957c10cb57420
+  - file: assets/icons/sun.svg
+    kind: icon
+    symbol: sun
+    source: https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html
+    release: "papaia-manager releases/1.7.0 7ac88e5, lines 878-880"
+    holder: Fidonis GmbH
+    license: mit-papaia-manager
+    retrieved: "2026-11-21"
+    sha256: 2335d3be8fba16bced840efcdf56b543f3745bc125559bb37fa3cb96864eae06
+  - file: assets/icons/triangle-alert.svg
+    kind: icon
+    symbol: warning
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/triangle-alert.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: dbf45ce21e17a16af8635b3e3167a7dcb03ae321c9aede4004af0e09e698467c
+  - file: assets/icons/workflow.svg
+    kind: icon
+    symbol: flow
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/workflow.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: a725e79dc80672765315e22f2df1043014ee8d83f92146af82e3669275bb7df4
+  - file: assets/icons/x.svg
+    kind: icon
+    symbol: close
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/x.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-21"
+    sha256: 1e6e93783e2e08470651c018fa162d5b5191874613ebec9034e9227d6a854e25

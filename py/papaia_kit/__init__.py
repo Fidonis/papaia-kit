@@ -10,6 +10,8 @@ from papaia_kit._resources import (
     injection_dir,
     policy_dir,
     schemas_dir,
+    tokens_dir,
+    ui_dist_dir,
     vectors_dir,
 )
 
@@ -22,5 +24,7 @@ __all__ = [
     "injection_dir",
     "policy_dir",
     "schemas_dir",
+    "tokens_dir",
+    "ui_dist_dir",
     "vectors_dir",
 ]

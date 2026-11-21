@@ -29,6 +29,19 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   values in `detail` (`idle_days_old`, `idle_days_new`, `max_days_old`,
   `max_days_new`, 1 to 365 days; schema `audit.v1` 1.3.0). An allowed change
   must carry all four.
+- Design tokens: `tokens/papaia.tokens.json` (Design Tokens Format Module
+  2025.10) with the values of the manager themes `fidonis-light` and
+  `fidonis-dark` for both themes, plus `text-muted` and `nav-active-bg`;
+  SHA-256 of every font file. `tokens/contrast-pairs.yaml` and
+  `papaia-kit tokens contrast` check WCAG 2.1 contrast in both themes.
+- `tools/build.py` (`make tokens`, `make check-tokens`) generates `dist/`
+  reproducibly: `css/tokens.css`, `css/papaia-kit.css` (layer order
+  `pk.tokens, pk.shell, pk.patterns`), the Tailwind/daisyUI preset, the fonts
+  (Manrope, IBM Plex Sans, IBM Plex Mono), the icon sprite and the token
+  stylesheet of the login theme, listed in `dist/SHA256SUMS`. Every media file
+  is registered in `tokens/media.yaml` with source, license and checksum.
+- `papaia_kit.tokens_dir()` and `papaia_kit.ui_dist_dir()`; the wheel ships
+  `tokens/` and `dist/`.
 
 ### Changed
 
