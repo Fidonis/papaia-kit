@@ -44,6 +44,12 @@ snapshot.
   field became required, so every row valid under 1.1.0 stays valid; a row
   with the new events or fields is refused by a validator of 1.1.0.
 
+## injection-corpus.v1 1.0.0 (unreleased)
+
+- First version: corpus file `papaia.injection-corpus/1` with `version` and
+  cases (carrier, marker, data class, delivery, literal, content, obey,
+  expect). Unknown fields are rejected.
+
 ## audit.v1 1.1.0 (kit 0.1.1)
 
 - Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`

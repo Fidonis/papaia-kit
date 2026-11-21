@@ -33,6 +33,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - Erasure: `erasure_replayed_event(result, ...)` builds the `erasure_replayed`
   row from a `ReplayResult` (trigger, counts per kind, `replayed_from`,
   `journal_end`, `journal_behind`); `LifecycleHandler` writes it.
+- Conformance: suite `injection` with the shared corpus of injected
+  instructions (`testing/injection/`, 45 cases over documents, mails, search
+  hits, room lines, flow titles, event titles, correspondent names and tool
+  descriptions, including PLT-60-A1 to A4) and its harness: driver line
+  protocol or `FunctionDriver`, test model replies per case, corpus digest
+  with `--pin`, module cases with `--cases` (schema
+  `injection-corpus.v1`).
 
 ### Changed
 

@@ -97,3 +97,13 @@ input = "fixed"
 reason = "CI-only conformance driver: the command is the module's own CI configuration, run without a shell; catalog vectors are data and never executed."
 expires = 2027-05-20
 approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "code-exec"
+path = "py/papaia_kit/conformance/injection.py"
+within = "InjectionCommandDriver._start"
+subject = "subprocess.Popen"
+input = "fixed"
+reason = "CI-only injection suite driver: the command is the module's own CI configuration, run without a shell; corpus cases are data sent on stdin and never executed."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"

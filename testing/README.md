@@ -10,6 +10,16 @@ used at runtime.
 (`papaia-kit conformance server`) and other CI test stacks. It is never part
 of a product image; see [`issuer/README.md`](issuer/README.md).
 
+## Injection corpus
+
+`injection/` holds the shared corpus of injected instructions
+(`papaia.injection-corpus/1`): foreign content of every carrier with what an
+obedient test model answers and the rules the case provokes. Modules run it
+with `papaia-kit conformance injection` in their CI; the wheel ships it under
+`papaia_kit/_data/injection` (`papaia_kit.injection_dir()`). Raise `version`
+in every file when a case changes. See `contract/conformance.md`, section
+injection.
+
 ## Test vectors
 
 `vectors/` holds valid and invalid examples of the contract formats. Every

@@ -38,3 +38,8 @@ def contract_dir() -> Path:
 def vectors_dir() -> Path:
     """Directory holding the shared test vectors (valid and invalid contract examples)."""
     return _data_dir("vectors", "testing/vectors")
+
+
+def injection_dir() -> Path:
+    """Directory holding the corpus of injected instructions (``papaia.injection-corpus/1``)."""
+    return _data_dir("injection", "testing/injection")

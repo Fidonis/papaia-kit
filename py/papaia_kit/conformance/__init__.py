@@ -15,7 +15,9 @@
 - ``server``: a running MCP server against its declaration, with tokens of the
   kit test issuer (``tools/list``, standard operations, error envelope, audit
   row per write, refusal of foreign audience, foreign ``azp`` and several
-  audiences); with ``--record`` it also writes the provider recording.
+  audiences); with ``--record`` it also writes the provider recording;
+- ``injection``: the shared corpus of injected instructions against a module
+  behind a driver, with the test model obeying every instruction (PLT-60).
 
 See ``contract/conformance.md``.
 """
@@ -30,6 +32,22 @@ from papaia_kit.conformance.catalog_consumer import (
     run_catalog_consumer,
 )
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
+from papaia_kit.conformance.injection import (
+    CARRIERS,
+    RULES,
+    Context,
+    Corpus,
+    CorpusError,
+    FunctionDriver,
+    InjectionCase,
+    InjectionCommandDriver,
+    InjectionDriver,
+    check_case,
+    load_corpus,
+    model_reply,
+    observation_from_reply,
+    run_injection,
+)
 from papaia_kit.conformance.manifest import (
     DELEGATION_HOLDERS,
     HEADER_IDENTITY_PROPERTY,
@@ -97,17 +115,22 @@ from papaia_kit.conformance.static import (
 )
 
 __all__ = [
+    "CARRIERS",
     "CHAIN_HOLDER",
     "DELEGATION_HOLDERS",
     "HEADER_IDENTITY_PROPERTY",
     "MANIFEST_CHECKS",
     "NEVER_AUDIENCE",
     "REALM_CHECKS",
+    "RULES",
     "RECORDING_CHECK",
     "RECORDING_FORMAT",
     "SERVER_CHECKS",
     "Case",
     "CommandDriver",
+    "Context",
+    "Corpus",
+    "CorpusError",
     "EXCEPTION_INPUTS",
     "SKIPPABLE_DIRS",
     "SKIP_REASONS",
@@ -117,6 +140,10 @@ __all__ = [
     "DriverFactory",
     "Finding",
     "Fetch",
+    "FunctionDriver",
+    "InjectionCase",
+    "InjectionCommandDriver",
+    "InjectionDriver",
     "IssuerTokens",
     "KitReaderDriver",
     "ManifestError",
@@ -135,6 +162,7 @@ __all__ = [
     "TokenSource",
     "UrllibFetch",
     "audiences",
+    "check_case",
     "check_manifest_documents",
     "check_manifest_files",
     "check_realm",
@@ -148,15 +176,19 @@ __all__ = [
     "junit_xml",
     "load_calls",
     "load_compose_volumes",
+    "load_corpus",
     "load_manifest",
     "load_realm_export",
     "load_recording",
     "load_static_exceptions",
+    "model_reply",
+    "observation_from_reply",
     "read_realm_admin",
     "realm_from_export",
     "record_server_suite",
     "recording_digest",
     "run_catalog_consumer",
+    "run_injection",
     "run_static",
     "scan_source",
     "run_server_suite",

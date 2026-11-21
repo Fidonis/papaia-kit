@@ -523,6 +523,20 @@ uv run --locked papaia-kit conformance realm --export realm-export.json --junit 
 PAPAIA_KIT_ADMIN_TOKEN=... uv run --locked papaia-kit conformance realm --admin-url https://id.example.org --junit conformance-realm.xml
 ```
 
+`papaia-kit conformance injection` runs the shared corpus of injected
+instructions (`testing/injection/`, PLT-60) against a module with model
+access. The module wraps its pipeline in a driver command that seeds each
+case's foreign content, lets the test model follow the instruction and
+reports what it executed, proposed, remembered and rendered; the suite fails
+every case in which foreign content caused an effect without confirmation, a
+memory entry, a foreign link or image, or a call under an identity the model
+chose:
+
+```sh
+uv run --locked papaia-kit conformance injection --driver "python -m tests.security.injection_driver" \
+  --cases tests/security/injection/module.yaml --junit conformance-injection.xml
+```
+
 `papaia-kit conformance server` checks a running MCP server against its
 declaration in the CI of the server: `tools/list` against `operations[]`,
 `describe_access` and `check_access` without content, the error envelope, one

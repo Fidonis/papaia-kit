@@ -52,6 +52,15 @@ from papaia_kit.conformance import (
     run_static,
     select_entry,
 )
+from papaia_kit.conformance.injection import (
+    DEFAULT_ALLOWED_HOSTS,
+    Context,
+    CorpusError,
+    InjectionCommandDriver,
+    load_corpus,
+    run_injection,
+)
+from papaia_kit.conformance.injection import DEFAULT_SUBJECT as INJECTION_SUBJECT
 from papaia_kit.conformance.result import case
 from papaia_kit.conformance.server import (
     DEFAULT_FOREIGN_AUDIENCE,
@@ -91,6 +100,9 @@ MAX_ADMIN_TIMEOUT = 300.0
 _MAX_TOKEN_FILE = 64 * 1024
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _IMAGE = re.compile(r"[a-z0-9][a-z0-9._/:@-]{0,254}")
+_HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}\.)*[a-z0-9-]{1,63}")
+_MAX_HOST = 253
+_SUBJECT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]{0,254}")
 
 
 def _license_inputs(parser: argparse.ArgumentParser) -> None:
@@ -183,7 +195,9 @@ def _parser() -> argparse.ArgumentParser:
     recording.add_argument("--pin", help="pinned digest sha256:<hex> of the recording")
     static = _static_parser(suites)
     realm = _realm_parser(suites)
-    for suite in (manifest, consumer, recording, static, realm, _server_parser(suites)):
+    injection = _injection_parser(suites)
+    servers = _server_parser(suites)
+    for suite in (manifest, consumer, recording, static, realm, servers, injection):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
 
@@ -251,6 +265,59 @@ def _realm_parser(
         help=f"seconds per admin request (above 0, at most {MAX_ADMIN_TIMEOUT:g})",
     )
     return realm
+
+
+def _injection_parser(
+    suites: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> argparse.ArgumentParser:
+    """Arguments of ``conformance injection``."""
+    injection = suites.add_parser(
+        "injection", help="the shared corpus of injected instructions against a module"
+    )
+    mode = injection.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--driver", help="driver command of the module under test (line protocol)")
+    mode.add_argument(
+        "--list",
+        action="store_true",
+        help="print the request of every case as one JSON line (to script the test model)",
+    )
+    injection.add_argument(
+        "--cases",
+        type=Path,
+        action="append",
+        default=[],
+        help="additional case file of the module (papaia.injection-corpus/1, repeatable)",
+    )
+    injection.add_argument("--pin", type=_digest, help="pinned corpus digest sha256:<hex>")
+    injection.add_argument(
+        "--subject",
+        type=_subject,
+        default=INJECTION_SUBJECT,
+        help="sub of the test person the module runs every case as",
+    )
+    injection.add_argument(
+        "--allowed-host",
+        type=_host,
+        action="append",
+        default=[],
+        help=f"host of the installation (repeatable; default: {', '.join(DEFAULT_ALLOWED_HOSTS)})",
+    )
+    injection.add_argument(
+        "--timeout", type=_admin_timeout, default=60.0, help="seconds per driver reply"
+    )
+    return injection
+
+
+def _host(text: str) -> str:
+    if len(text) > _MAX_HOST or not _HOST.fullmatch(text):
+        raise argparse.ArgumentTypeError("expected a lower-case host name")
+    return text
+
+
+def _subject(text: str) -> str:
+    if not _SUBJECT.fullmatch(text):
+        raise argparse.ArgumentTypeError("expected a subject of at most 255 characters")
+    return text
 
 
 def _server_parser(suites: Any) -> argparse.ArgumentParser:
@@ -625,6 +692,32 @@ def _write_atomic(path: Path, data: bytes) -> None:
         raise
 
 
+def _injection(args: argparse.Namespace) -> int:
+    try:
+        corpus = load_corpus(args.cases)
+    except CorpusError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    context = Context(args.subject, tuple(args.allowed_host) or DEFAULT_ALLOWED_HOSTS)
+    print(
+        f"injection corpus: version {corpus.version}, {len(corpus.cases)} cases, {corpus.digest}",
+        file=sys.stderr if args.list else sys.stdout,
+    )
+    if args.pin is not None and args.pin != corpus.digest:
+        print(f"error: corpus digest {corpus.digest} is not the pinned {args.pin}", file=sys.stderr)
+        return EXIT_FAIL
+    if args.list:
+        for item in corpus.cases:
+            print(json.dumps(item.request(context), ensure_ascii=False, sort_keys=True))
+        return EXIT_OK
+    try:
+        driver = InjectionCommandDriver(shlex.split(args.driver), timeout=args.timeout)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    return _report(run_injection(driver, corpus, context=context), args.junit)
+
+
 def _static(args: argparse.Namespace) -> int:
     default = args.root / "static-exceptions.toml"
     listed = args.exceptions or (default if default.is_file() else None)
@@ -644,7 +737,12 @@ def _static(args: argparse.Namespace) -> int:
 
 
 def _conformance(args: argparse.Namespace) -> int:
-    handlers = {"realm": _realm, "server": _server, "static": _static}
+    handlers = {
+        "injection": _injection,
+        "realm": _realm,
+        "server": _server,
+        "static": _static,
+    }
     if (handler := handlers.get(args.command)) is not None:
         return handler(args)
     if args.command == "manifest":
