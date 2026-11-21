@@ -1,0 +1,25 @@
+# Fixed texts of the five states (interface spec 2.4, PLT-73), identical in
+# every module and in the proxy pages.
+#
+# Placeholders in braces: {module} (display name of a module) and {contact}
+# (contact point from the branding). Part 3 of a page ("Reference: ...") comes
+# from reference_label in codes.en.yaml.
+version: 1
+lang: en
+
+texts:
+  not_installed:
+    text: "{module} is not set up in this installation."
+  stopped:
+    text: "{module} is currently not reachable."
+  no_access:
+    title: No access
+    text: "You have no access to {module}."
+    todo: "You can get access through {contact}."
+    todo_without_contact: No contact point has been set.
+  not_found:
+    title: Not found or not permitted
+    text: This page does not exist, or you are not allowed to see it.
+    todo: Check the link or ask the person who sent it.
+  session_expired:
+    text: Your session had expired. Your entries are kept. Check them and send them again.

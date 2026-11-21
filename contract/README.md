@@ -29,5 +29,9 @@ function runs unchanged (Python, TypeScript, conformance suites).
 | `messages/codes.{de,en}.yaml` | Display texts per code after pattern 8 and class titles |
 | `messages/consequences.{de,en}.yaml` | Closed list of consequence sentences |
 | `messages/shell.{de,en}.yaml` | Fixed texts of the shell |
+| `messages/states.{de,en}.yaml` | Fixed texts of the five states (interface spec 2.4) |
+| `messages/patterns.{de,en}.yaml` | Fixed texts of the nine patterns (interface spec 3.5) |
+| `patterns/` | The nine patterns: description, states, mandatory markup, examples, timing |
+| `vectors/formats.json` | Pattern 9 formats, weekday per kind of time value, shared vectors |
 | `forbidden-patterns.yaml` | Patterns that never appear in text shown to people |
 | `instruction-patterns.yaml` | Text shaped like an instruction to a model, rejected in manifests |

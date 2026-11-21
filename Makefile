@@ -21,7 +21,7 @@ bootstrap: ## Install the Python and Node tool chains from the lock files
 	cd js && npm ci --ignore-scripts
 
 .PHONY: lint
-lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-static check-licenses check-notice check-tokens ## Run every linter and repository check
+lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-messages check-static check-licenses check-notice check-tokens ## Run every linter and repository check
 
 .PHONY: lint-py
 lint-py: ## ruff (lint and format check) and mypy --strict
@@ -51,6 +51,10 @@ check-words: ## Denied terms in tracked and new files
 check-glossary: ## Glossary against its schema, and the kit's own texts against the glossary
 	$(KIT) words glossary
 	$(KIT) words check --source templates --source docs --source mails --source messages
+
+.PHONY: check-messages
+check-messages: ## Forbidden patterns and language parity of the kit's message files
+	$(KIT) messages check
 
 .PHONY: check-static
 check-static: ## Static suite over the kit's package and the probe server (exceptions in static-exceptions.toml)
@@ -105,8 +109,9 @@ release-verify: ## Rebuild TAG locally and compare it with the registry REGISTRY
 	$(UV_RUN) python -I release/kit_release.py verify --tag "$(TAG)" --registry "$(REGISTRY)"
 
 .PHONY: test
-test: ## Unit tests
+test: ## Unit tests (Python and TypeScript)
 	$(UV_RUN) python -m pytest
+	cd js && npm run --silent test
 
 .PHONY: probe-live
 probe-live: ## Probe add-on in Docker: install, server suite, uninstall, residue check (PROJECT, PORT, SUBNET)

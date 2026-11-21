@@ -190,6 +190,40 @@ uv run --locked papaia-kit shell normalize page.html
 uv run --locked papaia-kit shell expected --check   # expected/ current for every input
 ```
 
+## Patterns, formats and fixed texts
+
+The nine patterns (table, form, saved, write into an integration, destructive
+action, empty, loading, error message, date/time/number) are described in
+`contract/patterns/README.md`, with example markup per state and language in
+`contract/patterns/examples/` and their classes in `dist/css/patterns.css`
+(layer `pk.patterns` of `papaia-kit.css`; source `tokens/patterns.css`). The
+fixed texts of the patterns and of the five states (not installed, stopped,
+no access, not found, session expired) are in
+`contract/messages/{patterns,states}.{de,en}.yaml`. The undo window is 15 s in
+every module (`papaia_kit.ui.messages.UNDO_WINDOW_S`, equal to the validity of
+`undo_token`).
+
+```python
+from papaia_kit.ui import formats, messages
+
+moment = formats.format_moment(due_at, kind="due", lang="de", time_zone="Europe/Berlin")
+moment.text  # "Sa., 07.03.2026, 14:05"
+formats.moment_html(moment)  # weekday in <span data-pk-weekday>, then <time>
+formats.format_number("1234567.5", "en")  # "1,234,567.5"
+messages.text("states", "de", "stopped.text", module="Data")
+messages.no_access_texts("en", module="Flow", contact=None)
+```
+
+Pattern 9 uses fixed patterns and the kit's own month list from
+`contract/vectors/formats.json`; the TypeScript binding (`formatMoment`,
+`formatNumber`, `momentHtml` of `@papaia/kit`) runs the same vectors. Time zones
+come from the system time zone database of the image.
+
+```sh
+uv run --locked papaia-kit messages check                 # the kit's message files
+uv run --locked papaia-kit messages check --dir messages  # a module's message files
+```
+
 ## Erasure journal
 
 `papaia_kit.erasure` is the only writer of the erasure journal. Each module with

@@ -1,0 +1,243 @@
+/* Recommended classes of the patterns (interface spec 3.5). Every value is a kit
+ * variable; mandatory are element, role, ARIA attributes, data-pk-* hooks and
+ * the fixed texts, see contract/patterns/README.md. */
+
+.pk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pk-space-2);
+  min-height: var(--pk-space-10);
+  padding: var(--pk-space-2) var(--pk-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--pk-radius-btn);
+  font-family: var(--pk-font-body);
+  font-size: var(--pk-text-sm);
+  font-weight: 600;
+  line-height: var(--pk-text-sm-line-height);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--pk-duration-base), border-color var(--pk-duration-base);
+}
+
+.pk-btn[data-pk-variant="primary"] {
+  background: var(--pk-color-primary);
+  color: var(--pk-color-on-primary);
+}
+
+.pk-btn[data-pk-variant="secondary"] {
+  background: var(--pk-color-surface-raised);
+  border-color: var(--pk-color-border);
+  color: var(--pk-color-text);
+}
+
+.pk-btn[data-pk-variant="danger"] {
+  background: var(--pk-color-error);
+  color: var(--pk-color-on-error);
+}
+
+.pk-btn[data-pk-variant="ghost"] {
+  background: transparent;
+  color: var(--pk-color-secondary);
+}
+
+.pk-btn:focus-visible,
+.pk-table-scroll:focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: var(--pk-focus-ring-offset);
+}
+
+.pk-btn:disabled,
+.pk-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Pattern 1: table. Focus outlines inside scroll containers are drawn inward. */
+.pk-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+}
+
+.pk-table-scroll :focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: -2px;
+}
+
+.pk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-table th,
+.pk-table td {
+  padding: var(--pk-space-2) var(--pk-space-3);
+  border-bottom: 1px solid var(--pk-color-border);
+  text-align: start;
+}
+
+.pk-table th {
+  color: var(--pk-color-text-muted);
+  font-weight: 600;
+}
+
+.pk-table th button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pk-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pk-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  padding-block: var(--pk-space-3);
+}
+
+/* Pattern 2: form. */
+.pk-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-1);
+  margin-block-end: var(--pk-space-4);
+}
+
+.pk-field input,
+.pk-field select,
+.pk-field textarea {
+  min-height: var(--pk-space-10);
+  padding: var(--pk-space-2) var(--pk-space-3);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-btn);
+  background: var(--pk-color-surface-raised);
+  color: var(--pk-color-text);
+  font: inherit;
+}
+
+.pk-field [aria-invalid="true"] {
+  border-color: var(--pk-color-error);
+}
+
+.pk-field-error {
+  margin: 0;
+  color: var(--pk-color-error);
+  font-size: var(--pk-text-sm);
+}
+
+.pk-error-summary {
+  margin-block-end: var(--pk-space-4);
+  padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-error);
+  border-radius: var(--pk-radius-box);
+}
+
+.pk-form-actions,
+.pk-dialog-actions {
+  display: flex;
+  gap: var(--pk-space-2);
+  justify-content: flex-start;
+}
+
+/* Dialog (patterns 2, 4, 5): native modal dialog. */
+.pk-dialog {
+  max-width: 32rem;
+  padding: var(--pk-space-6);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+  color: var(--pk-color-text);
+  box-shadow: var(--pk-shadow-peek);
+}
+
+.pk-confirm {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--pk-space-1) var(--pk-space-4);
+}
+
+.pk-confirm dt {
+  color: var(--pk-color-text-muted);
+}
+
+/* Patterns 3, 4, 5: toast messages, undo offer. */
+.pk-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+  color: var(--pk-color-text);
+}
+
+.pk-toast[data-pk-tone="success"] {
+  border-color: var(--pk-color-success);
+}
+
+/* Pattern 6: empty state. */
+.pk-empty {
+  padding: var(--pk-space-8) var(--pk-space-4);
+  text-align: center;
+  color: var(--pk-color-text-muted);
+}
+
+/* Pattern 7: loading. */
+.pk-loading {
+  padding: var(--pk-space-6) var(--pk-space-4);
+  color: var(--pk-color-text-muted);
+}
+
+/* Pattern 8: error message, three parts in fixed order. */
+.pk-error {
+  padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-error);
+  border-inline-start-width: var(--pk-space-1);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+  color: var(--pk-color-text);
+}
+
+.pk-error [data-pk-part] {
+  margin: 0 0 var(--pk-space-1);
+}
+
+.pk-error [data-pk-part="id"] {
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-sm);
+}
+
+.pk-error code,
+.pk-state-page code {
+  font-family: var(--pk-font-mono);
+}
+
+.pk-state-page {
+  max-width: 40rem;
+  padding-block: var(--pk-space-8);
+}
+
+/* Pattern 9: the weekday stays its own element before the date. */
+[data-pk-weekday] {
+  font-variant-numeric: tabular-nums;
+}
+
+.pk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

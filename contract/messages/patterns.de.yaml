@@ -1,0 +1,45 @@
+# Fixed texts of the nine patterns (interface spec 3.5, PLT-76, PLT-72).
+#
+# Placeholders in braces are filled by the module with values the person may
+# see anyway: {from}, {to}, {total} (row numbers), {integration}, {object},
+# {name} (display names), {time} (pattern 9 text), {id} (correlation id),
+# {period} (restore period), {count} (number of objects), {affected} (number
+# or names of the people, groups, workflows or dashboards affected).
+# Sentences of pattern 8 come from codes.de.yaml and consequences.de.yaml.
+version: 1
+lang: de
+
+texts:
+  table_range: "{from}–{to} von {total}"
+  table_previous: Vorherige Seite
+  table_next: Nächste Seite
+  row_actions: Weitere Aktionen
+  required: (Pflicht)
+  error_summary: Prüfen Sie die markierten Angaben.
+  cancel: Abbrechen
+  discard_title: Änderungen verwerfen?
+  discard_text: Ihre Änderungen auf dieser Seite gehen verloren.
+  discard: Verwerfen
+  keep_editing: Weiter bearbeiten
+  saved: Gespeichert.
+  confirm_title: "In {integration} schreiben?"
+  confirm_integration: Anbindung
+  confirm_function: Funktion
+  confirm_object: Objekt
+  confirm_button: Ausführen
+  receipt: "Ausgeführt am {time}. Kennung: {id}"
+  delete: Löschen
+  destructive_title: "„{object}“ löschen?"
+  destructive_final: "„{object}“ wird endgültig gelöscht."
+  destructive_restorable: "„{object}“ wird gelöscht und kann {period} wiederhergestellt werden."
+  destructive_many: "{count} Einträge werden endgültig gelöscht."
+  type_name: "Geben Sie zur Bestätigung „{name}“ ein."
+  affects_others: "Betroffen: {affected}."
+  undo: Rückgängig
+  undone: Rückgängig gemacht.
+  loading: Wird geladen …
+  loading_slow: Das dauert länger als üblich.
+  loading_failed: Die Daten konnten nicht geladen werden.
+  retry: Erneut versuchen
+  copy_reference: Kennung kopieren
+  close: Schließen

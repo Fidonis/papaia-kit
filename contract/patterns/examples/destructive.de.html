@@ -1,0 +1,46 @@
+<!-- Pattern 5: destructive action. Default focus on cancel, so Enter deletes nothing. -->
+<section data-pk-example="final">
+  <dialog class="pk-dialog" aria-labelledby="delete-title" aria-describedby="delete-text" open>
+    <h2 id="delete-title">„Monatszahlen“ löschen?</h2>
+    <p id="delete-text">„Monatszahlen“ wird endgültig gelöscht.</p>
+    <form method="post" class="pk-dialog-actions">
+      <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Abbrechen</button>
+      <button type="submit" class="pk-btn" data-pk-variant="danger">Löschen</button>
+    </form>
+  </dialog>
+</section>
+<section data-pk-example="restorable">
+  <dialog class="pk-dialog" aria-labelledby="restore-title" aria-describedby="restore-text" open>
+    <h2 id="restore-title">„Monatszahlen“ löschen?</h2>
+    <p id="restore-text">„Monatszahlen“ wird gelöscht und kann 30 Tage lang wiederhergestellt werden.</p>
+    <form method="post" class="pk-dialog-actions">
+      <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Abbrechen</button>
+      <button type="submit" class="pk-btn" data-pk-variant="danger">Löschen</button>
+    </form>
+  </dialog>
+</section>
+<!-- More than one object, or an effect on others: number, affected and typed name. -->
+<section data-pk-example="many">
+  <dialog class="pk-dialog" aria-labelledby="many-title" aria-describedby="many-text" open>
+    <h2 id="many-title">3 Einträge werden endgültig gelöscht.</h2>
+    <p id="many-text">Betroffen: 2 Abläufe, 1 Dashboard.</p>
+    <form method="post">
+      <div class="pk-field">
+        <label for="confirm-name">Geben Sie zur Bestätigung „Monatszahlen“ ein.</label>
+        <input id="confirm-name" name="confirm_name" required aria-required="true" autocomplete="off">
+      </div>
+      <div class="pk-dialog-actions">
+        <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Abbrechen</button>
+        <button type="submit" class="pk-btn" data-pk-variant="danger">Löschen</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+<!-- After a reversible delete: undo for 15 s, the same window as in pattern 4. -->
+<section data-pk-example="undo">
+  <div class="pk-toast" role="status" data-pk-undo-ms="15000">
+    <span>Bericht „Monatszahlen“ gelöscht.</span>
+    <form method="post"><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost">Rückgängig</button></form>
+  </div>
+  <div class="pk-toast" role="status">Rückgängig gemacht.</div>
+</section>

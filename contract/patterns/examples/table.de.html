@@ -1,0 +1,29 @@
+<!-- Pattern 1: table. Sort buttons in the header, aria-sort on the sorted column. -->
+<section data-pk-example="default">
+  <div class="pk-table-scroll" tabindex="0" aria-label="Rechnungen, waagerecht rollbar">
+    <table class="pk-table">
+      <thead>
+        <tr>
+          <th scope="col" aria-sort="ascending"><button type="button" aria-label="Nach Name sortieren">Name</button></th>
+          <th scope="col"><button type="button" aria-label="Nach Eingang sortieren">Eingang</button></th>
+          <th scope="col" class="pk-num">Betrag</th>
+          <th scope="col"><span class="pk-sr-only">Weitere Aktionen</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Rechnung 1001</td><td><time datetime="2026-03-07T14:05:00+01:00">07.03.2026, 14:05</time></td><td class="pk-num"><data value="1234567.5">1.234.567,5</data></td><td><a href="#r1">Öffnen</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- From 50 rows on: pages with the range in the fixed wording. -->
+<section data-pk-example="paged">
+  <div class="pk-table-scroll" tabindex="0" aria-label="Rechnungen, waagerecht rollbar">
+    <table class="pk-table"><tbody><tr><td>Rechnung 1001</td></tr></tbody></table>
+  </div>
+  <nav class="pk-pager" aria-label="Seiten">
+    <p data-pk-range>1–50 von 120</p>
+    <a class="pk-btn" data-pk-variant="ghost" aria-disabled="true">Vorherige Seite</a>
+    <a class="pk-btn" data-pk-variant="ghost" href="?page=2">Nächste Seite</a>
+  </nav>
+</section>

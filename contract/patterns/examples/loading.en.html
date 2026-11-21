@@ -1,0 +1,14 @@
+<!-- Pattern 7: loading. Shown after 0.3 s, second stage after 10 s, abort after 30 s. -->
+<section data-pk-example="loading">
+  <div class="pk-loading" data-pk-state="loading" aria-busy="true"><p>Loading …</p></div>
+</section>
+<section data-pk-example="slow">
+  <div class="pk-loading" data-pk-state="loading" aria-busy="true"><p>Loading …</p><p>This is taking longer than usual.</p></div>
+</section>
+<section data-pk-example="failed">
+  <div class="pk-error" role="alert">
+    <p data-pk-part="what">The data could not be loaded. <span data-pk-part="consequence">Nothing was changed.</span></p>
+    <p data-pk-part="todo"><button type="button" class="pk-btn" data-pk-variant="secondary">Try again</button></p>
+    <p data-pk-part="id">Reference: <code>c7a1e2</code></p>
+  </div>
+</section>

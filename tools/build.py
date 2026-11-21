@@ -74,6 +74,8 @@ _KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _SPDX = re.compile(r"^[A-Za-z0-9.-]{1,64}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_CSS_VAR = re.compile(r"var\((--[A-Za-z0-9-]+)")
+_FOREIGN_CSS = re.compile(r"@import|url\(|#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")
 _URL = re.compile(r"^https://[A-Za-z0-9.-]+/[A-Za-z0-9._~/@%+-]*$")
 
 # SVG subset accepted for icons: one <svg> with drawing elements only.
@@ -404,6 +406,23 @@ def preset(tokens: TokenSet) -> str:
 # --- generation ----------------------------------------------------------------------
 
 
+def patterns_css(source: Path) -> str:
+    """``tokens/patterns.css``: the pattern classes, kit variables only, no import or host."""
+    path = source / "patterns.css"
+    if path.is_symlink() or not path.is_file():
+        raise BuildError(f"{path.name}: missing or not a regular file")
+    data = path.read_bytes()
+    if len(data) > MAX_REGISTER_BYTES:
+        raise BuildError(f"{path.name}: larger than {MAX_REGISTER_BYTES} bytes")
+    text = data.decode("utf-8")
+    if _FOREIGN_CSS.search(text):
+        raise BuildError(f"{path.name}: @import, url() or a literal colour is not allowed")
+    for name in _CSS_VAR.findall(text):
+        if not name.startswith("--pk-"):
+            raise BuildError(f"{path.name}: {name} is not a kit variable")
+    return text if text.endswith("\n") else text + "\n"
+
+
 def generate(root: Path) -> dict[str, bytes]:
     """Every generated file (path relative to ``dist/``) with its content."""
     source = root / "tokens"
@@ -428,13 +447,21 @@ def generate(root: Path) -> dict[str, bytes]:
     css = (header + body).encode("utf-8")
     shell_css = _source_text(root / "ui" / "shell.css")
     shell_js = _source_text(root / "ui" / "shell.js")
+    patterns = patterns_css(source)
+    patterns_header = f"/* {GENERATED.format(source='patterns.css')} */\n"
     combined = (
-        f"/* {SHELL_GENERATED.format(source='tokens/papaia.tokens.json and ui/shell.css')} */\n"
-        f"{LAYERS}\n\n@layer pk.tokens {{\n{body}}}\n\n@layer pk.shell {{\n{shell_css}}}\n"
+        "/* "
+        + SHELL_GENERATED.format(
+            source="tokens/papaia.tokens.json, ui/shell.css and tokens/patterns.css"
+        )
+        + " */\n"
+        f"{LAYERS}\n\n@layer pk.tokens {{\n{body}}}\n\n@layer pk.shell {{\n{shell_css}}}\n\n"
+        f"@layer pk.patterns {{\n{patterns}}}\n"
     )
     out: dict[str, bytes] = {
         "css/tokens.css": css,
         "css/shell.css": _generated("ui/shell.css", shell_css),
+        "css/patterns.css": (patterns_header + patterns).encode("utf-8"),
         "css/papaia-kit.css": combined.encode("utf-8"),
         "js/shell.js": _generated("ui/shell.js", shell_js),
         "tailwind/preset.cjs": preset(tokens).encode("utf-8"),

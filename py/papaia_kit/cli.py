@@ -105,6 +105,7 @@ from papaia_kit.repo import (
     write_baseline,
 )
 from papaia_kit.ui import shell_cli, words_cli
+from papaia_kit.ui.messages import MessageError, check_message_dir
 from papaia_kit.ui.tokens import (
     ContrastPairError,
     TokenError,
@@ -153,6 +154,14 @@ def _tokens_parser(groups: Any) -> None:
     contrast.add_argument("--pairs", type=Path, help="pair list (default: the kit's)")
 
 
+def _messages_parser(groups: Any) -> None:
+    """Arguments of ``messages``; ``groups`` is the top-level subparsers action."""
+    messages = groups.add_parser("messages", help="fixed texts of states and patterns")
+    msg = messages.add_subparsers(dest="command", required=True)
+    check = msg.add_parser("check", help="forbidden patterns and language parity of message files")
+    check.add_argument("--dir", type=Path, help="message directory (default: the kit's)")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="papaia-kit", description=__doc__)
     parser.add_argument("--version", action="version", version=f"papaia-kit {__version__}")
@@ -194,6 +203,7 @@ def _parser() -> argparse.ArgumentParser:
 
     _tokens_parser(groups)
     shell_cli.add_parser(groups)
+    _messages_parser(groups)
 
     conformance = groups.add_parser("conformance", help="conformance suites of the contract")
     suites = conformance.add_subparsers(dest="command", required=True)
@@ -947,6 +957,20 @@ def _tokens(args: argparse.Namespace) -> int:
     return EXIT_OK if all(r.ok for r in results) else EXIT_FAIL
 
 
+def _messages(args: argparse.Namespace) -> int:
+    try:
+        findings = check_message_dir(args.dir)
+    except MessageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    for finding in findings:
+        print(f"{finding.location}: {finding.pattern}: {finding.detail}")
+    if findings:
+        return EXIT_FAIL
+    print("messages: no forbidden pattern, languages agree")
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
@@ -960,6 +984,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "words": words_cli.run,
         "tokens": _tokens,
         "shell": shell_cli.run,
+        "messages": _messages,
     }
     try:
         return handlers[args.group](args)

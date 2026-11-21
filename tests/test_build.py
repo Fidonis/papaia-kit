@@ -349,3 +349,30 @@ def test_licenses_of_shipped_media_travel_with_them() -> None:
     }
     icons = {p.name for p in (DIST / "icons").glob("LICENSE-*")}
     assert icons == {"LICENSE-ISC-Lucide.txt", "LICENSE-MIT-papaia-manager.txt"}
+
+
+# --- patterns.css -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        ".pk-x { color: #ff0000; }",
+        ".pk-x { color: rgb(1 2 3); }",
+        ".pk-x { color: var(--daisy-primary); }",
+        '@import "https://cdn.example.test/x.css";',
+        ".pk-x { background: url(x.png); }",
+    ],
+)
+def test_patterns_css_refuses_foreign_values(rule: str, source: Path) -> None:
+    css = source / "tokens" / "patterns.css"
+    css.write_text(css.read_text(encoding="utf-8") + rule + "\n", encoding="utf-8")
+    with pytest.raises(build.BuildError, match=r"patterns\.css"):
+        build.generate(source)
+
+
+def test_patterns_css_is_layered_after_the_tokens() -> None:
+    css = (DIST / "css" / "papaia-kit.css").read_text(encoding="utf-8")
+    patterns = (DIST / "css" / "patterns.css").read_text(encoding="utf-8")
+    body = patterns.split("\n", 1)[1]
+    assert f"@layer pk.patterns {{\n{body}}}\n" in css

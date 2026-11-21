@@ -20,6 +20,24 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   menu has exactly four top-level entries. `dist/css/shell.css` (layer
   `pk.shell` of `papaia-kit.css`) and the dependency-free `dist/js/shell.js`
   are generated from `ui/`. New runtime dependency: Jinja2.
+- Patterns: the nine interaction patterns in `contract/patterns/`
+  (description, states with mandatory elements and fixed text keys, example
+  markup per state in German and English, timing with the undo window of
+  15 s for patterns 4 and 5), `papaia_kit.ui.patterns.check_example`, and
+  `dist/css/patterns.css` from `tokens/patterns.css` as layer `pk.patterns`
+  of `papaia-kit.css` (kit variables only; no variable value changed).
+- Fixed texts: `contract/messages/states.{de,en}.yaml` (not installed,
+  stopped, no access, not found, session expired) and
+  `contract/messages/patterns.{de,en}.yaml`; `papaia_kit.ui.messages` fills
+  them, and `papaia-kit messages check` (target `check-messages`) runs the
+  forbidden patterns over every message file of a directory and compares the
+  languages.
+- Formats: `contract/vectors/formats.json` with fixed date, time and number
+  formats, the weekday per kind of time value (due, reminder, next run: yes;
+  log, version, data state: no) and shared vectors; `papaia_kit.ui.formats`
+  and the TypeScript functions `formatMoment`, `formatNumber`, `momentHtml`
+  run them (`make test` now also runs the TypeScript tests).
+
 - Tasks: schema `task-item.v1` (`papaia.task-item/1`) with the bodies of
   `GET /api/v1/me/tasks` and `/summary`, and `papaia_kit.tasks.collect()`,
   which reads Flow, Data and Studio with the person's exchanged token, merges,

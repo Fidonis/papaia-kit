@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "description": "Pattern 9: fixed formats for dates, times and numbers, the kinds of time value with or without weekday, and the shared test vectors. Python (papaia_kit.ui.formats) and TypeScript (@papaia/kit formats) run the same vectors.",
+  "languages": {
+    "de": {
+      "date": "{dd}.{mm}.{yyyy}",
+      "time": "{HH}:{MM}",
+      "weekdays": ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."],
+      "weekday_separator": ", ",
+      "date_time_separator": ", ",
+      "decimal": ",",
+      "group": "."
+    },
+    "en": {
+      "date": "{d} {mon} {yyyy}",
+      "time": "{HH}:{MM}",
+      "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "weekday_separator": " ",
+      "date_time_separator": ", ",
+      "decimal": ".",
+      "group": ","
+    }
+  },
+  "kinds": {
+    "due": {"weekday": true},
+    "reminder": {"weekday": true},
+    "next_run": {"weekday": true},
+    "log": {"weekday": false},
+    "version": {"weekday": false},
+    "data_state": {"weekday": false}
+  },
+  "vectors": {
+    "moments": [
+      {"name": "a8-de-log", "value": "2026-03-07T14:05:00+01:00", "time_zone": "Europe/Berlin", "lang": "de", "kind": "log",
+       "weekday": null, "date": "07.03.2026", "time": "14:05", "iso": "2026-03-07T14:05:00+01:00", "text": "07.03.2026, 14:05"},
+      {"name": "a8-en-log", "value": "2026-03-07T14:05:00+01:00", "time_zone": "Europe/Berlin", "lang": "en", "kind": "log",
+       "weekday": null, "date": "7 Mar 2026", "time": "14:05", "iso": "2026-03-07T14:05:00+01:00", "text": "7 Mar 2026, 14:05"},
+      {"name": "a8-de-due", "value": "2026-03-07T14:05:00+01:00", "time_zone": "Europe/Berlin", "lang": "de", "kind": "due",
+       "weekday": "Sa.", "date": "07.03.2026", "time": "14:05", "iso": "2026-03-07T14:05:00+01:00", "text": "Sa., 07.03.2026, 14:05"},
+      {"name": "a8-en-due", "value": "2026-03-07T14:05:00+01:00", "time_zone": "Europe/Berlin", "lang": "en", "kind": "due",
+       "weekday": "Sat", "date": "7 Mar 2026", "time": "14:05", "iso": "2026-03-07T14:05:00+01:00", "text": "Sat 7 Mar 2026, 14:05"},
+      {"name": "reminder-de-sunday", "value": "2026-03-08T09:00:00+01:00", "time_zone": "Europe/Berlin", "lang": "de", "kind": "reminder",
+       "weekday": "So.", "date": "08.03.2026", "time": "09:00", "iso": "2026-03-08T09:00:00+01:00", "text": "So., 08.03.2026, 09:00"},
+      {"name": "next-run-en-summer-time", "value": "2026-03-29T01:30:00+00:00", "time_zone": "Europe/Berlin", "lang": "en", "kind": "next_run",
+       "weekday": "Sun", "date": "29 Mar 2026", "time": "03:30", "iso": "2026-03-29T03:30:00+02:00", "text": "Sun 29 Mar 2026, 03:30"},
+      {"name": "data-state-en-september", "value": "2026-09-15T08:00:00+02:00", "time_zone": "Europe/Berlin", "lang": "en", "kind": "data_state",
+       "weekday": null, "date": "15 Sep 2026", "time": "08:00", "iso": "2026-09-15T08:00:00+02:00", "text": "15 Sep 2026, 08:00"},
+      {"name": "version-de-new-york", "value": "2026-03-07T02:30:00+00:00", "time_zone": "America/New_York", "lang": "de", "kind": "version",
+       "weekday": null, "date": "06.03.2026", "time": "21:30", "iso": "2026-03-06T21:30:00-05:00", "text": "06.03.2026, 21:30"},
+      {"name": "log-en-utc-seconds-cut", "value": "2026-12-31T23:59:59+00:00", "time_zone": "UTC", "lang": "en", "kind": "log",
+       "weekday": null, "date": "31 Dec 2026", "time": "23:59", "iso": "2026-12-31T23:59:59+00:00", "text": "31 Dec 2026, 23:59"},
+      {"name": "due-de-new-year", "value": "2026-12-31T23:30:00+00:00", "time_zone": "Europe/Berlin", "lang": "de", "kind": "due",
+       "weekday": "Fr.", "date": "01.01.2027", "time": "00:30", "iso": "2027-01-01T00:30:00+01:00", "text": "Fr., 01.01.2027, 00:30"}
+    ],
+    "numbers": [
+      {"name": "a8-de", "value": "1234567.5", "lang": "de", "decimals": null, "expected": "1.234.567,5"},
+      {"name": "a8-en", "value": "1234567.5", "lang": "en", "decimals": null, "expected": "1,234,567.5"},
+      {"name": "zero", "value": "0", "lang": "de", "decimals": null, "expected": "0"},
+      {"name": "below-group", "value": "999", "lang": "en", "decimals": null, "expected": "999"},
+      {"name": "one-group-en", "value": "1000", "lang": "en", "decimals": null, "expected": "1,000"},
+      {"name": "negative-de", "value": "-1234", "lang": "de", "decimals": null, "expected": "-1.234"},
+      {"name": "pad-decimals-de", "value": "1234.5", "lang": "de", "decimals": 2, "expected": "1.234,50"},
+      {"name": "round-half-up-de", "value": "2.345", "lang": "de", "decimals": 2, "expected": "2,35"},
+      {"name": "round-half-up-en", "value": "0.125", "lang": "en", "decimals": 2, "expected": "0.13"},
+      {"name": "negative-rounds-to-zero", "value": "-0.004", "lang": "en", "decimals": 2, "expected": "0.00"},
+      {"name": "no-decimals", "value": "12.5", "lang": "de", "decimals": 0, "expected": "13"},
+      {"name": "carry-into-group", "value": "999999.96", "lang": "en", "decimals": 1, "expected": "1,000,000.0"}
+    ]
+  }
+}

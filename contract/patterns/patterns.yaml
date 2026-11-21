@@ -1,0 +1,173 @@
+# The nine patterns (interface spec 3.5, PLT-76) as data: the states each one
+# has, the elements a state must contain and the fixed texts it shows.
+#
+# Example markup per pattern and language: examples/<id>.<lang>.html, one
+# <section data-pk-example="<state>"> per state. `require` lists elements by
+# tag and attributes (a value of null means "attribute present"); `texts`
+# lists keys of contract/messages/patterns.<lang>.yaml (or states.<lang>.yaml
+# with the prefix "states.") that appear in the state's visible text, with
+# placeholders standing for any value; `shows` is the exact visible text of
+# the state per language. README.md is the prose description.
+version: 1
+
+timing:
+  # RE-73, D-08: one value in all modules, equal to the validity of undo_token.
+  undo_window_s: 15
+  loading_indicator_delay_ms: 300
+  loading_slow_after_s: 10
+  loading_abort_after_s: 30
+  toast_success_min_s: 6
+
+patterns:
+  - number: 1
+    id: table
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {class: pk-table-scroll, tabindex: "0", aria-label: null}}
+          - {tag: table}
+          - {tag: th, attrs: {scope: col, aria-sort: ascending}}
+          - {tag: button, attrs: {type: button}}
+        texts: [row_actions]
+      paged:
+        require:
+          - {tag: table}
+          - {tag: nav, attrs: {aria-label: null}}
+          - {tag: p, attrs: {data-pk-range: null}}
+        texts: [table_range, table_previous, table_next]
+  - number: 2
+    id: form
+    states:
+      default:
+        require:
+          - {tag: label, attrs: {for: null}}
+          - {tag: input, attrs: {required: null, aria-required: "true"}}
+          - {tag: button, attrs: {class: pk-btn, data-pk-variant: primary}}
+        texts: [required, cancel]
+      error:
+        require:
+          - {tag: div, attrs: {role: alert, tabindex: "-1"}}
+          - {tag: input, attrs: {aria-invalid: "true", aria-describedby: null}}
+          - {tag: p, attrs: {class: pk-field-error}}
+        texts: [error_summary]
+      discard:
+        require:
+          - {tag: dialog, attrs: {aria-labelledby: null}}
+          - {tag: button, attrs: {autofocus: null}}
+        texts: [discard_title, discard_text, discard, keep_editing]
+  - number: 3
+    id: saved
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {role: status}}
+        texts: [saved]
+  - number: 4
+    id: confirm
+    states:
+      dialog:
+        require:
+          - {tag: dialog, attrs: {aria-labelledby: null, aria-describedby: null}}
+          - {tag: dd, attrs: {data-pk-confirm: integration}}
+          - {tag: dd, attrs: {data-pk-confirm: function}}
+          - {tag: dd, attrs: {data-pk-confirm: object}}
+        texts: [confirm_title, confirm_integration, confirm_function, confirm_object, confirm_button, cancel]
+      receipt:
+        require:
+          - {tag: div, attrs: {role: status, data-pk-receipt: null}}
+          - {tag: time, attrs: {datetime: null}}
+        texts: [receipt]
+      undo:
+        require:
+          - {tag: div, attrs: {role: status, data-pk-undo-ms: "15000"}}
+          - {tag: button, attrs: {type: submit}}
+        texts: [undo]
+  - number: 5
+    id: destructive
+    states:
+      final:
+        require:
+          - {tag: dialog, attrs: {aria-labelledby: null, aria-describedby: null}}
+          - {tag: button, attrs: {autofocus: null}}
+          - {tag: button, attrs: {data-pk-variant: danger}}
+        texts: [destructive_title, destructive_final, cancel, delete]
+      restorable:
+        require:
+          - {tag: dialog}
+          - {tag: button, attrs: {autofocus: null}}
+        texts: [destructive_restorable, cancel, delete]
+      many:
+        require:
+          - {tag: dialog}
+          - {tag: input, attrs: {required: null}}
+          - {tag: button, attrs: {autofocus: null}}
+        texts: [destructive_many, type_name, affects_others]
+      undo:
+        require:
+          - {tag: div, attrs: {role: status, data-pk-undo-ms: "15000"}}
+          - {tag: button, attrs: {type: submit}}
+        texts: [undone, undo]
+  - number: 6
+    id: empty
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {class: pk-empty, data-pk-state: empty}}
+        texts: []
+  - number: 7
+    id: loading
+    states:
+      loading:
+        require:
+          - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
+        texts: [loading]
+      slow:
+        require:
+          - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
+        texts: [loading_slow]
+      failed:
+        require:
+          - {tag: div, attrs: {class: pk-error, role: alert}}
+          - {tag: span, attrs: {data-pk-part: consequence}}
+          - {tag: button, attrs: {type: button}}
+        texts: [loading_failed, retry]
+  - number: 8
+    id: error
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {class: pk-error, role: alert}}
+          - {tag: p, attrs: {data-pk-part: what}}
+          - {tag: span, attrs: {data-pk-part: consequence}}
+          - {tag: p, attrs: {data-pk-part: todo}}
+          - {tag: p, attrs: {data-pk-part: id}}
+        texts: [copy_reference]
+      no_access:
+        require:
+          - {tag: h1}
+          - {tag: p, attrs: {data-pk-part: id}}
+        texts: [states.no_access.title, states.no_access.text, states.no_access.todo]
+      not_found:
+        require:
+          - {tag: h1}
+          - {tag: p, attrs: {data-pk-part: id}}
+        texts: [states.not_found.title, states.not_found.text, states.not_found.todo]
+  - number: 9
+    id: datetime
+    states:
+      with_weekday:
+        require:
+          - {tag: span, attrs: {data-pk-weekday: null}}
+          - {tag: time, attrs: {datetime: "2026-03-07T14:05:00+01:00"}}
+        texts: []
+        shows: {de: "Sa., 07.03.2026, 14:05", en: "Sat 7 Mar 2026, 14:05"}
+      without_weekday:
+        require:
+          - {tag: time, attrs: {datetime: "2026-03-07T14:05:00+01:00"}}
+        texts: []
+        shows: {de: "07.03.2026, 14:05", en: "7 Mar 2026, 14:05"}
+      number:
+        require:
+          - {tag: data, attrs: {value: "1234567.5"}}
+        texts: []
+        shows: {de: "1.234.567,5", en: "1,234,567.5"}
