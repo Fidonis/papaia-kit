@@ -7,6 +7,17 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Erasure: `ErasureJournal.retain()` is the retention run of the journal. It
+  removes entries older than the oldest restore point plus 30 days and older
+  than `--offsite-retention` (default 90 days) plus 30 days, only as a prefix
+  by `seq`, never the newest entry of a file and never one line of an entry
+  without the others. The cutoff is recorded at the target and in the local
+  copy, so places that missed the run never deliver the removed entries
+  again. Each run writes one `retention_run` row (`count`, `seq`,
+  `delivered`, `renumbered`).
+
 ## [0.1.4] - 2026-11-21
 
 Release for the four-eyes setting (E-18): the core vendors it to publish

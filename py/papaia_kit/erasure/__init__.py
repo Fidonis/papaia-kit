@@ -5,7 +5,8 @@ Every module with personal data writes one journal through this package
 ``<backup target>/erasure-journal/<module>.jsonl``, a local copy in the volume
 ``papaia-erasure`` and an optional mirror. Lines carry references only:
 ``subject_ref`` is ``HMAC-SHA256(erasure-hmac, sub)``, ``object_ref`` names
-the object. After a restore, :func:`replay` applies the journal again; only
+the object. :meth:`ErasureJournal.retain` is the retention run. After a restore,
+:func:`replay` applies the journal again; only
 ``papaia-ctl restore``, ``rollback``, ``recover-snapshot`` and the core start
 gate call it. Every journal write and every replay is audited as a
 ``papaia.audit/1`` row without content.
@@ -54,6 +55,11 @@ from papaia_kit.erasure._lifecycle import (
     parse_lifecycle_request,
 )
 from papaia_kit.erasure._replay import ReplayError, ReplayResult, ReplayTrigger, replay
+from papaia_kit.erasure._retention import (
+    OFFSITE_RETENTION_DAYS,
+    RETENTION_MARGIN_DAYS,
+    RetentionResult,
+)
 
 __all__ = [
     "CORE_SOURCES",
@@ -61,6 +67,8 @@ __all__ = [
     "EPOCH_FORMAT",
     "EPOCH_SCHEMA",
     "JOURNAL_SCHEMA",
+    "OFFSITE_RETENTION_DAYS",
+    "RETENTION_MARGIN_DAYS",
     "STATE_EPOCH_BEHIND_MESSAGE",
     "AuditSink",
     "Epoch",
@@ -85,6 +93,7 @@ __all__ = [
     "ReplayError",
     "ReplayResult",
     "ReplayTrigger",
+    "RetentionResult",
     "StartGate",
     "StateEpochCheck",
     "check_state_epoch",

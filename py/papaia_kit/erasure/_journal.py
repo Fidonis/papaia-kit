@@ -10,7 +10,7 @@ import threading
 import uuid
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
@@ -37,6 +37,16 @@ from papaia_kit.erasure._entry import (
     check_object_ref,
     check_reason,
     format_at,
+)
+from papaia_kit.erasure._retention import (
+    OFFSITE_RETENTION_DAYS,
+    RETENTION_MARGIN_DAYS,
+    RetentionResult,
+    check_offsite_days,
+    check_restore_point,
+    parse_floor,
+    removable_through,
+    retention_cutoff,
 )
 
 _FILE_MODE = 0o640
@@ -200,6 +210,49 @@ def _append(path: Path, lines: Iterable[JournalEntry]) -> None:
             os.close(dir_fd)
 
 
+def _replace_file(path: Path, data: bytes) -> None:
+    """Replace ``path`` with ``data`` in one step: temporary file, fsync, rename.
+
+    A stale temporary file (also a planted symlink) is removed first and the
+    new one is created exclusively without following symlinks, so the write
+    never lands outside the directory. Readers see the old or the new content,
+    never a mix.
+    """
+    tmp = path.with_name(path.name + ".tmp")
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(tmp)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_NOFOLLOW | _O_CLOEXEC, _FILE_MODE)
+    try:
+        view = memoryview(data)
+        while view:
+            written = os.write(fd, view)
+            view = view[written:]
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    try:
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+    dir_fd = os.open(path.parent, os.O_RDONLY | _O_CLOEXEC)
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
+
+
+def _read_floor(path: Path) -> str | None:
+    """Cutoff of the last retention run recorded at one place, or None."""
+    try:
+        fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as fh:
+        return parse_floor(fh.read(64))
+
+
 def _collapse(module: str, lines: Iterable[JournalEntry]) -> dict[str, JournalEntry]:
     """One entry per id in one place: the last line of an id wins.
 
@@ -298,6 +351,7 @@ class _Place:
     entries: dict[str, JournalEntry] = field(default_factory=dict)
     problem: str | None = None
     salvaged: dict[str, int] = field(default_factory=dict)
+    floor: str | None = None  # cutoff of the last retention run recorded here
 
     @property
     def usable(self) -> bool:
@@ -380,6 +434,14 @@ class ErasureJournal:
         return self._local_dir / f".{self.module}.renumbered"
 
     @property
+    def _floor_file(self) -> str:
+        # "<at>": entries older than this were removed by a retention run.
+        # Kept at the target and in the local copy, so a place that missed the
+        # run (a mirror that was away, a local copy from a VM backup) never
+        # delivers those entries again.
+        return f".{self.module}.retained"
+
+    @property
     def _final_marker(self) -> Path:
         # "<seq> <id>": every line of the local copy up to this seq is the
         # target's final line. Kept next to the lines, so a restored volume
@@ -434,6 +496,15 @@ class ErasureJournal:
     def _load(self) -> tuple[_Place, _Place, _Place | None]:
         local = self._read("local copy", self._local_dir)
         target = self._read("target", self._target_dir)
+        local.floor = _read_floor(self._local_dir / self._floor_file)
+        target.floor = _read_floor(self._target_dir / self._floor_file)
+        if local.floor or target.floor:
+            # A run never records a cutoff later than 30 days ago. A later one is
+            # damaged or planted and would keep fresh deletions from the target.
+            latest = format_at(self._clock() - timedelta(days=RETENTION_MARGIN_DAYS))
+            for place in (local, target):
+                if place.floor is not None and place.floor > latest:
+                    place.floor = None
         mirror = None if self._mirror_dir is None else self._read("mirror", self._mirror_dir)
         return local, target, mirror
 
@@ -507,6 +578,18 @@ class ErasureJournal:
                 target.problem = f"target: changed the line of final seq {entry.seq}"
                 return
 
+    # --- retention floor -----------------------------------------------------
+
+    @staticmethod
+    def _floor(local: _Place, target: _Place) -> str | None:
+        floors = [f for f in (local.floor, target.floor) if f is not None]
+        return max(floors, default=None)
+
+    @staticmethod
+    def _retired(entry: JournalEntry, target: _Place, floor: str | None) -> bool:
+        """An entry a retention run removed at the target; it is never delivered again."""
+        return floor is not None and entry.at < floor and entry.id not in target.entries
+
     # --- delivering ----------------------------------------------------------
 
     @staticmethod
@@ -553,10 +636,11 @@ class ErasureJournal:
     ) -> bool:
         """Deliver what the target lacks, by id, from the local copy, then the mirror."""
         pending: dict[str, JournalEntry] = {}
+        floor = self._floor(local, target)
         for source in (local, mirror):
             if source is not None and source.usable:
                 for entry in source.entries.values():
-                    if entry.id not in target.entries:
+                    if entry.id not in target.entries and not self._retired(entry, target, floor):
                         pending.setdefault(entry.id, entry)
         end = self._end(target)
         delivered: list[JournalEntry] = []
@@ -592,9 +676,10 @@ class ErasureJournal:
             return view
         taken = {e.seq for e in view.values()}
         end = self._end(local, target, mirror)
+        floor = self._floor(local, target)
         for line in sorted(mirror.entries.values(), key=lambda e: e.seq):
             entry = line
-            if entry.id in view:
+            if entry.id in view or self._retired(entry, target, floor):
                 continue
             if entry.seq in taken:
                 end += 1
@@ -655,10 +740,14 @@ class ErasureJournal:
 
     def _status(self, local: _Place, target: _Place, mirror: _Place | None) -> JournalStatus:
         known: dict[str, JournalEntry] = {}
+        # entries a retention run removed at the target are not pending anywhere;
+        # without a usable target that cannot be told, and every entry counts
+        floor = self._floor(local, target) if target.usable else None
         for place in (target, local, mirror):
             if place is not None and place.usable:
                 for entry_id, entry in place.entries.items():
-                    known.setdefault(entry_id, entry)
+                    if not self._retired(entry, target, floor):
+                        known.setdefault(entry_id, entry)
         ids = set(known)
         for place in (local, mirror):
             if place is not None:
@@ -833,6 +922,132 @@ class ErasureJournal:
         finally:
             if tally.delivered:
                 self._audit_row("erasure_journal_flushed", cid, tally.detail())
+
+    def retain(
+        self,
+        *,
+        oldest_restore_point: datetime,
+        offsite_retention_days: int = OFFSITE_RETENTION_DAYS,
+        correlation_id: object = None,
+    ) -> RetentionResult:
+        """Retention run: remove entries no restore point and no offsite copy needs.
+
+        ``oldest_restore_point`` is the time of the oldest restore point that
+        exists at the backup target; ``offsite_retention_days`` the longest
+        retention of copies outside the house (``--offsite-retention``,
+        default 90). An entry goes when it is older than the oldest restore
+        point plus 30 days and older than the offsite retention plus 30 days
+        (sicherheit 4.9, BE-16, RE-86); only a prefix by ``seq`` goes, the
+        newest entry of every file stays and every line of a kept entry stays.
+
+        The run needs the backup target: it delivers pending entries first and
+        raises if the target is unreachable, damaged or conflicting, without
+        removing anything. It cleans the mirror, then the local copy, then the
+        target; a mirror that is away or read-only is named in ``skipped``. The
+        cutoff is recorded at the target and in the local copy, so a place that
+        missed the run never delivers the removed entries again. Writes one
+        ``retention_run`` row (``count`` removed at the target, ``seq`` the
+        highest removed, ``delivered``, ``renumbered``); invalid arguments
+        raise before anything is written and write no row.
+        """
+        days = check_offsite_days(offsite_retention_days)
+        point = check_restore_point(oldest_restore_point)
+        cid = accept_correlation_id(correlation_id)
+        cutoff = retention_cutoff(self._clock(), point, days)
+        tally = _Tally()
+        try:
+            with self._locked():
+                local, target, mirror = self._load()
+                self._require_local(local)
+                self._require_target(target)
+                self._deliver(local, target, mirror, tally=tally)
+                self._union(local, target, mirror)
+                self._require_local(local)
+                self._require_target(target)
+                result = self._remove(local, target, mirror, cutoff, tally)
+        except Exception as exc:
+            self._audit_row("retention_run", cid, tally.detail(), exc)
+            raise
+        detail: dict[str, object] = {"count": result.removed["target"]}
+        if result.through_seq:
+            detail["seq"] = result.through_seq
+        self._audit_row("retention_run", cid, {**detail, **tally.detail()})
+        return result
+
+    def _require_target(self, target: _Place) -> None:
+        if target.state is PlaceState.CORRUPT:
+            raise JournalCorruptError(target.problem or "target")
+        if target.state is PlaceState.CONFLICT:
+            raise JournalConflictError(target.problem or "target")
+        if target.state is not PlaceState.OK:
+            raise JournalUnavailableError(target.problem or "target")
+
+    def _remove(
+        self,
+        local: _Place,
+        target: _Place,
+        mirror: _Place | None,
+        cutoff: str,
+        tally: _Tally,
+    ) -> RetentionResult:
+        through = removable_through(target.entries.values(), cutoff)
+        gone = {e.id for e in target.entries.values() if e.seq <= through}
+        through_seq = max((target.entries[i].seq for i in gone), default=0)
+        floor = max(cutoff, self._floor(local, target) or cutoff)
+        # the floor first: a run that stops half way leaves lines that are
+        # either still at the target or retired, never pending again
+        marker = f"{floor}\n".encode("ascii")
+        for holder in (local, target):
+            try:
+                _replace_file(holder.directory / self._floor_file, marker)
+            except OSError as exc:
+                raise JournalUnavailableError(f"{holder.name}: {exc.strerror}") from None
+            holder.floor = floor
+
+        removed: dict[str, int] = {}
+        skipped: list[str] = []
+        # mirror and local copy before the target: a place that still holds an
+        # entry the target lost would otherwise deliver it again
+        for place in (mirror, local, target):
+            if place is None:
+                continue
+            removed[place.name] = 0
+            if not place.usable:
+                skipped.append(place.name)
+                continue
+            drop = {
+                entry_id
+                for entry_id, entry in place.entries.items()
+                if entry_id in gone or self._retired(entry, target, floor)
+            }
+            if place.entries:
+                # never empty a file: the next provisional seq follows its newest entry
+                drop.discard(max(place.entries.values(), key=lambda e: e.seq).id)
+            if not drop:
+                continue
+            kept = [line for line in place.lines if line.id not in drop]
+            try:
+                _replace_file(
+                    place.directory / self._file,
+                    "".join(line.to_line() for line in kept).encode("ascii"),
+                )
+            except OSError as exc:
+                if place is mirror:
+                    skipped.append(place.name)
+                    continue
+                raise JournalUnavailableError(f"{place.name}: {exc.strerror}") from None
+            place.lines = kept
+            place.entries = _collapse(self.module, kept)
+            removed[place.name] = len(drop)
+        self._mark_final(local, target)
+        return RetentionResult(
+            cutoff=cutoff,
+            through_seq=through_seq if removed["target"] else 0,
+            removed=removed,
+            skipped=tuple(skipped),
+            delivered=tally.delivered,
+            renumbered=tally.renumbered,
+        )
 
     @property
     def target_dir(self) -> Path:

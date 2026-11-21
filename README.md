@@ -302,6 +302,7 @@ Every call that changes the journal hands one `papaia.audit/1` submission to
 | `flush` | `erasure_journal_flushed` | `delivered`, `renumbered` |
 | `entries` (only when it delivered an entry) | `erasure_journal_flushed` | `delivered`, `renumbered` |
 | `acknowledge_renumbering` | `erasure_renumbering_acknowledged` | `renumbered_from` that was cleared |
+| `retain` | `retention_run` | `count` (removed at the target), `seq` (highest removed), `delivered`, `renumbered` |
 
 `delivered` counts the entries the backup target received in the call,
 `renumbered` those that reached it under a later `seq`. `status()` writes no
@@ -361,6 +362,41 @@ sink the caller passes.
   shows as unreachable. Journal files are opened without following symlinks.
   Concurrent writers of one module are serialised with a lock file in the local
   copy.
+
+### Retention run
+
+`retain(oldest_restore_point=..., offsite_retention_days=90)` removes entries
+that no restore point and no copy outside the house can bring back
+(sicherheit 4.9, BE-16, RE-86). The core calls it after each backup with the
+time of the oldest restore point that exists at the target and the value of
+`--offsite-retention`; without a restore point it does not call it.
+
+- An entry goes when it is older than the oldest restore point plus 30 days
+  **and** older than the offsite retention plus 30 days: the cutoff is the
+  earlier of `oldest_restore_point - 30 days` and
+  `now - (offsite_retention_days + 30) days`. `offsite_retention_days` is an
+  integer from 0 to 3650; a naive or future `oldest_restore_point` is refused.
+- Only a prefix by `seq` goes: the run stops at the first entry that is not
+  old enough, so a retained journal has no gap. It never cuts between the
+  `seq` and the `provisional_seq` of a renumbered entry, because `replay`
+  rewinds to `provisional_seq - 1`.
+- No file is emptied: the newest entry of every place stays, so the next
+  provisional `seq` still follows it while the target is unreachable. Every
+  line of a kept entry stays, the target's line included; all lines of a
+  removed entry go. Files are replaced in one step (temporary file, fsync,
+  rename) without following symlinks.
+- The run needs the target. It delivers pending entries first and raises
+  without removing anything when the target is unreachable, damaged or
+  conflicting. It cleans the mirror, then the local copy, then the target. A
+  mirror that is away or read-only is named in `skipped`.
+- The cutoff is recorded at the target and in the local copy
+  (`.<module>.retained`). Entries older than it that the target no longer
+  holds are retired: a mirror that missed the run or a local copy from an
+  older VM backup never delivers them again, they do not count as pending,
+  and the next run removes them. A recorded cutoff later than 30 days ago
+  never comes from a run and is ignored.
+- A replay from a restore point inside the window works unchanged. A replay
+  from a module state older than the window stops with `JournalGapError`.
 
 ### Mounts of the target and the mirror
 

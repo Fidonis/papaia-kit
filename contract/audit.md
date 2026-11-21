@@ -203,6 +203,7 @@ the journal, with `object_ref` `{"type": "erasure_journal", "id": "<module>"}`,
 | `erasure_journaled` | each `record` | `kind`, `seq` of the entry (missing when the call failed), `delivered`, `renumbered` |
 | `erasure_journal_flushed` | each `flush`; each `entries` that delivered an entry | `delivered`, `renumbered` |
 | `erasure_renumbering_acknowledged` | each `acknowledge_renumbering` | `renumbered_from` that was cleared, or no `detail` |
+| `retention_run` | each `retain` (retention run of the journal) | `count` (entries removed at the backup target), `seq` (highest `seq` removed, missing when none), `delivered`, `renumbered` |
 | `erasure_replayed` | each replay (`erasure_replayed_event`, `LifecycleHandler`) | `count` (entries applied), `seq` (last applied), `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind` |
 
 `delivered` counts the entries the backup target received in the call (for
