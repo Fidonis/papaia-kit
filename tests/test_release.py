@@ -10,6 +10,7 @@ version already in the registry is never replaced by other content.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -18,6 +19,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 from packaging.requirements import Requirement
@@ -349,3 +351,94 @@ def test_unknown_option_is_rejected(tagged: Path, tmp_path: Path) -> None:
         "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(tmp_path / "r"), "--force"
     )
     _refused(result, 2)
+
+
+# --- the consequence list grows only with a kit minor version ---------------------
+
+REGISTER_REL = "contract/messages/consequences.register.json"
+
+
+def _release_module() -> Any:
+    spec = importlib.util.spec_from_file_location("kit_release_under_test", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _register_with(**minors: list[str]) -> str:
+    current = json.loads((REPO_ROOT / REGISTER_REL).read_text(encoding="utf-8"))
+    current["minors"].update({k.replace("_", "."): v for k, v in minors.items()})
+    return json.dumps(current, indent=2, ensure_ascii=False) + "\n"
+
+
+def _next_tag(repo: Path, tag: str, register: str) -> None:
+    (repo / REGISTER_REL).write_text(register, encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "feat(messages): change the consequence list")
+    _git(repo, "tag", tag)
+
+
+BASE = {"0.1": ["kept", "not_saved"]}
+
+
+@pytest.mark.parametrize(
+    ("previous", "current", "old", "new"),
+    [
+        (BASE, BASE, "0.1.2", "0.1.3"),
+        (BASE, {**BASE, "0.2": ["nothing_shown"]}, "0.1.3", "0.2.0"),
+        (BASE, {"1.0": ["kept"]}, "0.9.0", "1.0.0"),  # a major version may change the list
+    ],
+)
+def test_consequence_growth_allowed(
+    previous: dict[str, list[str]], current: dict[str, list[str]], old: str, new: str
+) -> None:
+    _release_module().check_consequence_growth(previous, current, old, new)
+
+
+@pytest.mark.parametrize(
+    ("current", "old", "new", "match"),
+    [
+        ({"0.1": ["kept", "not_saved", "nothing_shown"]}, "0.1.2", "0.1.3", "kit 0.1 changed"),
+        ({**BASE, "0.1x": ["nothing_shown"]}, "0.1.2", "0.1.3", "need a kit minor version"),
+        ({**BASE, "0.2": ["nothing_shown"]}, "0.1.2", "0.1.3", "need a kit minor version"),
+        ({**BASE, "0.3": ["nothing_shown"]}, "0.1.2", "0.2.0", "only under 0.2"),
+        ({"0.1": ["kept"]}, "0.1.2", "0.2.0", "kit 0.1 changed"),
+        ({"0.1": ["not_saved", "kept"]}, "0.1.2", "0.1.3", "kit 0.1 changed"),
+    ],
+)
+def test_consequence_growth_refused(
+    current: dict[str, list[str]], old: str, new: str, match: str
+) -> None:
+    module = _release_module()
+    with pytest.raises(module.RefusedError, match=match):
+        module.check_consequence_growth(BASE, current, old, new)
+
+
+def test_patch_tag_that_adds_a_consequence_is_refused(
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+) -> None:
+    repo = _snapshot(tmp_path_factory.mktemp("kit-e"))
+    current = json.loads((REPO_ROOT / REGISTER_REL).read_text(encoding="utf-8"))["minors"]
+    later = "v" + ".".join([*VERSION.split(".")[:2], str(int(VERSION.split(".")[2]) + 1)])
+    minor = ".".join(VERSION.split(".")[:2])
+    _next_tag(repo, later, _register_with(**{minor.replace(".", "_"): [*current[minor], "x_y"]}))
+    result = _run("build", "--repo", str(repo), "--tag", later, "--registry", str(tmp_path / "r"))
+    _refused(result, 1)
+    assert "consequence" in result.stderr
+    assert not (tmp_path / "r").exists()
+
+
+def test_minor_tag_may_add_a_consequence_under_its_minor(
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+) -> None:
+    repo = _snapshot(tmp_path_factory.mktemp("kit-f"))
+    major, minor = VERSION.split(".")[:2]
+    next_minor = f"{major}.{int(minor) + 1}"
+    _next_tag(repo, f"v{next_minor}.0", _register_with(**{next_minor.replace(".", "_"): ["x_y"]}))
+    result = _run(
+        "build", "--repo", str(repo), "--tag", f"v{next_minor}.0", "--registry", str(tmp_path / "r")
+    )
+    # Past the consequence check; refused later because the package keeps its version.
+    _refused(result, 1)
+    assert "consequence" not in result.stderr
+    assert "differs from the package version" in result.stderr

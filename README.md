@@ -1078,7 +1078,24 @@ shown = display_text_for(received, lang="de")  # the only way to show it to a pe
   sentence without its `{n}` or `{step}` falls back to its `_unnamed` variant
   or is left out.
 - `contract/messages/consequences.{de,en}.yaml` holds the closed list of
-  consequence sentences that a code may append to part 1.
+  consequence sentences that a code may append to part 1. A code refers to a
+  sentence only by its id (field `consequence`); free consequence text is
+  rejected. `check_code_text(entry, lang=...)` applies the message schema to
+  one code entry: part 1 (`what`) one sentence, optional `consequence` id from
+  the list, part 2 (`todo`) exactly one action as one sentence, no other
+  fields. The catalog loader applies the same check to every shipped code.
+- The list grows only with a kit minor version.
+  `contract/messages/consequences.register.json` names every id under the kit
+  minor (`"major.minor"`) that added it; the loader rejects an id that the
+  register does not name and a minor later than the kit version, and
+  `make release` refuses a tag that changes the ids of an earlier minor or adds
+  ids in a patch release (a major version may change the list).
+- Review of one's own version: the kit code `PK-REVIEW-SELF` ("Sie können Ihre
+  eigene Version nicht prüfen. Es wurde nichts geändert." / "Bitten Sie eine
+  zweite Person mit der Rolle <Modul>-Prüfer um die Prüfung."). The module
+  codes `STUDIO-REVIEW-001`, `FLOW-REVIEW-SELF` and `DATA-REVIEW-SELF` are
+  aliases in `contract/errors.yaml` and render character for character the
+  same text; only `{role}` names the module's reviewer role.
 - `contract/forbidden-patterns.yaml` lists patterns that never appear in visible
   text (codes outside part 3, a status code on its own, identifiers and key
   names, stack traces, opaque values); `find_forbidden_patterns(text)` applies

@@ -108,8 +108,10 @@ changed.", and "Erneut versuchen" / "Try again". States: `loading`, `slow`,
 `<div class="pk-error" role="alert">` with three children
 `data-pk-part="what|todo|id"` in this order: (1) what happened, one sentence,
 followed where the person entered or triggered something by the consequence
-sentence `<span data-pk-part="consequence">` from the closed list; (2) what to
-do, exactly one action; (3) "Kennung: <Korrelationskennung>" / "Reference:
+sentence `<span data-pk-part="consequence">` from the closed list (referred to
+by id in `codes.{de,en}.yaml`; free consequence text is rejected; the list
+grows only with a kit minor version, see `consequences.register.json`); (2)
+what to do, exactly one action; (3) "Kennung: <Korrelationskennung>" / "Reference:
 <correlation id>" with a copy button ("Kennung kopieren" / "Copy reference").
 Parts 1 and 2 never match a forbidden pattern. The state pages "Kein Zugang" /
 "No access" (HTTP 403) and "Nicht gefunden oder nicht erlaubt" / "Not found or

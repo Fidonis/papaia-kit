@@ -8,7 +8,10 @@ same bytes, so the build
 - sets ``SOURCE_DATE_EPOCH`` to the commit time and pins the build backend with
   hashes (``release/build-constraints.txt`` of that commit),
 - refuses a tag whose version differs from the package or has no changelog
-  entry, and
+  entry,
+- refuses a tag that changes the closed list of consequence sentences other
+  than by adding ids under its own new minor version (patch releases keep the
+  list, a major version may change it), and
 - never replaces a version that is already in the registry: an identical
   rebuild is a no-op, other content is refused.
 
@@ -43,6 +46,7 @@ PACKAGE = "papaia-kit"
 TAG_RE = re.compile(r"v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})")
 VERSION_RE = re.compile(r'^__version__ = "([^"\n]{1,32})"$', re.M)
 COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+REGISTER = "contract/messages/consequences.register.json"
 LOCK_HEADER = """\
 # papaia-kit release for consumers that vendor the kit.
 # Copy the files into vendor/papaia-kit/<version>/, keep this file next to the
@@ -109,6 +113,74 @@ def _export(repo: Path, commit: str, dest: Path) -> None:
     tar_path.unlink()
 
 
+def _version_key(version: str) -> tuple[int, int, int]:
+    major, minor, patch = (int(part) for part in version.split("."))
+    return major, minor, patch
+
+
+def check_consequence_growth(
+    previous: dict[str, list[str]], current: dict[str, list[str]], old: str, new: str
+) -> None:
+    """Refuse a change of the consequence register from release ``old`` to ``new``.
+
+    Within one major version the ids of every earlier minor stay as they are,
+    in order; new ids appear only under the minor of ``new`` and only when
+    ``new`` starts that minor.
+    """
+    (old_major, old_minor, _), (major, minor, _) = _version_key(old), _version_key(new)
+    if major != old_major:
+        return
+    for key, ids in previous.items():
+        if current.get(key) != ids:
+            raise RefusedError(f"consequence ids of kit {key} changed since v{old}")
+    added = sorted(set(current) - set(previous))
+    if not added:
+        return
+    if minor == old_minor:
+        raise RefusedError(f"new consequence ids {added} need a kit minor version")
+    if added != [f"{major}.{minor}"]:
+        raise RefusedError(f"new consequence ids only under {major}.{minor}, got {added}")
+
+
+def _register_at(repo: Path, rev: str) -> dict[str, list[str]] | None:
+    probe = subprocess.run(
+        ["git", "-C", str(repo), "show", f"{rev}:{REGISTER}"],
+        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+        capture_output=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        return None
+    try:
+        minors = json.loads(probe.stdout.decode("utf-8"))["minors"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise RefusedError(f"{REGISTER} at {rev} is malformed") from exc
+    if not isinstance(minors, dict) or not all(
+        isinstance(ids, list) and all(isinstance(i, str) for i in ids) for ids in minors.values()
+    ):
+        raise RefusedError(f"{REGISTER} at {rev} is malformed")
+    return minors
+
+
+def _check_consequences(repo: Path, version: str, commit: str) -> None:
+    """Compare the register of ``commit`` with the latest earlier release tag."""
+    earlier = []
+    for name in _git(repo, "tag", "--list", "v*").decode().split():
+        found = TAG_RE.fullmatch(name)
+        if found and _version_key(name[1:]) < _version_key(version):
+            earlier.append(name[1:])
+    if not earlier:
+        return
+    old = max(earlier, key=_version_key)
+    previous = _register_at(repo, f"v{old}")
+    if previous is None:
+        return
+    current = _register_at(repo, commit)
+    if current is None:
+        raise RefusedError(f"{REGISTER} was removed since v{old}")
+    check_consequence_growth(previous, current, old, version)
+
+
 def _check_source(source: Path, version: str) -> None:
     init = (source / "py" / "papaia_kit" / "__init__.py").read_text(encoding="utf-8")
     found = VERSION_RE.search(init)
@@ -134,6 +206,7 @@ def _build(repo: Path, tag: str, work: Path) -> tuple[str, str, int, dict[str, P
     source = work / "source"
     source.mkdir()
     _export(repo, commit, source)
+    _check_consequences(repo, version, commit)
     _check_source(source, version)
     out = work / "dist"
     env = {k: v for k, v in os.environ.items() if not k.startswith(("UV_", "PIP_"))}

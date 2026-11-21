@@ -1,7 +1,9 @@
 # Closed list of consequence sentences (interface spec, pattern 8, part 1).
 #
-# A module code refers to one entry by its key. A new sentence needs a kit
-# minor version. Placeholders in braces are filled by the kit.
+# A module code refers to one entry by its key; free consequence text is
+# rejected. Every entry is exactly one sentence. A new sentence needs a kit
+# minor version: add it in both languages and name its id under that minor in
+# consequences.register.json. Placeholders in braces are filled by the kit.
 version: 1
 lang: de
 

@@ -29,6 +29,7 @@ function runs unchanged (Python, TypeScript, conformance suites).
 | `errors.yaml` | Module code → error class (`schemas/error.v1.schema.json`), aliases, generic code |
 | `messages/codes.{de,en}.yaml` | Display texts per code after pattern 8 and class titles |
 | `messages/consequences.{de,en}.yaml` | Closed list of consequence sentences |
+| `messages/consequences.register.json` | Kit minor version in which each consequence id was added |
 | `messages/shell.{de,en}.yaml` | Fixed texts of the shell |
 | `messages/states.{de,en}.yaml` | Fixed texts of the five states (interface spec 2.4) |
 | `messages/patterns.{de,en}.yaml` | Fixed texts of the nine patterns (interface spec 3.5) |

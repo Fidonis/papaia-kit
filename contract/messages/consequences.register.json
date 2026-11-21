@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "minors": {
+    "0.1": [
+      "kept",
+      "not_saved",
+      "not_changed",
+      "not_sent",
+      "not_executed",
+      "change_kept",
+      "no_values",
+      "run_waits",
+      "draft_not_submittable",
+      "not_submitted",
+      "submit_blocked",
+      "run_paused_after_retries",
+      "step_failed_nothing_written",
+      "run_ended_nothing_written",
+      "run_paused_no_other_identity",
+      "run_paused",
+      "run_waits_before_step",
+      "run_waits_before_step_unnamed",
+      "no_new_runs",
+      "run_waits_no_retry",
+      "nothing_starts_kept",
+      "last_change_not_saved",
+      "read_only",
+      "nothing_started_kept",
+      "block_locked"
+    ]
+  }
+}

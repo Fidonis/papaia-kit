@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import functools
+import json
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from typing import Any
 
+from papaia_kit._resources import contract_dir
 from papaia_kit.errors._classes import (
     GENERIC_CODE,
     MODULE_PREFIXES,
@@ -38,6 +41,20 @@ _DEFAULTED = frozenset({"contact", "role"})
 _UNNAMED_SUFFIX = "_unnamed"
 _PLACEHOLDER = re.compile(r"\{([a-z]+)\}")
 _MAX_TEXT = 300
+
+# One sentence: ends with ".", "!" or "?" (a closing quote may follow) and has
+# no sentence end followed by further text inside. Part 1 ("what") and part 2
+# ("todo") and every consequence sentence must be exactly one sentence, so a
+# consequence can only reach part 1 by its id from the closed list.
+_SENTENCE_END = re.compile(r"[.!?][\"“”»«’)]*$")
+_INNER_SENTENCE_END = re.compile(r"[.!?][\"“”»«’)]*\s+\S")
+
+# Register of the closed consequence list: the kit minor version in which each
+# id was added. The list grows only with a kit minor version (RE-70).
+REGISTER_FILE = "messages/consequences.register.json"
+_CONSEQUENCE_ID = re.compile(r"[a-z][a-z0-9_]{0,47}")
+_MINOR = re.compile(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})")
+_MAX_REGISTER_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -94,6 +111,16 @@ def _check_text(where: str, text: object, allowed: frozenset[str] | None = None)
     names = set(_PLACEHOLDER_VALUE) if allowed is None else allowed
     if unknown := _placeholders(text) - names:
         raise CatalogError(f"{where}: placeholders {sorted(unknown)} not allowed here")
+    return text
+
+
+def _is_one_sentence(text: str) -> bool:
+    return bool(_SENTENCE_END.search(text)) and not _INNER_SENTENCE_END.search(text)
+
+
+def _check_sentence(where: str, part: str, text: str) -> str:
+    if not _is_one_sentence(text):
+        raise CatalogError(f"{where}: {part} must be exactly one sentence")
     return text
 
 
@@ -160,11 +187,114 @@ def _load_consequences(lang: str) -> dict[str, str]:
     require_keys(name, data, {"version", "lang", "consequences"}, set())
     if data["lang"] != lang or not isinstance(data["consequences"], dict):
         raise CatalogError(f"{name}: wrong language or no consequences")
-    out = {str(k): _check_text(f"{name} {k}", v) for k, v in data["consequences"].items()}
+    out: dict[str, str] = {}
+    for key, value in data["consequences"].items():
+        if not isinstance(key, str) or not _CONSEQUENCE_ID.fullmatch(key):
+            raise CatalogError(f"{name}: malformed id {key!r}")
+        out[key] = _check_sentence(
+            f"{name} {key}", "a consequence", _check_text(f"{name} {key}", value)
+        )
     for key in out:
         if key.endswith(_UNNAMED_SUFFIX) and key.removesuffix(_UNNAMED_SUFFIX) not in out:
             raise CatalogError(f"{name} {key}: no sentence it stands in for")
     return out
+
+
+def _check_entry(where: str, entry: object, consequences: Mapping[str, str]) -> CodeText:
+    """Texts of one code after pattern 8.
+
+    Part 1 is one sentence (``what``) plus an optional ``consequence``, which
+    must be an id of the closed list; free consequence text is rejected. Part 2
+    (``todo``) is exactly one action as one sentence. Unknown fields are rejected.
+    """
+    require_keys(where, entry, {"what", "todo"}, {"consequence"})
+    assert isinstance(entry, dict)  # noqa: S101 - narrowed by require_keys
+    consequence = entry.get("consequence")
+    if "consequence" in entry and not isinstance(consequence, str):
+        raise CatalogError(f"{where}: consequence must be an id of the consequence list")
+    if consequence is not None and consequence not in consequences:
+        raise CatalogError(f"{where}: unknown consequence {consequence!r}")
+    what = _check_text(where, entry["what"], _DEFAULTED)
+    todo = _check_text(where, entry["todo"], _DEFAULTED)
+    return CodeText(
+        what=_check_sentence(where, "part 1", what),
+        todo=_check_sentence(where, "part 2", todo),
+        consequence=consequence,
+    )
+
+
+def _minor_key(minor: str) -> tuple[int, int]:
+    major, _, rest = minor.partition(".")
+    return int(major), int(rest)
+
+
+def check_consequence_register(
+    data: object, ids: Collection[str], kit_version: str
+) -> dict[str, tuple[str, ...]]:
+    """Validate the register of the consequence list; return ``{minor: ids}``.
+
+    ``ids`` are the ids of the language files. Every id must be named exactly
+    once, under the kit minor version (``"major.minor"``) that added it, and no
+    minor may be later than ``kit_version``: an id for the next minor can only
+    ship with that minor. Raises ``CatalogError``.
+    """
+    where = REGISTER_FILE
+    require_keys(where, data, {"version", "minors"}, set())
+    assert isinstance(data, dict)  # noqa: S101 - narrowed by require_keys
+    if data["version"] != 1 or isinstance(data["version"], bool):
+        raise CatalogError(f"{where}: expected version 1")
+    minors = data["minors"]
+    if not isinstance(minors, dict) or not minors:
+        raise CatalogError(f"{where}: minors must be a non-empty mapping")
+    kit = _MINOR.match(kit_version)
+    if kit is None:
+        raise CatalogError(f"{where}: malformed kit version {kit_version!r}")
+    current = (int(kit.group(1)), int(kit.group(2)))
+    out: dict[str, tuple[str, ...]] = {}
+    seen: set[str] = set()
+    for minor, listed in minors.items():
+        if not isinstance(minor, str) or not _MINOR.fullmatch(minor):
+            raise CatalogError(f"{where}: malformed minor {minor!r} (expected major.minor)")
+        if _minor_key(minor) > current:
+            raise CatalogError(
+                f"{where}: minor {minor} is later than the kit version {kit_version}"
+            )
+        if not isinstance(listed, list) or not listed:
+            raise CatalogError(f"{where}: minor {minor} must list at least one id")
+        for item in listed:
+            if not isinstance(item, str) or not _CONSEQUENCE_ID.fullmatch(item):
+                raise CatalogError(f"{where}: malformed id {item!r} under {minor}")
+            if item in seen:
+                raise CatalogError(f"{where}: {item} is named more than once")
+            seen.add(item)
+        out[minor] = tuple(listed)
+    if missing := set(ids) - seen:
+        raise CatalogError(f"{where}: {sorted(missing)} not in the register")
+    if extra := seen - set(ids):
+        raise CatalogError(f"{where}: {sorted(extra)} not in the language files")
+    return out
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise CatalogError(f"{REGISTER_FILE}: key {key!r} appears twice")
+        out[key] = value
+    return out
+
+
+def _load_register(ids: Collection[str]) -> dict[str, tuple[str, ...]]:
+    from papaia_kit import __version__  # noqa: PLC0415 - the package imports this module
+
+    path = contract_dir() / REGISTER_FILE
+    if path.stat().st_size > _MAX_REGISTER_BYTES:
+        raise CatalogError(f"{REGISTER_FILE}: larger than {_MAX_REGISTER_BYTES} bytes")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise CatalogError(f"{REGISTER_FILE}: not valid JSON") from exc
+    return check_consequence_register(data, ids, __version__)
 
 
 @dataclass(frozen=True)
@@ -209,17 +339,10 @@ def _load_texts(
     codes_raw = data["codes"]
     if not isinstance(codes_raw, dict) or set(codes_raw) != set(classes):
         raise CatalogError(f"{name}: codes differ from errors.yaml")
-    texts: dict[str, CodeText] = {}
-    for code, entry in codes_raw.items():
-        require_keys(f"{name} {code}", entry, {"what", "todo"}, {"consequence"})
-        consequence = entry.get("consequence")
-        if consequence is not None and consequence not in consequences:
-            raise CatalogError(f"{name} {code}: unknown consequence {consequence!r}")
-        texts[code] = CodeText(
-            what=_check_text(f"{name} {code}", entry["what"], _DEFAULTED),
-            todo=_check_text(f"{name} {code}", entry["todo"], _DEFAULTED),
-            consequence=consequence,
-        )
+    texts = {
+        code: _check_entry(f"{name} {code}", entry, consequences)
+        for code, entry in codes_raw.items()
+    }
     roles_raw = data["review_roles"]
     if not isinstance(roles_raw, dict) or not set(roles_raw) <= set(MODULE_PREFIXES):
         raise CatalogError(f"{name}: review_roles must map module prefixes to roles")
@@ -240,8 +363,9 @@ def load_catalog() -> Catalog:
     """Mapping, texts and consequence sentences from ``contract/``, checked for completeness."""
     generic, classes, aliases = _load_mapping()
     consequences = {lang: _load_consequences(lang) for lang in LANGUAGES}
-    if set(consequences["de"]) != set(consequences["en"]):
+    if list(consequences["de"]) != list(consequences["en"]):
         raise CatalogError("consequence lists differ between languages")
+    _load_register(consequences["de"])
     per_lang = {lang: _load_texts(lang, classes, consequences[lang]) for lang in LANGUAGES}
     return Catalog(
         generic_code=generic,
@@ -256,6 +380,19 @@ def load_catalog() -> Catalog:
         review_roles={lang: t.review_roles for lang, t in per_lang.items()},
         class_codes=_class_codes(classes),
     )
+
+
+def check_code_text(entry: object, *, lang: str = "de") -> CodeText:
+    """Validate the texts of one module code against the message schema of pattern 8.
+
+    ``entry`` has the shape of one item of ``codes.<lang>.yaml``: ``what``
+    (part 1, one sentence), optional ``consequence`` (an id of the closed list
+    in ``consequences.<lang>.yaml``; free text is rejected) and ``todo``
+    (part 2, exactly one action). Raises ``CatalogError``; an unsupported
+    ``lang`` raises ``ValueError``.
+    """
+    consequences = load_catalog().consequences[check_language(lang)]
+    return _check_entry(f"code text ({lang})", entry, consequences)
 
 
 def resolve_code(code: object) -> tuple[str, str, ErrorClass]:

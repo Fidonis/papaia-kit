@@ -28,6 +28,19 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - `dist/js/theme-sync.js` (from `ui/theme-sync.js`) for React consoles:
   appearance switch without reload, fallback to the plain form post, `pk_ui`
   sync across hosts with the window event `pk:preferences`.
+- Messages: the message schema of pattern 8 is enforced for every code text.
+  `papaia_kit.errors.check_code_text()` validates one entry of
+  `codes.{de,en}.yaml`: part 1 exactly one sentence, an optional consequence
+  given only as an id of the closed list (free text and unknown ids are
+  rejected), part 2 exactly one action, no other fields; the catalog loader
+  applies it to every shipped code and checks that each consequence sentence
+  is one sentence and that both languages list the same ids in the same order.
+  `contract/messages/consequences.register.json` records the kit minor version
+  of every consequence id (`check_consequence_register()`); `make release`
+  refuses a tag that adds ids in a patch release or changes the ids of an
+  earlier minor. Tests pin the 25 ids of the interface spec and that the
+  aliases `STUDIO-REVIEW-001`, `FLOW-REVIEW-SELF` and `DATA-REVIEW-SELF`
+  render character for character like `PK-REVIEW-SELF`.
 
 ## [0.1.4] - 2026-11-21
 
