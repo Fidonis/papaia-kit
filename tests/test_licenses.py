@@ -143,6 +143,58 @@ def test_evaluate(license_text: str, scope: str, passes: bool) -> None:
     assert (reason is None) is passes, reason
 
 
+@pytest.mark.parametrize("scope", ["build", "test"])
+@pytest.mark.parametrize("license_text", ["CC-BY-4.0", "OFL-1.1", "MIT AND CC-BY-4.0"])
+def test_fonts_and_attribution_licenses_pass_in_build_and_test_scope(
+    license_text: str, scope: str
+) -> None:
+    # Build and test tools may carry any free license (caniuse-lite is CC-BY-4.0, build only).
+    assert _check(Record("caniuse-lite", "1.0.30001700", license_text, scope)) is None
+
+
+def test_build_and_test_scope_allow_every_free_class() -> None:
+    free = {"permissive", "fonts", "attribution", "weak", "strong", "network"}
+    scopes = load_policy().scopes
+    for scope in ("build", "test"):
+        assert scopes[scope].allow == free, scope
+
+
+def test_attribution_license_in_runtime_scope_follows_the_runtime_rule() -> None:
+    runtime = load_policy().scopes["runtime"]
+    assert runtime.allow == frozenset({"permissive", "fonts", "attribution"})
+    assert runtime.conditional == frozenset({"weak"})
+    assert _check(Record("caniuse-lite", "1.0.30001700", "CC-BY-4.0", "runtime")) is None
+    reason = _check(Record("caniuse-lite", "1.0.30001700", "CC-BY-4.0 AND GPL-3.0-only", "runtime"))
+    assert reason is not None
+    assert "not allowed in scope runtime" in reason
+
+
+@pytest.mark.parametrize("license_text", ["SSPL-1.0", "CC-BY-NC-4.0", "CC-BY-4.0 AND BUSL-1.1"])
+def test_restricted_license_in_build_scope_still_fails(license_text: str) -> None:
+    reason = _check(Record("buildtool", "1.0", license_text, "build"))
+    assert reason is not None
+    assert "not allowed in scope build" in reason
+
+
+def test_cli_passes_build_scope_attribution_records(tmp_path: Path) -> None:
+    records = tmp_path / "records.json"
+    records.write_text(
+        json.dumps(
+            [
+                {
+                    "name": "caniuse-lite",
+                    "version": "1.0.30001700",
+                    "license": "CC-BY-4.0",
+                    "scope": "build",
+                },
+                {"name": "font-pack", "version": "5.2.0", "license": "OFL-1.1", "scope": "test"},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    assert main(["licenses", "check", "--records", str(records)]) == 0
+
+
 def test_unknown_scope_is_rejected() -> None:
     with pytest.raises(PolicyError, match="scope"):
         _check(Record("pkg", "1.0", "MIT", "production"))

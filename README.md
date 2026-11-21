@@ -542,8 +542,8 @@ allowed only with an exception, or denied. In short:
    only): permissive and weak copyleft freely; GPL and AGPL only unmodified with
    source provision; source-available licenses only with written approval of
    the owner; proprietary only in tests or when procured by the operator.
-5. Build and test tools may carry any free license as long as they never enter
-   an artefact.
+5. Build and test tools may carry any free license, fonts and attribution
+   licenses included, as long as they never enter an artefact.
 
 Exceptions live in each repository's `license-exceptions.toml`: one entry per
 package and exact version with scope, reason, ADR, expiry date and approval. An

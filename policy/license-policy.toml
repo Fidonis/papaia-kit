@@ -40,14 +40,15 @@ allow = ["permissive", "fonts", "attribution"]
 allow_with_exception = ["weak"]
 deny = ["strong", "network", "restricted", "proprietary", "unknown"]
 
-# Build tool, never part of an artefact.
+# Build tool, never part of an artefact. Build and test tools may carry any
+# free license, fonts and attribution licenses included (caniuse-lite, CC-BY-4.0).
 [scope.build]
-allow = ["permissive", "weak", "strong", "network"]
+allow = ["permissive", "fonts", "attribution", "weak", "strong", "network"]
 deny = ["restricted", "proprietary", "unknown"]
 
 # Test and development stack, never part of an artefact.
 [scope.test]
-allow = ["permissive", "weak", "strong", "network"]
+allow = ["permissive", "fonts", "attribution", "weak", "strong", "network"]
 allow_with_exception = ["restricted", "proprietary"]
 deny = ["unknown"]
 
