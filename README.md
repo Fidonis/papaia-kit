@@ -109,6 +109,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.
 make bootstrap   # uv sync --locked, npm ci
 make lint        # ruff, mypy, yamllint, shellcheck, typecheck, wording, licenses
 make test        # pytest
+make release TAG=vX.Y.Z REGISTRY=/abs/path   # see "Building a release"
 ```
 
 ## Erasure journal
@@ -721,12 +722,55 @@ a fallback. Details in `contract/exchange.md`.
 
 ## Releases and pinning
 
-- Versions follow Semantic Versioning; tags are `vX.Y.Z`.
+- Versions follow Semantic Versioning; tags are `vX.Y.Z`. Every release has a
+  dated entry in [`CHANGELOG.md`](CHANGELOG.md).
 - The Python package and the TypeScript package always carry the same version.
+- One version always means the same bytes: new content gets a new version
+  (0.1.x before the first joint delivery), and a version is never rebuilt
+  from another commit.
 - Every consumer pins the kit by exact version **and** sha256 digest of the
-  released artefact (wheel or tarball), for example in `pyproject.toml`:
-  `papaia-kit @ https://<release host>/papaia_kit-0.1.0-py3-none-any.whl#sha256=<digest>`.
+  released artefact (wheel or source tarball). Without a package index the
+  files are vendored under `vendor/papaia-kit/<version>/`, bound as a path
+  source in `pyproject.toml` (`[tool.uv.sources]`) and listed in `kit.lock`
+  with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
+  [`release/kit.lock.example`](release/kit.lock.example). With an index the
+  pin reads
+  `papaia-kit @ https://<release host>/papaia_kit-0.1.1-py3-none-any.whl#sha256=<digest>`.
+- Runtime dependencies take ranges so that consumers can apply security
+  patches; `cryptography` has no upper bound, so no consumer needs an
+  override for it.
 - Images that contain the kit carry the label `de.fidonis.platform-kit=<version>`.
+
+### Building a release
+
+After the release commit is tagged:
+
+```sh
+make release TAG=v0.1.1 REGISTRY=/abs/path/to/registry
+make release-verify TAG=v0.1.1 REGISTRY=/abs/path/to/registry
+```
+
+`release/kit_release.py` exports exactly the tagged commit (`git archive`, not
+the work tree), checks that the tag, `py/papaia_kit/__init__.py`,
+`js/package.json` and `CHANGELOG.md` agree on the version, and builds wheel and
+source tarball with `uv build` and `SOURCE_DATE_EPOCH` set to the commit time.
+The build backend and its dependencies are pinned with sha256 in
+`release/build-constraints.txt` (`--require-hashes`). The result goes to:
+
+```text
+<registry>/papaia-kit/<version>/papaia_kit-<version>-py3-none-any.whl
+<registry>/papaia-kit/<version>/papaia_kit-<version>.tar.gz
+<registry>/papaia-kit/<version>/SHA256SUMS
+<registry>/papaia-kit/<version>/kit.lock
+```
+
+The registry is a plain directory outside the repository (usable as
+`--find-links`). A version already there is never replaced: an identical
+rebuild changes nothing, other content is refused (exit 1). `release-verify`
+checks the files against `SHA256SUMS`, rebuilds the tag locally and fails
+(exit 1) when any digest differs. Invalid input (tag not `vX.Y.Z`, unknown
+tag, relative path, registry inside the repository, symlinked registry
+folder) exits 2 before anything is written.
 
 ## License
 

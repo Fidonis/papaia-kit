@@ -4,9 +4,11 @@ Each schema carries its version in the top-level keyword `x-papaia-schema-versio
 (Semantic Versioning). The major version is part of the file name
 (`<name>.v<major>.schema.json`); a minor version adds optional fields, a patch
 version tightens documentation or fixes a pattern without changing which
-documents are valid on purpose. Newest entry first.
+documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
+the first kit release that ships the version; kit 0.1.0 was an untagged
+snapshot.
 
-## audit.v1 1.1.0 (unreleased)
+## audit.v1 1.1.0 (kit 0.1.1)
 
 - Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`
   (integers from 0, or null) for the server's row of an operation: `iat` and
@@ -16,20 +18,20 @@ documents are valid on purpose. Newest entry first.
   every row valid under 1.0.0 stays valid; a row with these fields is refused
   by a validator of 1.0.0.
 
-## erasure-epoch.v1 (unreleased)
+## erasure-epoch.v1 (kit 0.1.1)
 
 - First version: `<backup target>/erasure-journal/epoch` with `format`
   (`papaia.erasure-epoch/1`), `generation` and the last `seq` per module and
   core source. Unknown fields are rejected.
 
-## erasure-journal-entry.v1 (unreleased)
+## erasure-journal-entry.v1 (kit 0.1.1)
 
 - New kinds `revoke` (module journals) and, for the core sources,
   `account_disable`, `account_delete`, `role_revoke`, `session_revoke`,
   `credential_reset` (`identity`) and `key_revoke` (`model-gateway`). The
   schema names the kinds allowed per journal.
 
-## error.v1 1.0.0 (unreleased)
+## error.v1 1.0.0 (kit 0.1.1)
 
 - The schema now carries `x-papaia-schema-version`; earlier states of the
   file had none and were never released.
@@ -40,14 +42,14 @@ documents are valid on purpose. Newest entry first.
   longer passes. `build_envelope` replaces such a value by a new UUIDv7 and
   `parse_envelope` rejects it.
 
-## recording.v1 1.0.0 (unreleased)
+## recording.v1 1.0.0 (kit 0.1.1)
 
 - First version: recording of a provider suite (`papaia.conformance-recording/1`)
   with kit version, suite, schema version, provider catalog id and image
   digest, time of the recording and request and response pairs. Headers that
   carry credentials are rejected.
 
-## audit.v1 1.0.0 (unreleased)
+## audit.v1 1.0.0 (kit 0.1.1)
 
 - First version of the audit event `papaia.audit/1`: submitted form
   (`#/$defs/submission`) and stored form with `source`, `seq`, `prev_hash` and
@@ -67,12 +69,12 @@ documents are valid on purpose. Newest entry first.
   check against or the module's applied `seq` unreadable, never ready, result
   `denied`).
 
-## healthz.v1 1.0.0 (unreleased)
+## healthz.v1 1.0.0 (kit 0.1.1)
 
 - First version: response body of `GET /healthz` of every module,
   `{"status": "ok" | "degraded" | "down"}` and nothing else.
 
-## exposes.v1 1.0.0 (unreleased)
+## exposes.v1 1.0.0 (kit 0.1.1)
 
 - First version of the manifest section `exposes:` (contract generation 7).
 - Entry kinds `mcp`, `rest`, `ui`, `me`; the earlier kind `flow_provider` is

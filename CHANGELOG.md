@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes of `papaia-kit` (Python package and TypeScript package,
+which always carry the same version). Versions follow Semantic Versioning;
+tags are `vX.Y.Z`. Schema versions have their own history in
+[`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
+
+## [0.1.1] - 2026-11-21
+
+First release built from a tag. Wheels that were built and vendored under
+0.1.0 came from different commits and therefore carry different sha256
+digests for the same version; 0.1.1 replaces all of them. Re-vendor the wheel
+(or the source tarball) from the release registry and update `kit.lock` and
+`uv.lock` (see "Releases and pinning" in the README).
+
+### Added
+
+- Audit: optional token time fields `token_iat`, `token_auth_time` and
+  `token_remaining_s` in `papaia.audit/1` (schema `audit.v1` 1.1.0) for the
+  server row of an operation; the check chain records `auth_time` and fills
+  them through `Principal.audit_fields()`. `FileAuditWriter` keeps the outbox
+  of a source without its own database in a private SQLite file.
+- Conformance: the server suite writes the provider recording
+  (`--record FILE --image-digest sha256:<hex>`); recordings never carry token
+  values or session ids.
+- Word check: frozen per-repository baseline (`repo words --baseline`,
+  `--write-baseline`) for existing product vocabulary; every new hit still
+  fails.
+- Release build: `make release` and `make release-verify` build the wheel and
+  the source tarball reproducibly from a tag into a local registry directory,
+  with `SHA256SUMS` and a `kit.lock` for consumers; the build backend is
+  pinned with hashes in `release/build-constraints.txt`.
+
+### Changed
+
+- `cryptography` is no longer capped below 47 (now `>=46.0.7`); the lock of
+  this repository and the test issuer image use 50.0.2. Consumers can drop
+  their `cryptography` override.
+
+### Fixed
+
+- License policy: fonts (OFL-1.1) and attribution licenses (CC-BY-4.0) are
+  allowed in the build and test scope; runtime and service scope are
+  unchanged.
+
+## [0.1.0] - 2026-11-20
+
+Snapshot of the first contract package, never tagged: schemas (`exposes.v1`,
+`platform-services.v1`, `platform-groups.v1`, `audit.v1`, `error.v1`,
+`inventory.v1`, data classes), catalog reader, token exchange client, check
+chain, audit and erasure journal writers, error envelope, naming register,
+conformance suites (manifest, catalog consumer, realm, server, static) and
+the license policy.

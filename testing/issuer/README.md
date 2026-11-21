@@ -35,8 +35,8 @@ under test together.
 ## Container
 
 ```sh
-docker build -t papaia-kit-test-issuer:0.1.0 testing/issuer
-docker run --rm -p 127.0.0.1:8080:8080 papaia-kit-test-issuer:0.1.0 \
+docker build -t papaia-kit-test-issuer:0.1.1 testing/issuer
+docker run --rm -p 127.0.0.1:8080:8080 papaia-kit-test-issuer:0.1.1 \
   --issuer https://issuer.kit.test/realms/papaia --public-url http://issuer:8080
 ```
 

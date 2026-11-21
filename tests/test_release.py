@@ -1,0 +1,334 @@
+"""Release of the kit: version, changelog, dependency range and the release build.
+
+The release build exports a tag, builds the wheel and the source tarball with
+SOURCE_DATE_EPOCH set to the tag's commit time and writes them, their sha256
+and a ``kit.lock`` into a local registry directory. Consumers vendor the kit by
+version and hash, so the same version must always yield the same bytes and a
+version already in the registry is never replaced by other content.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+from packaging.requirements import Requirement
+
+import papaia_kit
+from tests.conftest import REPO_ROOT
+
+SCRIPT = REPO_ROOT / "release" / "kit_release.py"
+VERSION = papaia_kit.__version__
+TAG = f"v{VERSION}"
+WHEEL = f"papaia_kit-{VERSION}-py3-none-any.whl"
+SDIST = f"papaia_kit-{VERSION}.tar.gz"
+GIT_ENV = {
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_AUTHOR_NAME": "Jane Doe",
+    "GIT_AUTHOR_EMAIL": "jane.doe@fidonis.de",
+    "GIT_COMMITTER_NAME": "Jane Doe",
+    "GIT_COMMITTER_EMAIL": "jane.doe@fidonis.de",
+    "GIT_AUTHOR_DATE": "2026-11-21T09:00:00Z",
+    "GIT_COMMITTER_DATE": "2026-11-21T09:00:00Z",
+}
+
+
+def _git(repo: Path, *args: str) -> str:
+    env = {**os.environ, **GIT_ENV}
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], env=env, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def _snapshot(target: Path, *, edit: dict[str, str] | None = None, tag: str = TAG) -> Path:
+    """A repository holding the current tree of the kit as one commit, tagged."""
+    listed = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(REPO_ROOT),
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ],
+        check=True,
+        capture_output=True,
+    ).stdout.split(b"\0")
+    for raw in listed:
+        if not raw:
+            continue
+        rel = raw.decode()
+        source = REPO_ROOT / rel
+        if not source.is_file() or source.is_symlink():
+            continue
+        dest = target / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, dest)
+    for rel, text in (edit or {}).items():
+        (target / rel).write_text(text, encoding="utf-8")
+    _git(target, "init", "-q", "-b", "main")
+    _git(target, "add", "-A")
+    _git(target, "commit", "-q", "-m", "chore(release): snapshot")
+    _git(target, "tag", tag)
+    return target
+
+
+def _run(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), *args], capture_output=True, text=True, check=False
+    )
+
+
+def _refused(result: subprocess.CompletedProcess[str], code: int) -> None:
+    """The tool itself refused (not the interpreter failing to start it)."""
+    assert result.returncode == code, result.stderr
+    assert result.stderr.startswith("kit-release: "), result.stderr
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _sums(directory: Path) -> dict[str, str]:
+    lines = (directory / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    return {name: digest for digest, name in (line.split("  ", 1) for line in lines)}
+
+
+@pytest.fixture(scope="module")
+def tagged(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return _snapshot(tmp_path_factory.mktemp("kit-a"))
+
+
+@pytest.fixture(scope="module")
+def registry(tmp_path_factory: pytest.TempPathFactory, tagged: Path) -> Path:
+    root = tmp_path_factory.mktemp("registry") / "kit-registry"
+    result = _run("build", "--repo", str(tagged), "--tag", TAG, "--registry", str(root))
+    assert result.returncode == 0, result.stderr
+    return root
+
+
+# --- version, changelog, dependency range -----------------------------------------
+
+
+def test_changelog_names_the_current_version_first() -> None:
+    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entries = re.findall(r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})$", changelog, re.M)
+    assert entries, "CHANGELOG.md has dated release entries"
+    assert entries[0][0] == VERSION
+    assert "0.1.0" in [version for version, _ in entries]
+
+
+def test_version_is_the_patch_release_for_re_vendoring() -> None:
+    assert VERSION == "0.1.1"
+
+
+def test_cryptography_range_is_not_capped_below_the_consumers_release() -> None:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = [Requirement(item) for item in pyproject["project"]["dependencies"]]
+    (crypto,) = [r for r in requirements if r.name == "cryptography"]
+    assert not [s for s in crypto.specifier if s.operator in ("<", "<=", "==", "~=")]
+    assert crypto.specifier.contains("50.0.2")
+    assert not crypto.specifier.contains("46.0.6")
+
+
+def test_build_backend_is_pinned_with_hashes() -> None:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    (backend,) = pyproject["build-system"]["requires"]
+    text = (REPO_ROOT / "release" / "build-constraints.txt").read_text(encoding="utf-8")
+    pins = dict(re.findall(r"^([a-z0-9-]+)==(\S+) \\$", text, re.M))
+    assert backend == f"hatchling=={pins['hatchling']}"
+    assert set(pins) >= {"hatchling", "packaging", "pathspec", "pluggy", "trove-classifiers"}
+    for name in pins:
+        hashed = rf"^{name}==\S+ \\\n(\s+--hash=sha256:[0-9a-f]{{64}}.*\n)+"
+        assert re.search(hashed, text, re.M), f"{name} carries sha256 hashes"
+    requirement_lines = [line for line in text.splitlines() if re.match(r"^[a-z0-9]", line)]
+    assert len(requirement_lines) == len(pins)
+
+
+def test_kit_lock_example_has_the_released_shape() -> None:
+    example = tomllib.loads((REPO_ROOT / "release" / "kit.lock.example").read_text("utf-8"))
+    assert set(example) == {"version", "commit", "source_date_epoch", "files"}
+    assert example["version"] == VERSION
+    assert {f["name"] for f in example["files"]} == {WHEEL, SDIST}
+    for entry in example["files"]:
+        assert set(entry) == {"name", "path", "sha256"}
+        assert entry["path"] == f"vendor/papaia-kit/{VERSION}/{entry['name']}"
+
+
+def test_typescript_lock_carries_the_version() -> None:
+    lock = json.loads((REPO_ROOT / "js" / "package-lock.json").read_text(encoding="utf-8"))
+    assert lock["version"] == VERSION
+    assert lock["packages"][""]["version"] == VERSION
+
+
+# --- release build ----------------------------------------------------------------
+
+
+def test_build_writes_wheel_sdist_sums_and_lock(tagged: Path, registry: Path) -> None:
+    folder = registry / "papaia-kit" / VERSION
+    assert sorted(p.name for p in folder.iterdir()) == sorted(
+        ["SHA256SUMS", "kit.lock", WHEEL, SDIST]
+    )
+    sums = _sums(folder)
+    assert sums == {WHEEL: _sha256(folder / WHEEL), SDIST: _sha256(folder / SDIST)}
+    lock = tomllib.loads((folder / "kit.lock").read_text(encoding="utf-8"))
+    assert lock["version"] == VERSION
+    assert lock["commit"] == _git(tagged, "rev-parse", f"{TAG}^{{commit}}")
+    assert lock["source_date_epoch"] == int(_git(tagged, "show", "-s", "--format=%ct", TAG))
+    assert {f["name"]: f["sha256"] for f in lock["files"]} == sums
+
+
+def test_wheel_builds_reproducibly_from_the_tag(
+    tmp_path: Path, tagged: Path, registry: Path
+) -> None:
+    # A second clone has other file times and another path; the bytes must not change.
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(tagged), str(clone)], check=True)
+    other = tmp_path / "other-registry"
+    result = _run("build", "--repo", str(clone), "--tag", TAG, "--registry", str(other))
+    assert result.returncode == 0, result.stderr
+    assert _sums(other / "papaia-kit" / VERSION) == _sums(registry / "papaia-kit" / VERSION)
+    # The checksum in the registry equals a local build from the tag.
+    verified = _run("verify", "--repo", str(clone), "--tag", TAG, "--registry", str(registry))
+    assert verified.returncode == 0, verified.stderr
+    assert "matches" in verified.stdout
+
+
+def test_build_again_with_identical_content_changes_nothing(tagged: Path, registry: Path) -> None:
+    folder = registry / "papaia-kit" / VERSION
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    result = _run("build", "--repo", str(tagged), "--tag", TAG, "--registry", str(registry))
+    assert result.returncode == 0, result.stderr
+    assert "already in the registry" in result.stdout
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+
+
+def test_same_version_with_other_content_is_refused(
+    tmp_path: Path, tmp_path_factory: pytest.TempPathFactory, registry: Path
+) -> None:
+    changed = _snapshot(
+        tmp_path_factory.mktemp("kit-b"),
+        edit={"NOTICE": (REPO_ROOT / "NOTICE").read_text(encoding="utf-8") + "\nchanged\n"},
+    )
+    target = tmp_path / "registry"
+    shutil.copytree(registry, target)
+    folder = target / "papaia-kit" / VERSION
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    result = _run("build", "--repo", str(changed), "--tag", TAG, "--registry", str(target))
+    _refused(result, 1)
+    assert "other content" in result.stderr
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+    verified = _run("verify", "--repo", str(changed), "--tag", TAG, "--registry", str(target))
+    _refused(verified, 1)
+    assert "differs" in verified.stderr
+
+
+def test_verify_detects_a_replaced_wheel(tmp_path: Path, tagged: Path, registry: Path) -> None:
+    target = tmp_path / "registry"
+    shutil.copytree(registry, target)
+    wheel = target / "papaia-kit" / VERSION / WHEEL
+    wheel.write_bytes(wheel.read_bytes() + b"\0")
+    result = _run("verify", "--repo", str(tagged), "--tag", TAG, "--registry", str(target))
+    _refused(result, 1)
+    assert "SHA256SUMS" in result.stderr
+
+
+def test_verify_detects_replaced_wheel_and_sums(
+    tmp_path: Path, tagged: Path, registry: Path
+) -> None:
+    target = tmp_path / "registry"
+    shutil.copytree(registry, target)
+    folder = target / "papaia-kit" / VERSION
+    wheel = folder / WHEEL
+    wheel.write_bytes(wheel.read_bytes() + b"\0")
+    sums = _sums(folder) | {WHEEL: _sha256(wheel)}
+    (folder / "SHA256SUMS").write_text(
+        "".join(f"{sums[n]}  {n}\n" for n in sorted(sums)), encoding="utf-8"
+    )
+    result = _run("verify", "--repo", str(tagged), "--tag", TAG, "--registry", str(target))
+    _refused(result, 1)
+    assert "differs" in result.stderr
+
+
+def test_version_of_the_tag_must_match_the_package(
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+) -> None:
+    repo = _snapshot(tmp_path_factory.mktemp("kit-c"), tag="v9.9.9")
+    result = _run(
+        "build", "--repo", str(repo), "--tag", "v9.9.9", "--registry", str(tmp_path / "r")
+    )
+    _refused(result, 1)
+    assert "9.9.9" in result.stderr
+    assert not (tmp_path / "r").exists()
+
+
+def test_changelog_entry_is_required(
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+) -> None:
+    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    repo = _snapshot(
+        tmp_path_factory.mktemp("kit-d"),
+        edit={"CHANGELOG.md": changelog.replace(f"## [{VERSION}]", "## [0.0.9]")},
+    )
+    result = _run("build", "--repo", str(repo), "--tag", TAG, "--registry", str(tmp_path / "r"))
+    _refused(result, 1)
+    assert "CHANGELOG.md" in result.stderr
+    assert not (tmp_path / "r").exists()
+
+
+@pytest.mark.parametrize(
+    ("tag", "registry_rel"),
+    [
+        ("0.1.1", "abs"),
+        ("v0.1", "abs"),
+        ("v0.1.1;true", "abs"),
+        ("v01.1.1", "abs"),
+        ("-v0.1.1", "abs"),
+        ("v0.1.2", "abs"),  # well formed, but no such tag
+        (TAG, "relative"),
+        (TAG, "inside"),
+        (TAG, "dotdot"),
+    ],
+)
+def test_invalid_input_is_rejected_before_any_write(
+    tagged: Path, tmp_path: Path, tag: str, registry_rel: str
+) -> None:
+    registry_arg = {
+        "abs": str(tmp_path / "r"),
+        "relative": "r",
+        "inside": str(tagged / "dist-registry"),
+        "dotdot": str(tmp_path / "x" / ".." / "r"),
+    }[registry_rel]
+    result = _run("build", "--repo", str(tagged), "--tag", tag, "--registry", registry_arg)
+    _refused(result, 2)
+    assert not (tmp_path / "r").exists()
+    assert not (tagged / "dist-registry").exists()
+
+
+def test_symlinked_registry_folder_is_refused(tagged: Path, tmp_path: Path) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "papaia-kit").symlink_to(elsewhere)
+    result = _run("build", "--repo", str(tagged), "--tag", TAG, "--registry", str(root))
+    _refused(result, 2)
+    assert list(elsewhere.iterdir()) == []
+
+
+def test_unknown_option_is_rejected(tagged: Path, tmp_path: Path) -> None:
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(tmp_path / "r"), "--force"
+    )
+    _refused(result, 2)

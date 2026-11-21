@@ -20,8 +20,11 @@ requires-python = ">=3.12"
 authors = [{ name = "Fidonis GmbH" }]
 # Runtime dependencies take a range so that consumers can apply security
 # patches; uv.lock pins the exact version with hashes for this repository.
+# cryptography has no upper bound: its major versions follow each other
+# quickly, the kit only uses the RSA and EC public key types (authz), and a
+# cap forced every consumer to override it to get patched releases.
 dependencies = [
-    "cryptography>=46.0.7,<47",
+    "cryptography>=46.0.7",
     "pyjwt>=2.15.1,<3",
     "pyyaml>=6.0.3,<7",
     "jsonschema>=4.26.0,<5",
@@ -85,6 +88,8 @@ known-first-party = ["papaia_kit", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S105", "S106", "S603", "S607", "PLR2004"]
+# The release build runs git and uv by name with argument lists (no shell).
+"release/*.py" = ["S603", "S607"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -94,7 +99,7 @@ line-ending = "lf"
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-files = ["py", "tests", "testing/issuer"]
+files = ["py", "tests", "testing/issuer", "release"]
 mypy_path = "py"
 explicit_package_bases = true
 exclude = ["^tests/fixtures/static/"]

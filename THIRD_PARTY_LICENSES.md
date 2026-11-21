@@ -9,7 +9,7 @@ file with a fresh rendering.
 |---|---|---|---|---|---|---|
 | attrs | 26.1.0 | MIT | permissive | runtime | Python | License-Expression; files: LICENSE |
 | cffi | 2.1.1 | MIT-0 | permissive | runtime | Python | License-Expression; files: LICENSE |
-| cryptography | 46.0.7 | Apache-2.0 OR BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE, LICENSE.APACHE, LICENSE.BSD |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE, LICENSE.APACHE, LICENSE.BSD |
 | jsonschema | 4.26.0 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | jsonschema-specifications | 2025.9.1 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | pycparser | 3.12 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE |

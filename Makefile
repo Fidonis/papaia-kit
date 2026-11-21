@@ -80,6 +80,16 @@ secrets: ## Secret scan over the full git history (needs gitleaks on PATH)
 vulns: ## Known vulnerabilities of the locked Python and JavaScript dependencies (needs osv-scanner on PATH)
 	osv-scanner scan source --lockfile uv.lock --lockfile js/package-lock.json
 
+.PHONY: release
+release: ## Build TAG (vX.Y.Z) into the local registry REGISTRY (absolute path): wheel, sdist, SHA256SUMS, kit.lock
+	@test -n "$(TAG)" -a -n "$(REGISTRY)" || { echo "usage: make release TAG=vX.Y.Z REGISTRY=/abs/path"; exit 2; }
+	$(UV_RUN) python -I release/kit_release.py build --tag "$(TAG)" --registry "$(REGISTRY)"
+
+.PHONY: release-verify
+release-verify: ## Rebuild TAG locally and compare it with the registry REGISTRY
+	@test -n "$(TAG)" -a -n "$(REGISTRY)" || { echo "usage: make release-verify TAG=vX.Y.Z REGISTRY=/abs/path"; exit 2; }
+	$(UV_RUN) python -I release/kit_release.py verify --tag "$(TAG)" --registry "$(REGISTRY)"
+
 .PHONY: test
 test: ## Unit tests
 	$(UV_RUN) python -m pytest
