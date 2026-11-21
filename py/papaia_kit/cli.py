@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from papaia_kit import __version__, tokens_dir
+from papaia_kit.assertion import vectors_path
 from papaia_kit.conformance import (
     HEADER_IDENTITY_PROPERTY,
     SKIPPABLE_DIRS,
@@ -205,6 +206,8 @@ def _parser() -> argparse.ArgumentParser:
     shell_cli.add_parser(groups)
     _messages_parser(groups)
 
+    _assertion_parser(groups)
+
     conformance = groups.add_parser("conformance", help="conformance suites of the contract")
     suites = conformance.add_subparsers(dest="command", required=True)
     manifest = suites.add_parser(
@@ -266,6 +269,18 @@ def _model_parser(suites: Any) -> argparse.ArgumentParser:
     )
     model.add_argument("--id", help="catalog id of one entry (default: the needs of all entries)")
     return model
+
+
+def _assertion_parser(
+    groups: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    """Arguments of ``assertion``."""
+    assertion = groups.add_parser("assertion", help="module context assertion")
+    asr = assertion.add_subparsers(dest="command", required=True)
+    vectors = asr.add_parser("vectors", help="print the path of the shared test vectors")
+    vectors.add_argument(
+        "--compare", type=Path, help="fail unless this copy is byte for byte the kit's vectors"
+    )
 
 
 def _static_parser(
@@ -971,6 +986,26 @@ def _messages(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _assertion(args: argparse.Namespace) -> int:
+    shipped = vectors_path()
+    if args.compare is None:
+        print(shipped)
+        return EXIT_OK
+    try:
+        copy = args.compare.read_bytes()
+    except OSError as exc:
+        print(f"error: cannot read {args.compare}: {exc.strerror}", file=sys.stderr)
+        return EXIT_USAGE
+    if copy != shipped.read_bytes():
+        print(
+            f"{args.compare} differs from {shipped.name} of papaia-kit {__version__}",
+            file=sys.stderr,
+        )
+        return EXIT_FAIL
+    print(f"{args.compare} equals {shipped.name} of papaia-kit {__version__}")
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
@@ -980,6 +1015,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "licenses": _licenses,
         "repo": _repo,
         "names": _names,
+        "assertion": _assertion,
         "conformance": _conformance,
         "words": words_cli.run,
         "tokens": _tokens,

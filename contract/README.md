@@ -15,6 +15,7 @@ disagree, the schema wins and the prose is corrected.
 | [`tasks.md`](tasks.md): task item, task routes of a source, the collector `papaia_kit.tasks.collect()` | `task-item.v1` |
 | [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
 | [`shell/shell.md`](shell/shell.md): markup contract of the shell (zones, measures, switcher, account menu), reference inputs and expected outputs, [`shell/normalize.md`](shell/normalize.md) | `shell/input.schema.json` (`papaia.shell-input/1`) |
+| [`assertion.md`](assertion.md): module context assertion `X-Papaia-Module-Context`, server modes `off`/`log`/`enforce` | `error.v1` (rejections) |
 
 `examples/` holds documents that validate against the schemas; the tests in
 `tests/` use them as the base of every positive and negative vector. The

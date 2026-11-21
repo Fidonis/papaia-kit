@@ -42,3 +42,4 @@ is valid JSON Schema and is rejected by the additional checks in
 | `vectors/audit.v1.json` | `papaia.audit/1` events (`schemas/audit.v1.schema.json`) |
 | `vectors/correlation-id.json` | values of the `X-Papaia-Correlation-Id` header |
 | `vectors/me-contract.v2.json` | personal-area contract version 2: declarations, runtime entries, exchanges with the module API (`schemas/me-contract.v2.schema.json`) |
+| `vectors/module-context.v1.json` | module context assertions (`contract/assertion.md`) |

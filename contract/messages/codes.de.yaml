@@ -75,6 +75,10 @@ codes:
     what: Das Kontingent für diesen Zeitraum ist aufgebraucht.
     consequence: not_executed
     todo: Fragen Sie {contact}.
+  PK-CONTEXT-001:
+    what: Der Aufruf kam nicht über eine App der Plattform.
+    consequence: not_executed
+    todo: Öffnen Sie die Funktion in der Plattform und versuchen Sie es erneut.
   PK-INTERNAL-001:
     what: Etwas ist unerwartet schiefgegangen.
     todo: Versuchen Sie es später erneut.

@@ -75,6 +75,10 @@ codes:
     what: The quota for this period is used up.
     consequence: not_executed
     todo: Ask {contact}.
+  PK-CONTEXT-001:
+    what: The call did not come through an app of the platform.
+    consequence: not_executed
+    todo: Open the function in the platform and try again.
   PK-INTERNAL-001:
     what: Something went wrong unexpectedly.
     todo: Try again later.

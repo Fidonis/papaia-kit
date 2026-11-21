@@ -85,6 +85,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - Test issuer: token request field `auth_age` (persons only, 0 to 86400 s)
   puts `auth_time` that many seconds before `iat`; `IssuerTokens.token` takes
   `auth_age`.
+- Assertion: module context assertion `X-Papaia-Module-Context`
+  (`papaia_kit.assertion`): `ModuleContextSigner`, `ModuleContextVerifier`
+  with a fixed check order and an atomic replay store
+  (`ReplayCache.claim`, insert-if-absent; `LruReplayCache` refuses when full
+  instead of dropping unexpired ids), `ContextGuard` with the server
+  modes `off`, `log` and `enforce`, error code `PK-CONTEXT-001`, shared test
+  vectors `testing/vectors/module-context.v1.json` and
+  `papaia-kit assertion vectors --compare` for copies in other repositories.
 - Probe add-on (`probe-addon/`, PLT-49): manifest with `exposes:` (tool
   server `probe.notes` with read, write and delete of a note, the standard
   operations and the event `probe.note.deleted`; personal-area entry

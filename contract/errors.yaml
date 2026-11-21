@@ -21,6 +21,7 @@ codes:
   PK-CLASS-001: class_exceeded
   PK-CONTRACT-001: contract_mismatch
   PK-BUDGET-001: budget_exceeded
+  PK-CONTEXT-001: forbidden_or_not_found
   PK-INTERNAL-001: internal_error
   PK-REVIEW-SELF: forbidden_or_not_found
 

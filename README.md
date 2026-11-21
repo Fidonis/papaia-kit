@@ -599,6 +599,19 @@ comes from the configured upstream origins; the `X-Papaia-Origin-Azp` header is
 information only, a mismatch is recorded as `origin_header_mismatch`. Details:
 `contract/authz.md`.
 
+## Module context assertion
+
+`papaia_kit.assertion` tells a server which app, run, step or analysis called
+it. The calling module signs the header `X-Papaia-Module-Context` with its own
+P-256 key (`ModuleContextSigner`): ES256, bound to the bearer token by `ath`,
+at most 60 seconds valid, single-use `jti`. `ContextGuard` applies the server
+mode from `PAPAIA_MODULE_CONTEXT_MODE`: `off` (default), `log` (verify and log
+the origin, never refuse) or `enforce` (refuse with `PK-CONTEXT-001`, HTTP 403,
+and one `papaia.audit/1` row). The assertion grants nothing; rights come from
+the token. Shared test vectors: `testing/vectors/module-context.v1.json`,
+compared byte for byte with `papaia-kit assertion vectors --compare <copy>`.
+Details: `contract/assertion.md`.
+
 ## Conformance suites
 
 `papaia-kit conformance <suite>` runs a conformance suite and writes JUnit XML
