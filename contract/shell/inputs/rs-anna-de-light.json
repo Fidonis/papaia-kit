@@ -288,7 +288,24 @@
     "primary_action": {
       "label": "Aufgabe anlegen",
       "href": "/tasks/new"
-    }
+    },
+    "more_actions": [
+      {
+        "label": "Als CSV exportieren",
+        "href": "/tasks/export"
+      },
+      {
+        "label": "Alle als gelesen markieren",
+        "href": "/tasks/read",
+        "post": true
+      },
+      {
+        "label": "Erledigte löschen",
+        "href": "/tasks/done/delete",
+        "post": true,
+        "destructive": true
+      }
+    ]
   },
   "nav": {
     "current": "/tasks",

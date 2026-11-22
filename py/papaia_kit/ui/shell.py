@@ -28,6 +28,7 @@ from markupsafe import Markup
 from papaia_kit import __version__
 from papaia_kit._resources import contract_dir
 from papaia_kit.catalog import Catalog, CatalogError, Surface, parse_services, visible_modules
+from papaia_kit.ui import messages
 
 __all__ = [
     "ASSET_ROOT",
@@ -298,7 +299,22 @@ def _header(
             {"label": texts["back_to"].format(module=surface.title[lang]), "href": back["href"]}
         )
     crumbs += [{"label": c["label"], "href": c.get("href")} for c in page.get("breadcrumb", ())]
-    return {"h1": page["title"], "crumbs": crumbs, "primary": page.get("primary_action")}
+    return {
+        "h1": page["title"],
+        "crumbs": crumbs,
+        "primary": page.get("primary_action"),
+        # Interface spec 2.1: every further action in the menu "Weitere Aktionen".
+        "more": [
+            {
+                "label": item["label"],
+                "href": item["href"],
+                "post": bool(item.get("post")),
+                "destructive": bool(item.get("destructive")),
+            }
+            for item in page.get("more_actions", ())
+        ],
+        "more_label": messages.text("patterns", lang, "row_actions"),
+    }
 
 
 # --- checks beyond the schema -----------------------------------------------------------

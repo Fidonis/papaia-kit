@@ -1,7 +1,8 @@
 # Patterns
 
 The nine interaction patterns and the components (layout primitives, section
-head, card, module tile) every module renders the same way. Mandatory are
+head, card, module tile, list rows, badges and counts, description lists, the
+actions menu, the welcome) every module renders the same way. Mandatory are
 the element, its role, the ARIA attributes, the `data-pk-*` hooks and the fixed
 texts. Recommended are the `pk-*` classes of `dist/css/patterns.css` (layer
 `pk.patterns` of `papaia-kit.css`). Own classes and components are allowed when
@@ -13,6 +14,7 @@ the computed styles of the specimen page are the same and own values use only
 | `patterns.yaml` | States per pattern and per component, mandatory elements, fixed text keys, timing |
 | `examples/<id>.<lang>.html` | Example markup of a pattern or component, one `<section data-pk-example="<state>">` per state |
 | `../messages/patterns.{de,en}.yaml` | Fixed texts of the patterns |
+| `../messages/welcome.{de,en}.yaml` | Fixed texts of the welcome (`pk-welcome`) |
 | `../messages/states.{de,en}.yaml` | Fixed texts of the five states (missing, stopped, no access, not found, session expired) |
 | `../messages/codes.{de,en}.yaml`, `../messages/consequences.{de,en}.yaml` | Pattern 8 texts per code and the closed list of consequence sentences |
 | `../vectors/formats.json` | Pattern 9 formats, kinds of time value, shared test vectors |
@@ -261,3 +263,84 @@ one `li.pk-tile` per module with `data-pk-state="open|no_access|stopped"`.
   `branding.contact`). Every text in `--pk-color-text`, no `opacity`.
 - `stopped`: no link; `p.pk-tile-status` with the warning symbol and the
   sentence `states.stopped.text` ("<Modul> ist gerade nicht erreichbar.").
+
+## Component: list
+
+Lists of tasks, search hits, memory entries and reminders: `ul.pk-list` with
+one `li.pk-list-row` per entry, divided by 1px lines, `--pk-color-surface-hover`
+under the pointer. Slots of a row, in this order:
+
+- `span.pk-list-symbol` (optional): leading symbol, for example the module;
+- `div.pk-list-body` with `p.pk-list-primary` (link or text, 600) and
+  `p.pk-list-meta` (0.875rem, `text-muted`): module, due date and the like.
+  Dates follow pattern 9 with the weekday element for the kinds of
+  `formats.json` that have one (`due`, `reminder`, `next_run`), written by
+  `papaia_kit.ui.formats.moment_html`;
+- `span.pk-list-trail` (optional): one badge or one action.
+
+A row that is one link (`data-pk-linked`) holds exactly one real
+`<a class="pk-list-link">` in its primary line whose hit area covers the row:
+one tab stop, no other control in the row. `data-pk-density="compact|comfortable"`
+on the list sets the row padding (0.5rem or 0.75rem; `comfortable` without the
+attribute). States: `linked`, `action`, `compact`.
+
+## Component: badge
+
+`span.pk-badge` with `data-pk-tone="neutral|info|success|warning|error"`: a
+small pill on the subtle surface of the tone (`--pk-color-<tone>-subtle`,
+neutral on `--pk-color-surface-sunken`), text in `--pk-color-text`, an
+optional symbol in the tone colour before it. The text is always present; the
+checker rejects a badge without words or with an unknown tone.
+
+Count `span.pk-count`: a pill with tabular figures on `nav-active-bg` after a
+heading or a navigation entry, `<data value="<n>">` and the hidden words
+`<span class="pk-sr-only"> offen</span>` / `" open"`, so that the name reads
+"Meine Aufgaben 3 offen" / "My tasks 3 open" (`count_open` in
+`patterns.{de,en}.yaml`). States: `tones`, `count`.
+
+## Component: dl
+
+`dl.pk-dl`: terms and values in two columns from 640px (term column at most
+14rem), stacked below; term 0.875rem in `text-muted`, value in
+`--pk-color-text`. State: `default`.
+
+## Component: menu
+
+Actions menu "Weitere Aktionen" / "More actions" (`row_actions`) in the page
+header and in table rows (interface spec 2.1, pattern 1): `details.pk-menu`
+with a `summary` styled as ghost button (`class="pk-btn"
+data-pk-variant="ghost" data-pk-icon-only`) holding the `ellipsis` symbol and
+the name as `aria-label`; panel `ul.pk-menu-panel` on `surface-raised` with
+`--pk-shadow-md`, `--pk-radius-box` and at least 12rem width, aligned to the
+end of the summary. Items are `a.pk-menu-item` or `button.pk-menu-item` in a
+`form method="post"` with `pk_csrf`; a destructive item carries
+`data-pk-destructive` and is drawn in the error colour (it leads to the
+dialog of pattern 5). The menu works without script (the browser opens and
+closes `details`); `shell.js` adds Escape to close with the focus back on the
+summary, the arrow keys, Home and End, and closing on a click outside or when
+the focus leaves. The checker rejects a menu whose summary has no name.
+
+In the page header (`div.pk-actions`) at most one primary button stands
+beside the menu; the shell renders both from `page.primary_action` and
+`page.more_actions` of the shell input (`contract/shell/shell.md`). States:
+`default`, `header`.
+
+## Component: welcome
+
+`section.pk-welcome` with `aria-labelledby` at the top of the overview
+(interface spec 2.6, 3.5, PLT-58-A5): a card on `surface-raised` with
+`p.pk-welcome-progress` ("Begrüßung · Schritt <n> von <m>" / "Welcome · Step
+<n> of <m>"), the title `h2`, one sentence and `div.pk-welcome-actions` with
+two forms posting to the module: "Weiter" / "Next" (primary, `/welcome/next`
+with the current `step`) and "Überspringen" / "Skip" (ghost, `/welcome/skip`).
+Both work without script. `data-pk-welcome-step` names the step.
+
+The element of the current step carries `data-pk-welcome-target`: a 2px
+`secondary` outline with 4px offset; the module may give it `tabindex="-1"`
+and focus it. Nothing moves under reduced motion. The fixed texts are in
+`welcome.{de,en}.yaml`, among them the three steps of the landing page
+(`landing.modules`, `landing.tasks`, `landing.settings`) and the help page
+button "Begrüßung erneut zeigen" / "Show the welcome again" (`restart`). Whether
+the welcome was seen is stored per person and surface in
+`prefs.welcome_seen` (`papaia_kit.ui.prefs`), never in the module. States:
+`step_1`, `step_2`, `step_3`, `target`, `restart`.

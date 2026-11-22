@@ -252,6 +252,37 @@ Meine Aufgaben
 <a class="pk-btn" data-pk-variant="primary" href="/tasks/new">
 Aufgabe anlegen
 </a>
+<details class="pk-menu">
+<summary aria-label="Weitere Aktionen" class="pk-btn" data-pk-icon-only data-pk-variant="ghost">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-ellipsis">
+</use>
+</svg>
+</summary>
+<ul class="pk-menu-panel">
+<li>
+<a class="pk-menu-item" href="/tasks/export">
+Als CSV exportieren
+</a>
+</li>
+<li>
+<form action="/tasks/read" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button class="pk-menu-item" type="submit">
+Alle als gelesen markieren
+</button>
+</form>
+</li>
+<li>
+<form action="/tasks/done/delete" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button class="pk-menu-item" data-pk-destructive type="submit">
+Erledigte löschen
+</button>
+</form>
+</li>
+</ul>
+</details>
 </div>
 </div>
 </header>

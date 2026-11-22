@@ -1,7 +1,7 @@
 """``papaia-kit components page``: the fixture page of the components.
 
-Prints the document with the examples of the layout primitives, section head,
-card and module tile inside the shell (browser test of the kit).
+Prints the document with the examples of every component of
+``contract/patterns/patterns.yaml`` inside the shell (browser test of the kit).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ EXIT_OK, EXIT_FAIL = 0, 1
 
 def add_parser(groups: Any) -> None:
     """Arguments of ``components``; ``groups`` is the top-level subparsers action."""
-    components = groups.add_parser("components", help="layout, section, card and tile fixture page")
+    components = groups.add_parser("components", help="components fixture page")
     sub = components.add_subparsers(dest="command", required=True)
     page = sub.add_parser("page", help="print the fixture document of the components")
     page.add_argument("--lang", choices=("de", "en"), default="de")

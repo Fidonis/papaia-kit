@@ -13,6 +13,10 @@ module tile) in the same form: states, mandatory elements, fixed texts.
 ``symbols`` in ``patterns.yaml`` names the message blocks (toast, inline
 alert, error message, empty and loading state) that must show a symbol and a
 text, so that no state is told apart by colour alone (oberflaeche 5).
+
+Two more rules hold for every example and any module markup: a badge
+(``.pk-badge``) has a known ``data-pk-tone`` and a text, and the summary of an
+actions menu (``details.pk-menu``) has a name (KIT-050).
 """
 
 from __future__ import annotations
@@ -34,7 +38,10 @@ MAX_EXAMPLE_BYTES = 256 * 1024
 _ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _TAG = re.compile(r"^[a-z][a-z0-9]{0,15}$")
 _ATTR = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
-_TEXT_KEY = re.compile(r"^(?:states\.)?[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?$")
+_TEXT_KEY = re.compile(r"^(?:(?:states|welcome)\.)?[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?$")
+# Message files a text key may name with its first part; any other key is in patterns.
+_PREFIXED = ("states", "welcome")
+BADGE_TONES = ("neutral", "info", "success", "warning", "error")
 _SYMBOL = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _CLASS = re.compile(r"^pk-[a-z]+(?:-[a-z]+)*$")
 _HREF_SYMBOL = re.compile(r"#pk-icon-([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -119,6 +126,16 @@ class Block:
 
 
 @dataclass
+class Named:
+    """A badge or the summary of an actions menu: it needs a name (label or text)."""
+
+    kind: str  # "pk-badge" or "pk-menu"
+    tone: str | None = None
+    label: bool = False
+    text: str = ""
+
+
+@dataclass
 class Example:
     """Parsed markup of one state."""
 
@@ -127,6 +144,7 @@ class Example:
     raw_text: str = ""
     blocks: list[Block] = field(default_factory=list)
     unnamed: list[str] = field(default_factory=list)
+    named: list[Named] = field(default_factory=list)
 
     @property
     def attributes(self) -> set[tuple[str, str, str | None]]:
@@ -336,6 +354,7 @@ class _ExampleParser(HTMLParser):
         self.depth = 0  # open <section> elements inside the current example
         self.stack: list[tuple[str, dict[str, str | None]]] = []
         self.open: list[tuple[Block, int]] = []
+        self.naming: list[tuple[Named, int]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -345,7 +364,7 @@ class _ExampleParser(HTMLParser):
                 raise _fail(f"example section {state!r}: nested, malformed or repeated")
             self.current = self.examples[state] = Example()
             self.depth = 0
-            self.stack, self.open = [], []
+            self.stack, self.open, self.naming = [], [], []
             return
         if self.current is None:
             return
@@ -360,12 +379,31 @@ class _ExampleParser(HTMLParser):
             self.current.unnamed.append(tag)
         if tag in _VOID:
             return
+        named = self._named(tag, values)
         self.stack.append((tag, values))
+        if named is not None:
+            self.current.named.append(named)
+            self.naming.append((named, len(self.stack)))
         kinds = set((values.get("class") or "").split()) & self.classes
         if kinds:
             block = Block(sorted(kinds)[0], values.get("data-pk-tone"))
             self.current.blocks.append(block)
             self.open.append((block, len(self.stack)))
+
+    def _named(self, tag: str, values: Mapping[str, str | None]) -> Named | None:
+        """A badge, or the summary of an actions menu, starting at this element."""
+        if "pk-badge" in (values.get("class") or "").split():
+            return Named("pk-badge", tone=values.get("data-pk-tone"))
+        parent = self.stack[-1] if self.stack else None
+        if (
+            tag == "summary"
+            and parent is not None
+            and parent[0] == "details"
+            and "pk-menu" in (parent[1].get("class") or "").split()
+        ):
+            label = any((values.get(k) or "").strip() for k in ("aria-label", "aria-labelledby"))
+            return Named("pk-menu", label=label)
+        return None
 
     def _symbol(self, values: Mapping[str, str | None]) -> None:
         href = values.get("href") or values.get("xlink:href") or ""
@@ -389,6 +427,8 @@ class _ExampleParser(HTMLParser):
                 break
         while self.open and self.open[-1][1] > len(self.stack):
             self.open.pop()
+        while self.naming and self.naming[-1][1] > len(self.stack):
+            self.naming.pop()
 
     def handle_data(self, data: str) -> None:
         if self.current is not None:
@@ -397,6 +437,8 @@ class _ExampleParser(HTMLParser):
                 self.current.texts.append(re.sub(r"\s+", " ", data).strip())
             for block, _ in self.open:
                 block.text += data
+            for named, _ in self.naming:
+                named.text += data
 
 
 def parse_example(markup: str) -> dict[str, Example]:
@@ -419,7 +461,8 @@ def load_examples(pattern_id: str, lang: str) -> dict[str, Example]:
 
 
 def _template(key: str, lang: str) -> str:
-    name, _, rest = key.partition(".") if key.startswith("states.") else ("patterns", "", key)
+    prefixed = key.partition(".")[0] in _PREFIXED and "." in key
+    name, _, rest = key.partition(".") if prefixed else ("patterns", "", key)
     texts = messages.load_texts(name, lang)
     if rest not in texts:
         raise _fail(f"unknown text key {key}")
@@ -445,7 +488,21 @@ def check_example(example: Example, state: State, lang: str) -> list[str]:
             problems.append(f"missing text {key}")
     if state.shows is not None and shown != state.shows[lang]:
         problems.append(f"shows {shown!r}, expected {state.shows[lang]!r}")
-    return problems + symbol_problems(example)
+    return problems + symbol_problems(example) + name_problems(example)
+
+
+def name_problems(example: Example) -> list[str]:
+    """Badges without a known tone or without text, and actions menus without a name."""
+    problems: list[str] = []
+    for named in example.named:
+        if named.kind == "pk-badge":
+            if named.tone not in BADGE_TONES:
+                problems.append(f"pk-badge without data-pk-tone ({', '.join(BADGE_TONES)})")
+            if not named.text.strip():
+                problems.append("pk-badge: no text (a badge always shows words)")
+        elif not named.label and not named.text.strip():
+            problems.append("pk-menu: summary without a name (aria-label or text)")
+    return problems
 
 
 def symbol_problems(example: Example) -> list[str]:

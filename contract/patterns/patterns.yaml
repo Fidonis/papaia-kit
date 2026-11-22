@@ -194,7 +194,7 @@ patterns:
         texts: []
         shows: {de: "1.234.567,5", en: "1,234,567.5"}
 
-# Components (KIT-048): building blocks that are not one of the nine numbered
+# Components (KIT-048, KIT-050): building blocks that are not one of the nine numbered
 # patterns, in the same form (states, mandatory elements, fixed texts) and with
 # examples/<id>.<lang>.html. README.md, sections "Component: <id>", describes
 # them. Symbols are <svg class="pk-icon" aria-hidden="true"
@@ -294,3 +294,124 @@ components:
           - {tag: p, attrs: {class: pk-tile-status}}
           - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: warning}}
         texts: [states.stopped.text]
+  - id: list
+    states:
+      linked:
+        require:
+          - {tag: ul, attrs: {class: pk-list, data-pk-density: comfortable, aria-label: null}}
+          - {tag: li, attrs: {class: pk-list-row, data-pk-linked: null}}
+          - {tag: span, attrs: {class: pk-list-symbol}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: null}}
+          - {tag: p, attrs: {class: pk-list-primary}}
+          - {tag: a, attrs: {class: pk-list-link, href: null}}
+          - {tag: p, attrs: {class: pk-list-meta}}
+          - {tag: span, attrs: {data-pk-weekday: null}}
+          - {tag: time, attrs: {datetime: null}}
+          - {tag: span, attrs: {class: pk-list-trail}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: null}}
+        texts: []
+      action:
+        require:
+          - {tag: ul, attrs: {class: pk-list, aria-label: null}}
+          - {tag: li, attrs: {class: pk-list-row}}
+          - {tag: p, attrs: {class: pk-list-primary}}
+          - {tag: p, attrs: {class: pk-list-meta}}
+          - {tag: span, attrs: {class: pk-list-trail}}
+          - {tag: a, attrs: {class: pk-btn, href: null}}
+        texts: []
+      compact:
+        require:
+          - {tag: ul, attrs: {class: pk-list, data-pk-density: compact}}
+          - {tag: li, attrs: {class: pk-list-row, data-pk-linked: null}}
+          - {tag: a, attrs: {class: pk-list-link, href: null}}
+        texts: []
+  - id: badge
+    states:
+      tones:
+        require:
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: neutral}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: info}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: success}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: warning}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: error}}
+        texts: []
+      count:
+        require:
+          - {tag: span, attrs: {class: pk-count}}
+          - {tag: data, attrs: {value: null}}
+          - {tag: span, attrs: {class: pk-sr-only}}
+        texts: [count_open]
+  - id: dl
+    states:
+      default:
+        require:
+          - {tag: dl, attrs: {class: pk-dl}}
+          - {tag: dt}
+          - {tag: dd}
+        texts: []
+  - id: menu
+    states:
+      default:
+        require:
+          - {tag: details, attrs: {class: pk-menu}}
+          - {tag: summary, attrs: {class: pk-btn, data-pk-variant: ghost, aria-label: null}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: ellipsis}}
+          - {tag: ul, attrs: {class: pk-menu-panel}}
+          - {tag: a, attrs: {class: pk-menu-item, href: null}}
+          - {tag: form, attrs: {method: post}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, class: pk-menu-item}}
+          - {tag: button, attrs: {class: pk-menu-item, data-pk-destructive: null}}
+        texts: []
+      header:
+        require:
+          - {tag: div, attrs: {class: pk-actions}}
+          - {tag: a, attrs: {class: pk-btn, data-pk-variant: primary, href: null}}
+          - {tag: details, attrs: {class: pk-menu}}
+          - {tag: summary, attrs: {class: pk-btn, aria-label: null}}
+        texts: []
+  - id: welcome
+    states:
+      step_1:
+        require:
+          - {tag: section, attrs: {class: pk-welcome, aria-labelledby: null, data-pk-welcome-step: "1"}}
+          - {tag: p, attrs: {class: pk-welcome-progress}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: form, attrs: {method: post, action: /welcome/next}}
+          - {tag: form, attrs: {method: post, action: /welcome/skip}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: ghost}}
+        texts: [welcome.label, welcome.progress, welcome.landing.modules, welcome.next, welcome.skip]
+      step_2:
+        require:
+          - {tag: section, attrs: {class: pk-welcome, aria-labelledby: null, data-pk-welcome-step: "2"}}
+          - {tag: p, attrs: {class: pk-welcome-progress}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: form, attrs: {method: post, action: /welcome/next}}
+          - {tag: form, attrs: {method: post, action: /welcome/skip}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: ghost}}
+        texts: [welcome.label, welcome.progress, welcome.landing.tasks, welcome.next, welcome.skip]
+      step_3:
+        require:
+          - {tag: section, attrs: {class: pk-welcome, aria-labelledby: null, data-pk-welcome-step: "3"}}
+          - {tag: p, attrs: {class: pk-welcome-progress}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: form, attrs: {method: post, action: /welcome/next}}
+          - {tag: form, attrs: {method: post, action: /welcome/skip}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: ghost}}
+        texts: [welcome.label, welcome.progress, welcome.landing.settings, welcome.next, welcome.skip]
+      target:
+        require:
+          - {tag: section, attrs: {data-pk-welcome-target: null, tabindex: "-1"}}
+        texts: []
+      restart:
+        require:
+          - {tag: form, attrs: {method: post}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, class: pk-btn}}
+        texts: [welcome.restart]

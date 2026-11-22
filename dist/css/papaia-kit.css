@@ -2053,11 +2053,335 @@ div.pk-switcher {
   }
 }
 
+/* List rows, badges, counts, description lists, the actions menu and the welcome
+ * (components list, badge, dl, menu, welcome; KIT-050). */
+
+/* List: rows divided by 1px lines, hover surface, density compact|comfortable. */
+.pk-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pk-list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  padding: var(--pk-space-3) var(--pk-space-2);
+  border-block-end: 1px solid var(--pk-color-border);
+  transition: background-color var(--pk-duration-base);
+}
+
+.pk-list-row:first-child {
+  border-block-start: 1px solid var(--pk-color-border);
+}
+
+.pk-list[data-pk-density="compact"] > .pk-list-row {
+  padding-block: var(--pk-space-2);
+}
+
+.pk-list-row:is(:hover, :focus-within) {
+  background: var(--pk-color-surface-hover);
+}
+
+.pk-list-row > *,
+.pk-list-body > * {
+  margin: 0;
+}
+
+.pk-list-symbol {
+  display: inline-flex;
+  flex: none;
+  color: var(--pk-color-secondary);
+}
+
+.pk-list-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pk-list-primary {
+  color: var(--pk-color-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pk-list-meta {
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-list-trail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* A row that is one link: the link's hit area covers the row (one tab stop). */
+.pk-list-link,
+.pk-list-link:visited {
+  color: var(--pk-color-text);
+  text-decoration: none;
+}
+
+.pk-list-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pk-list-link:hover {
+  text-decoration: underline;
+}
+
+.pk-list-link:focus-visible {
+  outline: none;
+}
+
+.pk-list-link:focus-visible::after {
+  outline: var(--pk-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Badge: a pill on the subtle surface of its tone; the symbol in the tone colour. */
+.pk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pk-space-1);
+  padding: 0 var(--pk-space-2);
+  border-radius: 999px;
+  background: var(--pk-color-surface-sunken);
+  color: var(--pk-color-text);
+  font-size: var(--pk-text-sm);
+  font-weight: 600;
+  line-height: var(--pk-text-sm-line-height);
+  white-space: nowrap;
+}
+
+.pk-badge > .pk-icon {
+  width: var(--pk-space-4);
+  height: var(--pk-space-4);
+  flex: none;
+}
+
+.pk-badge[data-pk-tone="info"] {
+  background: var(--pk-color-info-subtle);
+}
+
+.pk-badge[data-pk-tone="success"] {
+  background: var(--pk-color-success-subtle);
+}
+
+.pk-badge[data-pk-tone="warning"] {
+  background: var(--pk-color-warning-subtle);
+}
+
+.pk-badge[data-pk-tone="error"] {
+  background: var(--pk-color-error-subtle);
+}
+
+.pk-badge[data-pk-tone="info"] > .pk-icon {
+  color: var(--pk-color-info);
+}
+
+.pk-badge[data-pk-tone="success"] > .pk-icon {
+  color: var(--pk-color-success);
+}
+
+.pk-badge[data-pk-tone="warning"] > .pk-icon {
+  color: var(--pk-color-warning);
+}
+
+.pk-badge[data-pk-tone="error"] > .pk-icon {
+  color: var(--pk-color-error);
+}
+
+/* Count after a heading or a navigation entry: pill with tabular figures. */
+.pk-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--pk-space-6);
+  padding: 0 var(--pk-space-2);
+  border-radius: 999px;
+  background: var(--pk-color-nav-active-bg);
+  color: var(--pk-color-text);
+  font-family: var(--pk-font-body);
+  font-size: var(--pk-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--pk-text-sm-line-height);
+  vertical-align: middle;
+}
+
+/* Description list: stacked below 640px, two columns above. */
+.pk-dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pk-space-1) var(--pk-space-4);
+  margin: 0;
+}
+
+.pk-dl > dt {
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-dl > dd {
+  margin: 0 0 var(--pk-space-2);
+  color: var(--pk-color-text);
+}
+
+@media (min-width: 640px) {
+  .pk-dl {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .pk-dl > dd {
+    margin: 0;
+  }
+}
+
+/* Actions menu "Weitere Aktionen": details with a ghost summary and a raised panel. */
+.pk-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.pk-menu > summary {
+  list-style: none;
+}
+
+.pk-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pk-menu-panel {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + var(--pk-space-1));
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  min-width: 12rem;
+  max-width: min(20rem, calc(100vw - 2 * var(--pk-space-4)));
+  margin: 0;
+  padding: var(--pk-space-1);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+  box-shadow: var(--pk-shadow-md);
+  list-style: none;
+}
+
+.pk-menu-panel > li,
+.pk-menu-panel form {
+  margin: 0;
+}
+
+.pk-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--pk-space-10);
+  margin: 0;
+  padding: var(--pk-space-2) var(--pk-space-3);
+  border: 0;
+  border-radius: var(--pk-radius-btn);
+  background: transparent;
+  color: var(--pk-color-text);
+  font-family: var(--pk-font-body);
+  font-size: var(--pk-text-sm);
+  font-weight: 400;
+  line-height: var(--pk-text-sm-line-height);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--pk-duration-base);
+}
+
+.pk-menu-item:visited {
+  color: var(--pk-color-text);
+}
+
+.pk-menu-item[data-pk-destructive] {
+  color: var(--pk-color-error);
+}
+
+.pk-menu-item:hover {
+  background: var(--pk-color-surface-hover);
+}
+
+/* error on surface-hover misses 4.5 : 1; the destructive item is underlined instead. */
+.pk-menu-item[data-pk-destructive]:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.pk-menu-item:focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Welcome: a raised card with progress, title, text and two buttons. */
+.pk-welcome {
+  box-sizing: border-box;
+  padding: var(--pk-space-5);
+  border: 1px solid var(--pk-color-border);
+  border-inline-start: var(--pk-space-1) solid var(--pk-color-secondary);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+  color: var(--pk-color-text);
+}
+
+.pk-welcome > * {
+  margin: 0;
+}
+
+.pk-welcome > * + * {
+  margin-block-start: var(--pk-space-2);
+}
+
+.pk-welcome-progress {
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-sm);
+  font-weight: 600;
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-welcome > .pk-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pk-space-2);
+  margin-block-start: var(--pk-space-4);
+}
+
+.pk-welcome-actions > form {
+  margin: 0;
+}
+
+/* The element of the current step. */
+[data-pk-welcome-target] {
+  outline: 2px solid var(--pk-color-secondary);
+  outline-offset: var(--pk-space-1);
+  border-radius: var(--pk-radius-box);
+  transition: outline-color var(--pk-duration-base);
+}
+
 /* Reduced motion (PLT-61-A11): no animation, no transition; the loading symbol stands still. */
 @media (prefers-reduced-motion: reduce) {
   .pk-btn,
   .pk-card,
   .pk-tile,
+  .pk-list-row,
+  .pk-menu-item,
+  [data-pk-welcome-target],
   .pk-toast,
   .pk-toast[data-pk-leaving] {
     transition: none;

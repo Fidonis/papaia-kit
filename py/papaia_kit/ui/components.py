@@ -1,4 +1,5 @@
-"""Fixture page of the components (layout, section head, card, module tile).
+"""Fixture page of the components (layout, section head, card, module tile, list, badge,
+description list, actions menu, welcome).
 
 ``components_page`` puts the example markup of every component of
 ``contract/patterns/patterns.yaml`` into the shell of the reference input, one
@@ -33,6 +34,14 @@ _TITLES = {
         "section": "Abschnittskopf",
         "card": "Karte",
         "tile": "Modulkachel",
+        "list": "Liste",
+        "badge": "Kennzeichen und Zähler",
+        "dl": "Beschreibungsliste",
+        "menu": "Weitere Aktionen",
+        "welcome": "Begrüßung",
+        "new": "Aufgabe anlegen",
+        "export": "Als CSV exportieren",
+        "delete": "Erledigte löschen",
     },
     "en": {
         "page": "Components",
@@ -41,6 +50,14 @@ _TITLES = {
         "section": "Section head",
         "card": "Card",
         "tile": "Module tile",
+        "list": "List",
+        "badge": "Badge and count",
+        "dl": "Description list",
+        "menu": "More actions",
+        "welcome": "Welcome",
+        "new": "New task",
+        "export": "Export as CSV",
+        "delete": "Delete completed",
     },
 }
 
@@ -83,6 +100,17 @@ def components_page(*, lang: str, theme: str) -> str:
     doc["page"] = {
         "title": titles["page"],
         "breadcrumb": [{"label": titles["home"], "href": "/"}, {"label": titles["page"]}],
+        # Page header of interface spec 2.1: one primary button, the rest in the menu.
+        "primary_action": {"label": titles["new"], "href": "/tasks/new"},
+        "more_actions": [
+            {"label": titles["export"], "href": "/tasks/export"},
+            {
+                "label": titles["delete"],
+                "href": "/tasks/done/delete",
+                "post": True,
+                "destructive": True,
+            },
+        ],
     }
     doc["nav"] = {"current": PAGE_PATH, "groups": []}
     return render_shell(parse_shell_input(doc), body)

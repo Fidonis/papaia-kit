@@ -68,6 +68,11 @@ pairs:
   - {fg: secondary, bg: nav-active-bg, kind: ui, use: "module symbol on the tile symbol field"}
   # The highlighted card (2 px secondary border) is covered by "focus ring on raised surfaces".
   - {fg: text-muted, bg: surface-page, kind: ui, use: "border of a hovered card or tile against the page ground"}
+  # List rows (KIT-050): the hovered row keeps its meta line readable. The destructive item
+  # of the actions menu keeps the raised surface on hover (error on surface-raised); badges
+  # use the subtle and sunken pairs, the count the active navigation pair, the welcome
+  # target the focus ring pairs.
+  - {fg: text-muted, bg: surface-hover, kind: text, use: "meta line of a hovered list row"}
   # Subtle surfaces of the four states (toast, inline alert, notice zone, error message;
   # KIT-049): text and the muted reference line at 4.5 : 1, the state colour of the
   # symbol and the accent bar at 3 : 1, the label of a ghost button (Undo, Copy reference).

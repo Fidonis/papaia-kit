@@ -12,7 +12,7 @@
 
   function menus() {
     return Array.prototype.slice.call(
-      document.querySelectorAll("details.pk-switcher, details.pk-account")
+      document.querySelectorAll("details.pk-switcher, details.pk-account, details.pk-menu")
     );
   }
 
@@ -34,7 +34,9 @@
     }
   }
 
-  /* Escape closes, arrow keys move, focus returns to the summary (APG disclosure navigation). */
+  /* Escape closes, arrow keys move, focus returns to the summary (APG disclosure navigation).
+   * The same for the actions menus "Weitere Aktionen" (details.pk-menu) in the page header,
+   * in table rows and in lists; without this file they open and close as plain details. */
   function enhanceMenu(details) {
     details.addEventListener("keydown", function (event) {
       var items = links(details);

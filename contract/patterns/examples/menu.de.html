@@ -1,0 +1,24 @@
+<!-- Actions menu: summary as ghost button with the ellipsis symbol and the name; panel with links -->
+<!-- and buttons in forms, a destructive item in the error colour. Works without script. -->
+<section data-pk-example="default">
+  <details class="pk-menu">
+    <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Weitere Aktionen"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="ellipsis"><use href="#pk-icon-ellipsis"></use></svg></summary>
+    <ul class="pk-menu-panel">
+      <li><a class="pk-menu-item" href="/tasks/export">Als CSV exportieren</a></li>
+      <li><form method="post" action="/tasks/read"><input type="hidden" name="pk_csrf" value=""><button type="submit" class="pk-menu-item">Alle als gelesen markieren</button></form></li>
+      <li><form method="post" action="/tasks/done/delete"><input type="hidden" name="pk_csrf" value=""><button type="submit" class="pk-menu-item" data-pk-destructive>Erledigte löschen</button></form></li>
+    </ul>
+  </details>
+</section>
+<!-- Page header (interface spec 2.1): at most one primary button, every further action in the menu. -->
+<section data-pk-example="header">
+  <div class="pk-actions">
+    <a class="pk-btn" data-pk-variant="primary" href="/tasks/new">Aufgabe anlegen</a>
+    <details class="pk-menu">
+      <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Weitere Aktionen"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="ellipsis"><use href="#pk-icon-ellipsis"></use></svg></summary>
+      <ul class="pk-menu-panel">
+        <li><a class="pk-menu-item" href="/tasks/export">Als CSV exportieren</a></li>
+      </ul>
+    </details>
+  </div>
+</section>

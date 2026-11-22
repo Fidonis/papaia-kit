@@ -93,6 +93,23 @@
             "label": {"$ref": "#/$defs/Label"},
             "href": {"$ref": "#/$defs/Href"}
           }
+        },
+        "more_actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "Further actions in the menu \"Weitere Aktionen\" beside the primary action (interface spec 2.1). post: a button in a form with pk_csrf instead of a link; destructive: drawn in the error colour, leads to the dialog of pattern 5.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "href"],
+            "properties": {
+              "label": {"$ref": "#/$defs/Label"},
+              "href": {"$ref": "#/$defs/Href"},
+              "post": {"type": "boolean"},
+              "destructive": {"type": "boolean"}
+            }
+          }
         }
       }
     },

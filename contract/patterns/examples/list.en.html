@@ -1,0 +1,52 @@
+<!-- List rows: leading symbol, primary line (600), meta line, trailing badge or one action. -->
+<!-- A row that is one link holds exactly one <a class="pk-list-link"> whose hit area covers the row. -->
+<section data-pk-example="linked">
+  <ul class="pk-list" data-pk-density="comfortable" aria-label="My tasks">
+    <li class="pk-list-row" data-pk-linked>
+      <span class="pk-list-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="flow"><use href="#pk-icon-flow"></use></svg></span>
+      <div class="pk-list-body">
+        <p class="pk-list-primary"><a class="pk-list-link" href="https://flow.example.test/tasks/17">Approve leave request Cem</a></p>
+        <p class="pk-list-meta"><span>Flow</span> · Due <span data-pk-weekday>Sat</span> <time datetime="2026-03-07T14:05:00+01:00">7 Mar 2026, 14:05</time></p>
+      </div>
+      <span class="pk-list-trail"><span class="pk-badge" data-pk-tone="warning"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="clock"><use href="#pk-icon-clock"></use></svg>Due today</span></span>
+    </li>
+    <li class="pk-list-row" data-pk-linked>
+      <span class="pk-list-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="data"><use href="#pk-icon-data"></use></svg></span>
+      <div class="pk-list-body">
+        <p class="pk-list-primary"><a class="pk-list-link" href="https://data.example.test/checks/4">Check the figure Sales South</a></p>
+        <p class="pk-list-meta"><span>Data</span> · Due <span data-pk-weekday>Mon</span> <time datetime="2026-03-09T09:00:00+01:00">9 Mar 2026, 09:00</time></p>
+      </div>
+      <span class="pk-list-trail"><span class="pk-badge" data-pk-tone="neutral">Review</span></span>
+    </li>
+  </ul>
+</section>
+<!-- A row with text and one trailing action. -->
+<section data-pk-example="action">
+  <ul class="pk-list" aria-label="Memory">
+    <li class="pk-list-row">
+      <span class="pk-list-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="assistant"><use href="#pk-icon-assistant"></use></svg></span>
+      <div class="pk-list-body">
+        <p class="pk-list-primary">Mr Huber prefers appointments in the morning.</p>
+        <p class="pk-list-meta">Remembered on <time datetime="2026-03-07T14:05:00+01:00">7 Mar 2026, 14:05</time></p>
+      </div>
+      <span class="pk-list-trail"><a class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" href="/memory/42/edit">Edit</a></span>
+    </li>
+  </ul>
+</section>
+<!-- Compact density for long lists such as search hits. -->
+<section data-pk-example="compact">
+  <ul class="pk-list" data-pk-density="compact" aria-label="Search results">
+    <li class="pk-list-row" data-pk-linked>
+      <div class="pk-list-body">
+        <p class="pk-list-primary"><a class="pk-list-link" href="/reminders/7">Check invoice Y</a></p>
+        <p class="pk-list-meta"><span>Reminder</span> · <span data-pk-weekday>Sun</span> <time datetime="2026-03-08T09:00:00+01:00">8 Mar 2026, 09:00</time></p>
+      </div>
+    </li>
+    <li class="pk-list-row" data-pk-linked>
+      <div class="pk-list-body">
+        <p class="pk-list-primary"><a class="pk-list-link" href="/memory/42">Contact at Huber Ltd</a></p>
+        <p class="pk-list-meta"><span>Memory</span></p>
+      </div>
+    </li>
+  </ul>
+</section>

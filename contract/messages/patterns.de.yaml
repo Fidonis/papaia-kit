@@ -3,7 +3,7 @@
 # Placeholders in braces are filled by the module with values the person may
 # see anyway: {from}, {to}, {total} (row numbers), {integration}, {object},
 # {name} (display names), {time} (pattern 9 text), {id} (correlation id),
-# {period} (restore period), {count} (number of objects), {affected} (number
+# {period} (restore period), {count} (number of objects or open entries), {affected} (number
 # or names of the people, groups, workflows or dashboards affected).
 # Sentences of pattern 8 come from codes.de.yaml and consequences.de.yaml.
 version: 1
@@ -47,4 +47,6 @@ texts:
   # opens a new tab.
   tile_example: "Beispiel:"
   new_tab: (öffnet in neuem Tab)
+  # Count (components, KIT-050): the hidden words after the number of a .pk-count.
+  count_open: "{count} offen"
   close_message: Meldung schließen

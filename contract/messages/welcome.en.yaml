@@ -1,0 +1,20 @@
+# Fixed texts of the welcome (pk-welcome, interface spec 2.6 and 3.5, UXA-P13,
+# PLT-58-A5). The same block in every module: progress line, the two buttons
+# and the button on the help page that starts the welcome again. The module
+# writes the title and the sentence of each step; the three steps of the
+# landing page are fixed here (landing).
+#
+# Placeholders: {step} (number of the current step), {total} (number of steps).
+version: 1
+lang: en
+
+texts:
+  label: Welcome
+  progress: "Step {step} of {total}"
+  next: Next
+  skip: Skip
+  restart: Show the welcome again
+  landing:
+    modules: These are your modules
+    tasks: Here you find your tasks
+    settings: Here you set language and notifications

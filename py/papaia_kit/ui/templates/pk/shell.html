@@ -158,6 +158,20 @@
             {% if pk.header.primary %}
             <a class="pk-btn" data-pk-variant="primary" href="{{ pk.header.primary.href }}">{{ pk.header.primary.label }}</a>
             {% endif %}
+            {% if pk.header.more %}
+            <details class="pk-menu">
+              <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="{{ pk.header.more_label }}">{{ icon(pk, 'ellipsis') }}</summary>
+              <ul class="pk-menu-panel">
+                {% for item in pk.header.more %}
+                {% if item.post %}
+                <li><form method="post" action="{{ item.href }}">{{ csrf(pk) }}<button type="submit" class="pk-menu-item"{% if item.destructive %} data-pk-destructive{% endif %}>{{ item.label }}</button></form></li>
+                {% else %}
+                <li><a class="pk-menu-item" href="{{ item.href }}"{% if item.destructive %} data-pk-destructive{% endif %}>{{ item.label }}</a></li>
+                {% endif %}
+                {% endfor %}
+              </ul>
+            </details>
+            {% endif %}
           </div>
         </div>
       </header>

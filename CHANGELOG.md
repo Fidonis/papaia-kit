@@ -9,6 +9,35 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Components (interface spec 2.1, 2.6, 3.5, patterns 1 and 9; PLT-76, PLT-71,
+  PLT-75; RE-44, UXA-P13): list rows `ul.pk-list` / `li.pk-list-row` (symbol,
+  primary line, meta line with pattern 9 dates, trailing badge or one action;
+  `data-pk-linked` with one stretched link and one tab stop;
+  `data-pk-density="compact|comfortable"`); badge `.pk-badge` with
+  `data-pk-tone="neutral|info|success|warning|error"` on the subtle surfaces;
+  count `.pk-count` (tabular figures, hidden words `count_open` "<n> offen" /
+  "<n> open"); description list `dl.pk-dl` (two columns from 640px); actions
+  menu `details.pk-menu` "Weitere Aktionen" / "More actions" (ghost summary
+  with the `ellipsis` symbol, raised panel, links and buttons in forms,
+  `data-pk-destructive` in the error colour, works without script); welcome
+  `section.pk-welcome` (progress, title, sentence, "Weiter" and "Überspringen"
+  as forms, `data-pk-welcome-target` with a 2px `secondary` outline). Examples
+  `contract/patterns/examples/{list,badge,dl,menu,welcome}.{de,en}.html`, new
+  message file `contract/messages/welcome.{de,en}.yaml` (progress, buttons,
+  the three steps of the landing page, "Begrüßung erneut zeigen" / "Show the
+  welcome again"); text keys `welcome.*` in `patterns.yaml`.
+- Checker (`papaia_kit.ui.patterns.check_example`, `name_problems`): a badge
+  without text or with an unknown tone and an actions menu whose summary has
+  no name are reported.
+- Shell input `page.more_actions` (at most 8 links or form posts with
+  `pk_csrf`, optionally `destructive`): the page header renders them in the
+  menu "Weitere Aktionen" beside the one primary action. The reference input
+  `rs-anna-de-light` uses it, so `contract/shell/expected/rs-anna-de-light.html`
+  changes (visual change of the reference page header).
+- `shell.js` gives `details.pk-menu` the menu keys of the switcher and the
+  account menu: Escape closes with the focus back on the summary, arrow keys,
+  Home and End move, a click outside or leaving focus closes.
+- Contrast pair `text-muted` on `surface-hover` (meta line of a hovered row).
 - Components (interface spec 2.6, 3.5; modul-me MF-06; PLT-71, PLT-76,
   PLT-75, PLT-24): layout primitives `.pk-stack` (`data-pk-gap="sm|md|lg"`),
   `.pk-cluster`, `.pk-grid` (`data-pk-min="sm|md|lg"` = 12/16/22rem),

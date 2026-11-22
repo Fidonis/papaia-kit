@@ -340,7 +340,7 @@ def test_cli_contrast(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert main(["tokens", "contrast"]) == 0
     out = capsys.readouterr().out
     assert "light text-muted on surface-raised" in out
-    assert "120 pairs, 0 failed" in out
+    assert "122 pairs, 0 failed" in out
 
     weak = _mutated(
         lambda d: d["dark"]["color"]["text-muted"]["$value"].update(
