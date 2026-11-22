@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from papaia_kit import __version__, tokens_dir
+from papaia_kit import __version__, bom_cli, tokens_dir
 from papaia_kit.assertion import vectors_path
 from papaia_kit.conformance import (
     HEADER_IDENTITY_PROPERTY,
@@ -213,6 +213,7 @@ def _parser() -> argparse.ArgumentParser:
     for ui_cli in (shell_cli, pages_cli, specimen_cli, base_cli, components_cli):
         ui_cli.add_parser(groups)
     _messages_parser(groups)
+    bom_cli.add_parser(groups)
 
     _assertion_parser(groups)
 
@@ -1039,6 +1040,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "base": base_cli.run,
         "components": components_cli.run,
         "messages": _messages,
+        "bom": bom_cli.run,
     }
     try:
         return handlers[args.group](args)
@@ -1056,6 +1058,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 def words_main(argv: Sequence[str] | None = None) -> int:
     """Entry point ``pk-words``: the same as ``papaia-kit words``."""
     return main(["words", *(sys.argv[1:] if argv is None else argv)])
+
+
+def check_main(argv: Sequence[str] | None = None) -> int:
+    """Entry point ``pk-check``: ``pk-check bom FILE`` is ``papaia-kit bom check FILE``."""
+    parser = argparse.ArgumentParser(prog="pk-check", description="checks of the kit contract")
+    parser.add_argument("--version", action="version", version=f"pk-check {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True)
+    bom_cli.add_arguments(
+        commands.add_parser("bom", help="refuse kit versions that must not be combined")
+    )
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    return bom_cli.run(args)
 
 
 if __name__ == "__main__":

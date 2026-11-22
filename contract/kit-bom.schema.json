@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia.invalid/contract/kit-bom.schema.json",
+  "title": "Kit versions of a suite bill of materials (papaia.kit-bom/1)",
+  "description": "The kit version each module of one suite carries, as its kit.lock names it. `pk-check bom` refuses a file whose versions must not be combined (interface spec 3.6, UXB-P13): different major versions, a version the compatibility matrix contract/versions.yaml does not know, or a release marked `visual` between two of them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "modules"],
+  "properties": {
+    "format": {"const": "papaia.kit-bom/1"},
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kit"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "description": "Repository name of the module, as in the suite bill of materials."
+          },
+          "kit": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+            "description": "Kit version of the module's kit.lock."
+          }
+        }
+      }
+    }
+  }
+}

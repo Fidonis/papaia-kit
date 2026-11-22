@@ -35,6 +35,7 @@ dependencies = [
 [project.scripts]
 papaia-kit = "papaia_kit.cli:main"
 pk-words = "papaia_kit.cli:words_main"
+pk-check = "papaia_kit.cli:check_main"
 
 [dependency-groups]
 dev = [

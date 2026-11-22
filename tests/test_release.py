@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from packaging.requirements import Requirement
 
 import papaia_kit
@@ -131,11 +132,96 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_patch_release_for_the_page_list() -> None:
+def test_version_is_the_minor_release_for_the_design_layer() -> None:
     # 0.1.2 shipped the me contract v2; 0.1.3 is the test issuer release
-    # (KIT-046); 0.1.4 the four-eyes setting. The page list, the addresses
-    # and the consequence sentences ship in 0.1.5.
-    assert VERSION == "0.1.5"
+    # (KIT-046); 0.1.4 the four-eyes setting; 0.1.5 the page list, the
+    # addresses and the consequence sentences; 0.1.6 preference-aware
+    # rendering and the edge pages. The design layer adds variables, patterns
+    # and macros and changes how plain elements render: minor version 0.2.0.
+    assert VERSION == "0.2.0"
+
+
+# --- the 0.2.0 changelog entry ----------------------------------------------------
+
+_BLOCK = re.compile(r"^\s*(:root[^{]*?)\s*\{\s*$")
+_DECL = re.compile(r"^\s*(--pk-[a-z0-9-]+):\s*(.+?);\s*$")
+
+
+def _custom_properties(css: str) -> dict[str, dict[str, str]]:
+    """``--pk-*`` declarations of dist/css/tokens.css per ``:root`` block."""
+    blocks: dict[str, dict[str, str]] = {}
+    current: str | None = None
+    for line in css.splitlines():
+        if found := _BLOCK.match(line):
+            current = found.group(1)
+            blocks.setdefault(current, {})
+        elif line.strip() == "}":
+            current = None
+        elif (found := _DECL.match(line)) and current is not None:
+            blocks[current][found.group(1)] = found.group(2)
+    return blocks
+
+
+def _entry(version: str) -> str:
+    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    parts = re.split(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", changelog, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2], strict=True))[version]
+
+
+def _bullets(entry: str) -> list[str]:
+    return [" ".join(b.split()) for b in re.split(r"^- ", entry, flags=re.M)[1:]]
+
+
+FROZEN = json.loads(
+    (REPO_ROOT / "tests" / "fixtures" / "release" / "tokens-0.1.6.json").read_text("utf-8")
+)
+CURRENT = _custom_properties(
+    (REPO_ROOT / "dist" / "css" / "tokens.css").read_text(encoding="utf-8")
+)
+
+
+def test_no_existing_variable_changes_its_value() -> None:
+    assert FROZEN["release"] == "0.1.6"
+    assert set(FROZEN["blocks"]) == set(CURRENT)
+    for block, values in FROZEN["blocks"].items():
+        for name, value in values.items():
+            assert CURRENT[block].get(name) == value, f"{block} {name}"
+
+
+def test_changelog_names_every_new_variable() -> None:
+    entry = _entry("0.2.0")
+    new = {n for block, vs in CURRENT.items() for n in vs if n not in FROZEN["blocks"][block]}
+    assert new, "the design layer adds variables"
+    assert sorted(n for n in new if f"`{n}`" not in entry) == []
+
+
+def test_changelog_names_every_macro_and_component() -> None:
+    entry = _entry("0.2.0")
+    template = REPO_ROOT / "py" / "papaia_kit" / "ui" / "templates" / "pk" / "components.html"
+    macros = re.findall(r"\{%-? *macro ([a-z][a-z_]*)", template.read_text(encoding="utf-8"))
+    assert len(macros) > 30
+    assert sorted(m for m in macros if f"`{m}`" not in entry) == []
+    patterns = yaml.safe_load(
+        (REPO_ROOT / "contract" / "patterns" / "patterns.yaml").read_text(encoding="utf-8")
+    )
+    components = [c["id"] for c in patterns["components"]]
+    examples = re.findall(r"`contract/patterns/examples/\{([a-z,]+)\}", entry)
+    named = {name for group in examples for name in group.split(",")}
+    assert sorted(set(components) - named) == []
+
+
+def test_changelog_marks_the_base_layer_and_the_button_states_visual() -> None:
+    bullets = _bullets(_entry("0.2.0"))
+    (base,) = [b for b in bullets if "Base layer `pk.base`" in b]
+    assert re.search(r"\bvisual\b", base)
+    (buttons,) = [b for b in bullets if "buttons have hover, pressed and disabled states" in b]
+    assert buttons.startswith("visual:")
+
+
+def test_changelog_states_the_compatibility_rule() -> None:
+    entry = _entry("0.2.0")
+    assert "pk-check bom" in entry
+    assert "0.1.x" in entry
 
 
 def test_issuer_image_tag_follows_the_version() -> None:
@@ -422,7 +508,8 @@ def test_patch_tag_that_adds_a_consequence_is_refused(
     current = json.loads((REPO_ROOT / REGISTER_REL).read_text(encoding="utf-8"))["minors"]
     later = "v" + ".".join([*VERSION.split(".")[:2], str(int(VERSION.split(".")[2]) + 1)])
     minor = ".".join(VERSION.split(".")[:2])
-    _next_tag(repo, later, _register_with(**{minor.replace(".", "_"): [*current[minor], "x_y"]}))
+    grown = [*current.get(minor, []), "x_y"]
+    _next_tag(repo, later, _register_with(**{minor.replace(".", "_"): grown}))
     result = _run("build", "--repo", str(repo), "--tag", later, "--registry", str(tmp_path / "r"))
     _refused(result, 1)
     assert "consequence" in result.stderr

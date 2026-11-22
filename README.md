@@ -1299,19 +1299,41 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.1.5-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.2.0-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
 - Images that contain the kit carry the label `de.fidonis.platform-kit=<version>`.
+
+### Kit versions in one suite
+
+Modules may carry different kit versions of one major version, but only when
+no release between them changes how existing markup renders. Every changelog
+entry that changes a variable's value or the rendering of existing markup is
+marked `visual`, and the compatibility matrix
+[`contract/versions.yaml`](contract/versions.yaml) lists every release with that
+flag. A suite bill of materials names each module's kit version
+(`papaia.kit-bom/1`, [`contract/kit-bom.schema.json`](contract/kit-bom.schema.json),
+example [`contract/examples/kit-bom.yaml`](contract/examples/kit-bom.yaml)):
+
+```sh
+pk-check bom suite-kit.yaml      # same as: papaia-kit bom check suite-kit.yaml
+```
+
+It refuses different major versions, a version the matrix does not know (check
+with the newest kit of the suite) and two versions with a `visual` release
+after the lower and up to the higher one. Groups that may be combined today:
+0.1.0 to 0.1.4, 0.1.5 to 0.1.6, and 0.2.0; 0.1.x and 0.2.0 never. Exit 0
+allowed, 1 refused or malformed, 2 file not readable. A release cut adds its
+row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
 ### Building a release
 
 After the release commit is tagged:
 
 ```sh
-make release TAG=v0.1.5 REGISTRY=/abs/path/to/registry
-make release-verify TAG=v0.1.5 REGISTRY=/abs/path/to/registry
+make release TAG=v0.2.0 REGISTRY=/abs/path/to/registry
+make release-verify TAG=v0.2.0 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not

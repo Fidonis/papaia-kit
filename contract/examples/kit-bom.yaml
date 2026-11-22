@@ -1,0 +1,11 @@
+# Kit versions of one suite (papaia.kit-bom/1, contract/kit-bom.schema.json).
+# Each entry names a module repository and the kit version of its kit.lock.
+# Check with: pk-check bom contract/examples/kit-bom.yaml
+format: papaia.kit-bom/1
+modules:
+  - name: papaia-me
+    kit: 0.2.0
+  - name: papaia-flow
+    kit: 0.2.0
+  - name: papaia-studio
+    kit: 0.2.0

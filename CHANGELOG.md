@@ -7,8 +7,36 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-22
+
+Release of the design layer: a base layer for plain content elements and
+form controls, layout primitives, cards, tiles, list rows, badges,
+description lists, the actions menu, the welcome pattern, state visuals with
+symbols and tinted surfaces, the Jinja2 macros of every pattern and
+component, the extended specimen page, the composed reference pages and the
+design checks. It also ships everything added since 0.1.5 (0.1.6 included).
+New variables, patterns and macros make it a minor version; no existing
+variable changes its value. Consumers re-vendor the wheel from the release
+registry and update `kit.lock` and `uv.lock` (see "Releases and pinning" in
+the README); CI stacks use the issuer image `papaia-kit-test-issuer:0.2.0`.
+
+### Compatibility
+
+- visual against every 0.1.x release: the base layer and the changed button,
+  field, message and shell states render plain elements differently. A suite
+  bill of materials must not combine 0.1.x and 0.2.0; `pk-check bom` refuses
+  it (compatibility matrix `contract/versions.yaml`).
+
 ### Added
 
+- Kit versions of a suite (interface spec 3.6, UXB-P13): compatibility matrix
+  `contract/versions.yaml` (`papaia.kit-versions/1`, every release with its
+  `visual` flag) and `pk-check bom FILE` (also `papaia-kit bom check FILE`)
+  for a bill of materials `papaia.kit-bom/1` (`contract/kit-bom.schema.json`,
+  example `contract/examples/kit-bom.yaml`). It refuses kit versions of
+  different major versions, versions the matrix does not know, and versions
+  with a `visual` release after the lower and up to the higher one; exit 0
+  allowed, 1 refused or malformed, 2 file not readable.
 - Design checks `pk-conform --design --page PATH …` for any page of a module
   (interface spec 3.8, UXB-P12; PLT-83, PLT-75): no text in a font outside the
   kit's, vertical gaps between siblings in `#pk-main` only in multiples of
@@ -109,7 +137,7 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   the derived colour `--pk-color-surface-sunken` (page ground one OKLCH step of
   0.03 away from the raised surface; light `#e9ebed`, dark `#0a0c0d`), with
   eight new pairs in `tokens/contrast-pairs.yaml`.
-- Base layer `pk.base` (interface spec 3.1, 3.2, 3.5, 5; PLT-24, PLT-83,
+- Base layer `pk.base` (`visual`; interface spec 3.1, 3.2, 3.5, 5; PLT-24, PLT-83,
   PLT-75): `ui/base.css`, shipped as `dist/css/base.css` and as the second
   layer of `dist/css/papaia-kit.css` (layer order now
   `pk.tokens, pk.base, pk.shell, pk.patterns`), scoped to
@@ -195,6 +223,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   and navigation rows hyphenate before breaking anywhere; the page heading
   moves under the menu button where it would get less than 15rem; an empty
   `.pk-actions` takes no space.
+
+## [0.1.6] - 2026-11-22
+
+Release for the Flow console: preference-aware rendering of the shell, the
+edge pages and the UI conformance checks; the release also ships everything
+added since 0.1.5.
+
+### Added
 
 - Preferences: `papaia_kit.ui.prefs` reads language, appearance and time
   zone from `prefs` (`GET /api/v1/preferences/me`) into the session at login,

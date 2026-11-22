@@ -163,8 +163,9 @@ def test_new_variables_exist_in_both_themes_and_in_tokens_css() -> None:
 
 def test_every_new_variable_is_in_the_changelog() -> None:
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
-    missing = sorted(n for n in NEW_VARIABLES if f"`{n}`" not in unreleased)
+    # Shipped with the design layer in 0.2.0.
+    entry = changelog.split("## [0.2.0] - ", 1)[1].split("\n## [", 1)[0]
+    missing = sorted(n for n in NEW_VARIABLES if f"`{n}`" not in entry)
     assert missing == []
 
 

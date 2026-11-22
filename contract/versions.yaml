@@ -1,0 +1,29 @@
+# Compatibility matrix of the kit releases (interface spec 3.6, UXB-P13).
+#
+# Every release in ascending order. `visual: true` when the changelog entry
+# of the release marks a `visual` change (a variable changes its value or
+# existing markup renders differently). A suite bill of materials may combine
+# two kit versions only when they share the major version and no release
+# after the lower and up to the higher one is visual; `pk-check bom` refuses
+# it otherwise. A release cut adds its row here (tests/test_bom.py compares
+# the rows with CHANGELOG.md).
+#
+# Resulting groups that may be combined: 0.1.0-0.1.4; 0.1.5-0.1.6; 0.2.0.
+format: papaia.kit-versions/1
+releases:
+  - version: 0.1.0
+    visual: false
+  - version: 0.1.1
+    visual: false
+  - version: 0.1.2
+    visual: false
+  - version: 0.1.3
+    visual: false
+  - version: 0.1.4
+    visual: false
+  - version: 0.1.5
+    visual: true
+  - version: 0.1.6
+    visual: false
+  - version: 0.2.0
+    visual: true
