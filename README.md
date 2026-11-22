@@ -198,6 +198,69 @@ uv run --locked papaia-kit shell normalize page.html
 uv run --locked papaia-kit shell expected --check   # expected/ current for every input
 ```
 
+### Language, appearance and time zone
+
+The values come from the core service `prefs` only (`GET`/`PUT
+/api/v1/preferences/me`, audience `papaia-prefs`); the token claims `locale`
+and `zoneinfo` are not a source. `papaia_kit.ui.prefs` keeps them in the
+module's session and renders them into the first byte of every document:
+
+```python
+from papaia_kit.ui import prefs
+
+client = prefs.PreferencesClient("http://prefs:8080")
+
+# At login, with the person's token for papaia-prefs:
+prefs.load_on_login(session, client, prefs_token, correlation_id=cid)
+
+# Every HTML document: reload first when pk_ui names another etag.
+values = prefs.current_preferences(
+    session, request.headers.get("cookie"), client=client, token=prefs_token, correlation_id=cid
+)
+view = prefs.rendering(values, accept_language=request.headers.get("accept-language"))
+shell_input = parse_shell_input({**document, **view.shell_fields()})
+# view.time_zone goes to format_moment(); "system" renders without data-theme.
+
+# POST /_kit/appearance (after the module's CSRF and session checks):
+result = prefs.write_preferences(
+    session,
+    client,
+    prefs_token,
+    prefs.appearance_change(form["appearance"]),
+    sub=sub,
+    azp="papaia-flow",
+    writer="flow/web",
+    audit=audit_sink,
+    correlation_id=cid,
+    domain="example.test",
+)
+response.headers["Set-Cookie"] = result.set_cookie
+response.headers["Location"] = prefs.return_target(
+    request.headers.get("referer"), origin="https://flow.example.test"
+)  # with status 303
+```
+
+- `prefs_token` is a callable that returns the person's token for
+  `papaia-prefs` (token exchange); it is called only when a request is sent.
+- `pk_ui` (`<appearance>.<locale>.<etag>`, `Domain=<domain>`, `Path=/`,
+  `Secure`, `SameSite=Lax`, no `Max-Age`) only signals a change; the values
+  always come from `prefs`. An unreadable cookie is ignored.
+- `locale = browser` resolves `Accept-Language` to `de` or `en` (highest
+  weight, earlier entry on a tie), default `de`.
+- `write_preferences` checks the change (only `locale`, `appearance`,
+  `time_zone` and the own `welcome_seen` key, derived from `azp`
+  `papaia-<surface>`), sends it with `If-Match`, retries once after `412` with
+  the reloaded etag, and hands exactly one `papaia.audit/1` row (`operation`,
+  `role: caller`, field names in `detail.objects`, never values) to `audit`.
+  Refusals raise `PreferencesError` with error class and kit code.
+- `welcome_change("flow", now)` marks the welcome hint of the own surface as
+  seen (RE-44); `language_change()` takes `browser`, `de` or `en`,
+  `appearance_change()` `light` or `dark`.
+- `return_target()` returns the path of a same-origin `Referer`, else `/`.
+
+The rights check stays the module's and `prefs`' own: the kit sends the
+person's token and never decides who may write.
+
 ## Patterns, formats and fixed texts
 
 The nine patterns (table, form, saved, write into an integration, destructive

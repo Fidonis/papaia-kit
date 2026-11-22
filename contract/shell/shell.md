@@ -118,7 +118,8 @@ From top to bottom:
    `pk_sidebar` cookie.
 2. Appearance: `button[name=appearance]` with value `dark` („Dunkler Modus“,
    for light and system) or `light` („Heller Modus“, for dark). The server
-   writes `prefs` with the person's token and answers `303`.
+   writes `prefs` with the person's token and answers `303`
+   (`papaia_kit.ui.prefs.write_preferences`, `return_target`).
 3. Account menu `details.pk-account`, `summary[aria-label="Kontomenü für
    <name>"]`, opening upwards. Its top-level `ul` has exactly four `li`, in this
    order, and no others:

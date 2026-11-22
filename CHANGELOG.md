@@ -7,6 +7,19 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Preferences: `papaia_kit.ui.prefs` reads language, appearance and time
+  zone from `prefs` (`GET /api/v1/preferences/me`) into the session at login,
+  reloads them before rendering when the `pk_ui` etag changed, and gives
+  `lang`, `data-theme` and the time zone for the first HTML byte (`browser`
+  from `Accept-Language`, default German; claims `locale`/`zoneinfo` are not
+  read). The write path `write_preferences()` sends `PUT` with `If-Match`,
+  sets `pk_ui` and writes one `papaia.audit/1` row with field names only;
+  `appearance_change()`, `language_change()`, `welcome_change()` (own
+  surface only) and `return_target()` serve the forms `/_kit/appearance` and
+  `/_kit/language`.
+
 ## [0.1.5] - 2026-11-22
 
 Release for Mein Bereich: the shell pages consume the page list, the
