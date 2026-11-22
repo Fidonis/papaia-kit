@@ -47,8 +47,13 @@ build writes them out as hex; `contrast-pairs.yaml` lists them. The sunken
 surface `--pk-color-surface-sunken` (ground of unavailable cards and tiles,
 [`contract/patterns/README.md`](../contract/patterns/README.md)) is derived
 the same way: the page ground one step of 0.03 away from the raised surface.
+The tinted surfaces `--pk-color-info-subtle`, `--pk-color-success-subtle`,
+`--pk-color-warning-subtle` and `--pk-color-error-subtle` (toast, inline
+alert, notice zone, error message) are derived as well: the state colour
+mixed into `surface-raised`, 10 % in the light and 16 % in the dark theme.
 The shadows `--pk-shadow-sm` (hovered card or tile) and `--pk-shadow-md`
-(menus above the content) are theme tokens of the group `shadow`. The group
+(menus and raised messages above the content) are theme tokens of the group
+`shadow`. The group
 `measure` is the only one that accepts the unit `ch` (line length).
 
 ## Generated files (`dist/`)
@@ -60,7 +65,8 @@ The shadows `--pk-shadow-sm` (hovered card or tile) and `--pk-shadow-md`
 | `css/base.css` | The base layer alone: plain content elements and form controls in `#pk-main` ([`contract/base.md`](../contract/base.md)) |
 | `tailwind/preset.cjs` | Tailwind CSS 3 preset: daisyUI themes `fidonis-light`/`fidonis-dark` with the literal values, colours `pk-<role>` on the channel variables, font families, radii |
 | `fonts/*.woff2` | Manrope 500/700/800, IBM Plex Sans 400/500/600, IBM Plex Mono 400, with their license texts |
-| `icons/sprite.svg` | Symbols `pk-icon-<name>`: module symbols (`chat`, `studio`, `data`, `flow`, `assistant`, `me`, `manager`) and shell symbols; use `<svg><use href="…/sprite.svg#pk-icon-check"/></svg>` |
+| `icons/sprite.svg` | Symbols `pk-icon-<name>`: module symbols (`chat`, `studio`, `data`, `flow`, `assistant`, `me`, `manager`), shell symbols, state and action symbols (Lucide names such as `circle-check`, `circle-x`, `plus`, `trash-2`, `loader`); use `<svg><use href="…/sprite.svg#pk-icon-check"/></svg>` |
+| `icons/NOTICE.txt`, `icons/LICENSE-*.txt` | Every symbol with release, rights holder and license; the license texts |
 | `keycloak/papaia/login/` | Login theme: `theme.properties` (from `ui/keycloak/`), `resources/css/tokens.css`, `resources/css/papaia-login.css` (token mapping) and the fonts |
 | `proxy/{404,503}.{de,en}.html`, `signed-out.{de,en}.html` | Edge pages with the token values (without font files) and `ui/edge.css` embedded |
 | `mail/notification.{html,txt}.j2` | Mail templates, copied unchanged from `ui/mail/` |

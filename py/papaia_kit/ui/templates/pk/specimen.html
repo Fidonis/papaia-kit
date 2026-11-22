@@ -1,5 +1,8 @@
 {#- Reference content of /_kit/specimen (contract/specimen.md); goes into main. -#}
-{%- macro specimen(t, moment, number) -%}
+{%- macro symbol(sprite, name, size=None, spin=False) -%}
+<svg class="pk-icon"{% if size %} data-pk-size="{{ size }}"{% endif %}{% if spin %} data-pk-spin{% endif %} aria-hidden="true" focusable="false"><use href="{{ sprite }}#pk-icon-{{ name }}"></use></svg>
+{%- endmacro -%}
+{%- macro specimen(t, moment, number, sprite, fixed) -%}
 <section aria-labelledby="pk-sp-buttons">
 <h2 id="pk-sp-buttons" class="pk-h2" data-pk-specimen="heading-2">{{ t.buttons }}</h2>
 <p class="pk-specimen-row">
@@ -40,18 +43,19 @@
 </dialog>
 <section aria-labelledby="pk-sp-messages">
 <h2 id="pk-sp-messages" class="pk-h2">{{ t.messages }}</h2>
-{% for tone in ("success", "info", "warning", "error") %}
-<div class="pk-toast" data-pk-tone="{{ tone }}" data-pk-specimen="toast-{{ tone }}">{{ t["toast_" ~ tone] }}</div>
+{% for tone, name in (("success", "circle-check"), ("info", "info"), ("warning", "warning"), ("error", "circle-x")) %}
+<div class="pk-toast" data-pk-tone="{{ tone }}" data-pk-specimen="toast-{{ tone }}">{{ symbol(sprite, name) }}<p class="pk-message-text">{{ t["toast_" ~ tone] }}</p><button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="{{ fixed.close_message }}">{{ symbol(sprite, "close") }}</button></div>
 {% endfor %}
 </section>
 <section aria-labelledby="pk-sp-states">
 <h2 id="pk-sp-states" class="pk-h2">{{ t.states }}</h2>
-<div class="pk-empty" data-pk-state="empty" data-pk-specimen="empty">{{ t.empty }}</div>
-<div class="pk-loading" data-pk-state="loading" aria-busy="true" data-pk-specimen="loading">{{ t.loading }}</div>
+<div class="pk-empty" data-pk-state="empty" data-pk-specimen="empty">{{ symbol(sprite, "inbox", size="lg") }}<p>{{ t.empty }}</p></div>
+<div class="pk-loading" data-pk-state="loading" aria-busy="true" data-pk-specimen="loading">{{ symbol(sprite, "loader", spin=True) }}<p>{{ t.loading }}</p></div>
 <div class="pk-error" role="alert" data-pk-specimen="error">
+{{ symbol(sprite, "circle-x") }}
 <p data-pk-part="what">{{ t.error_what }} <span data-pk-part="consequence">{{ t.error_consequence }}</span></p>
 <p data-pk-part="todo">{{ t.error_todo }}</p>
-<p data-pk-part="id">{{ t.error_id }} <code>PK-SPECIMEN-0001</code></p>
+<p data-pk-part="id">{{ t.error_id }} <code>PK-SPECIMEN-0001</code> <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">{{ symbol(sprite, "copy") }}{{ fixed.copy_reference }}</button></p>
 </div>
 </section>
 <section aria-labelledby="pk-sp-text">

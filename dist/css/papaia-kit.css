@@ -175,6 +175,10 @@
   --pk-color-disabled-bg: #e2e4e6;
   --pk-color-disabled-fg: #636363;
   --pk-color-surface-sunken: #e9ebed;
+  --pk-color-info-subtle: #e8f1f5;
+  --pk-color-success-subtle: #e7f1ed;
+  --pk-color-warning-subtle: #f3efe8;
+  --pk-color-error-subtle: #f9ecec;
 }
 
 :root[data-theme="dark"] {
@@ -242,6 +246,10 @@
   --pk-color-disabled-bg: #1b1d1f;
   --pk-color-disabled-fg: #acacac;
   --pk-color-surface-sunken: #0a0c0d;
+  --pk-color-info-subtle: #1f2f3b;
+  --pk-color-success-subtle: #1f352e;
+  --pk-color-warning-subtle: #373021;
+  --pk-color-error-subtle: #3a2628;
 }
 
 /* No data-theme attribute: the appearance follows the system setting. */
@@ -311,6 +319,10 @@
     --pk-color-disabled-bg: #1b1d1f;
     --pk-color-disabled-fg: #acacac;
     --pk-color-surface-sunken: #0a0c0d;
+    --pk-color-info-subtle: #1f2f3b;
+    --pk-color-success-subtle: #1f352e;
+    --pk-color-warning-subtle: #373021;
+    --pk-color-error-subtle: #3a2628;
   }
 }
 }
@@ -943,23 +955,42 @@ div.pk-switcher {
   padding: var(--pk-space-4);
 }
 
+/* Same look as the inline alert .pk-alert (patterns): symbol in the state colour,
+ * tinted surface, accent bar at the start. */
 .pk-notice p {
   display: flex;
-  align-items: center;
-  gap: var(--pk-space-2);
+  align-items: flex-start;
+  gap: var(--pk-space-3);
   margin: 0;
   padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-border);
+  border-inline-start-width: var(--pk-space-1);
   border-radius: var(--pk-radius-box);
+  color: var(--pk-color-text);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-notice p + p {
+  margin-block-start: var(--pk-space-2);
 }
 
 .pk-notice [data-pk-level="info"] {
-  background: var(--pk-color-info);
-  color: var(--pk-color-on-info);
+  background: var(--pk-color-info-subtle);
+  border-color: var(--pk-color-info);
 }
 
 .pk-notice [data-pk-level="warning"] {
-  background: var(--pk-color-warning);
-  color: var(--pk-color-on-warning);
+  background: var(--pk-color-warning-subtle);
+  border-color: var(--pk-color-warning);
+}
+
+.pk-notice [data-pk-level="info"] .pk-icon {
+  color: var(--pk-color-info);
+}
+
+.pk-notice [data-pk-level="warning"] .pk-icon {
+  color: var(--pk-color-warning);
 }
 
 #pk-main {
@@ -982,6 +1013,12 @@ div.pk-switcher {
   flex-direction: column;
   gap: var(--pk-space-2);
   pointer-events: none;
+}
+
+#pk-toasts > * {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
 }
 
 #pk-toasts > * > * {
@@ -1043,7 +1080,7 @@ div.pk-switcher {
     left: auto;
     bottom: auto;
     top: calc(var(--pk-page-header-height, var(--pk-space-24)) + var(--pk-space-4));
-    width: 24rem;
+    width: 28rem;
   }
 
   .pk-shell[data-pk-sidebar="collapsed"] {
@@ -1361,55 +1398,248 @@ div.pk-switcher {
   color: var(--pk-color-text-muted);
 }
 
-/* Patterns 3, 4, 5: toast messages, undo offer. */
-.pk-toast {
+/* Symbols of the sprite (dist/icons/sprite.svg): three sizes, md is the default. */
+.pk-icon[data-pk-size="sm"] {
+  width: var(--pk-space-4);
+  height: var(--pk-space-4);
+}
+
+.pk-icon[data-pk-size="md"] {
+  width: var(--pk-space-5);
+  height: var(--pk-space-5);
+}
+
+.pk-icon[data-pk-size="lg"] {
+  width: var(--pk-space-6);
+  height: var(--pk-space-6);
+}
+
+.pk-btn .pk-icon {
+  width: var(--pk-space-4);
+  height: var(--pk-space-4);
+  flex: none;
+}
+
+/* Small buttons (2rem) and symbol-only buttons; the name is mandatory (aria-label),
+ * every target is at least 24 x 24 px. */
+.pk-btn[data-pk-size="sm"] {
+  min-height: var(--pk-space-8);
+  padding: var(--pk-space-1) var(--pk-space-3);
+  gap: var(--pk-space-1);
+}
+
+.pk-btn[data-pk-icon-only] {
+  min-width: var(--pk-space-10);
+  padding: 0;
+}
+
+.pk-btn[data-pk-icon-only][data-pk-size="sm"] {
+  min-width: var(--pk-space-8);
+}
+
+/* Patterns 3, 4, 5 and hint lines: toast and inline alert. Symbol per tone, text,
+ * optional undo button, close button; tinted surface and an accent bar at the start. */
+:is(.pk-toast, .pk-alert) {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--pk-space-3);
+  box-sizing: border-box;
   padding: var(--pk-space-3) var(--pk-space-4);
   border: 1px solid var(--pk-color-border);
-  border-radius: var(--pk-radius-box);
-  background: var(--pk-color-surface-raised);
-  color: var(--pk-color-text);
-}
-
-.pk-toast[data-pk-tone="success"] {
-  border-color: var(--pk-color-success);
-}
-
-.pk-toast[data-pk-tone="info"] {
-  border-color: var(--pk-color-info);
-}
-
-.pk-toast[data-pk-tone="warning"] {
-  border-color: var(--pk-color-warning);
-}
-
-.pk-toast[data-pk-tone="error"] {
-  border-color: var(--pk-color-error);
-}
-
-/* Pattern 6: empty state. */
-.pk-empty {
-  padding: var(--pk-space-8) var(--pk-space-4);
-  text-align: center;
-  color: var(--pk-color-text-muted);
-}
-
-/* Pattern 7: loading. */
-.pk-loading {
-  padding: var(--pk-space-6) var(--pk-space-4);
-  color: var(--pk-color-text-muted);
-}
-
-/* Pattern 8: error message, three parts in fixed order. */
-.pk-error {
-  padding: var(--pk-space-3) var(--pk-space-4);
-  border: 1px solid var(--pk-color-error);
   border-inline-start-width: var(--pk-space-1);
   border-radius: var(--pk-radius-box);
   background: var(--pk-color-surface-raised);
   color: var(--pk-color-text);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+:is(.pk-toast, .pk-alert) > .pk-icon {
+  width: var(--pk-space-5);
+  height: var(--pk-space-5);
+  flex: none;
+}
+
+:is(.pk-toast, .pk-alert) form {
+  display: contents;
+}
+
+:is(.pk-toast, .pk-alert) > .pk-btn,
+:is(.pk-toast, .pk-alert) form > .pk-btn {
+  flex: none;
+  margin-block: calc(-1 * var(--pk-space-1));
+}
+
+.pk-message-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="info"] {
+  background: var(--pk-color-info-subtle);
+  border-color: var(--pk-color-info);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="success"] {
+  background: var(--pk-color-success-subtle);
+  border-color: var(--pk-color-success);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="warning"] {
+  background: var(--pk-color-warning-subtle);
+  border-color: var(--pk-color-warning);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="error"] {
+  background: var(--pk-color-error-subtle);
+  border-color: var(--pk-color-error);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="info"] > .pk-icon {
+  color: var(--pk-color-info);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="success"] > .pk-icon {
+  color: var(--pk-color-success);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="warning"] > .pk-icon {
+  color: var(--pk-color-warning);
+}
+
+:is(.pk-toast, .pk-alert)[data-pk-tone="error"] > .pk-icon {
+  color: var(--pk-color-error);
+}
+
+/* The toast floats above the content; it enters and leaves in 0.2 s. */
+.pk-toast {
+  max-width: 28rem;
+  box-shadow: var(--pk-shadow-md);
+  transition: opacity var(--pk-duration-base), translate var(--pk-duration-base);
+}
+
+@starting-style {
+  .pk-toast {
+    opacity: 0;
+    translate: 0 var(--pk-space-2);
+  }
+}
+
+.pk-toast[data-pk-leaving] {
+  opacity: 0;
+  translate: 0 var(--pk-space-2);
+}
+
+.pk-alert {
+  margin-block: 0 var(--pk-space-4);
+}
+
+/* Pattern 6: empty state. Symbol, one sentence, at most one action. */
+.pk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pk-space-3);
+  padding: var(--pk-space-8) var(--pk-space-4);
+  text-align: center;
+  color: var(--pk-color-text);
+}
+
+.pk-empty > .pk-icon {
+  color: var(--pk-color-text-muted);
+}
+
+.pk-empty > p {
+  margin: 0;
+}
+
+/* Inside cards: less space, smaller symbol. */
+.pk-empty[data-pk-compact] {
+  gap: var(--pk-space-2);
+  padding: var(--pk-space-4) var(--pk-space-3);
+}
+
+.pk-empty[data-pk-compact] > .pk-icon {
+  width: var(--pk-space-5);
+  height: var(--pk-space-5);
+}
+
+/* Pattern 7: loading. A turning symbol next to the text; skeleton blocks for lists and cards. */
+.pk-loading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pk-space-1) var(--pk-space-2);
+  padding: var(--pk-space-6) var(--pk-space-4);
+  color: var(--pk-color-text-muted);
+}
+
+.pk-loading > p {
+  margin: 0;
+}
+
+.pk-loading > p + p {
+  flex-basis: 100%;
+  padding-inline-start: calc(var(--pk-space-5) + var(--pk-space-2));
+}
+
+.pk-icon[data-pk-spin] {
+  animation: pk-spin 1s linear infinite;
+}
+
+@keyframes pk-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.pk-skeleton {
+  display: block;
+  height: var(--pk-space-4);
+  border-radius: var(--pk-radius-btn);
+  background: var(--pk-color-surface-hover);
+  animation: pk-pulse 1.5s ease-in-out infinite;
+}
+
+.pk-skeleton + .pk-skeleton {
+  margin-block-start: var(--pk-space-2);
+}
+
+.pk-skeleton[data-pk-shape="card"] {
+  height: var(--pk-space-24);
+  border-radius: var(--pk-radius-box);
+}
+
+@keyframes pk-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Pattern 8: error message. Symbol, then the three parts in fixed order. */
+.pk-error {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--pk-space-3);
+  align-items: start;
+  padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-error);
+  border-inline-start-width: var(--pk-space-1);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-error-subtle);
+  color: var(--pk-color-text);
+}
+
+.pk-error > .pk-icon {
+  grid-row: span 3;
+  width: var(--pk-space-5);
+  height: var(--pk-space-5);
+  color: var(--pk-color-error);
+}
+
+.pk-error > :not(.pk-icon) {
+  grid-column: 2;
 }
 
 .pk-error [data-pk-part] {
@@ -1417,6 +1647,11 @@ div.pk-switcher {
 }
 
 .pk-error [data-pk-part="id"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pk-space-2);
+  margin-block-start: var(--pk-space-2);
   color: var(--pk-color-text-muted);
   font-size: var(--pk-text-sm);
 }
@@ -1815,6 +2050,22 @@ div.pk-switcher {
 
   .pk-card[data-pk-highlight] {
     padding: calc(var(--pk-space-4) - 1px);
+  }
+}
+
+/* Reduced motion (PLT-61-A11): no animation, no transition; the loading symbol stands still. */
+@media (prefers-reduced-motion: reduce) {
+  .pk-btn,
+  .pk-card,
+  .pk-tile,
+  .pk-toast,
+  .pk-toast[data-pk-leaving] {
+    transition: none;
+  }
+
+  .pk-icon[data-pk-spin],
+  .pk-skeleton {
+    animation-name: none;
   }
 }
 }

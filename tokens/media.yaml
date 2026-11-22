@@ -84,6 +84,51 @@ media:
     license: ofl-manrope
     retrieved: "2026-11-21"
     sha256: 2c93dbed269346e87b7b3c2e1edae26678743afb6abd60a3d8e6734b3b4e5a6a
+  - file: assets/icons/arrow-down.svg
+    kind: icon
+    symbol: arrow-down
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/arrow-down.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 6394e6ca34340b5ef274e9ae8a1f29fc01caca0889f8ce200cf10865fc51c122
+  - file: assets/icons/arrow-right.svg
+    kind: icon
+    symbol: arrow-right
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/arrow-right.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 36b7658db0a2ed27477efc2560ad047f21af4cd6d19944682d9657ec70e8b78a
+  - file: assets/icons/arrow-up.svg
+    kind: icon
+    symbol: arrow-up
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/arrow-up.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 5994332b9bba3e00e3cc7e0a370a572a806311de614c88e2c31de722f3dc8ba7
+  - file: assets/icons/bell.svg
+    kind: icon
+    symbol: bell
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/bell.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 18efd9387cfa4e36a28b07c802da569aa799b36482a0734c0a584d35e8c5bb99
+  - file: assets/icons/calendar.svg
+    kind: icon
+    symbol: calendar
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/calendar.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 1aee624d86333e3d4a0d8264727d9bcbc81263b7c503438f92d8edf994354d16
   - file: assets/icons/check.svg
     kind: icon
     symbol: check
@@ -102,6 +147,24 @@ media:
     license: isc-lucide
     retrieved: "2026-11-21"
     sha256: fb37dfa296cf78239c213e6f86b156cf8cd4f53e7d0bf4e1605541417da0d79b
+  - file: assets/icons/chevron-right.svg
+    kind: icon
+    symbol: chevron-right
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/chevron-right.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 1ebe43e7457d15f43c67684508ebf82a5170f974cf49cea64ac13dc04310633b
+  - file: assets/icons/circle-check.svg
+    kind: icon
+    symbol: circle-check
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/circle-check.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 4a1e9605afdb4f4b4226dda6a83f8a47168ce2d7e57dde7d1dec4f54f37202f7
   - file: assets/icons/circle-help.svg
     kind: icon
     symbol: help
@@ -120,6 +183,24 @@ media:
     license: isc-lucide
     retrieved: "2026-11-21"
     sha256: 938cb9cf67b03d7ab6d71e367d3230034bda9f75c37365b3ed91dceb6abb3279
+  - file: assets/icons/circle-x.svg
+    kind: icon
+    symbol: circle-x
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/circle-x.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: bf282b97c008c4f4b7364152ebc5c567ffed4fa1f39d7d07cde81116603e9470
+  - file: assets/icons/clock.svg
+    kind: icon
+    symbol: clock
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/clock.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: f309738f79eca1ec7de67e4fa4239f4b40f1a04df5cdf75a801b12172d9d59a1
   - file: assets/icons/copy.svg
     kind: icon
     symbol: copy
@@ -138,6 +219,24 @@ media:
     license: isc-lucide
     retrieved: "2026-11-21"
     sha256: 7fbf74d45d295c88d0a7fdaf7c35ca4ffdbe92089747ab9591c88ef7250d7a69
+  - file: assets/icons/download.svg
+    kind: icon
+    symbol: download
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/download.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 4dcd6b9f04e41333b9588d38a6fd53225c8dd00f09225e87a18c45b388499f2b
+  - file: assets/icons/ellipsis.svg
+    kind: icon
+    symbol: ellipsis
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/ellipsis.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 95d81498a20d538107cbb989caadb1d0cb96174e78377b59262c2eb2aac849df
   - file: assets/icons/external-link.svg
     kind: icon
     symbol: external-link
@@ -147,6 +246,24 @@ media:
     license: isc-lucide
     retrieved: "2026-11-21"
     sha256: 4935bca7ac6567f7fd292ec9ed063abe69b00f9012b1d9a8e72e54477ed34c65
+  - file: assets/icons/eye.svg
+    kind: icon
+    symbol: eye
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/eye.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 9d45dada00a24e5442330c84eacfb930e98acf5cd23643c782e6043f49aff404
+  - file: assets/icons/inbox.svg
+    kind: icon
+    symbol: inbox
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/inbox.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: a47e7ed50e72081776c028f36f42999116ae08a14160497f4d28dbe363c84d29
   - file: assets/icons/info.svg
     kind: icon
     symbol: info
@@ -174,6 +291,15 @@ media:
     license: isc-lucide
     retrieved: "2026-11-21"
     sha256: 4492339465132383d17dc9c6f6cae748d303783c0cd839a10a5ab0c71ead8d71
+  - file: assets/icons/loader.svg
+    kind: icon
+    symbol: loader
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/loader.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 29f335487a15eff6e0dac45dbcdd026a970f0ffb8e76012b1ac7e25bb91b89e9
   - file: assets/icons/lock.svg
     kind: icon
     symbol: lock
@@ -219,6 +345,42 @@ media:
     license: mit-papaia-manager
     retrieved: "2026-11-21"
     sha256: d1f7809ce932496dc4fd9f586ba5d8344fbef1c86c6f45c715c810920806d358
+  - file: assets/icons/pencil.svg
+    kind: icon
+    symbol: pencil
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/pencil.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 7feed767002ab0488cb568a5722288407c1f25a1c7206340f64ff39b942122cd
+  - file: assets/icons/plus.svg
+    kind: icon
+    symbol: plus
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/plus.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: a4d51806b11d0f74ba255b840527ca5e00d6f20393a85321915e5d5ee8ffe88a
+  - file: assets/icons/refresh-cw.svg
+    kind: icon
+    symbol: refresh-cw
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/refresh-cw.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 5fa5a1979d1268856ad5187cea6bf896af83cda9f185ed9d6dbcdeb16da60121
+  - file: assets/icons/search.svg
+    kind: icon
+    symbol: search
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/search.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 680a3b8e617437544aefa82abdac073786e6e627808d259a0218a8d5192cacb7
   - file: assets/icons/settings.svg
     kind: icon
     symbol: manager
@@ -264,6 +426,15 @@ media:
     license: mit-papaia-manager
     retrieved: "2026-11-21"
     sha256: 2335d3be8fba16bced840efcdf56b543f3745bc125559bb37fa3cb96864eae06
+  - file: assets/icons/trash-2.svg
+    kind: icon
+    symbol: trash-2
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/trash-2.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: a2e8b5d3a3dc7c4107cd46ba1a5836cabb846101234d2bcd05156d64566e915c
   - file: assets/icons/triangle-alert.svg
     kind: icon
     symbol: warning
@@ -273,6 +444,15 @@ media:
     license: isc-lucide
     retrieved: "2026-11-21"
     sha256: dbf45ce21e17a16af8635b3e3167a7dcb03ae321c9aede4004af0e09e698467c
+  - file: assets/icons/user.svg
+    kind: icon
+    symbol: user
+    source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz
+    release: "lucide-static 1.69.0, icons/user.svg"
+    holder: Lucide Contributors
+    license: isc-lucide
+    retrieved: "2026-11-22"
+    sha256: 65fba1cf6d1333349dadd41a77a041a86550ecaaa2e17d2a50be8010a85ac91b
   - file: assets/icons/workflow.svg
     kind: icon
     symbol: flow

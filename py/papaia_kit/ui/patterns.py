@@ -9,6 +9,10 @@ and any module page that renders a pattern are checked the same way.
 ``components`` in the same file describes the building blocks that are not
 one of the nine numbered patterns (layout primitives, section head, card,
 module tile) in the same form: states, mandatory elements, fixed texts.
+
+``symbols`` in ``patterns.yaml`` names the message blocks (toast, inline
+alert, error message, empty and loading state) that must show a symbol and a
+text, so that no state is told apart by colour alone (oberflaeche 5).
 """
 
 from __future__ import annotations
@@ -31,6 +35,12 @@ _ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _TAG = re.compile(r"^[a-z][a-z0-9]{0,15}$")
 _ATTR = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 _TEXT_KEY = re.compile(r"^(?:states\.)?[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?$")
+_SYMBOL = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_CLASS = re.compile(r"^pk-[a-z]+(?:-[a-z]+)*$")
+_HREF_SYMBOL = re.compile(r"#pk-icon-([a-z0-9]+(?:-[a-z0-9]+)*)$")
+_VOID = frozenset(
+    {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "wbr"}
+)
 
 
 class PatternError(ValueError):
@@ -84,6 +94,30 @@ class Component:
     states: Mapping[str, State]
 
 
+@dataclass(frozen=True)
+class SymbolRules:
+    """Message blocks that show a symbol: by tone (``toned``) or one fixed symbol each."""
+
+    tones: Mapping[str, str]
+    toned: tuple[str, ...]
+    fixed: Mapping[str, str | None]
+
+    @property
+    def classes(self) -> frozenset[str]:
+        return frozenset((*self.toned, *self.fixed))
+
+
+@dataclass
+class Block:
+    """One message block of an example: its symbols (hidden and visible) and its text."""
+
+    kind: str
+    tone: str | None
+    symbols: list[str] = field(default_factory=list)
+    visible_symbols: list[str] = field(default_factory=list)
+    text: str = ""
+
+
 @dataclass
 class Example:
     """Parsed markup of one state."""
@@ -91,6 +125,8 @@ class Example:
     elements: list[tuple[str, dict[str, str | None]]] = field(default_factory=list)
     texts: list[str] = field(default_factory=list)
     raw_text: str = ""
+    blocks: list[Block] = field(default_factory=list)
+    unnamed: list[str] = field(default_factory=list)
 
     @property
     def attributes(self) -> set[tuple[str, str, str | None]]:
@@ -160,7 +196,10 @@ def _state(where: str, state_id: object, raw: object) -> State:
 
 def _document(data: object) -> dict[str, Any]:
     return _keys(
-        "patterns.yaml", data, {"version", "timing", "patterns"}, frozenset({"components"})
+        "patterns.yaml",
+        data,
+        {"version", "timing", "patterns"},
+        frozenset({"components", "symbols"}),
     )
 
 
@@ -229,6 +268,41 @@ def parse_components(data: object) -> tuple[Component, ...]:
     return tuple(out)
 
 
+def _is_class(value: object) -> bool:
+    return isinstance(value, str) and _CLASS.match(value) is not None
+
+
+def parse_symbols(data: object) -> SymbolRules:
+    """The ``symbols`` section of a ``patterns.yaml`` document."""
+    doc = _keys(
+        "patterns.yaml",
+        data,
+        {"version", "timing", "patterns", "symbols"},
+        frozenset({"components"}),
+    )
+    raw = _keys("symbols", doc["symbols"], {"tones", "toned", "fixed"}, frozenset())
+    tones, toned, fixed = raw["tones"], raw["toned"], raw["fixed"]
+    if (
+        not isinstance(tones, dict)
+        or not tones
+        or not all(
+            isinstance(k, str) and _ID.match(k) and isinstance(v, str) and _SYMBOL.match(v)
+            for k, v in tones.items()
+        )
+    ):
+        raise _fail("symbols.tones: expected tone: symbol pairs")
+    if not isinstance(toned, list) or not all(_is_class(c) for c in toned):
+        raise _fail("symbols.toned: expected a list of pk-* classes")
+    if not isinstance(fixed, dict) or not all(
+        _is_class(k) and (v is None or (isinstance(v, str) and _SYMBOL.match(v)))
+        for k, v in fixed.items()
+    ):
+        raise _fail("symbols.fixed: expected pk-* class: symbol (or null for any symbol)")
+    if set(toned) & set(fixed) or len(set(toned)) != len(toned):
+        raise _fail("symbols: a class is listed twice")
+    return SymbolRules(dict(tones), tuple(toned), dict(fixed))
+
+
 @functools.cache
 def _patterns_file() -> object:
     path = contract_dir() / "patterns" / "patterns.yaml"
@@ -247,12 +321,21 @@ def load_components() -> tuple[Component, ...]:
     return parse_components(_patterns_file())
 
 
+@functools.cache
+def load_symbols() -> SymbolRules:
+    """The symbol rules of the message blocks from ``contract/patterns/patterns.yaml``."""
+    return parse_symbols(_patterns_file())
+
+
 class _ExampleParser(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, classes: frozenset[str]) -> None:
         super().__init__(convert_charrefs=True)
+        self.classes = classes
         self.examples: dict[str, Example] = {}
         self.current: Example | None = None
         self.depth = 0  # open <section> elements inside the current example
+        self.stack: list[tuple[str, dict[str, str | None]]] = []
+        self.open: list[tuple[Block, int]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -262,32 +345,65 @@ class _ExampleParser(HTMLParser):
                 raise _fail(f"example section {state!r}: nested, malformed or repeated")
             self.current = self.examples[state] = Example()
             self.depth = 0
+            self.stack, self.open = [], []
             return
-        if self.current is not None:
-            self.current.elements.append((tag, values))
-            if tag == "section":
-                self.depth += 1
+        if self.current is None:
+            return
+        self.current.elements.append((tag, values))
+        if tag == "section":
+            self.depth += 1
+        if tag == "use" and self.open:
+            self._symbol(values)
+        if "data-pk-icon-only" in values and not any(
+            (values.get(k) or "").strip() for k in ("aria-label", "aria-labelledby")
+        ):
+            self.current.unnamed.append(tag)
+        if tag in _VOID:
+            return
+        self.stack.append((tag, values))
+        kinds = set((values.get("class") or "").split()) & self.classes
+        if kinds:
+            block = Block(sorted(kinds)[0], values.get("data-pk-tone"))
+            self.current.blocks.append(block)
+            self.open.append((block, len(self.stack)))
+
+    def _symbol(self, values: Mapping[str, str | None]) -> None:
+        href = values.get("href") or values.get("xlink:href") or ""
+        match = _HREF_SYMBOL.search(href)
+        svg = next((a for t, a in reversed(self.stack) if t == "svg"), None)
+        if match is None or svg is None:
+            return
+        block = self.open[-1][0]
+        hidden = svg.get("aria-hidden") == "true"
+        (block.symbols if hidden else block.visible_symbols).append(match.group(1))
 
     def handle_endtag(self, tag: str) -> None:
-        if tag != "section":
-            return
-        if self.depth:
+        if tag == "section":
+            if not self.depth:
+                self.current = None
+                return
             self.depth -= 1
-        else:
-            self.current = None
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                del self.stack[index:]
+                break
+        while self.open and self.open[-1][1] > len(self.stack):
+            self.open.pop()
 
     def handle_data(self, data: str) -> None:
         if self.current is not None:
             self.current.raw_text += data
             if data.strip():
                 self.current.texts.append(re.sub(r"\s+", " ", data).strip())
+            for block, _ in self.open:
+                block.text += data
 
 
 def parse_example(markup: str) -> dict[str, Example]:
     """The states of one example file, by ``data-pk-example``."""
     if len(markup.encode("utf-8")) > MAX_EXAMPLE_BYTES:
         raise _fail("example larger than the limit")
-    parser = _ExampleParser()
+    parser = _ExampleParser(load_symbols().classes)
     parser.feed(markup)
     parser.close()
     return parser.examples
@@ -329,4 +445,33 @@ def check_example(example: Example, state: State, lang: str) -> list[str]:
             problems.append(f"missing text {key}")
     if state.shows is not None and shown != state.shows[lang]:
         problems.append(f"shows {shown!r}, expected {state.shows[lang]!r}")
+    return problems + symbol_problems(example)
+
+
+def symbol_problems(example: Example) -> list[str]:
+    """Message blocks without a hidden symbol, with the wrong one or without text.
+
+    A toned block (toast, inline alert) needs ``data-pk-tone`` and the symbol of its
+    tone first; a fixed block its own symbol (any symbol where the rule says null).
+    Symbol-only buttons need an accessible name.
+    """
+    rules = load_symbols()
+    problems = [f"{tag}[data-pk-icon-only] without aria-label" for tag in example.unnamed]
+    for block in example.blocks:
+        expected: str | None = None
+        if block.kind in rules.toned:
+            if block.tone is None or block.tone not in rules.tones:
+                problems.append(f"{block.kind} without data-pk-tone ({', '.join(rules.tones)})")
+                continue
+            expected = rules.tones[block.tone]
+        else:
+            expected = rules.fixed[block.kind]
+        if not block.symbols and block.visible_symbols:
+            problems.append(f'{block.kind}: symbol without aria-hidden="true"')
+        elif not block.symbols:
+            problems.append(f"{block.kind}: no symbol")
+        elif expected is not None and block.symbols[0] != expected:
+            problems.append(f"{block.kind}: symbol {block.symbols[0]}, expected {expected}")
+        if not block.text.strip():
+            problems.append(f"{block.kind}: no text next to the symbol")
     return problems

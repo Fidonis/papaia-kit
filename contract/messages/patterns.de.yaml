@@ -47,3 +47,4 @@ texts:
   # opens a new tab.
   tile_example: "Beispiel:"
   new_tab: (öffnet in neuem Tab)
+  close_message: Meldung schließen

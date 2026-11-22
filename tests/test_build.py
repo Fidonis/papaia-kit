@@ -53,6 +53,29 @@ SHELL_SYMBOLS = {
     "sun",
     "moon",
 }
+# States and common actions (KIT-049), Lucide names.
+STATE_SYMBOLS = {
+    "circle-check",
+    "circle-x",
+    "plus",
+    "pencil",
+    "trash-2",
+    "search",
+    "chevron-right",
+    "arrow-up",
+    "arrow-down",
+    "arrow-right",
+    "calendar",
+    "clock",
+    "bell",
+    "user",
+    "inbox",
+    "loader",
+    "refresh-cw",
+    "download",
+    "eye",
+    "ellipsis",
+}
 
 
 def _sha256(path: Path) -> str:
@@ -368,8 +391,8 @@ def test_tailwind_preset_maps_roles_to_channel_variables() -> None:
 
 def test_icon_sprite_holds_module_and_shell_symbols() -> None:
     sprite = (DIST / "icons" / "sprite.svg").read_text(encoding="utf-8")
-    ids = set(re.findall(r'<symbol id="pk-icon-([a-z-]+)"', sprite))
-    assert ids == MODULE_SYMBOLS | SHELL_SYMBOLS
+    ids = set(re.findall(r'<symbol id="pk-icon-([a-z0-9-]+)"', sprite))
+    assert ids == MODULE_SYMBOLS | SHELL_SYMBOLS | STATE_SYMBOLS
     assert sprite.count('viewBox="0 0 24 24"') == len(ids)
     for forbidden in ("<script", "href", "style", "<!DOCTYPE", "<foreignObject", "url("):
         assert forbidden not in sprite

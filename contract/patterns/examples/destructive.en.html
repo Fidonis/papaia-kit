@@ -38,9 +38,15 @@
 </section>
 <!-- After a reversible delete: undo for 15 s, the same window as in pattern 4. -->
 <section data-pk-example="undo">
-  <div class="pk-toast" role="status" data-pk-undo-ms="15000">
-    <span>Report “Monthly figures” deleted.</span>
-    <form method="post"><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost">Undo</button></form>
+  <div class="pk-toast" role="status" data-pk-tone="success" data-pk-undo-ms="15000">
+    <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-check"></use></svg>
+    <p class="pk-message-text">Report “Monthly figures” deleted.</p>
+    <form method="post"><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">Undo</button></form>
+    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Close message"><svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
   </div>
-  <div class="pk-toast" role="status">Undone.</div>
+  <div class="pk-toast" role="status" data-pk-tone="info">
+    <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-info"></use></svg>
+    <p class="pk-message-text">Undone.</p>
+    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Close message"><svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
+  </div>
 </section>

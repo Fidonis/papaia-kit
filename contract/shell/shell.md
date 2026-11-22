@@ -75,9 +75,9 @@ Measures are those of the manager (interface spec 2.1); all values come from
 | `nav` | `nav.pk-nav[aria-label="<module>"]` › `ul` with the fixed first row „Übersicht“ (`/`), then per group `h2#pk-nav-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-nav-g<n>"]` | padding 1 rem × 0.75 rem, row gap 0.125 rem; row padding 0.625 rem × 0.75 rem, radius 0.5 rem, 0.875 rem / 1.25 rem, 500; current row `aria-current="page"`, `nav-active-bg`, `secondary`, 600; group heading 0.75 rem, uppercase, `text-muted` |
 | `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account` | border top 1 px, padding 0.75 rem; rows as `nav` |
 | `page-header` | `header.pk-page-header` › `div.pk-page-header-inner` › `a.pk-menu-button[href="#pk-sidebar"][aria-controls=pk-sidebar]`, `div.pk-page-heading` (`nav.pk-breadcrumb[aria-label=Brotkrume]` › `ol`, `h1`), `div.pk-actions` | padding 1.25 rem × 2 rem (below 1024 px: 1 rem); border bottom 1 px; `surface-raised`; inner row at most 1680 px; sticky only from 1024 px width and 600 px height; `h1` Manrope 700 1.5 rem / 2 rem; at most one `a.pk-btn[data-pk-variant=primary]` |
-| `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; surface by level |
+| `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; look of the inline alert `.pk-alert`: `--pk-color-<level>-subtle`, accent bar and symbol in the level colour |
 | content | `main#pk-main[tabindex=-1]` | padding 1.5 rem × 2 rem (below 1024 px: 1 rem); at most 1680 px; page ground `surface-page` |
-| toasts | `div#pk-toasts` › `div[role=status]`, `div[role=alert]` | fixed, right 1 rem, top below the page header + 1 rem; below 1024 px at the bottom, full width minus 2 rem |
+| toasts | `div#pk-toasts` › `div[role=status]`, `div[role=alert]` | fixed, right 1 rem, top below the page header + 1 rem, 28 rem wide; below 1024 px at the bottom, full width minus 2 rem; 0.5 rem between toasts (`contract/patterns/README.md`, symbols and surfaces); `shell.js` removes a toast or alert whose `[data-pk-dismiss]` button is pressed |
 
 Long texts break (`overflow-wrap: anywhere`); nothing is cut off with an
 ellipsis.

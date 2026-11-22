@@ -211,7 +211,36 @@
     }
   }
 
+  /* Close button of a toast or inline alert (data-pk-dismiss): the message leaves in
+   * --pk-duration-base, at once under reduced motion; focus moves to the main content
+   * when it was inside the message. */
+  function dismiss(event) {
+    var button = event.target.closest && event.target.closest("[data-pk-dismiss]");
+    var message = button && button.closest(".pk-toast, .pk-alert");
+    if (!message || message.hasAttribute("data-pk-leaving")) {
+      return;
+    }
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (message.contains(document.activeElement)) {
+      var main = document.getElementById("pk-main");
+      if (main) {
+        main.focus();
+      }
+    }
+    message.setAttribute("data-pk-leaving", "");
+    if (still || !message.classList.contains("pk-toast")) {
+      message.remove();
+      return;
+    }
+    var done = function () {
+      message.remove();
+    };
+    message.addEventListener("transitionend", done, { once: true });
+    window.setTimeout(done, 400);
+  }
+
   function start() {
+    document.addEventListener("click", dismiss);
     menus().forEach(enhanceMenu);
     var shell = document.querySelector(".pk-shell");
     if (shell) {

@@ -26,10 +26,12 @@ export function collectStyles(req: StyleRequest): Record<string, Record<string, 
   return out;
 }
 
-/** Wait until every running transition and animation of the document has ended. */
+/** Wait until every running transition and finite animation of the document has ended
+ * (an endless one, such as a turning loading symbol, never ends and is not waited for). */
 export async function settle(): Promise<void> {
   await document.fonts.ready;
-  await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+  const finite = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+  await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
 }
 
 /** Computed values of custom properties on :root. */

@@ -304,6 +304,10 @@ def test_contrast_check_flags_a_weak_colour(tmp_path: Path) -> None:
         ("light", "text-muted", "surface-sunken"),
         ("light", "disabled-fg", "disabled-bg"),
         ("light", "disabled-fg", "surface-raised"),
+        ("light", "text-muted", "info-subtle"),
+        ("light", "text-muted", "success-subtle"),
+        ("light", "text-muted", "warning-subtle"),
+        ("light", "text-muted", "error-subtle"),
     }
     assert all(r.ratio < r.minimum for r in failing)
 
@@ -336,7 +340,7 @@ def test_cli_contrast(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert main(["tokens", "contrast"]) == 0
     out = capsys.readouterr().out
     assert "light text-muted on surface-raised" in out
-    assert "88 pairs, 0 failed" in out
+    assert "120 pairs, 0 failed" in out
 
     weak = _mutated(
         lambda d: d["dark"]["color"]["text-muted"]["$value"].update(

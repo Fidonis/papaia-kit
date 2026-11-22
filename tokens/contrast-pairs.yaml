@@ -68,3 +68,22 @@ pairs:
   - {fg: secondary, bg: nav-active-bg, kind: ui, use: "module symbol on the tile symbol field"}
   # The highlighted card (2 px secondary border) is covered by "focus ring on raised surfaces".
   - {fg: text-muted, bg: surface-page, kind: ui, use: "border of a hovered card or tile against the page ground"}
+  # Subtle surfaces of the four states (toast, inline alert, notice zone, error message;
+  # KIT-049): text and the muted reference line at 4.5 : 1, the state colour of the
+  # symbol and the accent bar at 3 : 1, the label of a ghost button (Undo, Copy reference).
+  - {fg: text, bg: info-subtle, kind: text, use: "text of an info message"}
+  - {fg: text-muted, bg: info-subtle, kind: text, use: "muted line of an info message"}
+  - {fg: info, bg: info-subtle, kind: ui, use: "symbol and accent bar of an info message"}
+  - {fg: secondary, bg: info-subtle, kind: text, use: "ghost button in an info message"}
+  - {fg: text, bg: success-subtle, kind: text, use: "text of a success message"}
+  - {fg: text-muted, bg: success-subtle, kind: text, use: "muted line of a success message"}
+  - {fg: success, bg: success-subtle, kind: ui, use: "symbol and accent bar of a success message"}
+  - {fg: secondary, bg: success-subtle, kind: text, use: "ghost button in a success message"}
+  - {fg: text, bg: warning-subtle, kind: text, use: "text of a warning message"}
+  - {fg: text-muted, bg: warning-subtle, kind: text, use: "muted line of a warning message"}
+  - {fg: warning, bg: warning-subtle, kind: ui, use: "symbol and accent bar of a warning message"}
+  - {fg: secondary, bg: warning-subtle, kind: text, use: "ghost button in a warning message"}
+  - {fg: text, bg: error-subtle, kind: text, use: "text of an error message"}
+  - {fg: text-muted, bg: error-subtle, kind: text, use: "muted line of an error message"}
+  - {fg: error, bg: error-subtle, kind: ui, use: "symbol and accent bar of an error message"}
+  - {fg: secondary, bg: error-subtle, kind: text, use: "ghost button in an error message"}

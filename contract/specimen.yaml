@@ -106,7 +106,7 @@ elements:
   - name: toast-success
     state: rest
     expect: &toast
-      background-color: var(--pk-color-surface-raised)
+      background-color: var(--pk-color-success-subtle)
       color: var(--pk-color-text)
       border-top-color: var(--pk-color-success)
       border-top-left-radius: var(--pk-radius-box)
@@ -116,21 +116,24 @@ elements:
     state: rest
     expect:
       <<: *toast
+      background-color: var(--pk-color-info-subtle)
       border-top-color: var(--pk-color-info)
   - name: toast-warning
     state: rest
     expect:
       <<: *toast
+      background-color: var(--pk-color-warning-subtle)
       border-top-color: var(--pk-color-warning)
   - name: toast-error
     state: rest
     expect:
       <<: *toast
+      background-color: var(--pk-color-error-subtle)
       border-top-color: var(--pk-color-error)
   - name: empty
     state: rest
     expect:
-      color: var(--pk-color-text-muted)
+      color: var(--pk-color-text)
       padding-top: var(--pk-space-8)
       padding-left: var(--pk-space-4)
   - name: loading
@@ -142,7 +145,7 @@ elements:
   - name: error
     state: rest
     expect:
-      background-color: var(--pk-color-surface-raised)
+      background-color: var(--pk-color-error-subtle)
       color: var(--pk-color-text)
       border-top-color: var(--pk-color-error)
       border-top-left-radius: var(--pk-radius-box)

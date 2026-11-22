@@ -379,23 +379,42 @@ div.pk-switcher {
   padding: var(--pk-space-4);
 }
 
+/* Same look as the inline alert .pk-alert (patterns): symbol in the state colour,
+ * tinted surface, accent bar at the start. */
 .pk-notice p {
   display: flex;
-  align-items: center;
-  gap: var(--pk-space-2);
+  align-items: flex-start;
+  gap: var(--pk-space-3);
   margin: 0;
   padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-border);
+  border-inline-start-width: var(--pk-space-1);
   border-radius: var(--pk-radius-box);
+  color: var(--pk-color-text);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-notice p + p {
+  margin-block-start: var(--pk-space-2);
 }
 
 .pk-notice [data-pk-level="info"] {
-  background: var(--pk-color-info);
-  color: var(--pk-color-on-info);
+  background: var(--pk-color-info-subtle);
+  border-color: var(--pk-color-info);
 }
 
 .pk-notice [data-pk-level="warning"] {
-  background: var(--pk-color-warning);
-  color: var(--pk-color-on-warning);
+  background: var(--pk-color-warning-subtle);
+  border-color: var(--pk-color-warning);
+}
+
+.pk-notice [data-pk-level="info"] .pk-icon {
+  color: var(--pk-color-info);
+}
+
+.pk-notice [data-pk-level="warning"] .pk-icon {
+  color: var(--pk-color-warning);
 }
 
 #pk-main {
@@ -418,6 +437,12 @@ div.pk-switcher {
   flex-direction: column;
   gap: var(--pk-space-2);
   pointer-events: none;
+}
+
+#pk-toasts > * {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
 }
 
 #pk-toasts > * > * {
@@ -479,7 +504,7 @@ div.pk-switcher {
     left: auto;
     bottom: auto;
     top: calc(var(--pk-page-header-height, var(--pk-space-24)) + var(--pk-space-4));
-    width: 24rem;
+    width: 28rem;
   }
 
   .pk-shell[data-pk-sidebar="collapsed"] {

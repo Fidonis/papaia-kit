@@ -50,9 +50,47 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   written out as hex; light `#1b3f5e`, `#2c4f6f`, `#b0262b`, `#eeeeee`,
   `#e2e4e6`, `#636363`; dark `#155d95`, `#004c82`, `#da5758`, `#232528`,
   `#1b1d1f`, `#acacac`), listed in `tokens/contrast-pairs.yaml`.
+- State visuals (KIT-049; interface spec 3.1, 3.5, 5; PLT-75, PLT-76, PLT-40):
+  no state, tone or message is told apart by colour alone. Toast and new
+  inline alert `.pk-alert` (`data-pk-tone`) show the symbol of their tone,
+  the text, an optional undo button and a close button "Meldung schließen" /
+  "Close message" (`data-pk-dismiss`, handled by `shell.js`); tinted surface,
+  4 px accent bar at the start, toast with `--pk-shadow-md`, at most 28rem
+  wide, entering and leaving in `--pk-duration-base`. Error message with the
+  `circle-x` symbol and a small ghost copy button; empty state with a symbol
+  (`inbox`) and a compact variant `data-pk-compact`; loading state with the
+  turning `loader` symbol (`data-pk-spin`) and skeleton blocks
+  `.pk-skeleton`; small buttons `data-pk-size="sm"` (2rem) and symbol-only
+  buttons `data-pk-icon-only` (accessible name required); symbol sizes
+  `.pk-icon[data-pk-size="sm|md|lg"]`. Under reduced motion nothing moves.
+- Pattern checker: `symbols` in `contract/patterns/patterns.yaml` and
+  `papaia_kit.ui.patterns.symbol_problems` fail a toast, alert, error, empty
+  or loading block without a hidden symbol (`aria-hidden="true"`), with the
+  wrong symbol or without text, and a symbol-only button without a name. New
+  example states `loading.skeleton` and `error.unavailable` (inline alert).
+- Fixed text `close_message` in `contract/messages/patterns.{de,en}.yaml`.
+- Symbols from Lucide (`lucide-static` 1.69.0, ISC): `circle-check`,
+  `circle-x`, `plus`, `pencil`, `trash-2`, `search`, `chevron-right`,
+  `arrow-up`, `arrow-down`, `arrow-right`, `calendar`, `clock`, `bell`,
+  `user`, `inbox`, `loader`, `refresh-cw`, `download`, `eye`, `ellipsis`
+  (`pk-icon-<name>`); generated `dist/icons/NOTICE.txt` names every symbol
+  with release, rights holder and license.
+- New variables (no existing variable changes its value): per theme
+  `--pk-color-info-subtle`, `--pk-color-success-subtle`,
+  `--pk-color-warning-subtle`, `--pk-color-error-subtle` (state colour mixed
+  into `surface-raised`, 10 % light, 16 % dark; light `#e8f1f5`, `#e7f1ed`,
+  `#f3efe8`, `#f9ecec`; dark `#1f2f3b`, `#1f352e`, `#373021`, `#3a2628`) and
+  `--pk-shadow-md`; 32 new contrast pairs (106 in all, all pass).
 
 ### Changed
 
+- visual: toasts, the notice zone of the shell and the error message use the
+  tinted state surfaces instead of a coloured border on `surface-raised`
+  (notice zone: instead of a filled state colour); the empty state's
+  sentence is drawn in `--pk-color-text`; `#pk-toasts` is 28rem wide from
+  1024 px on and keeps 0.5rem between messages (`specimen.yaml` elements
+  `toast-*`, `empty`, `error` updated).
+- `settle()` of the conformance tools no longer waits for endless animations.
 - visual: buttons have hover, pressed and disabled states in all four
   variants; disabled is drawn with `--pk-color-disabled-bg`/`-fg` instead of
   `opacity: 0.6` (`specimen.yaml` element `button-primary-disabled` updated).

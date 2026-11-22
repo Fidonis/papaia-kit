@@ -499,7 +499,7 @@
       },
       "md": {
         "$type": "shadow",
-        "$description": "Menus and popovers above the content.",
+        "$description": "Menus, popovers and raised messages (toast) above the content.",
         "$value": [
           {
             "color": {
@@ -1088,7 +1088,7 @@
       },
       "md": {
         "$type": "shadow",
-        "$description": "Menus and popovers above the content.",
+        "$description": "Menus, popovers and raised messages (toast) above the content.",
         "$value": [
           {
             "color": {

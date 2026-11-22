@@ -18,6 +18,17 @@ timing:
   loading_abort_after_s: 30
   toast_success_min_s: 6
 
+# No state is told apart by colour alone (oberflaeche 5, PLT-75-A5): every
+# message block shows a symbol (<svg class="pk-icon" aria-hidden="true"> with
+# <use href="…#pk-icon-<symbol>">) and a text. A toned block carries
+# data-pk-tone and the symbol of its tone first; a fixed block its own symbol
+# (null: any symbol, the kit's examples use inbox). papaia_kit.ui.patterns
+# checks every example and any module markup against these rules.
+symbols:
+  tones: {info: info, success: circle-check, warning: warning, error: circle-x}
+  toned: [pk-toast, pk-alert]
+  fixed: {pk-error: circle-x, pk-loading: loader, pk-empty: null}
+
 patterns:
   - number: 1
     id: table
@@ -61,6 +72,8 @@ patterns:
       default:
         require:
           - {tag: div, attrs: {role: status}}
+          - {tag: div, attrs: {class: pk-toast, data-pk-tone: success}}
+          - {tag: button, attrs: {type: button, data-pk-dismiss: null, aria-label: null}}
         texts: [saved]
   - number: 4
     id: confirm
@@ -125,6 +138,11 @@ patterns:
         require:
           - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
         texts: [loading_slow]
+      skeleton:
+        require:
+          - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
+          - {tag: span, attrs: {class: pk-skeleton, aria-hidden: "true"}}
+        texts: [loading]
       failed:
         require:
           - {tag: div, attrs: {class: pk-error, role: alert}}
@@ -142,6 +160,10 @@ patterns:
           - {tag: p, attrs: {data-pk-part: todo}}
           - {tag: p, attrs: {data-pk-part: id}}
         texts: [copy_reference]
+      unavailable:
+        require:
+          - {tag: div, attrs: {class: pk-alert, role: status, data-pk-tone: warning}}
+        texts: [states.stopped.text]
       no_access:
         require:
           - {tag: h1}

@@ -31,8 +31,8 @@ import yaml
 from markupsafe import Markup
 
 from papaia_kit._resources import contract_dir, tokens_dir
-from papaia_kit.ui import formats
-from papaia_kit.ui.shell import parse_shell_input, render_shell, shell_environment
+from papaia_kit.ui import formats, messages
+from papaia_kit.ui.shell import ASSET_ROOT, parse_shell_input, render_shell, shell_environment
 from papaia_kit.ui.tokens import THEMES, TokenSet, load_tokens
 
 FORMAT = "papaia.specimen/1"
@@ -422,7 +422,13 @@ def specimen_body(lang: str) -> Markup:
         time_zone="Europe/Berlin",
     )
     macro = shell_environment().get_template("pk/specimen.html").module.specimen  # type: ignore[attr-defined]
-    body: Markup = macro(_texts(lang), moment, formats.format_number("1234567.5", lang))
+    body: Markup = macro(
+        _texts(lang),
+        moment,
+        formats.format_number("1234567.5", lang),
+        f"{ASSET_ROOT}/icons/sprite.svg",
+        messages.load_texts("patterns", lang),
+    )
     return body
 
 

@@ -119,6 +119,8 @@ class Media:
     symbol: str | None
     license: str
     sha256: str
+    release: str = ""
+    holder: str = ""
 
 
 # --- media register --------------------------------------------------------------
@@ -228,8 +230,7 @@ def _media(tokens: Path, entry: object, index: int, licenses: Mapping[str, Licen
     }:
         raise BuildError(f"{where}: file and kind do not fit (fonts/*.woff2, icons/*.svg)")
     where = f"{file}"
-    for key in ("release", "holder"):
-        _text(entry, key, where)
+    release, holder = (_text(entry, key, where) for key in ("release", "holder"))
     if not _URL.match(_text(entry, "source", where)):
         raise BuildError(f"{where}: source is not an https URL")
     if not _DATE.match(_text(entry, "retrieved", where, 10)):
@@ -243,7 +244,7 @@ def _media(tokens: Path, entry: object, index: int, licenses: Mapping[str, Licen
         if not _KEY.match(symbol):
             raise BuildError(f"{where}: symbol is not a lowercase name")
     digest = _verify(tokens, file, entry.get("sha256"))
-    return Media(file, kind, symbol, license_key, digest)
+    return Media(file, kind, symbol, license_key, digest, release, holder)
 
 
 def _verify(tokens: Path, file: str, digest: object) -> str:
@@ -325,6 +326,24 @@ def sprite(tokens: Path, media: Sequence[Media]) -> bytes:
         parts.append(symbol(source, icon.symbol or "", icon.file))
     parts.append("</svg>\n")
     return "".join(parts).encode("utf-8")
+
+
+def icon_notice(media: Sequence[Media], licenses: Mapping[str, License]) -> bytes:
+    """``icons/NOTICE.txt``: every symbol of the sprite with its source, holder and license."""
+    icons = sorted((m for m in media if m.kind == "icon"), key=lambda m: m.symbol or "")
+    lines = [
+        "Symbols of sprite.svg and where they come from.",
+        GENERATED.format(source="media.yaml"),
+        "Format: <symbol id> | <release, file> | <rights holder> | <SPDX> | <license file here>",
+        "",
+    ]
+    for icon in icons:
+        license_ = licenses[icon.license]
+        lines.append(
+            f"pk-icon-{icon.symbol} | {icon.release} | {icon.holder} | {license_.spdx}"
+            f" | LICENSE-{Path(license_.file).name}"
+        )
+    return ("\n".join(lines) + "\n").encode("utf-8")
 
 
 # --- stylesheets and preset --------------------------------------------------------
@@ -512,6 +531,7 @@ def generate(root: Path) -> dict[str, bytes]:
         "js/theme-sync.js": _generated("ui/theme-sync.js", theme_sync_js),
         "tailwind/preset.cjs": preset(tokens).encode("utf-8"),
         "icons/sprite.svg": sprite(source, media),
+        "icons/NOTICE.txt": icon_notice(media, licenses),
         f"{KEYCLOAK}/css/tokens.css": css,
         f"{KEYCLOAK}/css/papaia-login.css": _generated(
             "ui/keycloak/papaia-login.css",

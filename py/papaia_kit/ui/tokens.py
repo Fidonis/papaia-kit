@@ -113,6 +113,7 @@ class Theme:
     colors: dict[str, Rgba]
     variables: dict[str, str]
     derived: dict[str, Rgba] = field(default_factory=dict)
+    subtle: dict[str, Rgba] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -283,7 +284,13 @@ class _Parser:
             if role in colors or variable in variables:
                 raise TokenError(f"{name}.color.{role}: name of a derived colour is taken")
             variables[variable] = color.hex
-        return Theme(name=name, colors=colors, variables=variables, derived=derived)
+        subtle = derive_subtle_colors(colors, name)
+        for role, color in subtle.items():
+            variable = f"--pk-color-{role}"
+            if role in colors or variable in variables:
+                raise TokenError(f"{name}.color.{role}: name of a derived colour is taken")
+            variables[variable] = color.hex
+        return Theme(name=name, colors=colors, variables=variables, derived=derived, subtle=subtle)
 
     def variables(self, tokens: Iterable[_Token], theme: str | None) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -541,6 +548,36 @@ def derive_state_colors(colors: Mapping[str, Rgba], theme: str) -> dict[str, Rgb
     return {role: derived[role] for role in DERIVED_ROLES}
 
 
+#: Tinted surfaces of the four states (toast, inline alert, error message; KIT-049).
+SUBTLE_ROLES = ("info-subtle", "success-subtle", "warning-subtle", "error-subtle")
+#: Share of the state colour in its subtle surface, per theme. A dark ground needs more
+#: of it to show the tint; both keep text at 4.5 : 1 and the state colour at 3 : 1.
+SUBTLE_SHARE = {"light": 0.10, "dark": 0.16}
+
+
+def _mix(ground: Rgba, color: Rgba, share: float) -> Rgba:
+    """``share`` of ``color`` over ``ground`` in sRGB, opaque (CSS ``color-mix(in srgb)``)."""
+    channels = (
+        math.floor(g + (c - g) * share + 0.5)
+        for g, c in ((ground.r, color.r), (ground.g, color.g), (ground.b, color.b))
+    )
+    r, g, b = channels
+    return Rgba(r, g, b, 1.0)
+
+
+def derive_subtle_colors(colors: Mapping[str, Rgba], theme: str) -> dict[str, Rgba]:
+    """The subtle surface of each state: the state colour mixed into ``surface-raised``."""
+    needed = ("surface-raised", *(r.removesuffix("-subtle") for r in SUBTLE_ROLES))
+    missing = [r for r in needed if r not in colors]
+    if missing:
+        raise TokenError(f"{theme}.color.{missing[0]}: needed for the subtle state surfaces")
+    share = SUBTLE_SHARE[theme]
+    return {
+        role: _mix(colors["surface-raised"], colors[role.removesuffix("-subtle")], share)
+        for role in SUBTLE_ROLES
+    }
+
+
 # --- contrast ------------------------------------------------------------------
 
 #: WCAG 2.1 minimum per kind; a pair file may ask for more, never for less.
@@ -640,7 +677,8 @@ def check_contrast(tokens: TokenSet, pairs: ContrastPairs) -> list[ContrastResul
     """Contrast of every pair in every theme, in pair order, light first."""
     results = []
     for name in THEMES:
-        colors = {**tokens.themes[name].colors, **tokens.themes[name].derived}
+        theme = tokens.themes[name]
+        colors = {**theme.colors, **theme.derived, **theme.subtle}
         for index, pair in enumerate(pairs.pairs):
             for role in (pair.fg, pair.bg):
                 if role not in colors:

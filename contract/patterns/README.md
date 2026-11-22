@@ -25,6 +25,39 @@ for the components); `papaia_kit.ui.messages.text` fills a fixed text;
 placeholders filled, and fails when the German and English files differ in
 keys or placeholders.
 
+## Symbols and surfaces
+
+No state is told apart by colour alone. Every message block shows a symbol
+`<svg class="pk-icon" aria-hidden="true" focusable="false"><use
+href="…/sprite.svg#pk-icon-<symbol>"></use></svg>` and a text; `symbols` in
+`patterns.yaml` is the rule the checker applies:
+
+| Block | Symbol |
+|---|---|
+| `.pk-toast`, `.pk-alert` with `data-pk-tone` | `info` → `info`, `success` → `circle-check`, `warning` → `warning`, `error` → `circle-x` |
+| `.pk-error` (pattern 8) | `circle-x` |
+| `.pk-loading` (pattern 7) | `loader`, turning with `data-pk-spin` (still under reduced motion) |
+| `.pk-empty` (pattern 6) | any; `inbox` by default, `data-pk-size="lg"` |
+
+Toast markup: symbol, `<p class="pk-message-text">`, optional undo form
+(`data-pk-size="sm"` ghost button "Rückgängig" / "Undo"), close button
+`<button type="button" class="pk-btn" data-pk-variant="ghost"
+data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Meldung
+schließen">` ("Close message", text `close_message`). The surface is
+`--pk-color-<tone>-subtle` with a 4 px accent bar in the tone colour at the
+start; a toast also has `--pk-shadow-md`, at most 28rem width and enters and
+leaves in 0.2 s (none under reduced motion); `shell.js` removes a message
+whose close button is pressed. The inline alert `.pk-alert` looks the same in
+the flow of the page, for hint lines with `role="status"` such as
+`states.stopped`; the shell's notice zone uses the same look. Symbol-only
+buttons (`data-pk-icon-only`) need an `aria-label`; small buttons
+(`data-pk-size="sm"`) are 2rem high, every target at least 24 × 24 px. Symbol
+sizes: `.pk-icon[data-pk-size="sm|md|lg"]` (1, 1.25, 1.5rem).
+
+`papaia_kit.ui.patterns.check_example` reports a block without symbol, with a
+visible symbol (no `aria-hidden="true"`), with the wrong symbol or without
+text, and a symbol-only button without name.
+
 ## Timing
 
 One value per entry in all modules (`patterns.yaml`, `timing`):
@@ -91,19 +124,23 @@ andere`. States: `final`, `restorable`, `many`, `undo`.
 
 ## Pattern 6: empty state
 
-`<div class="pk-empty" data-pk-state="empty">` with one sentence saying what
-appears here and at most one action. The sentence belongs to the module.
-State: `default`.
+`<div class="pk-empty" data-pk-state="empty">` with a symbol (`inbox` by
+default), one sentence saying what appears here (in `--pk-color-text`) and at
+most one action as a secondary button. The sentence belongs to the module.
+Inside cards `data-pk-compact` gives less space and a smaller symbol. State:
+`default`.
 
 ## Pattern 7: loading
 
-`<div data-pk-state="loading" aria-busy="true">`, shown only after 0.3 s
-("Wird geladen …" / "Loading …"). After 10 s "Das dauert länger als üblich." /
+`<div data-pk-state="loading" aria-busy="true">`, shown only after 0.3 s:
+the turning `loader` symbol next to "Wird geladen …" / "Loading …". Lists and
+cards may show skeleton blocks `<span class="pk-skeleton" aria-hidden="true">`
+(`data-pk-shape="card"` for a card) with the text for screen readers. After 10 s "Das dauert länger als üblich." /
 "This is taking longer than usual."; after 30 s the load is aborted with a
 pattern 8 message, for example "Die Daten konnten nicht geladen werden. Es
 wurde nichts geändert." / "The data could not be loaded. Nothing was
 changed.", and "Erneut versuchen" / "Try again". States: `loading`, `slow`,
-`failed`.
+`skeleton`, `failed`.
 
 ## Pattern 8: error message
 
@@ -114,12 +151,14 @@ sentence `<span data-pk-part="consequence">` from the closed list (referred to
 by id in `codes.{de,en}.yaml`; free consequence text is rejected; the list
 grows only with a kit minor version, see `consequences.register.json`); (2)
 what to do, exactly one action; (3) "Kennung: <Korrelationskennung>" / "Reference:
-<correlation id>" with a copy button ("Kennung kopieren" / "Copy reference").
+<correlation id>" with a small ghost copy button ("Kennung kopieren" / "Copy
+reference"). The block starts with the `circle-x` symbol on the subtle error
+surface.
 Parts 1 and 2 never match a forbidden pattern. The state pages "Kein Zugang" /
 "No access" (HTTP 403) and "Nicht gefunden oder nicht erlaubt" / "Not found or
 not permitted" (HTTP 404) inside the frame use the texts of
 `states.{de,en}.yaml` and the same reference line. States: `default`,
-`no_access`, `not_found`.
+`unavailable` (inline alert with `states.stopped`), `no_access`, `not_found`.
 
 ## Pattern 9: date, time, number
 
