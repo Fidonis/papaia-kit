@@ -7,6 +7,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-22
+
+Release for Mein Bereich: the shell pages consume the page list, the
+addresses and the administration map; the release also ships everything
+added since 0.1.4.
+
 ### Added
 
 - Addresses and page list: `papaia_kit.ui.address` with `target_url()` and

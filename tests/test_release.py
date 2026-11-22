@@ -131,10 +131,11 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_patch_release_for_the_four_eyes_setting() -> None:
+def test_version_is_the_patch_release_for_the_page_list() -> None:
     # 0.1.2 shipped the me contract v2; 0.1.3 is the test issuer release
-    # (KIT-046). The four-eyes setting ships in 0.1.4.
-    assert VERSION == "0.1.4"
+    # (KIT-046); 0.1.4 the four-eyes setting. The page list, the addresses
+    # and the consequence sentences ship in 0.1.5.
+    assert VERSION == "0.1.5"
 
 
 def test_issuer_image_tag_follows_the_version() -> None:
