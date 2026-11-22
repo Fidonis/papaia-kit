@@ -20,6 +20,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   surface only) and `return_target()` serve the forms `/_kit/appearance` and
   `/_kit/language`.
 
+- Edge pages, mail and login theme (interface spec 2.3, 2.4, 3.5, 7):
+  `dist/proxy/{404,503}.{de,en}.html` and `dist/signed-out.{de,en}.html`
+  (self-contained, embedded kit values, slots for name, logo and My area
+  filled by `papaia_kit.ui.edge.fill_edge_page`, `csp_style_source` for the
+  module's `style-src`); `dist/mail/notification.{html,txt}.j2` with
+  `papaia_kit.ui.mail.render_notification` (sender name `<installation>`,
+  subject `<kind>: <title>` with `Erinnerung`/`Aufgabe`, first line
+  `Aus <module>`, module in the footer; Ä-32, RE-48); the login theme
+  `dist/keycloak/papaia/login/` with `theme.properties` and
+  `papaia-login.css`. Fixed texts in `contract/messages/{edge,mail}.*.yaml`,
+  reference cases in `contract/edge/` and `contract/mail/`.
+
 ## [0.1.5] - 2026-11-22
 
 Release for Mein Bereich: the shell pages consume the page list, the

@@ -1,0 +1,11 @@
+From Studio
+
+Review Sales dashboard
+Carla has reviewed and approved version 3 of ‘Sales dashboard’.
+It is now shared with Sales.
+
+Open: https://studio.example.test/apps/sales-dashboard
+
+Musterfirma
+You receive this mail from Studio because you get notifications by mail.
+Change notifications in My area: https://me.example.test/notifications

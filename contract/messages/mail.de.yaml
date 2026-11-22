@@ -1,0 +1,18 @@
+# Fixed texts of the notification mail (interface spec 3.5 and 7; PLT-78 with
+# Ä-32 and RE-48), used by dist/mail/notification.{html,txt}.j2.
+#
+# The sender name is the installation name for every module; the module is
+# named in the first line and in the footer. Kinds are only reminder and task.
+# Placeholders: {kind}, {title} and {module}.
+version: 1
+lang: de
+
+texts:
+  kind:
+    reminder: Erinnerung
+    task: Aufgabe
+  subject: "{kind}: {title}"
+  from_module: "Aus {module}"
+  open: Öffnen
+  reason: "Sie erhalten diese Mail aus {module}, weil Sie Benachrichtigungen per Mail erhalten."
+  settings: Benachrichtigungen in Mein Bereich ändern

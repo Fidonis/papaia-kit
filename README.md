@@ -18,8 +18,8 @@ The kit is a library. It runs no service of its own.
 | `contract/` | Normative prose accompanying the schemas |
 | `glossary/` | Glossary binding for user-facing texts |
 | `tokens/` | Design tokens (one source of all values), see `tokens/README.md` |
-| `ui/` | Hand-written sources of the shell stylesheet and script (`shell.css`, `shell.js`) |
-| `dist/` | Files generated from `tokens/` and `ui/` (stylesheets, shell script, Tailwind preset, fonts, icons); never edited by hand |
+| `ui/` | Hand-written sources of the shell stylesheet and script (`shell.css`, `shell.js`), the edge pages (`edge.css`), the mail templates (`mail/`) and the login theme (`keycloak/`) |
+| `dist/` | Files generated from `tokens/` and `ui/` (stylesheets, shell script, Tailwind preset, fonts, icons, proxy and signed-out pages, mail templates, login theme); never edited by hand |
 | `tools/` | `build.py`, the generator of `dist/` |
 | `testing/` | Test doubles, fixtures and shared test vectors (`testing/vectors/`) |
 | `probe-addon/` | Probe add-on: small MCP server proving the contract end to end, see `probe-addon/README.md` |
@@ -260,6 +260,45 @@ response.headers["Location"] = prefs.return_target(
 
 The rights check stays the module's and `prefs`' own: the kit sends the
 person's token and never decides who may write.
+
+## Edge pages, mail and login theme
+
+Pages outside the shell and the notification mail look and read like the
+product (interface spec 2.3, 2.4, 3.5, 7; PLT-29, PLT-73, PLT-78):
+
+| Generated file | Use |
+|---|---|
+| `dist/proxy/{404,503}.{de,en}.html` | Proxy pages for "not set up" and "not reachable": one embedded stylesheet with the kit values, no script, nothing from another host, no text of the proxy product. The core fills name and logo of the installation (and on 503 the link to My area) when it renders the catalog; the proxy picks the language from `Accept-Language`, default German. |
+| `dist/signed-out.{de,en}.html` | The page `/_kit/signed-out` each module serves after signing out: no frame, no data, the fixed sentence and "Erneut anmelden" (link to `/`). |
+| `dist/mail/notification.{html,txt}.j2` | Notification mail: sender name `<installation>` for every module, subject `<kind>: <title>` with the kinds `Erinnerung`/`Aufgabe` only, first line `Aus <module>`, one link to the object, footer with reason, module and the link to the notifications in My area. |
+| `dist/keycloak/papaia/login/` | Login theme `papaia`: `theme.properties` (parent `keycloak.v2`) and `resources/css/papaia-login.css`, which maps the kit tokens onto the parent theme's variables; follows the system appearance. |
+
+```python
+from papaia_kit.ui import edge, mail
+
+html = edge.fill_edge_page(page_html, name="Musterfirma", logo=logo_bytes, my_area_url=me_url)
+style_src = edge.csp_style_source(html)  # 'sha256-…' for style-src, no unsafe-inline
+
+notification = mail.render_notification(
+    {
+        "lang": "de",
+        "kind": "task",
+        "title": "Urlaubsantrag Cem",
+        "module": "Flow",
+        "installation": "Musterfirma",
+        "object_url": task_url,
+        "notifications_url": me_notifications,
+    }
+)
+notification.sender_name, notification.subject, notification.text, notification.html
+```
+
+Every value is checked at the boundary: unknown fields, line breaks or hidden
+characters in single-line fields (header injection), addresses other than
+https or with credentials, and logos other than PNG or SVG without script are
+refused. The fixed texts are in `contract/messages/{edge,mail}.{de,en}.yaml`;
+reference cases in `contract/edge/` and `contract/mail/`. Sending the mail is
+the core's mail outbound, not part of the kit.
 
 ## Patterns, formats and fixed texts
 

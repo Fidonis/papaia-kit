@@ -1,0 +1,21 @@
+# Fixed texts of the edge pages (interface spec 2.3, 2.4; PLT-29, PLT-73):
+# the proxy pages dist/proxy/{404,503}.de.html and the page after signing out
+# dist/signed-out.de.html. The proxy does not know which module was asked
+# for, so these texts name no module. Both language files carry the same keys.
+version: 1
+lang: de
+
+texts:
+  not_installed:
+    title: Nicht eingerichtet
+    text: Diese Adresse ist in dieser Installation nicht eingerichtet.
+    todo: Prüfen Sie die Adresse.
+  unavailable:
+    title: Gerade nicht erreichbar
+    text: Dieser Bereich ist gerade nicht erreichbar.
+    todo: Versuchen Sie es in einigen Minuten erneut.
+    my_area: Zu Mein Bereich
+  signed_out:
+    title: Abgemeldet
+    text: Sie sind abgemeldet. Schließen Sie das Browserfenster, wenn andere diesen Rechner nutzen.
+    sign_in: Erneut anmelden

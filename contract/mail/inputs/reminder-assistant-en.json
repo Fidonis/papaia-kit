@@ -1,0 +1,9 @@
+{
+  "lang": "en",
+  "kind": "reminder",
+  "title": "Check invoice Y",
+  "module": "Assistant",
+  "installation": "Musterfirma",
+  "object_url": "https://assistant.example.test/reminders/7f3c",
+  "notifications_url": "https://me.example.test/notifications"
+}

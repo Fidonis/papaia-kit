@@ -44,7 +44,9 @@ colour of its own theme), and roles defined in one theme only.
 | `tailwind/preset.cjs` | Tailwind CSS 3 preset: daisyUI themes `fidonis-light`/`fidonis-dark` with the literal values, colours `pk-<role>` on the channel variables, font families, radii |
 | `fonts/*.woff2` | Manrope 500/700/800, IBM Plex Sans 400/500/600, IBM Plex Mono 400, with their license texts |
 | `icons/sprite.svg` | Symbols `pk-icon-<name>`: module symbols (`chat`, `studio`, `data`, `flow`, `assistant`, `me`, `manager`) and shell symbols; use `<svg><use href="…/sprite.svg#pk-icon-check"/></svg>` |
-| `keycloak/papaia/login/resources/` | `css/tokens.css` and the fonts for the login theme |
+| `keycloak/papaia/login/` | Login theme: `theme.properties` (from `ui/keycloak/`), `resources/css/tokens.css`, `resources/css/papaia-login.css` (token mapping) and the fonts |
+| `proxy/{404,503}.{de,en}.html`, `signed-out.{de,en}.html` | Edge pages with the token values (without font files) and `ui/edge.css` embedded |
+| `mail/notification.{html,txt}.j2` | Mail templates, copied unchanged from `ui/mail/` |
 | `SHA256SUMS` | SHA-256 of every generated file |
 
 Nothing is loaded from another host: fonts, icons and stylesheets are shipped

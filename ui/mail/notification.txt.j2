@@ -1,0 +1,13 @@
+{#- Notification mail, plain text part (interface spec 3.5; PLT-78, Ä-32). Context: papaia_kit.ui.mail. -#}
+{{ from_module }}
+
+{{ title }}
+{% for line in body %}
+{{ line }}
+{% endfor %}
+
+{{ m.open }}: {{ object_url }}
+
+{{ installation }}
+{{ reason }}
+{{ m.settings }}: {{ notifications_url }}

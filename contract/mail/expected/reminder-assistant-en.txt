@@ -1,0 +1,9 @@
+From Assistant
+
+Check invoice Y
+
+Open: https://assistant.example.test/reminders/7f3c
+
+Musterfirma
+You receive this mail from Assistant because you get notifications by mail.
+Change notifications in My area: https://me.example.test/notifications

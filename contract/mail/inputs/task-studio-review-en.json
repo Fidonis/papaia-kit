@@ -1,0 +1,11 @@
+{
+  "lang": "en",
+  "kind": "task",
+  "title": "Review Sales dashboard",
+  "module": "Studio",
+  "installation": "Musterfirma",
+  "body": ["Carla has reviewed and approved version 3 of ‘Sales dashboard’.", "It is now shared with Sales."],
+  "object_url": "https://studio.example.test/apps/sales-dashboard",
+  "notifications_url": "https://me.example.test/notifications",
+  "logo_src": "cid:brand-logo"
+}

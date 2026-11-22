@@ -1,0 +1,37 @@
+{#- Notification mail, HTML part (interface spec 3.5; PLT-78, Ä-32). Context: papaia_kit.ui.mail.
+    Mail programs ignore stylesheets and custom properties, so the token values come in as literal
+    style attributes from the light theme of tokens/papaia.tokens.json. -#}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ subject }}</title>
+</head>
+<body style="margin: 0; padding: 24px; background: {{ c.page }}; color: {{ c.text }}; font-family: {{ c.font }};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background: {{ c.raised }}; border: 1px solid {{ c.border }}; border-radius: {{ c.radius }};">
+    <tr>
+      <td style="padding: 24px;">
+        <p data-pk-part="brand" style="margin: 0 0 16px; font-family: {{ c.brand_font }}; font-weight: 800; font-size: 16px;">
+          {% if logo_src %}
+          <img src="{{ logo_src }}" alt="" height="32" style="height: 32px; vertical-align: middle; margin-right: 8px;">
+          {% endif %}
+          {{ installation }}
+        </p>
+        <p data-pk-part="module" style="margin: 0 0 8px; color: {{ c.muted }}; font-size: 14px;">{{ from_module }}</p>
+        <h1 style="margin: 0 0 16px; font-family: {{ c.brand_font }}; font-size: 20px; font-weight: 700;">{{ title }}</h1>
+        {% for line in body %}
+        <p style="margin: 0 0 12px;">{{ line }}</p>
+        {% endfor %}
+        <p style="margin: 16px 0 0;"><a href="{{ object_url }}" style="color: {{ c.link }}; font-weight: 600;">{{ m.open }}</a></p>
+      </td>
+    </tr>
+    <tr>
+      <td data-pk-part="footer" style="padding: 16px 24px; border-top: 1px solid {{ c.border }}; color: {{ c.muted }}; font-size: 12px;">
+        <p style="margin: 0 0 4px;">{{ reason }}</p>
+        <p style="margin: 0;"><a href="{{ notifications_url }}" style="color: {{ c.link }};">{{ m.settings }}</a></p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

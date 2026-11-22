@@ -1,7 +1,9 @@
 """Fixed texts of the states and patterns (``contract/messages/``) and their pattern check.
 
 ``states.<lang>.yaml`` holds the texts of the five states (interface spec
-2.4), ``patterns.<lang>.yaml`` those of the nine patterns (3.5). ``text``
+2.4), ``patterns.<lang>.yaml`` those of the nine patterns (3.5),
+``edge.<lang>.yaml`` those of the proxy and signed-out pages (2.3, 2.4) and
+``mail.<lang>.yaml`` those of the notification mail (3.5, 7). ``text``
 fills one text; ``check_message_dir`` runs the forbidden patterns over every
 message file of a directory (the kit's own or a module's), with placeholders
 filled, and flags languages whose keys or placeholders differ.
@@ -22,7 +24,7 @@ from papaia_kit._resources import contract_dir
 from papaia_kit.errors._patterns import find_forbidden_patterns, has_hidden_characters
 
 LANGUAGES = ("de", "en")
-TEXT_FILES = ("states", "patterns")
+TEXT_FILES = ("states", "patterns", "edge", "mail")
 MAX_VALUE_CHARS = 200
 MAX_FILE_BYTES = 1024 * 1024
 _PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
@@ -113,7 +115,7 @@ def _load_texts(name: str, lang: str) -> Mapping[str, str]:
 
 
 def load_texts(name: str, lang: str) -> Mapping[str, str]:
-    """Texts of ``contract/messages/<name>.<lang>.yaml`` (``states`` or ``patterns``)."""
+    """Texts of ``contract/messages/<name>.<lang>.yaml``, ``<name>`` one of ``TEXT_FILES``."""
     if name not in TEXT_FILES:
         raise _fail(f"unknown message file, expected one of {list(TEXT_FILES)}")
     return dict(_load_texts(name, _check_lang(lang)))

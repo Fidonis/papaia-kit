@@ -1,0 +1,26 @@
+{#- Edge page (interface spec 2.3, 2.4), rendered by papaia_kit.ui.edge.render_edge_page(). -#}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ title }}</title>
+  <style>{{ style }}</style>
+</head>
+<body class="pk-body pk-edge" data-pk-edge="{{ page }}">
+  <main class="pk-edge-card">
+    <p class="pk-edge-brand">{{ brand_slot }}</p>
+    <h1 class="pk-edge-title">{{ title }}</h1>
+    {% for line in lines %}
+    <p>{{ line }}</p>
+    {% endfor %}
+    {% if link %}
+    <p class="pk-edge-action"><a class="pk-link" href="{{ link.href }}">{{ link.text }}</a></p>
+    {% endif %}
+    {% if my_area_slot %}
+    {{ my_area_slot }}
+    {% endif %}
+  </main>
+</body>
+</html>

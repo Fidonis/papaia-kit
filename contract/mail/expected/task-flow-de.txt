@@ -1,0 +1,9 @@
+Aus Flow
+
+Urlaubsantrag Cem
+
+Öffnen: https://flow.example.test/tasks/41
+
+Musterfirma
+Sie erhalten diese Mail aus Flow, weil Sie Benachrichtigungen per Mail erhalten.
+Benachrichtigungen in Mein Bereich ändern: https://me.example.test/notifications

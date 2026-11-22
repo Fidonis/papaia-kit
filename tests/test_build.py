@@ -297,6 +297,41 @@ def test_keycloak_theme_carries_the_same_tokens_and_fonts() -> None:
         assert (theme / "fonts" / font.name).read_bytes() == font.read_bytes()
 
 
+def test_keycloak_login_theme_maps_the_kit_tokens() -> None:
+    """PLT-29-A3: the login page uses the kit values; nothing but kit variables in its rules."""
+    login = DIST / "keycloak" / "papaia" / "login"
+    props = dict(
+        line.split("=", 1)
+        for line in (login / "theme.properties").read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    )
+    assert props["parent"] == "keycloak.v2"
+    assert props["styles"].split() == ["css/styles.css", "css/tokens.css", "css/papaia-login.css"]
+    css = (login / "resources" / "css" / "papaia-login.css").read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|url\(|@import", css)
+    used = set(re.findall(r"var\((--[A-Za-z0-9-]+)", css))
+    assert used and all(name.startswith("--pk-") for name in used)
+    defined = set(re.findall(r"^\s*(--pk-[a-z0-9-]+):", _css(), re.MULTILINE))
+    assert used <= defined
+    for role in ("primary", "text", "surface-page", "surface-raised", "border"):
+        assert f"var(--pk-color-{role})" in css
+
+
+def test_mail_templates_are_copied_unchanged() -> None:
+    for name in ("notification.html.j2", "notification.txt.j2"):
+        source = (REPO_ROOT / "ui" / "mail" / name).read_bytes()
+        assert (DIST / "mail" / name).read_bytes() == source
+
+
+def test_edge_pages_embed_tokens_without_font_files() -> None:
+    """Proxy pages are served without the kit's asset path: no @font-face, system fallback."""
+    for path in sorted((DIST / "proxy").glob("*.html")) + sorted(DIST.glob("signed-out.*.html")):
+        html = path.read_text(encoding="utf-8")
+        assert "@font-face" not in html, path
+        assert "--pk-font-body:" in html, path
+
+
 def _preset() -> dict[str, Any]:
     text = (DIST / "tailwind" / "preset.cjs").read_text(encoding="utf-8")
     start = text.index("module.exports = ") + len("module.exports = ")
