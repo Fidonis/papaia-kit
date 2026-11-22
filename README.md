@@ -1313,5 +1313,8 @@ folder) exits 2 before anything is written.
 
 ## License
 
-Apache License 2.0, see `LICENSE` and `NOTICE`. Third-party components are
-listed in `THIRD_PARTY_LICENSES.md`.
+MIT, see [LICENSE](LICENSE). Third-party components are listed in
+`THIRD_PARTY_LICENSES.md`. Name and logo: [TRADEMARK.md](TRADEMARK.md).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the pull request workflow and
+[SECURITY.md](SECURITY.md) for reporting a vulnerability.

@@ -7,7 +7,20 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Changed
+
+- The kit is licensed under the MIT license, like every other papaia
+  repository, and no longer under Apache-2.0. `NOTICE` is dropped; the
+  third-party licenses stay in `THIRD_PARTY_LICENSES.md`. Versions released
+  before this change keep the license they were published under. The change
+  reaches a consuming repository with the next kit version it vendors.
+
 ### Added
+
+- Community files: contribution guide, trademark notice, code owners, issue
+  forms, dependabot, release-drafter and the milestone workflows that label
+  issues on merge into `releases/x.y.z` and close them when the release is
+  published.
 
 - Preferences: `papaia_kit.ui.prefs` reads language, appearance and time
   zone from `prefs` (`GET /api/v1/preferences/me`) into the session at login,

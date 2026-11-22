@@ -239,7 +239,7 @@ def test_same_version_with_other_content_is_refused(
 ) -> None:
     changed = _snapshot(
         tmp_path_factory.mktemp("kit-b"),
-        edit={"NOTICE": (REPO_ROOT / "NOTICE").read_text(encoding="utf-8") + "\nchanged\n"},
+        edit={"LICENSE": (REPO_ROOT / "LICENSE").read_text(encoding="utf-8") + "\nchanged\n"},
     )
     target = tmp_path / "registry"
     shutil.copytree(registry, target)
