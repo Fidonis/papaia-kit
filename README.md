@@ -379,9 +379,10 @@ the kit in its CI, normative in `contract/specimen.md`:
   a font outside the kit's, vertical gaps between siblings in `#pk-main` only
   in multiples of 0.25rem, no two interactive elements closer than 8 px, at
   most one primary button in `page-header`, paragraph lines of at most 80
-  characters, no horizontal scroll at 320 px, and the axe run of `pk-audit`.
+  characters, no text squeezed into a sliver narrower than 120 px, no outline
+  without focus, no horizontal scroll at 320 px, and the axe run of `pk-audit`.
 
-The composed reference pages `contract/examples/pages/{overview,settings,list,state}.{de,en}.html`
+The composed reference pages `contract/examples/pages/{overview,settings,list,state,data}.{de,en}.html`
 show how a real page looks; they are rendered from the macros with the test
 branding and synthetic data and are the visual target of a module pull request
 (review list in `contract/design-review.md`).
@@ -1299,7 +1300,7 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.2.0-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.2.1-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
@@ -1323,7 +1324,7 @@ pk-check bom suite-kit.yaml      # same as: papaia-kit bom check suite-kit.yaml
 It refuses different major versions, a version the matrix does not know (check
 with the newest kit of the suite) and two versions with a `visual` release
 after the lower and up to the higher one. Groups that may be combined today:
-0.1.0 to 0.1.4, 0.1.5 to 0.1.6, and 0.2.0; 0.1.x and 0.2.0 never. Exit 0
+0.1.0 to 0.1.4, 0.1.5 to 0.1.6, and 0.2.0 to 0.2.1; 0.1.x and 0.2.x never. Exit 0
 allowed, 1 refused or malformed, 2 file not readable. A release cut adds its
 row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
@@ -1332,8 +1333,8 @@ row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 After the release commit is tagged:
 
 ```sh
-make release TAG=v0.2.0 REGISTRY=/abs/path/to/registry
-make release-verify TAG=v0.2.0 REGISTRY=/abs/path/to/registry
+make release TAG=v0.2.1 REGISTRY=/abs/path/to/registry
+make release-verify TAG=v0.2.1 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not

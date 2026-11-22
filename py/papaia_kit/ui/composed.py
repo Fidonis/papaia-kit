@@ -1,11 +1,13 @@
 """Composed reference pages: how a real page of a module looks (oberflaeche 3.5, 3.8, UXB-P12).
 
-Four pages, each built only from the macros of ``pk/components.html`` with the
+Five pages, each built only from the macros of ``pk/components.html`` with the
 test branding of the reference input and synthetic data: ``overview`` (module
 tiles in three states, task list with count and due weekday, group cards),
 ``settings`` (fieldsets, checkbox and radio groups, an ordered choice with up
 and down buttons, form actions, error summary), ``list`` (table with an actions
-menu per row and a pager) and ``state`` (not found, empty). They are the visual
+menu per row and a pager), ``state`` (not found, empty) and ``data`` (what the
+modules keep about a person: cards in a grid, one description list per category
+with whole sentences as values, one module unreachable). They are the visual
 target of a module pull request (``contract/design-review.md``); the files
 ``contract/examples/pages/<page>.<lang>.html`` hold them as rendered, and
 ``papaia-kit specimen pages --check`` keeps the files current.
@@ -32,7 +34,7 @@ from papaia_kit.ui.tokens import THEMES
 
 __all__ = ["MODULE", "PAGES", "composed_body", "composed_page", "page_files"]
 
-PAGES = ("overview", "settings", "list", "state")
+PAGES = ("overview", "settings", "list", "state", "data")
 # The pages belong to Mein Bereich, whose overview is the entry page of the installation.
 MODULE = "me"
 TIME_ZONE = "Europe/Berlin"
@@ -81,6 +83,19 @@ TEXTS: dict[str, dict[str, str]] = {
         "recent": "Zuletzt geöffnet",
         "recent_empty": "Hier erscheinen die Seiten, die Sie zuletzt geöffnet haben.",
         "to_overview": "Zur Übersicht",
+        "data": "Meine Daten",
+        "data_text": (
+            "Welche Daten die Module über Sie speichern, wozu und wie lange. "
+            "Von hier aus exportieren, berichtigen und löschen Sie sie."
+        ),
+        "export_all": "Alle Daten exportieren",
+        "data_modules": "Module",
+        "correct": "Korrigieren oder löschen",
+        "count": "Anzahl",
+        "purpose": "Wozu",
+        "retention": "Wie lange",
+        "deletion": "Löschen",
+        "incomplete": "Die Übersicht ist deshalb unvollständig.",
     },
     "en": {
         "overview": "Overview",
@@ -123,6 +138,19 @@ TEXTS: dict[str, dict[str, str]] = {
         "recent": "Recently opened",
         "recent_empty": "The pages you opened last appear here.",
         "to_overview": "To the overview",
+        "data": "My data",
+        "data_text": (
+            "What the modules keep about you, what for and how long. "
+            "From here you export, correct and delete it."
+        ),
+        "export_all": "Export all data",
+        "data_modules": "Modules",
+        "correct": "Correct or delete",
+        "count": "Count",
+        "purpose": "What for",
+        "retention": "How long",
+        "deletion": "Deletion",
+        "incomplete": "The overview is therefore incomplete.",
     },
 }
 
@@ -210,6 +238,49 @@ _DATA: dict[str, dict[str, Any]] = {
         ],
         "total": 42,
         "reference": "c7a1e2f4",
+        "data_modules": [
+            {
+                "id": "flow",
+                "name": "Abläufe",
+                "categories": [
+                    {
+                        "title": "Einstellungen",
+                        "count": "3",
+                        "purpose": "Ihre Benachrichtigungen und Ihre Vertretung.",
+                        "retention": "Bis Sie sie ändern oder Ihr Konto gelöscht wird.",
+                        "deletion": (
+                            "Sie können diese Daten selbst löschen; die Vertretung endet "
+                            "zum angegebenen Tag."
+                        ),
+                    },
+                    {
+                        "title": "Freigaben",
+                        "count": "27",
+                        "purpose": "Nachweis, wer welche Rechnung wann freigegeben hat.",
+                        "retention": "Zehn Jahre nach Ende des Geschäftsjahres.",
+                        "deletion": (
+                            "Wird wegen der Aufbewahrungspflicht nicht auf Antrag gelöscht."
+                        ),
+                    },
+                ],
+            },
+            {
+                "id": "assistant",
+                "name": "Assistant",
+                "categories": [
+                    {
+                        "title": "Gedächtnis",
+                        "count": "12",
+                        "purpose": "Was sich der Assistant über Ihre Arbeitsweise gemerkt hat.",
+                        "retention": "Bis Sie einen Eintrag löschen.",
+                        "deletion": (
+                            "Sie können jeden Eintrag einzeln oder alle auf einmal löschen."
+                        ),
+                    },
+                ],
+            },
+        ],
+        "data_unreachable": "Dokumente",
     },
     "en": {
         "tiles": [
@@ -293,6 +364,44 @@ _DATA: dict[str, dict[str, Any]] = {
         ],
         "total": 42,
         "reference": "c7a1e2f4",
+        "data_modules": [
+            {
+                "id": "flow",
+                "name": "Workflows",
+                "categories": [
+                    {
+                        "title": "Settings",
+                        "count": "3",
+                        "purpose": "Your notifications and your deputy.",
+                        "retention": "Until you change them or your account is deleted.",
+                        "deletion": (
+                            "You can delete this data yourself; the deputy ends on the day you set."
+                        ),
+                    },
+                    {
+                        "title": "Approvals",
+                        "count": "27",
+                        "purpose": "Record of who approved which invoice and when.",
+                        "retention": "Ten years after the end of the financial year.",
+                        "deletion": "Not deleted on request because of the retention duty.",
+                    },
+                ],
+            },
+            {
+                "id": "assistant",
+                "name": "Assistant",
+                "categories": [
+                    {
+                        "title": "Memory",
+                        "count": "12",
+                        "purpose": "What the Assistant remembers about the way you work.",
+                        "retention": "Until you delete an entry.",
+                        "deletion": "You can delete each entry on its own or all at once.",
+                    },
+                ],
+            },
+        ],
+        "data_unreachable": "Documents",
     },
 }
 
@@ -353,7 +462,13 @@ def composed_page(name: str, *, lang: str, theme: str) -> str:
         page["primary_action"] = {"label": texts["new_invoice"], "href": "/invoices/new"}
         page["more_actions"] = [{"label": texts["export"], "href": "/invoices/export"}]
     doc["page"] = page
-    paths = {"overview": "/", "settings": "/settings", "list": "/invoices", "state": "/missing"}
+    paths = {
+        "overview": "/",
+        "settings": "/settings",
+        "list": "/invoices",
+        "state": "/missing",
+        "data": "/data",
+    }
     doc["nav"] = {
         "current": paths[name],
         # The shell puts "Übersicht" / "Overview" first by itself (Ä-30).

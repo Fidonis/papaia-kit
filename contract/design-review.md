@@ -26,6 +26,8 @@ hold; a page passes when none is broken:
 | `target-gap` | Inside `#pk-main`, no two interactive elements (links styled as buttons, buttons, form controls, `summary`, elements with `tabindex ≥ 0`) are closer than 8 px. A checkbox or radio counts with its label; links inside running text are exempt (WCAG 2.5.8, inline targets); an element is not measured against the interactive element that contains it; the items of one open menu panel form one control. |
 | `primary-action` | At most one primary button in `page-header`. |
 | `measure` | The widest line of a paragraph in `#pk-main` holds at most 80 characters (the width of "0" in the paragraph's font, the `ch` unit). |
+| `narrow-text` | Inside `#pk-main`, no box of text of its own (other than an inline element, a table cell or a text hidden for screen readers) is narrower than 120 px while its text wraps, if its parent is wider than 400 px or the text runs over three lines or more. Text on one line (a count, a badge) is never narrow. It catches a column squeezed to a sliver by its neighbour, such as the value of a description list next to a fixed term column. |
+| `outline` | No element without focus draws an outline. An outline is the keyboard focus ring; a block that stays framed (a focus ring left standing, a highlighted section) fails. |
 | `reflow` | At 320 × 640 the page does not scroll horizontally (`scrollWidth ≤ innerWidth`; tables scroll in their own container). |
 | accessibility | The axe run of `pk-audit` (WCAG 2.1 A/AA, at rest, menus open, first dialog open): no `critical` or `serious` violation, every other one listed in `a11y-known.yaml`. |
 

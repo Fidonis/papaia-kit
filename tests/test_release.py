@@ -132,13 +132,14 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_minor_release_for_the_design_layer() -> None:
+def test_version_is_the_patch_release_after_the_design_layer() -> None:
     # 0.1.2 shipped the me contract v2; 0.1.3 is the test issuer release
     # (KIT-046); 0.1.4 the four-eyes setting; 0.1.5 the page list, the
     # addresses and the consequence sentences; 0.1.6 preference-aware
     # rendering and the edge pages. The design layer adds variables, patterns
     # and macros and changes how plain elements render: minor version 0.2.0.
-    assert VERSION == "0.2.0"
+    # 0.2.1 fixes layout defects of 0.2.0 patterns and adds two design checks.
+    assert VERSION == "0.2.1"
 
 
 # --- the 0.2.0 changelog entry ----------------------------------------------------

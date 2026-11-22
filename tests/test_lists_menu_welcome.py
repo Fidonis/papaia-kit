@@ -158,13 +158,13 @@ def test_three_welcome_steps_render_with_progress_title_and_two_forms(lang: str)
     assert restart in examples["restart"].visible_text
 
 
-def test_welcome_target_has_the_hook_and_the_css_outline() -> None:
+def test_welcome_target_has_the_hook_and_a_focus_ring_only_on_keyboard_focus() -> None:
     for lang in messages.LANGUAGES:
         target = patterns.load_examples("welcome", lang)["target"]
         assert any("data-pk-welcome-target" in a for _, a in target.elements)
-    rule = CSS[CSS.index("\n[data-pk-welcome-target] {") :]
+    rule = CSS[CSS.index("\n[data-pk-welcome-target]:focus-visible {") :]
     rule = rule[: rule.index("}")]
-    assert "2px solid var(--pk-color-secondary)" in rule
+    assert "outline: var(--pk-focus-ring)" in rule
     assert "outline-offset" in rule
 
 
@@ -326,7 +326,7 @@ def test_list_density_and_hover_rules() -> None:
         assert declaration in panel, declaration
     destructive = CSS[CSS.index("\n.pk-menu-item[data-pk-destructive] {") :]
     assert "var(--pk-color-error)" in destructive[: destructive.index("}")]
-    dl = CSS[CSS.index("@media (min-width: 640px)") :]
+    dl = CSS[CSS.index("@container (min-width: 32rem)") :]
     assert ".pk-dl" in dl
 
 

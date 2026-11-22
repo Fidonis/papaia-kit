@@ -33,8 +33,8 @@ def _classes(element: Element) -> set[str]:
     return set((element.attrs.get("class") or "").split())
 
 
-def test_the_four_pages_are_named_in_the_contract() -> None:
-    assert PAGES == ("overview", "settings", "list", "state")
+def test_the_five_pages_are_named_in_the_contract() -> None:
+    assert PAGES == ("overview", "settings", "list", "state", "data")
 
 
 @pytest.mark.parametrize("name", PAGES)

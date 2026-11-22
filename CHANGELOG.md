@@ -7,6 +7,42 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-23
+
+Fixes of the 0.2.0 patterns found on the first module pages built from them,
+two more design checks and a fifth composed reference page. No variable is
+added or changes its value; no macro argument changes its meaning. The
+patterns now render as 0.2.0 specified them, so 0.2.1 combines with 0.2.0 in
+one suite. Consumers re-vendor the wheel and update `kit.lock` and
+`uv.lock`; CI stacks use the issuer image `papaia-kit-test-issuer:0.2.1`.
+
+### Fixed
+
+- Description list `pk-dl`: the list's own width decides its columns
+  (container query, term and value side by side from 32rem, term above value
+  below), no longer the viewport. In a card of a three-column grid the fixed
+  14rem term column left the value a few characters wide, one word per line.
+- Card `pk-card` in state `unavailable`: the state sentence comes right after
+  the head, before the body, so the consequence that follows reads after the
+  state, as on a tile without access.
+- Welcome target `welcome_target`: the block has the head of a section
+  (`pk-section-head`, new optional argument `count`) and no permanent
+  outline; its heading carries the secondary bar of the welcome card, and the
+  focus ring shows on keyboard focus only.
+- Shell: from 1024px the first column carries the sidebar surface and border
+  down to the end of the page; the sticky sidebar ended after one screen
+  height on long pages.
+
+### Added
+
+- Design checks of `pk-conform --design`: `narrow-text` (a box of wrapping
+  text narrower than 120 px in a parent wider than 400 px, or over three
+  lines and more) and `outline` (an outline on an element without focus).
+- Composed reference page `data` (`contract/examples/pages/data.{de,en}.html`):
+  module cards in a grid with one description list per category and whole
+  sentences as values, one module unreachable; part of the browser design
+  run and of the page images.
+
 ## [0.2.0] - 2026-11-22
 
 Release of the design layer: a base layer for plain content elements and

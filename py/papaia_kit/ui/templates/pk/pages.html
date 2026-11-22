@@ -79,3 +79,29 @@
 {{ pk.empty(t.recent_empty, action={"label": t.to_overview, "href": "/"}, symbol="clock") }}
 {% endcall %}
 {%- endmacro -%}
+
+{%- macro data(t, d) -%}
+{{ pk.lead(t.data_text) }}
+{% call pk.cluster() %}
+{{ pk.button(t.export_all, variant="primary", href="/data/export", symbol="download") }}
+{% endcall %}
+{% call pk.section(t.data_modules, "dt-modules") %}
+{% call pk.grid() %}
+{% for module in d.data_modules %}
+{% call pk.card(module.name, "dt-" ~ module.id, action={"label": t.correct, "href": "/data/" ~ module.id}) %}
+{% call pk.stack(gap="lg") %}
+{% for category in module.categories %}
+{% call pk.stack(gap="sm") %}
+<h4>{{ category.title }}</h4>
+{{ pk.dl([(t.count, category.count), (t.purpose, category.purpose), (t.retention, category.retention), (t.deletion, category.deletion)]) }}
+{% endcall %}
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endfor %}
+{% call pk.card(d.data_unreachable, "dt-docs", unavailable=true) %}
+<p>{{ t.incomplete }}</p>
+{% endcall %}
+{% endcall %}
+{% endcall %}
+{%- endmacro -%}

@@ -41,7 +41,7 @@ A page may carry more elements of its own; `pk-conform` reports every unknown
 
 ## Composed reference pages
 
-`contract/examples/pages/{overview,settings,list,state}.{de,en}.html` show how
+`contract/examples/pages/{overview,settings,list,state,data}.{de,en}.html` show how
 a real page of a module looks: rendered only from the macros of
 `pk/components.html`, in the shell of the reference input with the test
 branding, module Mein Bereich, synthetic data.
@@ -52,6 +52,7 @@ branding, module Mein Bereich, synthetic data.
 | `settings` | error summary, fieldsets, checkbox and radio groups, select, an ordered choice with up and down buttons, form actions |
 | `list` | lead, table with an actions menu per row and a pager; one primary action and the menu in `page-header` |
 | `state` | not found (the page header carries the title), empty state with one action |
+| `data` | what the modules keep about a person: lead, export button, module cards in a grid with one description list per category (whole sentences as values), one module unreachable |
 
 `papaia-kit specimen page --page <name> [--lang de|en] [--theme light|dark]`
 prints one page; `papaia-kit specimen pages` writes the files and `--check`
@@ -119,7 +120,7 @@ within the same platform. A pixel differs when its YIQ distance exceeds 0.1 and
 it is not an anti-aliased edge pixel; a shot matches when at most 0.5 % of its
 pixels differ.
 
-Whole pages: the specimen page and the four composed pages in German, at
+Whole pages: the specimen page and the five composed pages in German, at
 1440 × 900 and 390 × 844 (`desktop`, `phone`), both themes, full page, in the
 shell of module Mein Bereich. Path:
 `refimg/<playwright-version>/<os>-<arch>/pages/<page>-<viewport>-<theme>.png`.

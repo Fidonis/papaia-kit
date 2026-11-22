@@ -7,6 +7,8 @@ import {
   checkDesign,
   MAX_MEASURE_CH,
   MIN_TARGET_GAP_PX,
+  MIN_TEXT_WIDTH_PX,
+  WIDE_PARENT_PX,
   SPACING_STEP_PX,
   type DesignSnapshot,
 } from "../src/conform/design.ts";
@@ -35,6 +37,14 @@ function good(): DesignSnapshot {
       { where: "main > p", chars: 72 },
       { where: "card p", chars: 40.5 },
     ],
+    textBoxes: [
+      { where: "main > p", width: 640, parentWidth: 1100, lines: 3 },
+      { where: "span.pk-section-count", width: 52, parentWidth: 1100, lines: 1 },
+      { where: "span.pk-badge", width: 64, parentWidth: 300, lines: 1 },
+      { where: "dd in a stacked card list", width: 300, parentWidth: 300, lines: 4 },
+      { where: "h3.pk-tile-name", width: 110, parentWidth: 260, lines: 2 },
+    ],
+    outlines: [],
   };
 }
 
@@ -42,6 +52,8 @@ test("the scale and the limits are those of the contract", () => {
   assert.equal(SPACING_STEP_PX, 4);
   assert.equal(MIN_TARGET_GAP_PX, 8);
   assert.equal(MAX_MEASURE_CH, 80);
+  assert.equal(MIN_TEXT_WIDTH_PX, 120);
+  assert.equal(WIDE_PARENT_PX, 400);
 });
 
 test("a page built like the composed reference pages passes", () => {
@@ -56,6 +68,21 @@ const seeded: [string, (s: DesignSnapshot) => void, string][] = [
   ["a 13 px gap off the scale", (s) => { s.gaps.push({ where: "main > p + div", gap: 13 }); }, "spacing-scale"],
   ["a 120-character paragraph", (s) => { s.paragraphs.push({ where: "main > p.seed", chars: 120 }); }, "measure"],
   ["a second primary button in the header", (s) => { s.primaryInHeader = 2; }, "primary-action"],
+  [
+    "a value column of a few characters that wraps word by word",
+    (s) => { s.textBoxes.push({ where: "dd value", width: 34, parentWidth: 236, lines: 40 }); },
+    "narrow-text",
+  ],
+  [
+    "a wrapping text box of 100 px in a 900 px parent",
+    (s) => { s.textBoxes.push({ where: "dd value", width: 100, parentWidth: 900, lines: 2 }); },
+    "narrow-text",
+  ],
+  [
+    "a permanent outline on a section that has no focus",
+    (s) => { s.outlines.push({ where: "section#modules", style: "solid", width: 2 }); },
+    "outline",
+  ],
 ];
 
 for (const [name, seed, check] of seeded) {
@@ -93,8 +120,27 @@ test("the findings name the place and the measured value", () => {
   assert.match(finding!.message, /13/);
 });
 
+test("short text that fits on one line is never narrow", () => {
+  const snap = good();
+  snap.textBoxes.push({ where: "data count", width: 12, parentWidth: 1200, lines: 1 });
+  snap.textBoxes.push({ where: "dt Anzahl", width: 60, parentWidth: 300, lines: 2 });
+  assert.deepEqual(checkDesign(snap), []);
+});
+
+test("a narrow-text finding names the place, the width and the lines", () => {
+  const snap = good();
+  snap.textBoxes.push({ where: "dd value", width: 34, parentWidth: 236, lines: 40 });
+  const [finding] = checkDesign(snap);
+  assert.match(finding!.message, /dd value/);
+  assert.match(finding!.message, /34 px/);
+  assert.match(finding!.message, /40 lines/);
+});
+
 test("a snapshot beyond the size limit is refused", () => {
   const snap = good();
   snap.targets = Array.from({ length: 5001 }, (_, i) => ({ where: `t${i}`, left: 0, top: i * 50, right: 10, bottom: i * 50 + 10 }));
   assert.throws(() => checkDesign(snap), /at most/);
+  const texts = good();
+  texts.textBoxes = Array.from({ length: 5001 }, (_, i) => ({ where: `t${i}`, width: 200, parentWidth: 200, lines: 1 }));
+  assert.throws(() => checkDesign(texts), /textBoxes/);
 });

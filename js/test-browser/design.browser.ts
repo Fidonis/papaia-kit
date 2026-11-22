@@ -110,6 +110,19 @@ const seeded: [string, (h: string) => string, string][] = [
     (h) => h.replace('<div class="pk-actions">', '<div class="pk-actions"><a class="pk-btn" data-pk-variant="primary" href="/second">Zweite</a>'),
     "primary-action",
   ],
+  [
+    "a description list with a wide label column in a narrow card",
+    inMain(
+      '<div class="seed"><dl class="pk-dl"><dt>Einstellungen</dt><dd>Anzahl: 1 · Wozu: Ihre Einstellungen. · Wie lange: Bis Sie sie ändern.</dd></dl></div>',
+      "#pk-main .seed{width:270px}#pk-main .seed .pk-dl{container-type:normal;grid-template-columns:14rem minmax(0,1fr)}#pk-main .seed .pk-dl>dt{grid-column:1}#pk-main .seed .pk-dl>dd{grid-column:2}",
+    ),
+    "narrow-text",
+  ],
+  [
+    "a permanent outline on a section without focus",
+    inMain('<section class="seed"><h2>Module</h2><p>Flow und Data.</p></section>', "#pk-main .seed{outline:2px solid currentColor;outline-offset:4px}"),
+    "outline",
+  ],
 ];
 
 test("the unchanged composed list page has no design finding", async () => {

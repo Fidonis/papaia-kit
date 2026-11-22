@@ -64,7 +64,7 @@ export const PAGE_SHOT_VIEWPORTS = { desktop: DESIGN_VIEWPORTS.desktop, phone: D
 export type PageShotViewport = keyof typeof PAGE_SHOT_VIEWPORTS;
 
 /** Whole pages photographed in German: the specimen and the composed reference pages. */
-export const PAGE_SHOTS: readonly string[] = ["specimen", "overview", "settings", "list", "state"];
+export const PAGE_SHOTS: readonly string[] = ["specimen", "overview", "settings", "list", "state", "data"];
 
 export interface PageShotKey {
   playwright: string;

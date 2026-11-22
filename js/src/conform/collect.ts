@@ -210,6 +210,45 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     if (ch > 0 && widest > 0) paragraphs.push({ where: describe(p), chars: widest / ch });
   }
 
+  // Text boxes in #pk-main: every element with a text node of its own, its width, the width of
+  // its parent and the number of lines its text runs over. Visually hidden texts (clipped to
+  // 1 px for screen readers) are not drawn and not measured. Table cells share the width of
+  // their table by content (and the table scrolls on its own): their wrapping is the table's
+  // layout, not a squeezed column of a page.
+  const textBoxes: { where: string; width: number; parentWidth: number; lines: number }[] = [];
+  for (const el of main ? main.querySelectorAll("*") : []) {
+    if (el.closest("svg, script, style, template, .pk-sr-only, td, th, caption") || !shown(el)) continue;
+    const own = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+    if (own.length === 0) continue;
+    const style = getComputedStyle(el);
+    if (style.display.startsWith("inline") && style.display !== "inline-block" && style.display !== "inline-flex") continue;
+    const box = el.getBoundingClientRect();
+    if (box.width <= 2 || (style.clipPath !== "none" && style.clipPath !== "")) continue;
+    const parent = el.parentElement;
+    const tops = new Set<number>();
+    for (const node of own) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
+    }
+    textBoxes.push({
+      where: describe(el),
+      width: box.width,
+      parentWidth: parent ? parent.getBoundingClientRect().width : box.width,
+      lines: tops.size,
+    });
+  }
+
+  // Outlines on elements without focus: a focus ring is drawn on focus only.
+  const outlines: { where: string; style: string; width: number }[] = [];
+  const focused = document.activeElement;
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest("svg") || el === focused || !shown(el)) continue;
+    const style = getComputedStyle(el);
+    const width = parseFloat(style.outlineWidth) || 0;
+    if (style.outlineStyle !== "none" && width > 0) outlines.push({ where: describe(el), style: style.outlineStyle, width });
+  }
+
   return {
     kitFonts,
     texts,
@@ -217,5 +256,7 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     targets,
     primaryInHeader: document.querySelectorAll('[data-pk-zone="page-header"] [data-pk-variant="primary"]').length,
     paragraphs,
+    textBoxes,
+    outlines,
   };
 }

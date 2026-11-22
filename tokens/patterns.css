@@ -1087,12 +1087,19 @@
   vertical-align: middle;
 }
 
-/* Description list: stacked below 640px, two columns above. */
+/* Description list: term above value; two columns only when the list itself is at least
+ * 32rem wide. The list's own width decides, not the viewport's: in a card of a three-column
+ * grid a fixed term column left the value a sliver a few characters wide. */
 .pk-dl {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
   gap: var(--pk-space-1) var(--pk-space-4);
   margin: 0;
+}
+
+.pk-dl > * {
+  grid-column: 1 / -1;
 }
 
 .pk-dl > dt {
@@ -1106,13 +1113,19 @@
   color: var(--pk-color-text);
 }
 
-@media (min-width: 640px) {
-  .pk-dl {
-    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
-    align-items: baseline;
+.pk-dl > dd:last-child {
+  margin-block-end: 0;
+}
+
+@container (min-width: 32rem) {
+  .pk-dl > dt {
+    grid-column: 1;
+    align-self: baseline;
   }
 
   .pk-dl > dd {
+    grid-column: 2;
+    align-self: baseline;
     margin: 0;
   }
 }
@@ -1236,12 +1249,26 @@
   margin: 0;
 }
 
-/* The element of the current step. */
+/* The block of the current step: laid out like every other section. Its heading carries
+ * the secondary bar of the welcome card; the focus ring shows on keyboard focus only (the
+ * block takes focus by script, tabindex="-1"), never as a permanent outline. */
 [data-pk-welcome-target] {
-  outline: 2px solid var(--pk-color-secondary);
-  outline-offset: var(--pk-space-1);
   border-radius: var(--pk-radius-box);
-  transition: outline-color var(--pk-duration-base);
+  transition: box-shadow var(--pk-duration-base);
+}
+
+[data-pk-welcome-target] > .pk-section-head > h2 {
+  padding-inline-start: var(--pk-space-3);
+  border-inline-start: var(--pk-space-1) solid var(--pk-color-secondary);
+}
+
+[data-pk-welcome-target]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+[data-pk-welcome-target]:focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: var(--pk-focus-ring-offset);
 }
 
 /* Reduced motion (PLT-61-A11): no animation, no transition; the loading symbol stands still. */

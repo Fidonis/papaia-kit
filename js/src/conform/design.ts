@@ -12,6 +12,12 @@ export const SPACING_TOLERANCE_PX = 0.5;
 export const MIN_TARGET_GAP_PX = 8;
 /** Widest line of a paragraph, in characters ("0" of its font). */
 export const MAX_MEASURE_CH = 80;
+/** A box of wrapping text narrower than this is a sliver (one word per line). */
+export const MIN_TEXT_WIDTH_PX = 120;
+/** A text box below MIN_TEXT_WIDTH_PX that wraps inside a parent wider than this is squeezed. */
+export const WIDE_PARENT_PX = 400;
+/** A text box below MIN_TEXT_WIDTH_PX that wraps onto this many lines is squeezed anywhere. */
+export const SQUEEZED_LINES = 3;
 /** At most this many primary buttons in page-header. */
 export const MAX_PRIMARY_IN_HEADER = 1;
 /** Upper bound of every list of a snapshot (a page that large is refused, not checked half). */
@@ -42,6 +48,10 @@ export interface DesignSnapshot {
   primaryInHeader: number;
   /** paragraphs inside #pk-main: widest line in characters */
   paragraphs: { where: string; chars: number }[];
+  /** elements with text of their own inside #pk-main: width, width of the parent, lines of text */
+  textBoxes: { where: string; width: number; parentWidth: number; lines: number }[];
+  /** elements without focus that draw an outline (a focus ring left standing, a framed block) */
+  outlines: { where: string; style: string; width: number }[];
 }
 
 function bounded(snap: DesignSnapshot): void {
@@ -50,6 +60,8 @@ function bounded(snap: DesignSnapshot): void {
     ["gaps", snap.gaps],
     ["targets", snap.targets],
     ["paragraphs", snap.paragraphs],
+    ["textBoxes", snap.textBoxes],
+    ["outlines", snap.outlines],
     ["kitFonts", snap.kitFonts],
   ] as const) {
     if (!Array.isArray(list) || list.length > MAX_ENTRIES) {
@@ -107,6 +119,20 @@ export function checkDesign(snap: DesignSnapshot): Finding[] {
   }
   for (const { where, chars } of snap.paragraphs) {
     if (chars > MAX_MEASURE_CH + 0.5) add("measure", `${where}: lines of ${round(chars)} characters, at most ${MAX_MEASURE_CH}`);
+  }
+  // Text that wraps in a box narrower than a short phrase: a column squeezed by its neighbour.
+  // Text on one line is shrink-wrapped (a count, a badge) and never narrow.
+  for (const { where, width, parentWidth, lines } of snap.textBoxes) {
+    if (width >= MIN_TEXT_WIDTH_PX || lines < 2) continue;
+    if (parentWidth > WIDE_PARENT_PX || lines >= SQUEEZED_LINES) {
+      add(
+        "narrow-text",
+        `${where}: text box of ${round(width)} px wraps onto ${lines} lines (parent ${round(parentWidth)} px); at least ${MIN_TEXT_WIDTH_PX} px`,
+      );
+    }
+  }
+  for (const { where, style, width } of snap.outlines) {
+    add("outline", `${where}: ${style} outline of ${round(width)} px without focus; outlines are for keyboard focus only`);
   }
   return found;
 }

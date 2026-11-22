@@ -294,11 +294,13 @@ id="{{ id }}" name="{{ name }}"
 {{ _action(action) }}
 {%- endif %}
 </div>
-{%- if caller is defined %}
-<div class="pk-card-body">{{ caller() }}</div>
-{%- endif %}
+{#- The state comes first: what the body says next (its consequence, the way around it)
+    follows from it, as on a tile without access. -#}
 {%- if unavailable %}
 <p class="pk-card-status">{{ icon("warning") }} {{ _t("states", "stopped.text", module=title) }}</p>
+{%- endif %}
+{%- if caller is defined %}
+<div class="pk-card-body">{{ caller() }}</div>
 {%- endif %}
 {%- if foot is not none %}
 <p class="pk-card-foot">{{ pk_ui.text("foot", foot) }}</p>
@@ -587,10 +589,18 @@ id="{{ id }}" name="{{ name }}"
 </section>
 {%- endmacro -%}
 
-{%- macro welcome_target(title, id) -%}
+{%- macro welcome_target(title, id, count=None) -%}
+{#- The block of the current step: the head of a section, so it lines up with the others. -#}
 {%- set id = pk_ui.ident("target id", id) -%}
 <section aria-labelledby="{{ id }}" data-pk-welcome-target tabindex="-1">
+<div class="pk-section-head">
 <h2 id="{{ id }}">{{ pk_ui.text("title", title) }}</h2>
+{%- if count is not none %}
+{%- set raw, shown = pk_ui.number(pk_lang, pk_ui.count("count", count), none) %}
+{%- set number %}<data value="{{ raw }}">{{ shown }}</data>{% endset %}
+<span class="pk-section-count">{{ pk_ui.fixed_markup(pk_lang, "patterns", "count_open", count=number) }}</span>
+{%- endif %}
+</div>
 {{ caller() }}
 </section>
 {%- endmacro -%}
