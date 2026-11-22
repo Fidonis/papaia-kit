@@ -59,8 +59,12 @@ jobs:
           version: ${{ env.UV_VERSION }}
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
+      # make test also runs the TypeScript suite and the Python/TypeScript parity checks.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
       - name: Install
-        run: uv sync --locked
+        run: make bootstrap
       - name: Tests
         run: make test
 
