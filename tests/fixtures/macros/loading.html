@@ -1,0 +1,13 @@
+{% import "pk/components.html" as pk with context %}
+{% macro loading() -%}
+{{ pk.loading() }}
+{%- endmacro %}
+{% macro slow() -%}
+{{ pk.loading("slow") }}
+{%- endmacro %}
+{% macro skeleton() -%}
+{{ pk.loading("skeleton", shapes=["line", "line", "card"]) }}
+{%- endmacro %}
+{% macro failed() -%}
+{{ pk.loading("failed", reference="c7a1e2") }}
+{%- endmacro %}

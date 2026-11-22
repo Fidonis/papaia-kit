@@ -1,0 +1,24 @@
+{% import "pk/components.html" as pk with context %}
+{% macro step_1() -%}
+{{ pk.welcome(1, 3, pk_text("welcome", "landing.modules"),
+              L("Jede Kachel öffnet ein Modul. Den Wechsler erreichen Sie oben links auf jeder Seite.", "Each tile opens a module. The switcher is at the top left of every page."),
+              "pk-ex-welcome-1") }}
+{%- endmacro %}
+{% macro step_2() -%}
+{{ pk.welcome(2, 3, pk_text("welcome", "landing.tasks"),
+              L("Aufgaben aus Flow, Data und Studio stehen in einer Liste, nach Fälligkeit sortiert.", "Tasks from Flow, Data and Studio are in one list, sorted by due date."),
+              "pk-ex-welcome-2") }}
+{%- endmacro %}
+{% macro step_3() -%}
+{{ pk.welcome(3, 3, pk_text("welcome", "landing.settings"),
+              L("Die Einstellungen erreichen Sie über das Kontomenü unten links.", "The settings are in the account menu at the bottom left."),
+              "pk-ex-welcome-3") }}
+{%- endmacro %}
+{% macro target() -%}
+{% call pk.welcome_target(L("Module", "Modules"), "pk-ex-welcome-target") -%}
+<p>{{ L("Flow, Studio, Data und Assistant.", "Flow, Studio, Data and Assistant.") }}</p>
+{%- endcall %}
+{%- endmacro %}
+{% macro restart() -%}
+{{ pk.welcome_restart("/help/welcome") }}
+{%- endmacro %}

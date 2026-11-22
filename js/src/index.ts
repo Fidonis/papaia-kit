@@ -2,6 +2,7 @@
 export const KIT_VERSION = "0.1.5";
 
 export * from "./catalog.ts";
+export * from "./classes.ts";
 export * from "./formats.ts";
 export * from "./from.ts";
 export * from "./visible.ts";

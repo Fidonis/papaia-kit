@@ -3,7 +3,7 @@
   <dialog class="pk-dialog" aria-labelledby="delete-title" aria-describedby="delete-text" open>
     <h2 id="delete-title">„Monatszahlen“ löschen?</h2>
     <p id="delete-text">„Monatszahlen“ wird endgültig gelöscht.</p>
-    <form method="post" class="pk-dialog-actions">
+    <form method="post" class="pk-dialog-actions"><input type="hidden" name="pk_csrf" value="">
       <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Abbrechen</button>
       <button type="submit" class="pk-btn" data-pk-variant="danger">Löschen</button>
     </form>
@@ -13,7 +13,7 @@
   <dialog class="pk-dialog" aria-labelledby="restore-title" aria-describedby="restore-text" open>
     <h2 id="restore-title">„Monatszahlen“ löschen?</h2>
     <p id="restore-text">„Monatszahlen“ wird gelöscht und kann 30 Tage lang wiederhergestellt werden.</p>
-    <form method="post" class="pk-dialog-actions">
+    <form method="post" class="pk-dialog-actions"><input type="hidden" name="pk_csrf" value="">
       <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Abbrechen</button>
       <button type="submit" class="pk-btn" data-pk-variant="danger">Löschen</button>
     </form>
@@ -24,7 +24,7 @@
   <dialog class="pk-dialog" aria-labelledby="many-title" aria-describedby="many-text" open>
     <h2 id="many-title">3 Einträge werden endgültig gelöscht.</h2>
     <p id="many-text">Betroffen: 2 Abläufe, 1 Dashboard.</p>
-    <form method="post">
+    <form method="post"><input type="hidden" name="pk_csrf" value="">
       <div class="pk-field">
         <label for="confirm-name">Geben Sie zur Bestätigung „Monatszahlen“ ein.</label>
         <input id="confirm-name" name="confirm_name" required aria-required="true" autocomplete="off">
@@ -39,14 +39,14 @@
 <!-- After a reversible delete: undo for 15 s, the same window as in pattern 4. -->
 <section data-pk-example="undo">
   <div class="pk-toast" role="status" data-pk-tone="success" data-pk-undo-ms="15000">
-    <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-check"></use></svg>
+    <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="circle-check"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-check"></use></svg>
     <p class="pk-message-text">Bericht „Monatszahlen“ gelöscht.</p>
-    <form method="post"><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">Rückgängig</button></form>
-    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Meldung schließen"><svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
+    <form method="post"><input type="hidden" name="pk_csrf" value=""><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">Rückgängig</button></form>
+    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Meldung schließen"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="close"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
   </div>
   <div class="pk-toast" role="status" data-pk-tone="info">
-    <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-info"></use></svg>
+    <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="info"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-info"></use></svg>
     <p class="pk-message-text">Rückgängig gemacht.</p>
-    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Meldung schließen"><svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
+    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Meldung schließen"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="close"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
   </div>
 </section>

@@ -1,0 +1,10 @@
+{% import "pk/components.html" as pk with context %}
+{% macro dialog() -%}
+{{ pk.confirm_dialog("Paperless", L("Dokument ablegen", "File document"), L("Rechnung 1001", "Invoice 1001")) }}
+{%- endmacro %}
+{% macro receipt() -%}
+{{ pk.receipt("2026-03-07T14:05:00+01:00", "c7a1e2", time_zone="Europe/Berlin") }}
+{%- endmacro %}
+{% macro undo() -%}
+{{ pk.toast(L("Dokument ablegen: Rechnung 1001", "File document: Invoice 1001"), undo_token="") }}
+{%- endmacro %}

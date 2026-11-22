@@ -81,12 +81,14 @@ notice: ## Regenerate THIRD_PARTY_LICENSES.md
 	$(KIT) licenses render $(LICENSE_INPUTS)
 
 .PHONY: tokens
-tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, icons)
+tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, icons) and js/src/classes.ts
 	$(UV_RUN) python tools/build.py
+	$(UV_RUN) python tools/ts_classes.py
 
 .PHONY: check-tokens
-check-tokens: ## dist/ is current and the colour pairs meet the WCAG contrast thresholds
+check-tokens: ## dist/ and js/src/classes.ts are current and the colour pairs meet the WCAG contrast thresholds
 	$(UV_RUN) python tools/build.py --check
+	$(UV_RUN) python tools/ts_classes.py --check
 	$(KIT) tokens contrast
 	$(KIT) specimen expected --check
 	$(KIT) base expected --check

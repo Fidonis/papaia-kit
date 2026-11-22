@@ -1,0 +1,24 @@
+{% import "pk/components.html" as pk with context %}
+{% macro stack() -%}
+{% call pk.stack() -%}
+<p>{{ L("Erinnerungen erscheinen hier in der Reihenfolge ihrer Fälligkeit.", "Reminders appear here in the order they are due.") }}</p>
+<p>{{ L("Erledigte Erinnerungen stehen 30 Tage im Verlauf.", "Completed reminders stay in the history for 30 days.") }}</p>
+{%- endcall %}
+{%- endmacro %}
+{% macro cluster() -%}
+{% call pk.cluster() -%}
+{{ pk.button(L("Heute", "Today"), href="/reminders?filter=today") }}
+{{ pk.button(L("Diese Woche", "This week"), variant="ghost", href="/reminders?filter=week") }}
+{{ pk.button(L("Alle", "All"), variant="ghost", href="/reminders?filter=all") }}
+{%- endcall %}
+{%- endmacro %}
+{% macro grid() -%}
+{% call pk.grid() -%}
+{% call pk.card(L("Vertrieb", "Sales"), "pk-ex-layout-grid-1") %}<p>{{ L("12 Mitglieder, 3 geteilte Apps.", "12 members, 3 shared apps.") }}</p>{% endcall %}
+{% call pk.card(L("Einkauf", "Purchasing"), "pk-ex-layout-grid-2") %}<p>{{ L("5 Mitglieder, 1 geteilter Ablauf.", "5 members, 1 shared workflow.") }}</p>{% endcall %}
+{% call pk.card(L("Buchhaltung", "Accounting"), "pk-ex-layout-grid-3") %}<p>{{ L("4 Mitglieder, 2 geteilte Dashboards.", "4 members, 2 shared dashboards.") }}</p>{% endcall %}
+{%- endcall %}
+{%- endmacro %}
+{% macro lead() -%}
+{{ pk.lead(L("Hier stellen Sie ein, worüber Sie benachrichtigt werden und auf welchem Weg.", "Choose what you are notified about and how.")) }}
+{%- endmacro %}

@@ -9,6 +9,27 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Jinja2 macros of the patterns and components (interface spec 3.1, 3.5, 3.7;
+  PLT-76, PLT-75, PLT-83): `papaia_kit/ui/templates/pk/components.html` with
+  `button`, `icon`, `form`, `field` (text, email, search, number, date, time,
+  select, textarea, checkbox, radio, checkbox and radio groups in a fieldset
+  with legend), `form_actions`, `error_summary`, `discard_dialog`, `table`,
+  `section`, `card`, `tiles`/`tile`, `list`/`list_row`, `badge`, `count`,
+  `dl`, `menu`, `alert`, `toast`/`toasts`, `empty`, `loading`,
+  `error_message` (pattern 8 from a kit code or a module's code text),
+  `state_page`, `confirm_dialog`, `receipt`, `destructive_dialog`, `welcome`,
+  `welcome_target`, `welcome_restart`, `datetime`, `number`, `stack`,
+  `cluster`, `grid` and `lead`. Every value is escaped, an unknown argument
+  raises, a value outside the contract raises `papaia_kit.ui.MacroError`, no
+  macro writes a script, style or event handler, fixed texts come from
+  `contract/messages` in the page language (`pk_lang`). Golden test against
+  every state of `contract/patterns/examples` in German and English.
+- `papaia_kit.ui.extend_environment(env, sprite=…)` adds the kit loader and
+  the macro helpers (`pk_ui`, `pk_text`) to a module's Jinja2 environment.
+- TypeScript: class constants `classes` and type `PkClass` of `@papaia/kit`,
+  generated from `tokens/patterns.css` by `tools/ts_classes.py` (`make
+  tokens`; `make check-tokens` fails when they are not current).
+- `contract/patterns/README.md`, section "Macros": pattern → macro → class.
 - Components (interface spec 2.1, 2.6, 3.5, patterns 1 and 9; PLT-76, PLT-71,
   PLT-75; RE-44, UXA-P13): list rows `ul.pk-list` / `li.pk-list-row` (symbol,
   primary line, meta line with pattern 9 dates, trailing badge or one action;
@@ -113,6 +134,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Changed
 
+- Pattern examples: every symbol names itself (`data-pk-symbol`) as in the
+  component examples, and every form posting to the module carries the hidden
+  field `pk_csrf` (forms, dialogs of patterns 4 and 5, undo forms).
+- `papaia_kit.ui.messages.text`: file, language and key are positional only,
+  so the placeholder `{name}` of `type_name` can be filled.
 - visual: toasts, the notice zone of the shell and the error message use the
   tinted state surfaces instead of a coloured border on `surface-raised`
   (notice zone: instead of a filled state colour); the empty state's

@@ -92,7 +92,8 @@ errors in a `<p id>` referenced by `aria-describedby`; error summary
 leaving a field and on submit. Primary action bottom left, "Abbrechen" /
 "Cancel" next to it. Unsaved changes on leaving: dialog "Änderungen
 verwerfen?" / "Discard changes?" with focus on "Weiter bearbeiten" / "Keep
-editing". States: `default`, `error`, `discard`.
+editing". Every form posting to the module carries the hidden field
+`pk_csrf`. States: `default`, `error`, `discard`.
 
 ## Pattern 3: write in the own module
 
@@ -344,3 +345,81 @@ button "Begrüßung erneut zeigen" / "Show the welcome again" (`restart`). Wheth
 the welcome was seen is stored per person and surface in
 `prefs.welcome_seen` (`papaia_kit.ui.prefs`), never in the module. States:
 `step_1`, `step_2`, `step_3`, `target`, `restart`.
+
+## Macros
+
+Server-rendered modules write the markup above with the Jinja2 macros of
+`papaia_kit/ui/templates/pk/components.html`; the React consoles use the
+class constants `classes` of `@papaia/kit` (`js/src/classes.ts`, generated
+from `tokens/patterns.css` by `tools/ts_classes.py`).
+
+```python
+import jinja2
+from papaia_kit.ui import extend_environment
+
+env = jinja2.Environment(loader=jinja2.FileSystemLoader("templates"), autoescape=True)
+extend_environment(env)  # kit loader after the module's own, helpers pk_ui and pk_text
+html = env.get_template("page.html").render(pk_lang="de", pk_csrf=csrf_token)
+```
+
+```jinja
+{% import "pk/components.html" as pk with context %}
+{% call pk.form(action="/reports") %}
+  {{ pk.field("text", "title", "Titel", required=true, error=errors.title) }}
+  {{ pk.form_actions("Speichern", cancel_href="/reports") }}
+{% endcall %}
+```
+
+Rules: the macros are imported `with context`; the context holds `pk_lang`
+(`de` or `en`, the language of the page, from `prefs`) and `pk_csrf` (every
+form posting to the module carries it). Fixed texts come from
+`../messages/` in that language. Every value is escaped (the environment
+must autoescape), every argument is checked: an unknown argument raises
+`TypeError`, a value outside the contract (tone, variant, symbol, link
+scheme, id, a free consequence sentence, …) raises
+`papaia_kit.ui.MacroError`. No macro writes a script, a `style` attribute or
+an event handler (strict Content Security Policy). `extend_environment(env,
+sprite=…)` points the symbols at the module's copy of `icons/sprite.svg`
+(default `/_kit/<version>/icons/sprite.svg`). `pk_text(file, key, …)` gives
+a fixed text in the page language for the module's own markup. Values passed
+as `Markup` (for example a `{% set %}` block holding `pk.datetime(...)`) are
+inserted as they are; the module answers for them. The macros are display
+only: every module checks rights server-side on every request.
+
+Golden test: `tests/fixtures/macros/<id>.html` holds, per state, the call
+that renders `examples/<id>.<lang>.html` after the normalisation of
+`../shell/normalize.md` (`tests/test_component_macros.py`).
+
+| Pattern or component | Macro | Classes |
+|---|---|---|
+| 1 table | `table(label, columns, actions, pager)`, rows in the call block | `pk-table-scroll`, `pk-table`, `pk-num`, `pk-pager`, `pk-sr-only` |
+| 2 form | `form(action)`, `field(type, name, label, …)` (text, email, search, number, date, time, select, textarea, checkbox, radio, checkbox_group, radio_group), `form_actions(submit, cancel_href)`, `error_summary(errors)`, `discard_dialog()` | `pk-form`, `pk-field`, `pk-field-error`, `pk-form-actions`, `pk-error-summary`, `pk-dialog`, `pk-dialog-actions` |
+| 3 saved | `toast()` (fixed text "Gespeichert." / "Saved."), `toasts(items)` for the region `#pk-toasts` of a page without the shell | `pk-toast`, `pk-message-text`, `pk-btn` |
+| 4 confirm | `confirm_dialog(integration, function, object)`, `receipt(time, reference, time_zone)`, `toast(text, undo_token=…)` | `pk-dialog`, `pk-confirm`, `pk-dialog-actions`, `pk-toast` |
+| 5 destructive | `destructive_dialog(object, period)` or `destructive_dialog(count, affected, confirm_name)`, `toast(text, undo_token=…)`, `toast(tone="info", undone=true)` | `pk-dialog`, `pk-field`, `pk-dialog-actions`, `pk-toast` |
+| 6 empty | `empty(text, action, symbol, compact)` | `pk-empty`, `pk-icon` |
+| 7 loading | `loading(state, reference, shapes)` (`loading`, `slow`, `skeleton`, `failed`) | `pk-loading`, `pk-skeleton`, `pk-sr-only`, `pk-error` |
+| 8 error | `error_message(reference, code=… or text={what, consequence, todo})`, `alert(text or stopped, tone)`, `state_page(kind, reference, module, contact)` | `pk-error`, `pk-alert`, `pk-message-text`, `pk-state-page` |
+| 9 datetime | `datetime(value, kind, time_zone)`, `number(value, decimals)` | none (`time`, `data`, `data-pk-weekday`) |
+| layout | `stack(gap)`, `cluster()`, `grid(min)` with a call block, `lead(text)` | `pk-stack`, `pk-cluster`, `pk-grid`, `pk-lead` |
+| section | `section(title, id, count, action, description)`, content in an optional call block | `pk-section-head`, `pk-section-count`, `pk-section-description` |
+| card | `card(title, id, action, href, foot, unavailable, highlight)`, body in an optional call block | `pk-card`, `pk-card-head`, `pk-card-body`, `pk-card-foot`, `pk-card-link`, `pk-card-status` |
+| tile | `tiles(items)`, one `tile(state, name, symbol, href, new_tab, purpose, example, contact)` per item | `pk-tiles`, `pk-tile`, `pk-tile-*` |
+| list | `list(label, density)` with `list_row(primary, href, symbol, meta, trail)` in the call block | `pk-list`, `pk-list-row`, `pk-list-symbol`, `pk-list-body`, `pk-list-primary`, `pk-list-meta`, `pk-list-link`, `pk-list-trail` |
+| badge | `badge(text, tone, symbol)`, `count(value)` | `pk-badge`, `pk-count`, `pk-sr-only` |
+| dl | `dl(items)` with (term, value) pairs | `pk-dl` |
+| menu | `menu(items, primary, label)` | `pk-menu`, `pk-menu-panel`, `pk-menu-item`, `pk-actions`, `pk-btn` |
+| welcome | `welcome(step, total, title, text, id)`, `welcome_target(title, id)` with a call block, `welcome_restart(action)` | `pk-welcome`, `pk-welcome-progress`, `pk-welcome-actions` |
+
+Building blocks used by all of them: `button(label, variant, size, symbol,
+href, type, disabled, reason, id, icon_only, autofocus, name, value)` (a
+disabled button names its reason, linked by `aria-describedby`) and
+`icon(name, size, spin)`.
+
+`field`: the label carries "(Pflicht)" / "(required)" for a required field,
+the control `required` and `aria-required="true"`; hint and error are `<p
+id>` linked by `aria-describedby` (error first), an error also sets
+`aria-invalid="true"`. Checkbox and radio groups sit in a `fieldset` with a
+`legend`; a required radio group is a `radiogroup` with `aria-required`,
+a required checkbox group shows "(Pflicht)" in its legend and is checked by
+the module on submit (`required` on each box would require all of them).

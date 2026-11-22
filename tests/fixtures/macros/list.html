@@ -1,0 +1,26 @@
+{% import "pk/components.html" as pk with context %}
+{% macro linked() -%}
+{% call pk.list(L("Meine Aufgaben", "My tasks"), density="comfortable") -%}
+{% set meta %}<span>Flow</span> · {{ L("Fällig", "Due") }} {{ pk.datetime("2026-03-07T14:05:00+01:00", kind="due", time_zone="Europe/Berlin") }}{% endset %}
+{{ pk.list_row(L("Urlaubsantrag Cem freigeben", "Approve leave request Cem"), href="https://flow.example.test/tasks/17", symbol="flow", meta=meta,
+               trail=pk.badge(L("Heute fällig", "Due today"), tone="warning", symbol="clock")) }}
+{% set meta %}<span>Data</span> · {{ L("Fällig", "Due") }} {{ pk.datetime("2026-03-09T09:00:00+01:00", kind="due", time_zone="Europe/Berlin") }}{% endset %}
+{{ pk.list_row(L("Kennzahl Umsatz Süd prüfen", "Check the figure Sales South"), href="https://data.example.test/checks/4", symbol="data", meta=meta,
+               trail=pk.badge(L("Prüfung", "Review"))) }}
+{%- endcall %}
+{%- endmacro %}
+{% macro action() -%}
+{% call pk.list(L("Gedächtnis", "Memory")) -%}
+{% set meta %}{{ L("Gemerkt am", "Remembered on") }} {{ pk.datetime("2026-03-07T14:05:00+01:00", kind="log", time_zone="Europe/Berlin") }}{% endset %}
+{{ pk.list_row(L("Herr Huber bevorzugt Termine am Vormittag.", "Mr Huber prefers appointments in the morning."), symbol="assistant", meta=meta,
+               trail=pk.button(L("Bearbeiten", "Edit"), variant="ghost", size="sm", href="/memory/42/edit")) }}
+{%- endcall %}
+{%- endmacro %}
+{% macro compact() -%}
+{% call pk.list(L("Suchergebnisse", "Search results"), density="compact") -%}
+{% set meta %}<span>{{ L("Erinnerung", "Reminder") }}</span> · {{ pk.datetime("2026-03-08T09:00:00+01:00", kind="reminder", time_zone="Europe/Berlin") }}{% endset %}
+{{ pk.list_row(L("Rechnung Y prüfen", "Check invoice Y"), href="/reminders/7", meta=meta) }}
+{% set meta %}<span>{{ L("Gedächtnis", "Memory") }}</span>{% endset %}
+{{ pk.list_row(L("Ansprechpartner Firma Huber", "Contact at Huber Ltd"), href="/memory/42", meta=meta) }}
+{%- endcall %}
+{%- endmacro %}

@@ -1,0 +1,15 @@
+{% import "pk/components.html" as pk with context %}
+{% macro final() -%}
+{{ pk.destructive_dialog(object=L("Monatszahlen", "Monthly figures")) }}
+{%- endmacro %}
+{% macro restorable() -%}
+{{ pk.destructive_dialog(object=L("Monatszahlen", "Monthly figures"), period=L("30 Tage lang", "30 days"), id="restore") }}
+{%- endmacro %}
+{% macro many() -%}
+{{ pk.destructive_dialog(count=3, affected=L("2 Abläufe, 1 Dashboard", "2 workflows, 1 dashboard"),
+                         confirm_name=L("Monatszahlen", "Monthly figures"), id="many") }}
+{%- endmacro %}
+{% macro undo() -%}
+{{ pk.toast(L("Bericht „Monatszahlen“ gelöscht.", "Report “Monthly figures” deleted."), undo_token="") }}
+{{ pk.toast(tone="info", undone=true) }}
+{%- endmacro %}

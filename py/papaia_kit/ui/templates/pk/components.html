@@ -1,0 +1,609 @@
+{#- Macros of the patterns and components (contract/patterns/README.md, section "Macros").
+    Import with context: {% import "pk/components.html" as pk with context %}; the context
+    holds pk_lang (de, en) and pk_csrf. Helpers (pk_ui) come from
+    papaia_kit.ui.extend_environment. No script, no style attribute, no event handler. -#}
+{%- set _TONE_SYMBOLS = {"info": "info", "success": "circle-check", "warning": "warning", "error": "circle-x"} -%}
+{%- set _TONES = ["info", "success", "warning", "error"] -%}
+{%- set _VARIANTS = ["primary", "secondary", "ghost", "danger"] -%}
+{%- set _BOOL = [true, false] -%}
+
+{#- --- internal --------------------------------------------------------------------- -#}
+
+{%- macro _csrf() -%}
+<input type="hidden" name="pk_csrf" value="{{ pk_ui.csrf(pk_csrf) }}">
+{%- endmacro -%}
+
+{%- macro _t(file, key) -%}
+{{ pk_ui.fixed(pk_lang, file, key, **kwargs) }}
+{%- endmacro -%}
+
+{%- macro _action(action, variant="secondary") -%}
+{%- set a = pk_ui.mapping("action", action, ["label"], ["href", "variant", "type", "symbol"]) -%}
+{{ button(a.label, variant=a.get("variant", variant), href=a.get("href"), type=a.get("type", "button"), symbol=a.get("symbol")) }}
+{%- endmacro -%}
+
+{%- macro _reference(reference, copy) -%}
+<p data-pk-part="id">{{ pk_ui.reference_label(pk_lang) }}: <code>{{ pk_ui.reference(reference) }}</code>
+{%- if copy %} {{ button(_t("patterns", "copy_reference"), variant="ghost", size="sm", symbol="copy") }}{% endif -%}
+</p>
+{%- endmacro -%}
+
+{%- macro _error_block(what, consequence, todo, reference, copy) -%}
+<div class="pk-error" role="alert">
+{{ icon("circle-x") }}
+<p data-pk-part="what">{{ what }}{% if consequence %} <span data-pk-part="consequence">{{ consequence }}</span>{% endif %}</p>
+<p data-pk-part="todo">{{ todo }}</p>
+{{ _reference(reference, copy) }}
+</div>
+{%- endmacro -%}
+
+{#- --- symbol, button, layout ---------------------------------------------------------- -#}
+
+{%- macro icon(name, size=None, spin=False) -%}
+<svg class="pk-icon"
+{%- if size is not none %} data-pk-size="{{ pk_ui.choice('icon size', size, ['sm', 'md', 'lg']) }}"{% endif %}
+{%- if pk_ui.choice('spin', spin, _BOOL) %} data-pk-spin{% endif %} aria-hidden="true" focusable="false" data-pk-symbol="{{ name }}"><use href="{{ pk_ui.symbol(name) }}"></use></svg>
+{%- endmacro -%}
+
+{%- macro button(label, variant="secondary", size=None, symbol=None, href=None, type="button", disabled=False, reason=None, id=None, icon_only=False, autofocus=False, name=None, value=None) -%}
+{%- set label = pk_ui.text("button label", label) -%}
+{%- set variant = pk_ui.choice("variant", variant, _VARIANTS) -%}
+{%- set disabled = pk_ui.choice("disabled", disabled, _BOOL) -%}
+{%- set icon_only = pk_ui.choice("icon_only", icon_only, _BOOL) -%}
+{%- set reason = pk_ui.text("reason", reason, true) -%}
+{%- if size is not none %}{% set size = pk_ui.choice("size", size, ["sm"]) %}{% endif -%}
+{%- if id is not none %}{% set id = pk_ui.ident("button id", id) %}{% endif -%}
+{%- if icon_only and symbol is none %}{{ pk_ui.fail("an icon_only button needs a symbol") }}{% endif -%}
+{%- if reason and (not disabled or id is none) %}{{ pk_ui.fail("reason needs disabled and an id") }}{% endif -%}
+{%- if disabled and href is none and not reason %}{{ pk_ui.fail("a disabled button says why (reason)") }}{% endif -%}
+{%- set common -%}
+class="pk-btn" data-pk-variant="{{ variant }}"
+{%- if size %} data-pk-size="{{ size }}"{% endif %}
+{%- if icon_only %} data-pk-icon-only aria-label="{{ label }}"{% endif %}
+{%- if id is not none %} id="{{ id }}"{% endif %}
+{%- if disabled %} aria-disabled="true"{% endif %}
+{%- if reason %} aria-describedby="{{ id }}-reason"{% endif %}
+{%- endset -%}
+{%- set content %}{% if symbol is not none %}{{ icon(symbol) }}{% endif %}{% if not icon_only %}{{ label }}{% endif %}{% endset -%}
+{%- if href is not none -%}
+{%- if name is not none or value is not none or pk_ui.choice("autofocus", autofocus, _BOOL) %}{{ pk_ui.fail("a link takes no name, value or autofocus") }}{% endif -%}
+<a {{ common }}{% if not disabled %} href="{{ pk_ui.href('href', href) }}"{% endif %}>{{ content }}</a>
+{%- else -%}
+<button type="{{ pk_ui.choice('type', type, ['button', 'submit', 'reset']) }}" {{ common }}
+{%- if name is not none %} name="{{ pk_ui.name('button name', name) }}"{% endif %}
+{%- if value is not none %} value="{{ pk_ui.value('button value', value) }}"{% endif %}
+{%- if pk_ui.choice("autofocus", autofocus, _BOOL) %} autofocus{% endif %}>{{ content }}</button>
+{%- endif -%}
+{%- if reason %}<span id="{{ id }}-reason">{{ reason }}</span>{% endif -%}
+{%- endmacro -%}
+
+{%- macro stack(gap="md") -%}
+<div class="pk-stack" data-pk-gap="{{ pk_ui.choice('gap', gap, ['sm', 'md', 'lg']) }}">{{ caller() }}</div>
+{%- endmacro -%}
+
+{%- macro cluster() -%}
+<div class="pk-cluster">{{ caller() }}</div>
+{%- endmacro -%}
+
+{%- macro grid(min="md") -%}
+<div class="pk-grid" data-pk-min="{{ pk_ui.choice('min', min, ['sm', 'md', 'lg']) }}">{{ caller() }}</div>
+{%- endmacro -%}
+
+{%- macro lead(text) -%}
+<p class="pk-lead">{{ pk_ui.text("lead", text) }}</p>
+{%- endmacro -%}
+
+{#- --- pattern 2: form ------------------------------------------------------------------ -#}
+
+{%- macro form(action=None, method="post") -%}
+<form class="pk-form" method="{{ pk_ui.choice('method', method, ['post', 'get']) }}"
+{%- if action is not none %} action="{{ pk_ui.href('action', action) }}"{% endif %}>
+{% if method == "post" %}{{ _csrf() }}{% endif %}
+{{ caller() }}
+</form>
+{%- endmacro -%}
+
+{%- macro field(type, name, label, id=None, value=None, hint=None, error=None, required=False, options=None, autocomplete=None, checked=False, disabled=False) -%}
+{%- set type = pk_ui.choice("field type", type, ["text", "email", "search", "number", "date", "time", "select", "textarea", "checkbox", "radio", "checkbox_group", "radio_group"]) -%}
+{%- set name = pk_ui.name("field name", name) -%}
+{%- set id = pk_ui.ident("field id", name if id is none else id) -%}
+{%- set label = pk_ui.text("field label", label) -%}
+{%- set hint = pk_ui.text("field hint", hint, true) -%}
+{%- set error = pk_ui.text("field error", error, true) -%}
+{%- set required = pk_ui.choice("required", required, _BOOL) -%}
+{%- set checked = pk_ui.choice("checked", checked, _BOOL) -%}
+{%- set disabled = pk_ui.choice("disabled", disabled, _BOOL) -%}
+{%- set grouped = type in ["checkbox_group", "radio_group"] -%}
+{%- set choices = pk_ui.options(options) if type == "select" or grouped else pk_ui.no_options(options) -%}
+{%- set described = ([id ~ "-error"] if error else []) + ([id ~ "-hint"] if hint else []) -%}
+{%- set name_text %}{{ label }}{% if required %} {{ _t("patterns", "required") }}{% endif %}{% endset -%}
+{%- set state -%}
+{%- if error %} aria-invalid="true"{% endif %}
+{%- if disabled %} disabled{% endif %}
+{%- endset -%}
+{%- set notes -%}
+{%- if hint %}<p id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+{%- if error %}<p id="{{ id }}-error" class="pk-field-error">{{ error }}</p>{% endif %}
+{%- endset -%}
+{%- if grouped -%}
+{%- set control = "radio" if type == "radio_group" else "checkbox" -%}
+{%- set selected = pk_ui.selected(value) -%}
+<fieldset class="pk-field"
+{%- if control == "radio" %} role="radiogroup"{% if required %} aria-required="true"{% endif %}{% endif %}
+{%- if described %} aria-describedby="{{ described | join(' ') }}"{% endif %}>
+<legend>{{ name_text }}</legend>
+{% for option in choices -%}
+<label for="{{ id }}-{{ loop.index }}"><input type="{{ control }}" id="{{ id }}-{{ loop.index }}" name="{{ name }}" value="{{ option.value }}"
+{%- if option.value in selected %} checked{% endif %}
+{%- if required and control == "radio" %} required{% endif %}{{ state }}> {{ option.label }}</label>
+{% endfor -%}
+{{ notes }}
+</fieldset>
+{%- else -%}
+{%- set attrs -%}
+id="{{ id }}" name="{{ name }}"
+{%- if required %} required aria-required="true"{% endif %}
+{%- if described %} aria-describedby="{{ described | join(' ') }}"{% endif %}
+{%- if autocomplete is not none %} autocomplete="{{ pk_ui.choice('autocomplete', autocomplete, ['off', 'on', 'name', 'email', 'username', 'tel', 'url', 'organization']) }}"{% endif %}
+{{- state }}
+{%- endset -%}
+<div class="pk-field">
+{%- if type in ["checkbox", "radio"] %}
+<label for="{{ id }}"><input type="{{ type }}" {{ attrs }}
+{%- if value is not none %} value="{{ pk_ui.value('field value', value) }}"{% endif %}
+{%- if checked %} checked{% endif %}> {{ name_text }}</label>
+{%- else %}
+<label for="{{ id }}">{{ name_text }}</label>
+{%- if type == "select" %}
+<select {{ attrs }}>
+{%- set current = pk_ui.value("field value", value) %}
+{%- for option in choices %}
+<option value="{{ option.value }}"{% if option.value == current %} selected{% endif %}>{{ option.label }}</option>
+{%- endfor %}
+</select>
+{%- elif type == "textarea" %}
+<textarea {{ attrs }}>{{ pk_ui.value("field value", value) or "" }}</textarea>
+{%- else %}
+<input{% if type != "text" %} type="{{ type }}"{% endif %} {{ attrs }}
+{%- if value is not none %} value="{{ pk_ui.value('field value', value) }}"{% endif %}>
+{%- endif %}
+{%- endif %}
+{{ notes }}
+</div>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro form_actions(submit, cancel_href=None) -%}
+<div class="pk-form-actions">
+{{ button(submit, variant="primary", type="submit") }}
+{%- if cancel_href is not none %}
+{{ button(_t("patterns", "cancel"), href=cancel_href) }}
+{%- endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro error_summary(errors) -%}
+<div class="pk-error-summary" role="alert" tabindex="-1">
+<p>{{ _t("patterns", "error_summary") }}</p>
+<ul>
+{%- for entry in pk_ui.items("errors", errors) %}
+{%- set e = pk_ui.mapping("error", entry, ["id", "label"], []) %}
+<li><a href="#{{ pk_ui.ident('error id', e.id) }}">{{ pk_ui.text("error label", e.label) }}</a></li>
+{%- endfor %}
+</ul>
+</div>
+{%- endmacro -%}
+
+{%- macro discard_dialog(id="discard") -%}
+{%- set id = pk_ui.ident("dialog id", id) -%}
+<dialog class="pk-dialog" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-text" open>
+<h2 id="{{ id }}-title">{{ _t("patterns", "discard_title") }}</h2>
+<p id="{{ id }}-text">{{ _t("patterns", "discard_text") }}</p>
+<div class="pk-dialog-actions">
+{{ button(_t("patterns", "keep_editing"), autofocus=true) }}
+{{ button(_t("patterns", "discard"), variant="danger") }}
+</div>
+</dialog>
+{%- endmacro -%}
+
+{#- --- pattern 1: table ----------------------------------------------------------------- -#}
+
+{%- macro table(label, columns=None, actions=False, pager=None) -%}
+<div class="pk-table-scroll" tabindex="0" aria-label="{{ pk_ui.text('table label', label) }}">
+<table class="pk-table">
+{%- if columns is not none %}
+<thead><tr>
+{%- for column in pk_ui.items("columns", columns) %}
+{%- set c = pk_ui.mapping("column", column, ["label"], ["sort", "sort_label", "numeric"]) %}
+{%- set sort = c.get("sort") %}
+{%- if sort is not none %}{% set sort = pk_ui.choice("sort", sort, ["none", "ascending", "descending"]) %}{% endif %}
+<th scope="col"
+{%- if sort in ["ascending", "descending"] %} aria-sort="{{ sort }}"{% endif %}
+{%- if pk_ui.choice("numeric", c.get("numeric", false), _BOOL) %} class="pk-num"{% endif %}>
+{%- if sort is not none -%}
+<button type="button" aria-label="{{ pk_ui.text('sort_label', c.get('sort_label')) }}">{{ pk_ui.text("column label", c.label) }}</button>
+{%- else -%}
+{{ pk_ui.text("column label", c.label) }}
+{%- endif -%}
+</th>
+{%- endfor %}
+{%- if pk_ui.choice("actions", actions, _BOOL) %}
+<th scope="col"><span class="pk-sr-only">{{ _t("patterns", "row_actions") }}</span></th>
+{%- endif %}
+</tr></thead>
+{%- endif %}
+<tbody>{{ caller() }}</tbody>
+</table>
+</div>
+{%- if pager is not none %}
+{%- set p = pk_ui.mapping("pager", pager, ["label", "first", "last", "total"], ["previous", "next"]) %}
+<nav class="pk-pager" aria-label="{{ pk_ui.text('pager label', p.label) }}">
+<p data-pk-range>{{ pk_ui.range_text(pk_lang, p.first, p.last, p.total) }}</p>
+{%- for key, text in [("previous", "table_previous"), ("next", "table_next")] %}
+{%- set target = p.get(key) %}
+<a class="pk-btn" data-pk-variant="ghost"{% if target is none %} aria-disabled="true"{% else %} href="{{ pk_ui.href(key, target) }}"{% endif %}>{{ _t("patterns", text) }}</a>
+{%- endfor %}
+</nav>
+{%- endif %}
+{%- endmacro -%}
+
+{#- --- section, card, tile ---------------------------------------------------------------- -#}
+
+{%- macro count(value) -%}
+{%- set raw, shown = pk_ui.number(pk_lang, pk_ui.count("count", value), none) -%}
+{%- set before, after = pk_ui.split_count(pk_lang) -%}
+<span class="pk-count">{{ before }}<data value="{{ raw }}">{{ shown }}</data><span class="pk-sr-only">{{ after }}</span></span>
+{%- endmacro -%}
+
+{%- macro section(title, id, count=None, action=None, description=None) -%}
+{%- set id = pk_ui.ident("section id", id) -%}
+<section aria-labelledby="{{ id }}">
+<div class="pk-section-head">
+<h2 id="{{ id }}">{{ pk_ui.text("section title", title) }}</h2>
+{%- if count is not none %}
+{%- set raw, shown = pk_ui.number(pk_lang, pk_ui.count("count", count), none) %}
+{%- set number %}<data value="{{ raw }}">{{ shown }}</data>{% endset %}
+<span class="pk-section-count">{{ pk_ui.fixed_markup(pk_lang, "patterns", "count_open", count=number) }}</span>
+{%- endif %}
+{%- if action is not none %}
+{{ _action(action) }}
+{%- endif %}
+{%- if description is not none %}
+<p class="pk-section-description">{{ pk_ui.text("description", description) }}</p>
+{%- endif %}
+</div>
+{%- if caller is defined %}
+{{ caller() }}
+{%- endif %}
+</section>
+{%- endmacro -%}
+
+{%- macro card(title, id, action=None, href=None, foot=None, unavailable=False, highlight=False) -%}
+{%- set id = pk_ui.ident("card id", id) -%}
+{%- set title = pk_ui.text("card title", title) -%}
+{%- set unavailable = pk_ui.choice("unavailable", unavailable, _BOOL) -%}
+{%- set highlight = pk_ui.choice("highlight", highlight, _BOOL) -%}
+{%- if href is not none and (action is not none or unavailable) %}{{ pk_ui.fail("a linked card has no other control and is available") }}{% endif -%}
+<article class="pk-card"
+{%- if href is not none %} data-pk-linked{% endif %}
+{%- if unavailable %} data-pk-state="unavailable"{% endif %}
+{%- if highlight %} data-pk-highlight tabindex="-1"{% endif %} aria-labelledby="{{ id }}">
+<div class="pk-card-head">
+<h3 id="{{ id }}">{% if href is not none %}<a class="pk-card-link" href="{{ pk_ui.href('href', href) }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</h3>
+{%- if action is not none %}
+{{ _action(action) }}
+{%- endif %}
+</div>
+{%- if caller is defined %}
+<div class="pk-card-body">{{ caller() }}</div>
+{%- endif %}
+{%- if unavailable %}
+<p class="pk-card-status">{{ icon("warning") }} {{ _t("states", "stopped.text", module=title) }}</p>
+{%- endif %}
+{%- if foot is not none %}
+<p class="pk-card-foot">{{ pk_ui.text("foot", foot) }}</p>
+{%- endif %}
+</article>
+{%- endmacro -%}
+
+{%- macro tile(state, name, symbol, href=None, new_tab=False, purpose=None, example=None, contact=None) -%}
+{%- set state = pk_ui.choice("tile state", state, ["open", "no_access", "stopped"]) -%}
+{%- set name = pk_ui.text("tile name", name) -%}
+{%- set new_tab = pk_ui.choice("new_tab", new_tab, _BOOL) -%}
+{%- if state != "open" and (href is not none or purpose is not none or example is not none) %}{{ pk_ui.fail("only an open tile has a link, purpose and example") }}{% endif -%}
+{%- if state != "no_access" and contact is not none %}{{ pk_ui.fail("only a tile without access names a contact") }}{% endif -%}
+<li class="pk-tile" data-pk-state="{{ state }}">
+<span class="pk-tile-symbol">{{ icon(symbol) }}</span>
+{%- if state == "open" %}
+<h3 class="pk-tile-name"><a class="pk-tile-link" href="{{ pk_ui.href('href', href) }}"{% if new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ name }}{% if new_tab %} <span class="pk-tile-hint">{{ _t("patterns", "new_tab") }}</span>{% endif %}</a></h3>
+<span class="pk-tile-go">{{ icon("external-link" if new_tab else "go") }}</span>
+<p class="pk-tile-purpose">{{ pk_ui.text("purpose", purpose) }}</p>
+{%- if example is not none %}
+<p class="pk-tile-example"><span data-pk-label="example">{{ _t("patterns", "tile_example") }}</span> {{ pk_ui.text("example", example) }}</p>
+{%- endif %}
+{%- else %}
+<h3 class="pk-tile-name">{{ name }}</h3>
+{%- if state == "no_access" %}
+<p class="pk-tile-status">{{ icon("lock") }} {{ _t("states", "no_access.title") }}</p>
+<p class="pk-tile-contact">{% if contact is not none %}{{ _t("states", "no_access.todo", contact=pk_ui.text("contact", contact)) }}{% else %}{{ _t("states", "no_access.todo_without_contact") }}{% endif %}</p>
+{%- else %}
+<p class="pk-tile-status">{{ icon("warning") }} {{ _t("states", "stopped.text", module=name) }}</p>
+{%- endif %}
+{%- endif %}
+</li>
+{%- endmacro -%}
+
+{%- macro tiles(items) -%}
+<ul class="pk-tiles">
+{%- for item in pk_ui.mappings("tile", items, ["state", "name", "symbol"], ["href", "new_tab", "purpose", "example", "contact"]) %}
+{{ tile(**item) }}
+{%- endfor %}
+</ul>
+{%- endmacro -%}
+
+{#- --- list, badge, dl, menu ------------------------------------------------------------- -#}
+
+{%- macro list(label, density=None) -%}
+<ul class="pk-list"
+{%- if density is not none %} data-pk-density="{{ pk_ui.choice('density', density, ['compact', 'comfortable']) }}"{% endif %} aria-label="{{ pk_ui.text('list label', label) }}">
+{{ caller() }}
+</ul>
+{%- endmacro -%}
+
+{%- macro list_row(primary, href=None, symbol=None, meta=None, trail=None) -%}
+{%- set primary = pk_ui.text("primary", primary) -%}
+{%- if href is not none and trail is not none %}{{ pk_ui.no_control("trail of a linked row", trail) }}{% endif -%}
+<li class="pk-list-row"{% if href is not none %} data-pk-linked{% endif %}>
+{%- if symbol is not none %}
+<span class="pk-list-symbol">{{ icon(symbol) }}</span>
+{%- endif %}
+<div class="pk-list-body">
+<p class="pk-list-primary">{% if href is not none %}<a class="pk-list-link" href="{{ pk_ui.href('href', href) }}">{{ primary }}</a>{% else %}{{ primary }}{% endif %}</p>
+{%- if meta is not none %}
+<p class="pk-list-meta">{{ pk_ui.text("meta", meta) }}</p>
+{%- endif %}
+</div>
+{%- if trail is not none %}
+<span class="pk-list-trail">{{ pk_ui.text("trail", trail) }}</span>
+{%- endif %}
+</li>
+{%- endmacro -%}
+
+{%- macro badge(text, tone="neutral", symbol=None) -%}
+<span class="pk-badge" data-pk-tone="{{ pk_ui.choice('tone', tone, ['neutral'] + _TONES) }}">
+{%- if symbol is not none %}{{ icon(symbol) }}{% endif %}{{ pk_ui.text("badge text", text) }}</span>
+{%- endmacro -%}
+
+{%- macro dl(items) -%}
+<dl class="pk-dl">
+{%- for item in pk_ui.items("items", items) %}
+{%- set term, value = pk_ui.pair(item) %}
+<dt>{{ pk_ui.text("term", term) }}</dt><dd>{{ pk_ui.text("value", value) }}</dd>
+{%- endfor %}
+</dl>
+{%- endmacro -%}
+
+{%- macro menu(items, primary=None, label=None) -%}
+{%- set entries = pk_ui.items("menu items", items) -%}
+{%- if not entries %}{{ pk_ui.fail("a menu has at least one item") }}{% endif -%}
+{%- if primary is not none %}<div class="pk-actions">
+{{ _action(primary, "primary") }}
+{% endif -%}
+<details class="pk-menu">
+<summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="{{ _t('patterns', 'row_actions') if label is none else pk_ui.text('menu label', label) }}">{{ icon("ellipsis") }}</summary>
+<ul class="pk-menu-panel">
+{%- for entry in entries %}
+{%- set item = pk_ui.mapping("menu item", entry, ["label", "href"], ["post", "destructive"]) %}
+{%- set destructive = pk_ui.choice("destructive", item.get("destructive", false), _BOOL) %}
+{%- if pk_ui.choice("post", item.get("post", false), _BOOL) %}
+<li><form method="post" action="{{ pk_ui.href('href', item.href) }}">{{ _csrf() }}<button type="submit" class="pk-menu-item"{% if destructive %} data-pk-destructive{% endif %}>{{ pk_ui.text("item label", item.label) }}</button></form></li>
+{%- else %}
+<li><a class="pk-menu-item" href="{{ pk_ui.href('href', item.href) }}"{% if destructive %} data-pk-destructive{% endif %}>{{ pk_ui.text("item label", item.label) }}</a></li>
+{%- endif %}
+{%- endfor %}
+</ul>
+</details>
+{%- if primary is not none %}
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{#- --- messages: alert, toast (patterns 3, 4, 5), empty (6), loading (7), error (8) ------- -#}
+
+{%- macro alert(text=None, tone="info", stopped=None) -%}
+{%- set tone = pk_ui.choice("tone", tone, _TONES) -%}
+{%- if (text is none) == (stopped is none) %}{{ pk_ui.fail("alert takes either text or stopped") }}{% endif -%}
+<div class="pk-alert" role="{{ 'alert' if tone == 'error' else 'status' }}" data-pk-tone="{{ tone }}">
+{{ icon(_TONE_SYMBOLS[tone]) }}
+<p class="pk-message-text">{% if text is not none %}{{ pk_ui.text("alert text", text) }}{% else %}{{ _t("states", "stopped.text", module=pk_ui.text("module", stopped)) }}{% endif %}</p>
+</div>
+{%- endmacro -%}
+
+{%- macro toast(text=None, tone="success", undo_token=None, undo_action=None, undone=False, region=False) -%}
+{%- set tone = pk_ui.choice("tone", tone, _TONES) -%}
+{%- set undone = pk_ui.choice("undone", undone, _BOOL) -%}
+{%- if text is not none %}{% set message = pk_ui.text("toast text", text) %}
+{%- elif undone %}{% set message = _t("patterns", "undone") %}
+{%- elif tone == "success" %}{% set message = _t("patterns", "saved") %}
+{%- else %}{% set message = pk_ui.fail("a toast needs a text") %}{% endif -%}
+{%- if undone and text is not none %}{{ pk_ui.fail("an undone toast has the fixed text") }}{% endif -%}
+<div class="pk-toast"
+{%- if not pk_ui.choice("region", region, _BOOL) %} role="{{ 'alert' if tone == 'error' else 'status' }}"{% endif %} data-pk-tone="{{ tone }}"
+{%- if undo_token is not none %} data-pk-undo-ms="{{ pk_ui.undo_ms() }}"{% endif %}>
+{{ icon(_TONE_SYMBOLS[tone]) }}
+<p class="pk-message-text">{{ message }}</p>
+{%- if undo_token is not none %}
+<form method="post"{% if undo_action is not none %} action="{{ pk_ui.href('undo_action', undo_action) }}"{% endif %}>{{ _csrf() }}<input type="hidden" name="undo_token" value="{{ pk_ui.token(undo_token) }}">{{ button(_t("patterns", "undo"), variant="ghost", size="sm", type="submit") }}</form>
+{%- endif %}
+<button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="{{ _t('patterns', 'close_message') }}">{{ icon("close") }}</button>
+</div>
+{%- endmacro -%}
+
+{%- macro toasts(items) -%}
+{%- set entries = pk_ui.mappings("toast", items, [], ["text", "tone", "undo_token", "undo_action", "undone"]) -%}
+<div id="pk-toasts">
+<div role="status">
+{%- for entry in entries if entry.get("tone", "success") != "error" %}
+{{ toast(region=true, **entry) }}
+{%- endfor %}
+</div>
+<div role="alert">
+{%- for entry in entries if entry.get("tone", "success") == "error" %}
+{{ toast(region=true, **entry) }}
+{%- endfor %}
+</div>
+</div>
+{%- endmacro -%}
+
+{%- macro empty(text, action=None, symbol="inbox", compact=False) -%}
+<div class="pk-empty" data-pk-state="empty"{% if pk_ui.choice("compact", compact, _BOOL) %} data-pk-compact{% endif %}>
+{{ icon(symbol, size="lg") }}
+<p>{{ pk_ui.text("empty text", text) }}</p>
+{%- if action is not none %}
+{%- set a = pk_ui.mapping("action", action, ["label", "href"], []) %}
+{{ button(a.label, href=a.href) }}
+{%- endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro loading(state="loading", reference=None, shapes=None) -%}
+{%- set state = pk_ui.choice("loading state", state, ["loading", "slow", "skeleton", "failed"]) -%}
+{%- if (state == "failed") != (reference is not none) %}{{ pk_ui.fail("a reference belongs to the failed state only") }}{% endif -%}
+{%- if shapes is not none and state != "skeleton" %}{{ pk_ui.fail("shapes belong to the skeleton state only") }}{% endif -%}
+{%- if state == "failed" -%}
+{{ _error_block(_t("patterns", "loading_failed"), pk_ui.consequence(pk_lang, "not_changed"), button(_t("patterns", "retry")), reference, false) }}
+{%- elif state == "skeleton" -%}
+<div data-pk-state="loading" aria-busy="true">
+<span class="pk-sr-only">{{ _t("patterns", "loading") }}</span>
+{%- for shape in pk_ui.items("shapes", ["line", "line", "line"] if shapes is none else shapes) %}
+<span class="pk-skeleton"{% if pk_ui.choice("shape", shape, ["line", "card"]) == "card" %} data-pk-shape="card"{% endif %} aria-hidden="true"></span>
+{%- endfor %}
+</div>
+{%- else -%}
+<div class="pk-loading" data-pk-state="loading" aria-busy="true">{{ icon("loader", spin=true) }}<p>{{ _t("patterns", "loading") }}</p>
+{%- if state == "slow" %}<p>{{ _t("patterns", "loading_slow") }}</p>{% endif %}</div>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro error_message(reference, code=None, text=None, params=None, copy=True) -%}
+{%- set parts = pk_ui.error(pk_lang, code, text, reference, params) -%}
+{{ _error_block(parts.what, parts.consequence, parts.todo, reference, pk_ui.choice("copy", copy, _BOOL)) }}
+{%- endmacro -%}
+
+{%- macro state_page(kind, reference, module=None, contact=None) -%}
+{%- set kind = pk_ui.choice("state page", kind, ["no_access", "not_found"]) -%}
+<div class="pk-state-page">
+{%- if kind == "no_access" %}
+{%- set title, text, todo = pk_ui.no_access(pk_lang, module, contact) %}
+{%- else %}
+{%- if module is not none or contact is not none %}{{ pk_ui.fail("not_found names no module or contact") }}{% endif %}
+{%- set title, text, todo = (_t("states", "not_found.title"), _t("states", "not_found.text"), _t("states", "not_found.todo")) %}
+{%- endif %}
+<h1>{{ title }}</h1>
+<p>{{ text }}</p>
+<p>{{ todo }}</p>
+{{ _reference(reference, false) }}
+</div>
+{%- endmacro -%}
+
+{#- --- patterns 4 and 5: dialogs and receipt ---------------------------------------------- -#}
+
+{%- macro confirm_dialog(integration, function, object, id="confirm", action=None) -%}
+{%- set id = pk_ui.ident("dialog id", id) -%}
+<dialog class="pk-dialog" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-details" open>
+<h2 id="{{ id }}-title">{{ _t("patterns", "confirm_title", integration=pk_ui.text("integration", integration)) }}</h2>
+<dl id="{{ id }}-details" class="pk-confirm">
+<dt>{{ _t("patterns", "confirm_integration") }}</dt><dd data-pk-confirm="integration">{{ integration }}</dd>
+<dt>{{ _t("patterns", "confirm_function") }}</dt><dd data-pk-confirm="function">{{ pk_ui.text("function", function) }}</dd>
+<dt>{{ _t("patterns", "confirm_object") }}</dt><dd data-pk-confirm="object">{{ pk_ui.text("object", object) }}</dd>
+</dl>
+<form method="post" class="pk-dialog-actions"{% if action is not none %} action="{{ pk_ui.href('action', action) }}"{% endif %}>{{ _csrf() }}
+{{ button(_t("patterns", "confirm_button"), variant="primary", type="submit") }}
+{{ button(_t("patterns", "cancel"), autofocus=true) }}
+</form>
+</dialog>
+{%- endmacro -%}
+
+{%- macro receipt(time, reference, time_zone, kind="log") -%}
+{%- set moment = pk_ui.moment(pk_lang, time, kind, time_zone) -%}
+{%- set code %}<code>{{ pk_ui.reference(reference) }}</code>{% endset -%}
+<div role="status" data-pk-receipt>{{ pk_ui.fixed_markup(pk_lang, "patterns", "receipt", time=moment, id=code) }}</div>
+{%- endmacro -%}
+
+{%- macro destructive_dialog(object=None, id="delete", period=None, count=None, affected=None, confirm_name=None, action=None) -%}
+{%- set id = pk_ui.ident("dialog id", id) -%}
+{%- set many = count is not none -%}
+{%- if many and (object is not none or period is not none or confirm_name is none) %}{{ pk_ui.fail("many objects: count and confirm_name, no object or period") }}{% endif -%}
+{%- if not many and (object is none or affected is not none or confirm_name is not none) %}{{ pk_ui.fail("one object: object, no affected or confirm_name") }}{% endif -%}
+{%- if many -%}
+{%- set title = _t("patterns", "destructive_many", count=pk_ui.count("count", count, 2)) -%}
+{%- set text = _t("patterns", "affects_others", affected=pk_ui.text("affected", affected)) if affected is not none else none -%}
+{%- else -%}
+{%- set object = pk_ui.text("object", object) -%}
+{%- set title = _t("patterns", "destructive_title", object=object) -%}
+{%- set text = _t("patterns", "destructive_restorable", object=object, period=pk_ui.text("period", period)) if period is not none else _t("patterns", "destructive_final", object=object) -%}
+{%- endif -%}
+{%- set buttons -%}
+{{ button(_t("patterns", "cancel"), autofocus=true) }}
+{{ button(_t("patterns", "delete"), variant="danger", type="submit") }}
+{%- endset -%}
+<dialog class="pk-dialog" aria-labelledby="{{ id }}-title"{% if text %} aria-describedby="{{ id }}-text"{% endif %} open>
+<h2 id="{{ id }}-title">{{ title }}</h2>
+{%- if text %}
+<p id="{{ id }}-text">{{ text }}</p>
+{%- endif %}
+{%- set target %}{% if action is not none %} action="{{ pk_ui.href('action', action) }}"{% endif %}{% endset %}
+{%- if many %}
+<form method="post"{{ target }}>{{ _csrf() }}
+<div class="pk-field">
+<label for="confirm-name">{{ _t("patterns", "type_name", name=pk_ui.text("confirm_name", confirm_name)) }}</label>
+<input id="confirm-name" name="confirm_name" required aria-required="true" autocomplete="off">
+</div>
+<div class="pk-dialog-actions">{{ buttons }}</div>
+</form>
+{%- else %}
+<form method="post" class="pk-dialog-actions"{{ target }}>{{ _csrf() }}{{ buttons }}</form>
+{%- endif %}
+</dialog>
+{%- endmacro -%}
+
+{#- --- welcome ------------------------------------------------------------------------- -#}
+
+{%- macro welcome(step, total, title, text, id, next_action="/welcome/next", skip_action="/welcome/skip") -%}
+{%- set id = pk_ui.ident("welcome id", id) -%}
+{%- set total = pk_ui.count("total", total, 1) -%}
+{%- set step = pk_ui.count("step", step, 1) -%}
+{%- if step > total %}{{ pk_ui.fail("step is greater than total") }}{% endif -%}
+<section class="pk-welcome" aria-labelledby="{{ id }}" data-pk-welcome-step="{{ step }}">
+<p class="pk-welcome-progress">{{ _t("welcome", "label") }} · {{ _t("welcome", "progress", step=step, total=total) }}</p>
+<h2 id="{{ id }}">{{ pk_ui.text("title", title) }}</h2>
+<p>{{ pk_ui.text("text", text) }}</p>
+<div class="pk-welcome-actions">
+<form method="post" action="{{ pk_ui.href('next_action', next_action) }}">{{ _csrf() }}<input type="hidden" name="step" value="{{ step }}">{{ button(_t("welcome", "next"), variant="primary", type="submit") }}</form>
+<form method="post" action="{{ pk_ui.href('skip_action', skip_action) }}">{{ _csrf() }}{{ button(_t("welcome", "skip"), variant="ghost", type="submit") }}</form>
+</div>
+</section>
+{%- endmacro -%}
+
+{%- macro welcome_target(title, id) -%}
+{%- set id = pk_ui.ident("target id", id) -%}
+<section aria-labelledby="{{ id }}" data-pk-welcome-target tabindex="-1">
+<h2 id="{{ id }}">{{ pk_ui.text("title", title) }}</h2>
+{{ caller() }}
+</section>
+{%- endmacro -%}
+
+{%- macro welcome_restart(action="/help/welcome") -%}
+<form method="post" action="{{ pk_ui.href('action', action) }}">{{ _csrf() }}{{ button(_t("welcome", "restart"), type="submit") }}</form>
+{%- endmacro -%}
+
+{#- --- pattern 9 ----------------------------------------------------------------------- -#}
+
+{%- macro datetime(value, kind, time_zone) -%}
+{{ pk_ui.moment(pk_lang, value, kind, time_zone) }}
+{%- endmacro -%}
+
+{%- macro number(value, decimals=None) -%}
+{%- set raw, shown = pk_ui.number(pk_lang, value, decimals) -%}
+<data value="{{ raw }}">{{ shown }}</data>
+{%- endmacro -%}

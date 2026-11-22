@@ -7,7 +7,7 @@
       <dt>Function</dt><dd data-pk-confirm="function">File document</dd>
       <dt>Object</dt><dd data-pk-confirm="object">Invoice 1001</dd>
     </dl>
-    <form method="post" class="pk-dialog-actions">
+    <form method="post" class="pk-dialog-actions"><input type="hidden" name="pk_csrf" value="">
       <button type="submit" class="pk-btn" data-pk-variant="primary">Carry out</button>
       <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Cancel</button>
     </form>
@@ -20,9 +20,9 @@
 <!-- Reversible write: the undo offer stands 15 s and while pointer or focus is inside. -->
 <section data-pk-example="undo">
   <div class="pk-toast" role="status" data-pk-tone="success" data-pk-undo-ms="15000">
-    <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-check"></use></svg>
+    <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="circle-check"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-check"></use></svg>
     <p class="pk-message-text">File document: Invoice 1001</p>
-    <form method="post"><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">Undo</button></form>
-    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Close message"><svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
+    <form method="post"><input type="hidden" name="pk_csrf" value=""><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">Undo</button></form>
+    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Close message"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="close"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
   </div>
 </section>

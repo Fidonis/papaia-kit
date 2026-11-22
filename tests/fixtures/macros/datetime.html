@@ -1,0 +1,10 @@
+{% import "pk/components.html" as pk with context %}
+{% macro with_weekday() -%}
+<p>{{ pk.datetime("2026-03-07T14:05:00+01:00", kind="due", time_zone="Europe/Berlin") }}</p>
+{%- endmacro %}
+{% macro without_weekday() -%}
+<p>{{ pk.datetime("2026-03-07T14:05:00+01:00", kind="log", time_zone="Europe/Berlin") }}</p>
+{%- endmacro %}
+{% macro number() -%}
+<p>{{ pk.number("1234567.5") }}</p>
+{%- endmacro %}

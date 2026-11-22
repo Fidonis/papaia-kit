@@ -130,8 +130,12 @@ def _check_value(name: str, value: object) -> str:
     return value
 
 
-def text(name: str, lang: str, key: str, **values: str) -> str:
-    """One fixed text with its placeholders filled; every placeholder needs a value."""
+def text(name: str, lang: str, key: str, /, **values: str) -> str:
+    """One fixed text with its placeholders filled; every placeholder needs a value.
+
+    The first three parameters are positional only, so a placeholder may be called
+    ``{name}`` (``type_name``).
+    """
     texts = load_texts(name, lang)
     if key not in texts:
         raise _fail(f"unknown key {key!r} in {name}")

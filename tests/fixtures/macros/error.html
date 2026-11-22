@@ -1,0 +1,17 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.error_message("c7a1e2", text={
+  "what": L("Die Auswertung konnte nicht an Studio übergeben werden.", "The analysis could not be handed over to Studio."),
+  "consequence": "kept",
+  "todo": L("Versuchen Sie es in einigen Minuten erneut.", "Try again in a few minutes."),
+}) }}
+{%- endmacro %}
+{% macro unavailable() -%}
+{{ pk.alert(tone="warning", stopped="Flow") }}
+{%- endmacro %}
+{% macro no_access() -%}
+{{ pk.state_page("no_access", "c7a1e2", module="Flow", contact=L("IT-Service", "IT Service")) }}
+{%- endmacro %}
+{% macro not_found() -%}
+{{ pk.state_page("not_found", "c7a1e2") }}
+{%- endmacro %}

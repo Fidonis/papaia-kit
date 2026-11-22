@@ -1,0 +1,29 @@
+{% import "pk/components.html" as pk with context %}
+{% macro open() -%}
+{{ pk.tiles([
+  {"state": "open", "name": "Chat", "symbol": "chat", "href": "https://chat.example.test/", "new_tab": true,
+   "purpose": L("Freies Gespräch mit dem Modell, ohne Gedächtnis und ohne Zugriff in Ihrem Namen.", "Free conversation with the model, without memory and without access on your behalf."),
+   "example": L("Einen langen Text in drei Sätzen zusammenfassen.", "Summarise a long text in three sentences.")},
+  {"state": "open", "name": "Assistant", "symbol": "assistant", "href": "https://assistant.example.test/",
+   "purpose": L("Ihr persönlicher Assistant mit Gedächtnis, Erinnerungen und Zugriff in Ihrem Namen.", "Your personal Assistant with memory, reminders and access on your behalf."),
+   "example": L("Erinnere mich morgen um 9 Uhr an den Bericht.", "Remind me of the report tomorrow at 9.")},
+  {"state": "open", "name": "Flow", "symbol": "flow", "href": "https://flow.example.test/",
+   "purpose": L("Wiederkehrende Abläufe automatisch ausführen, mit Bestätigung vor jedem Schreiben.", "Run recurring workflows automatically, with a confirmation before every write."),
+   "example": L("Eingehende Rechnungen jeden Morgen ablegen.", "File incoming invoices every morning.")},
+  {"state": "open", "name": "Studio", "symbol": "studio", "href": "https://studio.example.test/",
+   "purpose": L("Kleine Apps für Ihr Team bauen, prüfen lassen und teilen.", "Build small apps for your team, have them reviewed and share them."),
+   "example": L("Ein Formular für Urlaubsanträge.", "A form for leave requests.")},
+  {"state": "open", "name": "Data", "symbol": "data", "href": "https://data.example.test/",
+   "purpose": L("Kennzahlen aus Ihren Quellen auswerten, prüfen und als Übersicht teilen.", "Analyse key figures from your sources, check them and share an overview."),
+   "example": L("Umsatz je Monat als Diagramm.", "Revenue per month as a chart.")},
+  {"state": "open", "name": L("Mein Bereich", "My area"), "symbol": "me", "href": "https://me.example.test/settings",
+   "purpose": L("Sprache, Benachrichtigungen, Erinnerungen und Gruppen an einem Ort.", "Language, notifications, reminders and groups in one place."),
+   "example": L("Benachrichtigungen per Mail abschalten.", "Turn off notifications by mail.")},
+]) }}
+{%- endmacro %}
+{% macro no_access() -%}
+{{ pk.tiles([{"state": "no_access", "name": "Data", "symbol": "data", "contact": L("IT-Service", "IT Service")}]) }}
+{%- endmacro %}
+{% macro stopped() -%}
+{{ pk.tiles([{"state": "stopped", "name": "Data", "symbol": "data"}]) }}
+{%- endmacro %}

@@ -1,6 +1,7 @@
 <!-- Pattern 2: form. Label above the field, primary action bottom left, cancel next to it. -->
 <section data-pk-example="default">
   <form class="pk-form" method="post">
+    <input type="hidden" name="pk_csrf" value="">
     <div class="pk-field">
       <label for="title">Title (required)</label>
       <input id="title" name="title" required aria-required="true">
@@ -14,6 +15,7 @@
 <!-- After a failed submit: focus on the summary, error text per field. -->
 <section data-pk-example="error">
   <form class="pk-form" method="post">
+    <input type="hidden" name="pk_csrf" value="">
     <div class="pk-error-summary" role="alert" tabindex="-1">
       <p>Check the marked details.</p>
       <ul><li><a href="#title">Title</a></li></ul>
