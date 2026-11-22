@@ -92,7 +92,8 @@ test("every tone and state shows a hidden symbol in its colour and a text, both 
         };
       }),
     );
-    assert.equal(seen.length, 7, JSON.stringify(seen));
+    // Four toasts, empty, loading, error; since KIT-052 also the undo toast and four alerts.
+    assert.equal(seen.length, 12, JSON.stringify(seen));
     for (const item of seen) {
       assert.equal(item.hidden, "true", `${theme} ${item.name}`);
       assert.ok(item.symbol?.startsWith("pk-icon-"), `${theme} ${item.name}`);

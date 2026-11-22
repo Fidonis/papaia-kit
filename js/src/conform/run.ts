@@ -7,12 +7,13 @@ import { join } from "node:path";
 
 import type { Browser, BrowserContext, Page } from "playwright-core";
 
-import { AXE_TAGS, REPORT_TAGS, type AxeRun, type AxeViolation } from "./a11y.ts";
-import { collectLandmarks, collectReflow, collectStyles, collectTokens, settle } from "./collect.ts";
+import { AXE_TAGS, evaluateAxe, REPORT_TAGS, type AxeEvaluation, type AxeRun, type AxeViolation, type KnownEntry } from "./a11y.ts";
+import { collectDesign, collectLandmarks, collectReflow, collectStyles, collectTokens, settle } from "./collect.ts";
+import { checkDesign } from "./design.ts";
 import { compareImages } from "./imgdiff.ts";
 import { checkLandmarks, checkReflow, type Finding } from "./landmarks.ts";
 import { decodePng } from "./png.ts";
-import { MASK, REFIMG_SHOTS, refimgPath, type Shot } from "./refimg.ts";
+import { DESIGN_VIEWPORTS, MASK, REFIMG_SHOTS, refimgPath, type Shot } from "./refimg.ts";
 import { compareSpecimen, READ_PROPS, type Deviation, type SpecimenExpected } from "./specimen.ts";
 
 export const SPECIMEN_PATH = "/_kit/specimen";
@@ -93,22 +94,30 @@ export async function openPage(context: BrowserContext, url: string, theme: Them
 }
 
 async function observeStyles(page: Page, expected: SpecimenExpected): Promise<Record<string, Record<string, string> | null>> {
-  const rest = Object.fromEntries(Object.entries(expected.selectors).filter(([n]) => expected.states[n] !== "focus"));
+  const interactive = (n: string): boolean => expected.states[n] === "focus" || expected.states[n] === "hover";
+  const rest = Object.fromEntries(Object.entries(expected.selectors).filter(([n]) => !interactive(n)));
   const out = await page.evaluate(collectStyles, { selectors: rest, props: READ_PROPS });
   for (const [name, selector] of Object.entries(expected.selectors)) {
-    if (expected.states[name] !== "focus") continue;
+    if (!interactive(name)) continue;
     const target = page.locator(selector);
-    if ((await target.count()) !== 1) {
+    if ((await target.count()) < 1) {
       out[name] = null;
       continue;
     }
-    // Keyboard focus: :focus-visible applies as it does for a person using the keyboard.
-    await page.keyboard.press("Escape");
-    await target.focus();
+    if (expected.states[name] === "focus") {
+      // Keyboard focus: :focus-visible applies as it does for a person using the keyboard.
+      await page.keyboard.press("Escape");
+      await target.first().focus();
+    } else {
+      await target.first().hover();
+    }
     await page.evaluate(settle);
     const seen = await page.evaluate(collectStyles, { selectors: { [name]: selector }, props: READ_PROPS });
     out[name] = seen[name] ?? null;
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   }
+  await page.evaluate(settle);
   return out;
 }
 
@@ -122,6 +131,16 @@ export async function captureShot(page: Page, shot: Shot): Promise<Uint8Array> {
   await page.evaluate(settle);
   const zone = page.locator(shot.zone).first();
   return zone.screenshot({ animations: "disabled", caret: "hide", mask: [page.locator(MASK)], scale: "css" });
+}
+
+/** Screenshot of a whole page (reference images of the specimen and composed pages, always module me). */
+export async function capturePage(page: Page): Promise<Uint8Array> {
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await page.mouse.move(0, 0);
+  await page.evaluate(settle);
+  return page.screenshot({ fullPage: true, animations: "disabled", caret: "hide", scale: "css" });
 }
 
 async function compareShots(page: Page, opts: ConformOptions, theme: Theme): Promise<ImageResult[]> {
@@ -276,4 +295,69 @@ export async function runAudit(opts: AuditOptions): Promise<AxeRun[]> {
     }
   }
   return runs;
+}
+
+export interface DesignOptions {
+  browser: Browser;
+  baseUrl: string;
+  paths: string[];
+  lang: "de" | "en";
+  themes: Theme[];
+  storageState?: string;
+  axeVersion: string;
+  /** accepted violations below serious (the module's a11y-known.yaml) */
+  known: KnownEntry[];
+}
+
+export interface DesignPageResult {
+  page: string;
+  theme: Theme;
+  viewport: string;
+  findings: Finding[];
+}
+
+export interface DesignReport {
+  format: "papaia.pk-design/1";
+  status: "pass" | "fail";
+  pages: DesignPageResult[];
+  a11y: AxeEvaluation;
+}
+
+/** pk-conform --design: the design rules at every width, reflow at 320 px and axe, both themes. */
+export async function runDesign(opts: DesignOptions): Promise<DesignReport> {
+  const source = axeSource(opts.axeVersion);
+  const pages: DesignPageResult[] = [];
+  const runs: AxeRun[] = [];
+  for (const theme of opts.themes) {
+    const context = await opts.browser.newContext({
+      viewport: DESIGN_VIEWPORTS.desktop,
+      colorScheme: theme,
+      locale: opts.lang,
+      reducedMotion: "reduce",
+      bypassCSP: true,
+      ...(opts.storageState ? { storageState: opts.storageState } : {}),
+    });
+    try {
+      for (const path of opts.paths) {
+        const page = await openPage(context, new URL(path, opts.baseUrl).href, theme);
+        for (const [viewport, size] of Object.entries(DESIGN_VIEWPORTS)) {
+          await page.setViewportSize(size);
+          await page.evaluate(settle);
+          const findings =
+            viewport === "reflow" ? checkReflow(await page.evaluate(collectReflow)) : checkDesign(await page.evaluate(collectDesign));
+          pages.push({ page: path, theme, viewport, findings });
+        }
+        await page.setViewportSize(DESIGN_VIEWPORTS.desktop);
+        for (const [state, enter] of STATES) {
+          if (await enter(page)) runs.push({ page: path, theme, state, violations: await axeOn(page, source) });
+        }
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  const a11y = evaluateAxe(runs, opts.known);
+  const failed = pages.some((p) => p.findings.length) || !a11y.ok;
+  return { format: "papaia.pk-design/1", status: failed ? "fail" : "pass", pages, a11y };
 }

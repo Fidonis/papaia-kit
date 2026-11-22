@@ -27,17 +27,19 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+import jinja2
 import yaml
 from markupsafe import Markup
 
 from papaia_kit._resources import contract_dir, tokens_dir
 from papaia_kit.ui import formats, messages
+from papaia_kit.ui.macros import extend_environment
 from papaia_kit.ui.shell import ASSET_ROOT, parse_shell_input, render_shell, shell_environment
 from papaia_kit.ui.tokens import THEMES, TokenSet, load_tokens
 
 FORMAT = "papaia.specimen/1"
 EXPECTED_FORMAT = "papaia.specimen-expected/1"
-STATES = frozenset({"rest", "focus", "disabled"})
+STATES = frozenset({"rest", "hover", "focus", "disabled", "invalid"})
 COLOR_PROPS = frozenset({"background-color", "color", "border-top-color", "outline-color"})
 LENGTH_PROPS = frozenset(
     {
@@ -58,6 +60,8 @@ MAX_VALUE = 64
 VIEWPORT_MIN, VIEWPORT_MAX = 200, 4000
 MAX_VAR_DEPTH = 8
 REFERENCE_INPUT = "rs-anna-de-light.json"
+# Form token of the reference pages: a fixed sample value, never a token of a running module.
+REFERENCE_CSRF = "csrf-reference-input-0001"
 
 _NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _VAR = re.compile(r"^var\((--pk-[a-z0-9-]+)\)$")
@@ -69,7 +73,7 @@ _RGB = re.compile(
 _LENGTH = re.compile(r"^(-?\d+(?:\.\d+)?)(px|rem)$")
 _KEYWORD = re.compile(r"^[a-z-]{1,32}$")
 _NUMBER = re.compile(r"^\d+(?:\.\d+)?$")
-_SELECTOR = re.compile(r'^[a-z0-9\[\]="\- ]{1,120}$')
+_SELECTOR = re.compile(r'^[a-z0-9\[\]="\-_. ]{1,120}$')
 
 TEXTS: dict[str, dict[str, str]] = {
     "de": {
@@ -77,16 +81,24 @@ TEXTS: dict[str, dict[str, str]] = {
         "primary": "Speichern",
         "secondary": "Abbrechen",
         "danger": "Löschen",
+        "ghost": "Details",
+        "small": "Klein",
+        "edit": "Bearbeiten",
         "disabled": "Speichern (gesperrt: keine Änderung)",
         "focus": "Weiter",
-        "field": "Name (Pflicht)",
-        "field_focus": "Suchbegriff",
-        "field_error": "Mail-Adresse (Pflicht)",
-        "field_error_text": "Geben Sie eine Mail-Adresse ein.",
-        "select": "Sprache",
+        "control_input": "Textfeld",
+        "control_select": "Auswahl",
+        "control_textarea": "Mehrzeiliger Text",
+        "control_checkbox": "Kontrollkästchen",
+        "control_radio": "Optionsfeld",
+        "state_rest": "in Ruhe",
+        "state_hover": "unter dem Zeiger",
+        "state_focus": "mit Fokus",
+        "state_disabled": "gesperrt",
+        "state_invalid": "fehlerhaft",
+        "field_error_text": "Prüfen Sie diese Angabe.",
         "option_de": "Deutsch",
         "option_en": "Englisch",
-        "checkbox": "Erinnerung per Mail",
         "table": "Beispieltabelle",
         "col_name": "Name",
         "col_state": "Zustand",
@@ -96,12 +108,15 @@ TEXTS: dict[str, dict[str, str]] = {
         "row3": "Bericht",
         "state_open": "Offen",
         "state_done": "Erledigt",
+        "badge_error": "Gestört",
+        "tasks": "Aufgaben",
         "dialog_title": "Änderungen verwerfen?",
         "dialog_text": "Ihre Eingaben auf dieser Seite gehen verloren.",
         "toast_success": "Gespeichert.",
         "toast_info": "Die Liste wurde aktualisiert.",
         "toast_warning": "Das dauert länger als üblich.",
         "toast_error": "Die Daten konnten nicht geladen werden.",
+        "toast_deleted": "„Bericht“ wurde gelöscht.",
         "empty": "Hier erscheinen Ihre Aufgaben.",
         "loading": "Wird geladen …",
         "error_what": "Die Daten konnten nicht geladen werden.",
@@ -112,27 +127,53 @@ TEXTS: dict[str, dict[str, str]] = {
         "heading3": "Überschrift der dritten Ebene",
         "body": "Fließtext der Musterseite in der Grundschrift.",
         "link": "Verweis zur Hilfe",
+        "code_label": "Kennung im Text:",
         "buttons": "Schaltflächen",
         "fields": "Formular",
         "messages": "Meldungen",
         "states": "Zustände",
         "text": "Text, Datum und Zahl",
+        "layout": "Anordnung, Karten und Kacheln",
+        "lead": "Einleitender Satz eines Bereichs.",
+        "card_title": "Buchhaltung",
+        "card_text": "Drei Personen, zwei offene Aufgaben.",
+        "card_foot": "Geändert vor zwei Tagen",
+        "card_linked": "Vertrieb",
+        "tile_purpose": "Abläufe planen und starten.",
+        "tile_example": "Rechnungen jeden Montag prüfen.",
+        "tile_contact": "Leitung Buchhaltung",
+        "lists": "Listen, Kennzeichen und Menü",
+        "menu_export": "Als CSV exportieren",
+        "dialogs": "Dialoge",
+        "confirm_function": "Dokument ablegen",
+        "confirm_object": "Rechnung 2026-0042",
+        "restore_period": "30 Tage lang",
+        "welcome_title": "Willkommen in Mein Bereich",
+        "welcome_text": "Hier sehen Sie Ihre Aufgaben und Erinnerungen.",
     },
     "en": {
         "title": "Specimen",
         "primary": "Save",
         "secondary": "Cancel",
         "danger": "Delete",
+        "ghost": "Details",
+        "small": "Small",
+        "edit": "Edit",
         "disabled": "Save (locked: no change)",
         "focus": "Next",
-        "field": "Name (required)",
-        "field_focus": "Search term",
-        "field_error": "Mail address (required)",
-        "field_error_text": "Enter a mail address.",
-        "select": "Language",
+        "control_input": "Text field",
+        "control_select": "Choice",
+        "control_textarea": "Multi-line text",
+        "control_checkbox": "Checkbox",
+        "control_radio": "Radio button",
+        "state_rest": "at rest",
+        "state_hover": "under the pointer",
+        "state_focus": "with focus",
+        "state_disabled": "locked",
+        "state_invalid": "invalid",
+        "field_error_text": "Check this entry.",
         "option_de": "German",
         "option_en": "English",
-        "checkbox": "Reminder by mail",
         "table": "Sample table",
         "col_name": "Name",
         "col_state": "State",
@@ -142,12 +183,15 @@ TEXTS: dict[str, dict[str, str]] = {
         "row3": "Report",
         "state_open": "Open",
         "state_done": "Done",
+        "badge_error": "Disrupted",
+        "tasks": "Tasks",
         "dialog_title": "Discard changes?",
         "dialog_text": "Your entries on this page will be lost.",
         "toast_success": "Saved.",
         "toast_info": "The list was updated.",
         "toast_warning": "This is taking longer than usual.",
         "toast_error": "The data could not be loaded.",
+        "toast_deleted": "\u201cReport\u201d was deleted.",
         "empty": "Your tasks appear here.",
         "loading": "Loading …",
         "error_what": "The data could not be loaded.",
@@ -158,11 +202,29 @@ TEXTS: dict[str, dict[str, str]] = {
         "heading3": "Third level heading",
         "body": "Body text of the specimen page in the base font.",
         "link": "Link to the help",
+        "code_label": "ID in the text:",
         "buttons": "Buttons",
         "fields": "Form",
         "messages": "Messages",
         "states": "States",
         "text": "Text, date and number",
+        "layout": "Layout, cards and tiles",
+        "lead": "Leading sentence of a section.",
+        "card_title": "Accounting",
+        "card_text": "Three people, two open tasks.",
+        "card_foot": "Changed two days ago",
+        "card_linked": "Sales",
+        "tile_purpose": "Plan and start workflows.",
+        "tile_example": "Check invoices every Monday.",
+        "tile_contact": "Head of accounting",
+        "lists": "Lists, badges and menu",
+        "menu_export": "Export as CSV",
+        "dialogs": "Dialogs",
+        "confirm_function": "File document",
+        "confirm_object": "Invoice 2026-0042",
+        "restore_period": "for 30 days",
+        "welcome_title": "Welcome to My area",
+        "welcome_text": "Here you see your tasks and reminders.",
     },
 }
 
@@ -421,8 +483,12 @@ def specimen_body(lang: str) -> Markup:
         lang=lang,
         time_zone="Europe/Berlin",
     )
-    macro = shell_environment().get_template("pk/specimen.html").module.specimen  # type: ignore[attr-defined]
-    body: Markup = macro(
+    module = (
+        reference_environment()
+        .get_template("pk/specimen.html")
+        .make_module({"pk_lang": lang, "pk_csrf": REFERENCE_CSRF})
+    )
+    body: Markup = module.specimen(  # type: ignore[attr-defined]
         _texts(lang),
         moment,
         formats.format_number("1234567.5", lang),
@@ -430,6 +496,13 @@ def specimen_body(lang: str) -> Markup:
         messages.load_texts("patterns", lang),
     )
     return body
+
+
+def reference_environment() -> jinja2.Environment:
+    """Environment of the kit's reference pages: kit templates and the component macros."""
+    env = shell_environment()
+    extend_environment(env)
+    return env
 
 
 class _Hooks(HTMLParser):
@@ -448,7 +521,11 @@ def check_specimen_markup(html: str, spec: Specimen) -> list[str]:
     parser = _Hooks()
     parser.feed(html)
     parser.close()
-    hooked = {e.name for e in spec.elements if e.selector == f'[data-pk-specimen="{e.name}"]'}
+    # An element is hooked when its selector starts at its own hook (a section with the
+    # component inside); the others are found inside the hook of another element.
+    hooked = {
+        e.name for e in spec.elements if e.selector.startswith(f'[data-pk-specimen="{e.name}"]')
+    }
     problems = [f"missing: {n}" for n in sorted(hooked) if n not in parser.names]
     problems += [f"more than once: {n}" for n in sorted(hooked) if parser.names.count(n) > 1]
     names = {e.name for e in spec.elements}

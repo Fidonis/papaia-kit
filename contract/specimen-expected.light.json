@@ -23,7 +23,7 @@
     "button-danger": "rest",
     "input": "rest",
     "input-focus": "focus",
-    "input-error": "rest",
+    "input-error": "invalid",
     "select": "rest",
     "checkbox": "rest",
     "table-head": "rest",
@@ -42,7 +42,61 @@
     "body-text": "rest",
     "link": "rest",
     "datetime": "rest",
-    "number": "rest"
+    "number": "rest",
+    "button-ghost": "rest",
+    "button-small": "rest",
+    "button-icon-only": "rest",
+    "button-primary-hover": "hover",
+    "button-secondary-hover": "hover",
+    "button-danger-hover": "hover",
+    "button-secondary-disabled": "disabled",
+    "input-hover": "hover",
+    "input-disabled": "disabled",
+    "select-hover": "hover",
+    "select-focus": "focus",
+    "select-disabled": "disabled",
+    "select-invalid": "invalid",
+    "textarea": "rest",
+    "textarea-hover": "hover",
+    "textarea-focus": "focus",
+    "textarea-disabled": "disabled",
+    "textarea-invalid": "invalid",
+    "checkbox-hover": "hover",
+    "checkbox-focus": "focus",
+    "checkbox-disabled": "disabled",
+    "checkbox-invalid": "invalid",
+    "radio": "rest",
+    "radio-hover": "hover",
+    "radio-focus": "focus",
+    "radio-disabled": "disabled",
+    "radio-invalid": "invalid",
+    "bullet-list": "rest",
+    "code": "rest",
+    "layout": "rest",
+    "cards": "rest",
+    "card": "rest",
+    "card-linked": "rest",
+    "tiles": "rest",
+    "tile-open": "rest",
+    "tile-no-access": "rest",
+    "tile-stopped": "rest",
+    "list": "rest",
+    "list-row": "rest",
+    "badges": "rest",
+    "badge": "rest",
+    "badge-error": "rest",
+    "count": "rest",
+    "description-list": "rest",
+    "menu-open": "rest",
+    "menu-item": "rest",
+    "toast-undo": "rest",
+    "alerts": "rest",
+    "alert-info": "rest",
+    "alert-warning": "rest",
+    "skeleton": "rest",
+    "dialog-confirm": "rest",
+    "dialog-destructive": "rest",
+    "welcome": "rest"
   },
   "selectors": {
     "button-primary": "[data-pk-specimen=\"button-primary\"]",
@@ -71,7 +125,61 @@
     "body-text": "[data-pk-specimen=\"body-text\"]",
     "link": "[data-pk-specimen=\"link\"]",
     "datetime": "[data-pk-specimen=\"datetime\"]",
-    "number": "[data-pk-specimen=\"number\"]"
+    "number": "[data-pk-specimen=\"number\"]",
+    "button-ghost": "[data-pk-specimen=\"button-ghost\"]",
+    "button-small": "[data-pk-specimen=\"button-small\"]",
+    "button-icon-only": "[data-pk-specimen=\"button-icon-only\"]",
+    "button-primary-hover": "[data-pk-specimen=\"button-primary-hover\"]",
+    "button-secondary-hover": "[data-pk-specimen=\"button-secondary-hover\"]",
+    "button-danger-hover": "[data-pk-specimen=\"button-danger-hover\"]",
+    "button-secondary-disabled": "[data-pk-specimen=\"button-secondary-disabled\"]",
+    "input-hover": "[data-pk-specimen=\"input-hover\"]",
+    "input-disabled": "[data-pk-specimen=\"input-disabled\"]",
+    "select-hover": "[data-pk-specimen=\"select-hover\"]",
+    "select-focus": "[data-pk-specimen=\"select-focus\"]",
+    "select-disabled": "[data-pk-specimen=\"select-disabled\"]",
+    "select-invalid": "[data-pk-specimen=\"select-invalid\"]",
+    "textarea": "[data-pk-specimen=\"textarea\"]",
+    "textarea-hover": "[data-pk-specimen=\"textarea-hover\"]",
+    "textarea-focus": "[data-pk-specimen=\"textarea-focus\"]",
+    "textarea-disabled": "[data-pk-specimen=\"textarea-disabled\"]",
+    "textarea-invalid": "[data-pk-specimen=\"textarea-invalid\"]",
+    "checkbox-hover": "[data-pk-specimen=\"checkbox-hover\"]",
+    "checkbox-focus": "[data-pk-specimen=\"checkbox-focus\"]",
+    "checkbox-disabled": "[data-pk-specimen=\"checkbox-disabled\"]",
+    "checkbox-invalid": "[data-pk-specimen=\"checkbox-invalid\"]",
+    "radio": "[data-pk-specimen=\"radio\"]",
+    "radio-hover": "[data-pk-specimen=\"radio-hover\"]",
+    "radio-focus": "[data-pk-specimen=\"radio-focus\"]",
+    "radio-disabled": "[data-pk-specimen=\"radio-disabled\"]",
+    "radio-invalid": "[data-pk-specimen=\"radio-invalid\"]",
+    "bullet-list": "[data-pk-specimen=\"bullet-list\"]",
+    "code": "[data-pk-specimen=\"code\"]",
+    "layout": "[data-pk-specimen=\"layout\"]",
+    "cards": "[data-pk-specimen=\"cards\"]",
+    "card": "[data-pk-specimen=\"cards\"] [aria-labelledby=\"pk-sp-card\"]",
+    "card-linked": "[data-pk-specimen=\"cards\"] [data-pk-linked]",
+    "tiles": "[data-pk-specimen=\"tiles\"]",
+    "tile-open": "[data-pk-specimen=\"tiles\"] [data-pk-state=\"open\"]",
+    "tile-no-access": "[data-pk-specimen=\"tiles\"] [data-pk-state=\"no_access\"]",
+    "tile-stopped": "[data-pk-specimen=\"tiles\"] [data-pk-state=\"stopped\"]",
+    "list": "[data-pk-specimen=\"list\"]",
+    "list-row": "[data-pk-specimen=\"list\"] .pk-list-row",
+    "badges": "[data-pk-specimen=\"badges\"]",
+    "badge": "[data-pk-specimen=\"badges\"] [data-pk-tone=\"neutral\"]",
+    "badge-error": "[data-pk-specimen=\"badges\"] [data-pk-tone=\"error\"]",
+    "count": "[data-pk-specimen=\"count\"] .pk-count",
+    "description-list": "[data-pk-specimen=\"description-list\"] .pk-dl",
+    "menu-open": "[data-pk-specimen=\"menu-open\"] .pk-menu-panel",
+    "menu-item": "[data-pk-specimen=\"menu-open\"] .pk-menu-item",
+    "toast-undo": "[data-pk-specimen=\"toast-undo\"] .pk-toast",
+    "alerts": "[data-pk-specimen=\"alerts\"]",
+    "alert-info": "[data-pk-specimen=\"alerts\"] [data-pk-tone=\"info\"]",
+    "alert-warning": "[data-pk-specimen=\"alerts\"] [data-pk-tone=\"warning\"]",
+    "skeleton": "[data-pk-specimen=\"skeleton\"] .pk-skeleton",
+    "dialog-confirm": "[data-pk-specimen=\"dialog-confirm\"] dialog",
+    "dialog-destructive": "[data-pk-specimen=\"dialog-destructive\"] dialog",
+    "welcome": "[data-pk-specimen=\"welcome\"] .pk-welcome"
   },
   "elements": {
     "button-primary": {
@@ -265,6 +373,190 @@
     "number": {
       "color": "rgba(11,14,18,1)",
       "font-family": "ibm plex sans"
+    },
+    "button-ghost": {
+      "background-color": "rgba(0,0,0,0)",
+      "color": "rgba(27,94,140,1)",
+      "font-family": "ibm plex sans",
+      "font-weight": "600"
+    },
+    "button-small": {
+      "font-family": "ibm plex sans",
+      "font-size": "14px"
+    },
+    "button-icon-only": {
+      "background-color": "rgba(0,0,0,0)"
+    },
+    "button-primary-hover": {
+      "background-color": "rgba(27,63,94,1)",
+      "color": "rgba(255,255,255,1)"
+    },
+    "button-secondary-hover": {
+      "background-color": "rgba(238,238,238,1)",
+      "border-top-color": "rgba(91,100,112,1)",
+      "color": "rgba(11,14,18,1)"
+    },
+    "button-danger-hover": {
+      "background-color": "rgba(176,38,43,1)",
+      "color": "rgba(255,255,255,1)"
+    },
+    "button-secondary-disabled": {
+      "background-color": "rgba(226,228,230,1)",
+      "color": "rgba(99,99,99,1)",
+      "opacity": "1"
+    },
+    "input-hover": {
+      "border-top-color": "rgba(91,100,112,1)"
+    },
+    "input-disabled": {
+      "background-color": "rgba(226,228,230,1)",
+      "color": "rgba(99,99,99,1)"
+    },
+    "select-hover": {
+      "border-top-color": "rgba(91,100,112,1)"
+    },
+    "select-focus": {
+      "outline-color": "rgba(27,94,140,1)",
+      "outline-style": "solid",
+      "outline-width": "2px"
+    },
+    "select-disabled": {
+      "background-color": "rgba(226,228,230,1)",
+      "color": "rgba(99,99,99,1)"
+    },
+    "select-invalid": {
+      "border-top-color": "rgba(197,60,60,1)"
+    },
+    "textarea": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-color": "rgba(224,229,234,1)",
+      "border-top-left-radius": "8px",
+      "color": "rgba(11,14,18,1)",
+      "font-family": "ibm plex sans",
+      "font-size": "16px",
+      "padding-left": "12px",
+      "padding-top": "8px"
+    },
+    "textarea-hover": {
+      "border-top-color": "rgba(91,100,112,1)"
+    },
+    "textarea-focus": {
+      "outline-color": "rgba(27,94,140,1)",
+      "outline-style": "solid",
+      "outline-width": "2px"
+    },
+    "textarea-disabled": {
+      "background-color": "rgba(226,228,230,1)",
+      "color": "rgba(99,99,99,1)"
+    },
+    "textarea-invalid": {
+      "border-top-color": "rgba(197,60,60,1)"
+    },
+    "checkbox-hover": {},
+    "checkbox-focus": {
+      "outline-color": "rgba(27,94,140,1)",
+      "outline-style": "solid",
+      "outline-width": "2px"
+    },
+    "checkbox-disabled": {},
+    "checkbox-invalid": {},
+    "radio": {},
+    "radio-hover": {},
+    "radio-focus": {
+      "outline-color": "rgba(27,94,140,1)",
+      "outline-style": "solid",
+      "outline-width": "2px"
+    },
+    "radio-disabled": {},
+    "radio-invalid": {},
+    "bullet-list": {
+      "color": "rgba(11,14,18,1)",
+      "font-family": "ibm plex sans",
+      "padding-left": "24px"
+    },
+    "code": {
+      "font-family": "ibm plex mono"
+    },
+    "layout": {},
+    "cards": {},
+    "card": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-color": "rgba(224,229,234,1)",
+      "border-top-left-radius": "12px",
+      "color": "rgba(11,14,18,1)",
+      "padding-top": "20px"
+    },
+    "card-linked": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-color": "rgba(224,229,234,1)",
+      "border-top-left-radius": "12px",
+      "color": "rgba(11,14,18,1)",
+      "padding-top": "20px"
+    },
+    "tiles": {},
+    "tile-open": {},
+    "tile-no-access": {},
+    "tile-stopped": {},
+    "list": {},
+    "list-row": {
+      "border-top-color": "rgba(224,229,234,1)",
+      "padding-left": "8px",
+      "padding-top": "12px"
+    },
+    "badges": {},
+    "badge": {
+      "background-color": "rgba(233,235,237,1)",
+      "color": "rgba(11,14,18,1)",
+      "padding-left": "8px"
+    },
+    "badge-error": {},
+    "count": {
+      "background-color": "rgba(221,231,238,1)",
+      "padding-left": "8px"
+    },
+    "description-list": {},
+    "menu-open": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-left-radius": "12px"
+    },
+    "menu-item": {
+      "padding-left": "12px",
+      "padding-top": "8px"
+    },
+    "toast-undo": {
+      "background-color": "rgba(231,241,237,1)",
+      "border-top-color": "rgba(13,114,78,1)",
+      "border-top-left-radius": "12px",
+      "color": "rgba(11,14,18,1)",
+      "padding-left": "16px",
+      "padding-top": "12px"
+    },
+    "alerts": {},
+    "alert-info": {},
+    "alert-warning": {},
+    "skeleton": {
+      "background-color": "rgba(238,238,238,1)",
+      "border-top-left-radius": "8px"
+    },
+    "dialog-confirm": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-color": "rgba(224,229,234,1)",
+      "border-top-left-radius": "12px",
+      "color": "rgba(11,14,18,1)",
+      "padding-top": "24px"
+    },
+    "dialog-destructive": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-color": "rgba(224,229,234,1)",
+      "border-top-left-radius": "12px",
+      "color": "rgba(11,14,18,1)",
+      "padding-top": "24px"
+    },
+    "welcome": {
+      "background-color": "rgba(255,255,255,1)",
+      "border-top-left-radius": "12px",
+      "color": "rgba(11,14,18,1)",
+      "padding-top": "20px"
     }
   },
   "tokens": {

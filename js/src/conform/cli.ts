@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { KIT_VERSION } from "../index.ts";
 import { evaluateAxe, parseKnownList } from "./a11y.ts";
 import { platformDir, REFIMG_MODULES } from "./refimg.ts";
-import { readJson, runAudit, runConform, type Theme, type Viewports } from "./run.ts";
+import { readJson, runAudit, runConform, runDesign, type Theme, type Viewports } from "./run.ts";
 
 export const EXIT_OK = 0;
 export const EXIT_FAIL = 1;
@@ -88,8 +88,62 @@ function write(path: string | undefined, report: unknown): void {
 
 const CONFORM_HELP = `usage: pk-conform --base-url URL --module ID [--lang de|en] [--themes light,dark]
                   [--storage-state FILE] [--kit-dir DIR] [--images compare|skip] [--report FILE]
-Checks /_kit/specimen of a running module against the kit (contract/specimen.md).
+       pk-conform --design --base-url URL --page PATH [--page PATH ...] [--known a11y-known.yaml]
+                  [--lang de|en] [--themes light,dark] [--storage-state FILE] [--kit-dir DIR] [--report FILE]
+Checks /_kit/specimen of a running module against the kit (contract/specimen.md), or with
+--design any page against the design rules (contract/design-review.md).
 Exit: 0 pass, 1 deviation, 2 usage, 3 reference images not checked.`;
+
+const MAX_PAGES = 200;
+
+interface DesignArgs {
+  "base-url"?: string | undefined;
+  page?: string[] | undefined;
+  known?: string | undefined;
+  lang?: string | undefined;
+  themes?: string | undefined;
+  "storage-state"?: string | undefined;
+  "kit-dir"?: string | undefined;
+  report?: string | undefined;
+  module?: string | undefined;
+  images?: string | undefined;
+}
+
+/** pk-conform --design: the visual quality gate a module's CI calls for its pages. */
+async function designMain(values: DesignArgs): Promise<number> {
+  if (values.module !== undefined || values.images !== undefined) throw new UsageError("--design takes --page, not --module or --images");
+  if (!values["base-url"] || !values.page?.length) throw new UsageError("--design needs --base-url and at least one --page");
+  if (values.page.length > MAX_PAGES) throw new UsageError(`at most ${MAX_PAGES} pages`);
+  const baseUrl = checkBaseUrl(values["base-url"]);
+  const paths = values.page.map(checkPath);
+  const language = lang(values.lang);
+  const themeList = themes(values.themes);
+  const known = values.known ? parseKnownList(readFileSync(values.known, "utf-8")) : [];
+  const spec = contract(resolve(values["kit-dir"] ?? DEFAULT_KIT_DIR));
+  const browser = await launch();
+  try {
+    const report = await runDesign({
+      browser,
+      baseUrl,
+      paths,
+      lang: language,
+      themes: themeList,
+      ...(values["storage-state"] ? { storageState: values["storage-state"] } : {}),
+      axeVersion: spec.tools.axe_core,
+      known,
+    });
+    write(values.report, report);
+    for (const page of report.pages) {
+      for (const f of page.findings) console.error(`${page.page} (${page.theme}, ${page.viewport}) ${f.check}: ${f.message}`);
+    }
+    for (const v of [...report.a11y.blocking, ...report.a11y.unlisted]) {
+      console.error(`${v.impact ?? "?"} ${v.id} on ${v.page} (${v.theme}, ${v.state}), ${v.nodes} node(s)`);
+    }
+    return report.status === "pass" ? EXIT_OK : EXIT_FAIL;
+  } finally {
+    await browser.close();
+  }
+}
 
 export async function conformMain(argv: string[]): Promise<number> {
   try {
@@ -105,6 +159,9 @@ export async function conformMain(argv: string[]): Promise<number> {
         "kit-dir": { type: "string" },
         images: { type: "string" },
         report: { type: "string" },
+        design: { type: "boolean" },
+        page: { type: "string", multiple: true },
+        known: { type: "string" },
         help: { type: "boolean" },
       },
     });
@@ -112,6 +169,8 @@ export async function conformMain(argv: string[]): Promise<number> {
       console.log(CONFORM_HELP);
       return EXIT_OK;
     }
+    if (values.design) return await designMain(values);
+    if (values.page !== undefined || values.known !== undefined) throw new UsageError("--page and --known belong to --design");
     if (!values["base-url"] || !values.module) throw new UsageError("--base-url and --module are required");
     if (!REFIMG_MODULES.includes(values.module)) throw new UsageError(`--module must be one of ${REFIMG_MODULES.join(", ")}`);
     const images = values.images ?? "compare";

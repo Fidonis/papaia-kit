@@ -1,6 +1,6 @@
 // Make the reference images of one kit release (contract/specimen.md, Ä-33): every module, both
-// themes, from the reference specimen page with the test branding, in the pinned Playwright
-// container of the platform. Refuses unless the requested release equals the package version.
+// themes, from the reference specimen page with the test branding, plus the whole specimen and
+// composed pages at both widths, in the pinned Playwright container of the platform. Refuses unless the requested release equals the package version.
 //
 //   node js/tools/refimg.ts --release vX.Y.Z
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +13,8 @@ import { chromium } from "playwright-core";
 
 import { KIT_VERSION } from "../src/index.ts";
 import { captureShot, loadExpected, openPage } from "../src/conform/run.ts";
-import { platformDir, REFIMG_MODULES, REFIMG_SHOTS, refimgPath } from "../src/conform/refimg.ts";
+import { pageShotPath, platformDir, REFIMG_MODULES, REFIMG_SHOTS, refimgPath } from "../src/conform/refimg.ts";
+import { writePageShots } from "./page-shots.ts";
 import { renderSpecimen, startReferenceSite } from "./reference-site.ts";
 
 const KIT_DIR = fileURLToPath(new URL("../..", import.meta.url));
@@ -52,6 +53,9 @@ async function main(): Promise<number> {
         await site.close();
       }
     }
+    await writePageShots(browser, KIT_DIR, KIT_VERSION, (page, viewport, theme) =>
+      join(KIT_DIR, pageShotPath({ playwright, platform, page, viewport, theme })),
+    );
   } finally {
     await browser.close();
   }

@@ -383,13 +383,13 @@ id="{{ id }}" name="{{ name }}"
 </dl>
 {%- endmacro -%}
 
-{%- macro menu(items, primary=None, label=None) -%}
+{%- macro menu(items, primary=None, label=None, open=False) -%}
 {%- set entries = pk_ui.items("menu items", items) -%}
 {%- if not entries %}{{ pk_ui.fail("a menu has at least one item") }}{% endif -%}
 {%- if primary is not none %}<div class="pk-actions">
 {{ _action(primary, "primary") }}
 {% endif -%}
-<details class="pk-menu">
+<details class="pk-menu"{% if pk_ui.choice("open", open, _BOOL) %} open{% endif %}>
 <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="{{ _t('patterns', 'row_actions') if label is none else pk_ui.text('menu label', label) }}">{{ icon("ellipsis") }}</summary>
 <ul class="pk-menu-panel">
 {%- for entry in entries %}
@@ -490,7 +490,7 @@ id="{{ id }}" name="{{ name }}"
 {{ _error_block(parts.what, parts.consequence, parts.todo, reference, pk_ui.choice("copy", copy, _BOOL)) }}
 {%- endmacro -%}
 
-{%- macro state_page(kind, reference, module=None, contact=None) -%}
+{%- macro state_page(kind, reference, module=None, contact=None, heading=True) -%}
 {%- set kind = pk_ui.choice("state page", kind, ["no_access", "not_found"]) -%}
 <div class="pk-state-page">
 {%- if kind == "no_access" %}
@@ -499,7 +499,9 @@ id="{{ id }}" name="{{ name }}"
 {%- if module is not none or contact is not none %}{{ pk_ui.fail("not_found names no module or contact") }}{% endif %}
 {%- set title, text, todo = (_t("states", "not_found.title"), _t("states", "not_found.text"), _t("states", "not_found.todo")) %}
 {%- endif %}
+{%- if pk_ui.choice("heading", heading, _BOOL) %}
 <h1>{{ title }}</h1>
+{%- endif %}
 <p>{{ text }}</p>
 <p>{{ todo }}</p>
 {{ _reference(reference, false) }}

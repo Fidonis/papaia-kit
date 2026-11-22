@@ -374,6 +374,17 @@ the kit in its CI, normative in `contract/specimen.md`:
 - `pk-audit` (axe-core): no `critical` or `serious` violation of WCAG 2.1 A/AA
   on the given pages, both themes, at rest and with menus or dialog open;
   every other violation listed with a ticket in the module's `a11y-known.yaml`.
+- `pk-conform --design` (visual quality gate, `contract/design-review.md`) on
+  any page of the module, both themes, at 1440 × 900 and 390 × 844: no text in
+  a font outside the kit's, vertical gaps between siblings in `#pk-main` only
+  in multiples of 0.25rem, no two interactive elements closer than 8 px, at
+  most one primary button in `page-header`, paragraph lines of at most 80
+  characters, no horizontal scroll at 320 px, and the axe run of `pk-audit`.
+
+The composed reference pages `contract/examples/pages/{overview,settings,list,state}.{de,en}.html`
+show how a real page looks; they are rendered from the macros with the test
+branding and synthetic data and are the visual target of a module pull request
+(review list in `contract/design-review.md`).
 
 Playwright and axe-core versions are pinned in `contract/specimen.yaml`; the
 module installs exactly these (`playwright-core`, `axe-core`) and runs inside
@@ -389,15 +400,26 @@ node .pk/package/bin/pk-audit.ts --base-url http://127.0.0.1:<port> --page / --p
   --page /_kit/specimen --known a11y-known.yaml --storage-state signed-in.json --report audit.json
 ```
 
+A module's CI calls the design checks for the pages of its page list:
+
+```sh
+node .pk/package/bin/pk-conform.ts --design --base-url http://127.0.0.1:<port> --page / \
+  --page /settings --known a11y-known.yaml --storage-state signed-in.json --report design.json
+```
+
 Exit codes of `pk-conform`: 0 passed, 1 deviation, 2 usage, 3 reference images
 not checked (no set for this platform). `pk-audit`: 0 passed, 1 violation, 2
 usage. Visibility checks are display only; every module still checks rights
 server-side.
 
 ```sh
-uv run --locked papaia-kit specimen expected --check     # expected values current (make check-tokens)
+make check                                                # generated contract files current (expected values, composed pages)
+uv run --locked papaia-kit specimen expected --check     # expected values current
 uv run --locked papaia-kit specimen page --module flow    # reference document of /_kit/specimen
-uv run --locked papaia-kit base expected --check         # base layer expected values current (make check-tokens)
+uv run --locked papaia-kit specimen page --page settings  # composed reference page (overview, settings, list, state)
+uv run --locked papaia-kit specimen pages --check        # contract/examples/pages/ current
+make shots                                                # local review images of the specimen and composed pages in shots/
+uv run --locked papaia-kit base expected --check         # base layer expected values current (make check)
 uv run --locked papaia-kit base page --lang de           # fixture page of the base layer (contract/base.md)
 uv run --locked papaia-kit components page --lang de     # fixture page of the components: layout, section, card, tile, list, badge, dl, menu, welcome
 make test-browser                                         # self test with seeded deviations (pinned Chromium)

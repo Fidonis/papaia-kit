@@ -3,7 +3,10 @@
 # data-pk-specimen="<name>" unless it names its own selector. A value is either
 # a kit variable var(--pk-*) (resolved per theme from tokens/papaia.tokens.json)
 # or a literal; `papaia-kit specimen expected` turns them into
-# contract/specimen-expected.<theme>.json.
+# contract/specimen-expected.<theme>.json. A selector that starts with the hook of
+# another element finds a component inside that element's section (the kit's
+# macros write no hooks of their own). States: rest, hover (under the pointer),
+# focus (keyboard), disabled, invalid (aria-invalid="true", read at rest).
 format: papaia.specimen/1
 tools:
   playwright: "1.65.1"
@@ -69,7 +72,7 @@ elements:
       outline-style: solid
       outline-width: 2px
   - name: input-error
-    state: rest
+    state: invalid
     expect:
       <<: *field
       border-top-color: var(--pk-color-error)
@@ -198,3 +201,246 @@ elements:
     expect:
       color: var(--pk-color-text)
       font-family: var(--pk-font-body)
+  # --- KIT-052: buttons -----------------------------------------------------------------
+  - name: button-ghost
+    state: rest
+    expect:
+      background-color: transparent
+      color: var(--pk-color-secondary)
+      font-family: var(--pk-font-body)
+      font-weight: "600"
+  - name: button-small
+    state: rest
+    expect:
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-sm)
+  - name: button-icon-only
+    state: rest
+    expect:
+      background-color: transparent
+  - name: button-primary-hover
+    state: hover
+    expect:
+      background-color: var(--pk-color-primary-hover)
+      color: var(--pk-color-on-primary)
+  - name: button-secondary-hover
+    state: hover
+    expect:
+      background-color: var(--pk-color-surface-hover)
+      border-top-color: var(--pk-color-text-muted)
+      color: var(--pk-color-text)
+  - name: button-danger-hover
+    state: hover
+    expect:
+      background-color: var(--pk-color-error-hover)
+      color: var(--pk-color-on-error)
+  - name: button-secondary-disabled
+    state: disabled
+    expect:
+      background-color: var(--pk-color-disabled-bg)
+      color: var(--pk-color-disabled-fg)
+      opacity: "1"
+  # --- KIT-052: every control in every state ----------------------------------------------
+  - name: input-hover
+    state: hover
+    expect: &control-hover
+      border-top-color: var(--pk-color-text-muted)
+  - name: input-disabled
+    state: disabled
+    expect: &control-disabled
+      background-color: var(--pk-color-disabled-bg)
+      color: var(--pk-color-disabled-fg)
+  - name: select-hover
+    state: hover
+    expect: *control-hover
+  - name: select-focus
+    state: focus
+    expect: &ring
+      outline-color: var(--pk-color-secondary)
+      outline-style: solid
+      outline-width: 2px
+  - name: select-disabled
+    state: disabled
+    expect: *control-disabled
+  - name: select-invalid
+    state: invalid
+    expect: &control-invalid
+      border-top-color: var(--pk-color-error)
+  - name: textarea
+    state: rest
+    expect: *field
+  - name: textarea-hover
+    state: hover
+    expect: *control-hover
+  - name: textarea-focus
+    state: focus
+    expect: *ring
+  - name: textarea-disabled
+    state: disabled
+    expect: *control-disabled
+  - name: textarea-invalid
+    state: invalid
+    expect: *control-invalid
+  - name: checkbox-hover
+    state: hover
+    expect: {}
+  - name: checkbox-focus
+    state: focus
+    expect: *ring
+  - name: checkbox-disabled
+    state: disabled
+    expect: {}
+  - name: checkbox-invalid
+    state: invalid
+    expect: {}
+  - name: radio
+    state: rest
+    expect: {}
+  - name: radio-hover
+    state: hover
+    expect: {}
+  - name: radio-focus
+    state: focus
+    expect: *ring
+  - name: radio-disabled
+    state: disabled
+    expect: {}
+  - name: radio-invalid
+    state: invalid
+    expect: {}
+  # --- KIT-052: base elements ---------------------------------------------------------------
+  - name: bullet-list
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      padding-left: 1.5rem
+  - name: code
+    state: rest
+    expect:
+      font-family: var(--pk-font-mono)
+  # --- KIT-052: layout, cards, tiles ----------------------------------------------------------
+  - name: layout
+    state: rest
+    expect: {}
+  - name: cards
+    state: rest
+    expect: {}
+  - name: card
+    selector: '[data-pk-specimen="cards"] [aria-labelledby="pk-sp-card"]'
+    state: rest
+    expect: &card
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-border)
+      border-top-left-radius: var(--pk-radius-box)
+      padding-top: var(--pk-space-5)
+  - name: card-linked
+    selector: '[data-pk-specimen="cards"] [data-pk-linked]'
+    state: rest
+    expect: *card
+  - name: tiles
+    state: rest
+    expect: {}
+  - name: tile-open
+    selector: '[data-pk-specimen="tiles"] [data-pk-state="open"]'
+    state: rest
+    expect: {}
+  - name: tile-no-access
+    selector: '[data-pk-specimen="tiles"] [data-pk-state="no_access"]'
+    state: rest
+    expect: {}
+  - name: tile-stopped
+    selector: '[data-pk-specimen="tiles"] [data-pk-state="stopped"]'
+    state: rest
+    expect: {}
+  # --- KIT-052: lists, badges, counts, description list, menu --------------------------------
+  - name: list
+    state: rest
+    expect: {}
+  - name: list-row
+    selector: '[data-pk-specimen="list"] .pk-list-row'
+    state: rest
+    expect:
+      border-top-color: var(--pk-color-border)
+      padding-top: var(--pk-space-3)
+      padding-left: var(--pk-space-2)
+  - name: badges
+    state: rest
+    expect: {}
+  - name: badge
+    selector: '[data-pk-specimen="badges"] [data-pk-tone="neutral"]'
+    state: rest
+    expect:
+      background-color: var(--pk-color-surface-sunken)
+      color: var(--pk-color-text)
+      padding-left: var(--pk-space-2)
+  - name: badge-error
+    selector: '[data-pk-specimen="badges"] [data-pk-tone="error"]'
+    state: rest
+    expect: {}
+  - name: count
+    selector: '[data-pk-specimen="count"] .pk-count'
+    state: rest
+    expect:
+      background-color: var(--pk-color-nav-active-bg)
+      padding-left: var(--pk-space-2)
+  - name: description-list
+    selector: '[data-pk-specimen="description-list"] .pk-dl'
+    state: rest
+    expect: {}
+  - name: menu-open
+    selector: '[data-pk-specimen="menu-open"] .pk-menu-panel'
+    state: rest
+    expect:
+      background-color: var(--pk-color-surface-raised)
+      border-top-left-radius: var(--pk-radius-box)
+  - name: menu-item
+    selector: '[data-pk-specimen="menu-open"] .pk-menu-item'
+    state: rest
+    expect:
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-3)
+  # --- KIT-052: messages, states, dialogs, welcome ------------------------------------------
+  - name: toast-undo
+    selector: '[data-pk-specimen="toast-undo"] .pk-toast'
+    state: rest
+    expect: *toast
+  - name: alerts
+    state: rest
+    expect: {}
+  - name: alert-info
+    selector: '[data-pk-specimen="alerts"] [data-pk-tone="info"]'
+    state: rest
+    expect: {}
+  - name: alert-warning
+    selector: '[data-pk-specimen="alerts"] [data-pk-tone="warning"]'
+    state: rest
+    expect: {}
+  - name: skeleton
+    selector: '[data-pk-specimen="skeleton"] .pk-skeleton'
+    state: rest
+    expect:
+      background-color: var(--pk-color-surface-hover)
+      border-top-left-radius: var(--pk-radius-btn)
+  - name: dialog-confirm
+    selector: '[data-pk-specimen="dialog-confirm"] dialog'
+    state: rest
+    expect: &open-dialog
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-border)
+      border-top-left-radius: var(--pk-radius-box)
+      padding-top: var(--pk-space-6)
+  - name: dialog-destructive
+    selector: '[data-pk-specimen="dialog-destructive"] dialog'
+    state: rest
+    expect: *open-dialog
+  - name: welcome
+    selector: '[data-pk-specimen="welcome"] .pk-welcome'
+    state: rest
+    expect:
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-left-radius: var(--pk-radius-box)
+      padding-top: var(--pk-space-5)

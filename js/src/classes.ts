@@ -50,6 +50,7 @@ export const classes = {
   sectionDescription: "pk-section-description",
   sectionHead: "pk-section-head",
   skeleton: "pk-skeleton",
+  specimenFrame: "pk-specimen-frame",
   specimenRow: "pk-specimen-row",
   srOnly: "pk-sr-only",
   stack: "pk-stack",

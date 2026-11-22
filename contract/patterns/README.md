@@ -399,7 +399,7 @@ that renders `examples/<id>.<lang>.html` after the normalisation of
 | 5 destructive | `destructive_dialog(object, period)` or `destructive_dialog(count, affected, confirm_name)`, `toast(text, undo_token=…)`, `toast(tone="info", undone=true)` | `pk-dialog`, `pk-field`, `pk-dialog-actions`, `pk-toast` |
 | 6 empty | `empty(text, action, symbol, compact)` | `pk-empty`, `pk-icon` |
 | 7 loading | `loading(state, reference, shapes)` (`loading`, `slow`, `skeleton`, `failed`) | `pk-loading`, `pk-skeleton`, `pk-sr-only`, `pk-error` |
-| 8 error | `error_message(reference, code=… or text={what, consequence, todo})`, `alert(text or stopped, tone)`, `state_page(kind, reference, module, contact)` | `pk-error`, `pk-alert`, `pk-message-text`, `pk-state-page` |
+| 8 error | `error_message(reference, code=… or text={what, consequence, todo})`, `alert(text or stopped, tone)`, `state_page(kind, reference, module, contact, heading)` (`heading=false` inside the shell, whose page header carries the title as `h1`) | `pk-error`, `pk-alert`, `pk-message-text`, `pk-state-page` |
 | 9 datetime | `datetime(value, kind, time_zone)`, `number(value, decimals)` | none (`time`, `data`, `data-pk-weekday`) |
 | layout | `stack(gap)`, `cluster()`, `grid(min)` with a call block, `lead(text)` | `pk-stack`, `pk-cluster`, `pk-grid`, `pk-lead` |
 | section | `section(title, id, count, action, description)`, content in an optional call block | `pk-section-head`, `pk-section-count`, `pk-section-description` |
@@ -408,7 +408,7 @@ that renders `examples/<id>.<lang>.html` after the normalisation of
 | list | `list(label, density)` with `list_row(primary, href, symbol, meta, trail)` in the call block | `pk-list`, `pk-list-row`, `pk-list-symbol`, `pk-list-body`, `pk-list-primary`, `pk-list-meta`, `pk-list-link`, `pk-list-trail` |
 | badge | `badge(text, tone, symbol)`, `count(value)` | `pk-badge`, `pk-count`, `pk-sr-only` |
 | dl | `dl(items)` with (term, value) pairs | `pk-dl` |
-| menu | `menu(items, primary, label)` | `pk-menu`, `pk-menu-panel`, `pk-menu-item`, `pk-actions`, `pk-btn` |
+| menu | `menu(items, primary, label, open)` (`open=true` only for reference pages) | `pk-menu`, `pk-menu-panel`, `pk-menu-item`, `pk-actions`, `pk-btn` |
 | welcome | `welcome(step, total, title, text, id)`, `welcome_target(title, id)` with a call block, `welcome_restart(action)` | `pk-welcome`, `pk-welcome-progress`, `pk-welcome-actions` |
 
 Building blocks used by all of them: `button(label, variant, size, symbol,

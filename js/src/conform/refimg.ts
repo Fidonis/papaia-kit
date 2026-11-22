@@ -51,3 +51,35 @@ export function refimgPath(key: RefimgKey): string {
   if (key.theme !== "light" && key.theme !== "dark") throw new RangeError("theme must be light or dark");
   return `refimg/${key.playwright}/${key.platform}/${key.module}/${key.shot}-${key.theme}.png`;
 }
+
+/** Widths of the reference images of whole pages (Ä-33) and of the design checks; reflow at 320 px. */
+export const DESIGN_VIEWPORTS = {
+  desktop: { width: 1440, height: 900 },
+  phone: { width: 390, height: 844 },
+  reflow: { width: 320, height: 640 },
+} as const;
+
+/** Viewports of the whole-page reference images. */
+export const PAGE_SHOT_VIEWPORTS = { desktop: DESIGN_VIEWPORTS.desktop, phone: DESIGN_VIEWPORTS.phone } as const;
+export type PageShotViewport = keyof typeof PAGE_SHOT_VIEWPORTS;
+
+/** Whole pages photographed in German: the specimen and the composed reference pages. */
+export const PAGE_SHOTS: readonly string[] = ["specimen", "overview", "settings", "list", "state"];
+
+export interface PageShotKey {
+  playwright: string;
+  platform: string;
+  page: string;
+  viewport: PageShotViewport;
+  theme: "light" | "dark";
+}
+
+/** Path of one whole-page reference image relative to the kit root. */
+export function pageShotPath(key: PageShotKey): string {
+  if (!VERSION.test(key.playwright)) throw new RangeError("playwright version must be x.y.z");
+  if (!PLATFORM.test(key.platform)) throw new RangeError("platform must be linux-arm64 or linux-amd64");
+  if (!PAGE_SHOTS.includes(key.page)) throw new RangeError(`page must be one of ${PAGE_SHOTS.join(", ")}`);
+  if (!(key.viewport in PAGE_SHOT_VIEWPORTS)) throw new RangeError("viewport must be desktop or phone");
+  if (key.theme !== "light" && key.theme !== "dark") throw new RangeError("theme must be light or dark");
+  return `refimg/${key.playwright}/${key.platform}/pages/${key.page}-${key.viewport}-${key.theme}.png`;
+}

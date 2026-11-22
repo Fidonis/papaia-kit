@@ -10,15 +10,54 @@ generated `specimen-expected.<theme>.json`.
 ## Required elements
 
 Every element of `specimen.yaml` carries `data-pk-specimen="<name>"`, exactly
-once, except `heading-1`, which is the page's only `h1` in `page-header`
-(selector in the file). The names cover: buttons primary, secondary and danger
-at rest, primary with keyboard focus (`button-primary-focus`) and disabled;
-text field at rest, with focus and with an error (`aria-invalid="true"`);
-select; checkbox; table head and body cell; dialog; toast in the four tones
-success, info, warning, error; empty and loading state; error message
-(pattern 8); headings 1 to 3; body text; link; date/time (pattern 9, the
-values of PLT-76-A8) and number. A page may carry more elements of its own;
-`pk-conform` reports every unknown `data-pk-specimen` name.
+once, except `heading-1`, which is the page's only `h1` in `page-header`, and
+the elements whose selector starts with the hook of another element: the kit's
+macros write no hooks, so a section carries the hook and the component inside
+it is found by an attribute or class selector (for example
+`[data-pk-specimen="tiles"] [data-pk-state="no_access"]`). The page has
+sections for:
+
+- buttons primary, secondary, danger and ghost at rest, primary, secondary and
+  danger under the pointer (`-hover`), primary with keyboard focus, primary
+  and secondary disabled, small (`button-small`) and symbol-only
+  (`button-icon-only`);
+- every control type (`input`, `select`, `textarea`, `checkbox`, `radio`) in
+  the states rest, hover, focus, disabled and invalid (`<control>-<state>`;
+  the invalid text field keeps its name `input-error`);
+- base elements: headings 1 to 3, body text, link, bullet list, `code`,
+  date/time (pattern 9, the values of PLT-76-A8) and number;
+- layout (stack, cluster, grid, lead), cards (plain and linked) and module
+  tiles in the three states open, no access and stopped;
+- list rows, badges (`badge`, `badge-error`), count, description list and the
+  actions menu open (`menu-open`, `menu-item`);
+- toasts in the four tones and with undo (`toast-undo`), alerts in the four
+  tones, empty, loading and skeleton state, error message (pattern 8);
+- table head and body cell; the closed dialog (`dialog`); the confirmation
+  and the destructive dialog drawn open in place (`dialog-confirm`,
+  `dialog-destructive`); the welcome.
+
+A page may carry more elements of its own; `pk-conform` reports every unknown
+`data-pk-specimen` name.
+
+## Composed reference pages
+
+`contract/examples/pages/{overview,settings,list,state}.{de,en}.html` show how
+a real page of a module looks: rendered only from the macros of
+`pk/components.html`, in the shell of the reference input with the test
+branding, module Mein Bereich, synthetic data.
+
+| Page | Content |
+|---|---|
+| `overview` | module tiles in the three states, task list with count and due weekday, group cards |
+| `settings` | error summary, fieldsets, checkbox and radio groups, select, an ordered choice with up and down buttons, form actions |
+| `list` | lead, table with an actions menu per row and a pager; one primary action and the menu in `page-header` |
+| `state` | not found (the page header carries the title), empty state with one action |
+
+`papaia-kit specimen page --page <name> [--lang de|en] [--theme light|dark]`
+prints one page; `papaia-kit specimen pages` writes the files and `--check`
+names every file that differs (part of `make check`). The pages pass the
+design checks of `design-review.md` in both themes and widths; they are the
+visual target of a module pull request.
 
 The kit's reference content is `papaia_kit.ui.specimen.specimen_body(lang)`;
 Jinja2 modules mount it inside their shell unchanged. React consoles render
@@ -32,8 +71,10 @@ their own components with the same hooks. `papaia-kit specimen page --module
 `padding-left`, `opacity`, and for elements in state `focus` the outline
 (`outline-color`, `outline-style`, `outline-width`, `outline-offset`). Each
 element lists the properties it is checked on; an empty list checks presence
-only. Elements in state `focus` are focused before reading, and every
-transition has ended before any value is read.
+only. Elements in state `focus` are focused before reading, elements in state
+`hover` are read under the pointer (one at a time, pointer and focus removed
+afterwards), elements in state `invalid` carry `aria-invalid="true"` and are
+read at rest, and every transition has ended before any value is read.
 
 Besides the elements, `pk-conform` reads every `--pk-*` custom property of
 `:root` and compares it with the token file.
@@ -77,6 +118,13 @@ both themes; the current module's name masked. Path:
 within the same platform. A pixel differs when its YIQ distance exceeds 0.1 and
 it is not an anti-aliased edge pixel; a shot matches when at most 0.5 % of its
 pixels differ.
+
+Whole pages: the specimen page and the four composed pages in German, at
+1440 × 900 and 390 × 844 (`desktop`, `phone`), both themes, full page, in the
+shell of module Mein Bereich. Path:
+`refimg/<playwright-version>/<os>-<arch>/pages/<page>-<viewport>-<theme>.png`.
+`make shots` renders the same images into the untracked folder `shots/` for a
+local review; they are never reference images.
 
 Reference images are made only in a kit release, from the reference specimen
 page with the test branding of `shell/inputs/branding/` (`make refimg

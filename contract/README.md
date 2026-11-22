@@ -16,7 +16,8 @@ disagree, the schema wins and the prose is corrected.
 | [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
 | [`shell/shell.md`](shell/shell.md): markup contract of the shell (zones, measures, switcher, account menu), reference inputs and expected outputs, [`shell/normalize.md`](shell/normalize.md) | `shell/input.schema.json` (`papaia.shell-input/1`) |
 | [`pages.md`](pages.md): named targets, return parameter `from`, delegation targets, page list from module parts, administration map, places that depend on another module | `pages.schema.json`, `admin-map.schema.json`, `depends-on.schema.json` |
-| [`specimen.md`](specimen.md): specimen page `/_kit/specimen`, comparison rule, structure checks, reference images, accessibility baseline (`pk-conform`, `pk-audit`) | `specimen.yaml` (`papaia.specimen/1`), `specimen-expected.<theme>.json` (generated) |
+| [`specimen.md`](specimen.md): specimen page `/_kit/specimen`, composed reference pages, comparison rule, structure checks, reference images, accessibility baseline (`pk-conform`, `pk-audit`) | `specimen.yaml` (`papaia.specimen/1`), `specimen-expected.<theme>.json` (generated), `examples/pages/<page>.<lang>.html` (generated) |
+| [`design-review.md`](design-review.md): design checks `pk-conform --design` and the review list for module pull requests | composed pages in `examples/pages/` |
 | [`base.md`](base.md): base layer `pk.base` for plain content elements and form controls in `#pk-main`, derived state colours, fixture page | `base.yaml` (`papaia.base/1`), `base-expected.<theme>.json` (generated) |
 | [`assertion.md`](assertion.md): module context assertion `X-Papaia-Module-Context`, server modes `off`/`log`/`enforce` | `error.v1` (rejections) |
 

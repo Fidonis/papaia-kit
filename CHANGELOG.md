@@ -9,6 +9,34 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Design checks `pk-conform --design --page PATH …` for any page of a module
+  (interface spec 3.8, UXB-P12; PLT-83, PLT-75): no text in a font outside the
+  kit's, vertical gaps between siblings in `#pk-main` only in multiples of
+  0.25rem, no two interactive elements closer than 8 px, at most one primary
+  button in `page-header`, paragraph lines of at most 80 characters, no
+  horizontal scroll at 320 px, and the axe run without critical or serious
+  findings, both themes, at 1440 × 900 and 390 × 844. Review list for module
+  pull requests in `contract/design-review.md`.
+- Composed reference pages `contract/examples/pages/{overview,settings,list,state}.{de,en}.html`,
+  rendered from the macros with the test branding and synthetic data;
+  `papaia-kit specimen page --page <name>` prints one, `papaia-kit specimen
+  pages [--check]` writes or checks the files.
+- Specimen page `/_kit/specimen` extended: base elements, layout, cards,
+  tiles in three states, list rows, badges, count, description list, actions
+  menu open, toast with undo, alerts, skeleton, confirmation and destructive
+  dialog drawn open, welcome, ghost, small and symbol-only buttons, and every
+  control type in the states rest, hover, focus, disabled and invalid.
+  `contract/specimen.yaml` knows the states `hover` and `invalid` and
+  selectors inside the hook of another element; expected values regenerated.
+- Whole-page reference images of the specimen and the composed pages at
+  1440 × 900 and 390 × 844, both themes, German, under
+  `refimg/<playwright>/<platform>/pages/` (kit release only); `make shots`
+  renders them into the untracked folder `shots/` for a local review.
+- `make check`: every generated contract file is current (specimen and base
+  expected values, composed pages); part of `make lint`.
+- Macros: `menu(…, open=true)` for reference pages, `state_page(…,
+  heading=false)` inside the shell, whose page header carries the `h1`.
+
 - Jinja2 macros of the patterns and components (interface spec 3.1, 3.5, 3.7;
   PLT-76, PLT-75, PLT-83): `papaia_kit/ui/templates/pk/components.html` with
   `button`, `icon`, `form`, `field` (text, email, search, number, date, time,
@@ -131,6 +159,16 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   into `surface-raised`, 10 % light, 16 % dark; light `#e8f1f5`, `#e7f1ed`,
   `#f3efe8`, `#f9ecec`; dark `#1f2f3b`, `#1f352e`, `#373021`, `#3a2628`) and
   `--pk-shadow-md`; 32 new contrast pairs (106 in all, all pass).
+
+### Fixed
+
+- `code`, `kbd`, `samp` and `pre` in the content area use `--pk-font-mono`
+  instead of the browser's monospace (found by the extended specimen).
+- Checkboxes and radios inside `.pk-field` no longer get the size and padding
+  of text controls, so they stay on the text line of their label; choices of
+  one group stand 0.5rem apart (found by the design checks).
+- `.pk-table-scroll` is the containing block of the hidden texts of its table,
+  so they no longer widen the page at 320 px (found by the design checks).
 
 ### Changed
 

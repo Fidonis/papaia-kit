@@ -130,8 +130,8 @@ test("axe on the reference specimen: no critical or serious violation beyond the
 });
 
 test("axe: a seeded field without label in the content blocks", async () => {
-  const seeded = (h: string) => h.replace('<label for="pk-sp-name">', '<label for="pk-sp-none">');
+  const seeded = (h: string) => h.replace('<label for="pk-sp-input-rest">', '<label for="pk-sp-none">');
   const result = evaluateAxe(await audit(seeded), []);
   assert.equal(result.ok, false);
-  assert.ok(result.blocking.some((v) => v.id === "label" && v.targets?.includes("#pk-sp-name")), JSON.stringify(result.blocking));
+  assert.ok(result.blocking.some((v) => v.id === "label" && v.targets?.includes("#pk-sp-input-rest")), JSON.stringify(result.blocking));
 });

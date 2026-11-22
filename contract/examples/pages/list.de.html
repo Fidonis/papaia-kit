@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="papaia-kit" content="0.1.5">
+  <title>Rechnungen – Mein Bereich – Musterfirma</title>
+  <link rel="stylesheet" href="/_kit/0.1.5/css/papaia-kit.css">
+  <script src="/_kit/0.1.5/js/shell.js" defer></script>
+</head>
+<body class="pk-body">
+  <a class="pk-skip" href="#pk-main">Zum Inhalt springen</a>
+  <div class="pk-shell" data-pk-sidebar="pinned">
+    <aside id="pk-sidebar" class="pk-sidebar">
+      <div class="pk-brand" data-pk-zone="brand">
+        <a href="https://me.example.test/" aria-label="Musterfirma, Übersicht">
+          <img class="pk-brand-logo" src="/_kit/brand/logo?v=b5f666abb822cbc4e68ee26010009e304d7a6b8796760edfd7ab9b17fc3a6891" alt="">
+          <span class="pk-brand-text">
+            <span class="pk-brand-name">Musterfirma</span>
+            <span class="pk-brand-suffix">Testinstallation</span>
+          </span>
+        </a>
+      </div>
+      <details class="pk-switcher" data-pk-zone="switcher">
+        <summary aria-label="Modul wechseln, aktuell: Mein Bereich">
+          <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-me"></use></svg>
+          <span class="pk-label">Mein Bereich</span>
+          <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-chevron=""><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-chevron-down"></use></svg>
+        </summary>
+        <ul>
+          <li>
+            <a href="https://chat.example.test/" target="_blank" rel="noopener">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-chat"></use></svg>
+              <span class="pk-label">Chat (öffnet in neuem Tab)</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://studio.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-studio"></use></svg>
+              <span class="pk-label">Studio</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://data.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-data"></use></svg>
+              <span class="pk-label">Data</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://flow.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-flow"></use></svg>
+              <span class="pk-label">Flow</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://assistant.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-assistant"></use></svg>
+              <span class="pk-label">Assistant</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://me.example.test/" aria-current="page">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-me"></use></svg>
+              <span class="pk-label">Mein Bereich</span>
+              <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-current-mark=""><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-check"></use></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://manager.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-manager"></use></svg>
+              <span class="pk-label">Manager</span>
+            </a>
+          </li>
+        </ul>
+      </details>
+      <nav class="pk-nav" data-pk-zone="nav" aria-label="Mein Bereich">
+        <ul>
+          <li><a href="/"><span class="pk-label">Übersicht</span></a></li>
+        </ul>
+        <h2 id="pk-nav-g1" class="pk-nav-group">Arbeiten</h2>
+        <ul aria-labelledby="pk-nav-g1">
+          <li>
+            <a href="/invoices" aria-current="page">
+              <span class="pk-label">Rechnungen</span>
+            </a>
+          </li>
+          <li>
+            <a href="/settings">
+              <span class="pk-label">Einstellungen</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <div class="pk-footer" data-pk-zone="footer">
+        <form method="post" action="/_kit/sidebar">
+          <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+          <button type="submit" name="sidebar" value="collapsed" aria-controls="pk-sidebar">
+            <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-sidebar-collapse"></use></svg>
+            <span class="pk-label">Seitenleiste einklappen</span>
+          </button>
+        </form>
+        <form method="post" action="/_kit/appearance">
+          <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+          <button type="submit" name="appearance" value="dark">
+            <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-moon"></use></svg>
+            <span class="pk-label">Dunkler Modus</span>
+          </button>
+        </form>
+        <details class="pk-account">
+          <summary aria-label="Kontomenü für Anna Beispiel">
+            <span class="pk-label">Kontomenü für Anna Beispiel</span>
+          </summary>
+          <ul>
+            <li>
+              <details class="pk-language">
+                <summary>
+                  <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-language"></use></svg>
+                  <span class="pk-label">Sprache</span>
+                </summary>
+                <ul>
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                      <button type="submit" name="language" value="browser" aria-current="true">Automatisch (Deutsch)</button>
+                    </form>
+                  </li>
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                      <button type="submit" name="language" value="de">Deutsch</button>
+                    </form>
+                  </li>
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                      <button type="submit" name="language" value="en">English</button>
+                    </form>
+                  </li>
+                </ul>
+              </details>
+            </li>
+            <li><a href="https://me.example.test/">Mein Bereich</a></li>
+            <li><a href="/help">Hilfe</a></li>
+            <li>
+              <form method="post" action="/auth/logout">
+                <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                <button type="submit">Abmelden</button>
+              </form>
+            </li>
+          </ul>
+        </details>
+      </div>
+      <a class="pk-drawer-close" href="#pk-main">Schließen</a>
+    </aside>
+    <div class="pk-content">
+      <header class="pk-page-header" data-pk-zone="page-header">
+        <div class="pk-page-header-inner">
+          <a class="pk-menu-button" href="#pk-sidebar" aria-controls="pk-sidebar">
+            <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-menu"></use></svg>
+            <span class="pk-label">Navigation</span>
+          </a>
+          <div class="pk-page-heading">
+            <nav class="pk-breadcrumb" aria-label="Brotkrume">
+              <ol>
+                <li><a href="/">Übersicht</a></li>
+                <li><span>Rechnungen</span></li>
+              </ol>
+            </nav>
+            <h1>Rechnungen</h1>
+          </div>
+          <div class="pk-actions">
+            <a class="pk-btn" data-pk-variant="primary" href="/invoices/new">Rechnung erfassen</a>
+            <details class="pk-menu">
+              <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Weitere Aktionen"><svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-ellipsis"></use></svg></summary>
+              <ul class="pk-menu-panel">
+                <li><a class="pk-menu-item" href="/invoices/export">Als CSV exportieren</a></li>
+              </ul>
+            </details>
+          </div>
+        </div>
+      </header>
+      <main id="pk-main" tabindex="-1"><p class="pk-lead">Eingegangene Rechnungen, die nächste Fälligkeit zuerst.</p>
+<div class="pk-table-scroll" tabindex="0" aria-label="Rechnungen">
+<table class="pk-table"><thead><tr><th scope="col">Nummer</th><th scope="col">Lieferant</th><th scope="col">Fällig am</th><th scope="col" class="pk-num">Betrag (EUR)</th><th scope="col"><span class="pk-sr-only">Weitere Aktionen</span></th></tr></thead><tbody><tr>
+<td><a href="/invoices/2026-0042">2026-0042</a></td>
+<td>Bürobedarf Muster GmbH</td>
+<td><span data-pk-weekday>Mo.</span>, <time datetime="2026-03-09T12:00:00+01:00">09.03.2026, 12:00</time></td>
+<td class="pk-num"><data value="1249.90">1.249,90</data></td>
+<td><details class="pk-menu">
+<summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Weitere Aktionen für 2026-0042"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="ellipsis"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-ellipsis"></use></svg></summary>
+<ul class="pk-menu-panel"><li><a class="pk-menu-item" href="/invoices/2026-0042">Öffnen</a></li><li><form method="post" action="/invoices/2026-0042/delete"><input type="hidden" name="pk_csrf" value="csrf-reference-input-0001"><button type="submit" class="pk-menu-item" data-pk-destructive>Löschen</button></form></li></ul>
+</details></td>
+</tr>
+<tr>
+<td><a href="/invoices/2026-0043">2026-0043</a></td>
+<td>Druckerei Beispiel</td>
+<td><span data-pk-weekday>Do.</span>, <time datetime="2026-03-12T12:00:00+01:00">12.03.2026, 12:00</time></td>
+<td class="pk-num"><data value="86.5">86,50</data></td>
+<td><details class="pk-menu">
+<summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Weitere Aktionen für 2026-0043"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="ellipsis"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-ellipsis"></use></svg></summary>
+<ul class="pk-menu-panel"><li><a class="pk-menu-item" href="/invoices/2026-0043">Öffnen</a></li><li><form method="post" action="/invoices/2026-0043/delete"><input type="hidden" name="pk_csrf" value="csrf-reference-input-0001"><button type="submit" class="pk-menu-item" data-pk-destructive>Löschen</button></form></li></ul>
+</details></td>
+</tr>
+<tr>
+<td><a href="/invoices/2026-0044">2026-0044</a></td>
+<td>Reinigung Sauber &amp; Co.</td>
+<td><span data-pk-weekday>Mo.</span>, <time datetime="2026-03-16T12:00:00+01:00">16.03.2026, 12:00</time></td>
+<td class="pk-num"><data value="420">420,00</data></td>
+<td><details class="pk-menu">
+<summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Weitere Aktionen für 2026-0044"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="ellipsis"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-ellipsis"></use></svg></summary>
+<ul class="pk-menu-panel"><li><a class="pk-menu-item" href="/invoices/2026-0044">Öffnen</a></li><li><form method="post" action="/invoices/2026-0044/delete"><input type="hidden" name="pk_csrf" value="csrf-reference-input-0001"><button type="submit" class="pk-menu-item" data-pk-destructive>Löschen</button></form></li></ul>
+</details></td>
+</tr>
+</tbody>
+</table>
+</div><nav class="pk-pager" aria-label="Seiten der Rechnungen">
+<p data-pk-range>1–3 von 42</p><a class="pk-btn" data-pk-variant="ghost" aria-disabled="true">Vorherige Seite</a><a class="pk-btn" data-pk-variant="ghost" href="/invoices?page=2">Nächste Seite</a></nav></main>
+      <div id="pk-toasts">
+        <div role="status"></div>
+        <div role="alert"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

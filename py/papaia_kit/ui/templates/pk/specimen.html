@@ -1,42 +1,130 @@
-{#- Reference content of /_kit/specimen (contract/specimen.md); goes into main. -#}
+{#- Reference content of /_kit/specimen (contract/specimen.md); goes into main.
+    Rendered with pk_lang and pk_csrf in the context (papaia_kit.ui.specimen.specimen_body). -#}
+{%- import "pk/components.html" as pk with context -%}
 {%- macro symbol(sprite, name, size=None, spin=False) -%}
 <svg class="pk-icon"{% if size %} data-pk-size="{{ size }}"{% endif %}{% if spin %} data-pk-spin{% endif %} aria-hidden="true" focusable="false"><use href="{{ sprite }}#pk-icon-{{ name }}"></use></svg>
 {%- endmacro -%}
+{%- macro hook(name) -%}
+data-pk-specimen="{{ name }}"
+{%- endmacro -%}
+{%- macro control(t, kind, state) -%}
+{%- set name = kind if state == "rest" else ("input-error" if kind == "input" and state == "invalid" else kind ~ "-" ~ state) -%}
+{%- set id = "pk-sp-" ~ kind ~ "-" ~ state -%}
+{%- set label = t["control_" ~ kind] ~ " (" ~ t["state_" ~ state] ~ ")" -%}
+{%- set attrs %}id="{{ id }}" {{ hook(name) }}{% if state == "disabled" %} disabled{% endif %}{% if state == "invalid" %} aria-invalid="true" aria-describedby="{{ id }}-error"{% endif %}{% endset -%}
+<div class="pk-field">
+{%- if kind in ("checkbox", "radio") %}
+<label for="{{ id }}"><input type="{{ kind }}" name="{{ id }}" {{ attrs }}> {{ label }}</label>
+{%- else %}
+<label for="{{ id }}">{{ label }}</label>
+{%- if kind == "select" %}
+<select {{ attrs }}><option value="de">{{ t.option_de }}</option><option value="en">{{ t.option_en }}</option></select>
+{%- elif kind == "textarea" %}
+<textarea {{ attrs }}>{{ t.body }}</textarea>
+{%- else %}
+<input type="text" {{ attrs }}>
+{%- endif %}
+{%- endif %}
+{%- if state == "invalid" %}
+<p id="{{ id }}-error" class="pk-field-error">{{ t.field_error_text }}</p>
+{%- endif %}
+</div>
+{%- endmacro -%}
 {%- macro specimen(t, moment, number, sprite, fixed) -%}
 <section aria-labelledby="pk-sp-buttons">
-<h2 id="pk-sp-buttons" class="pk-h2" data-pk-specimen="heading-2">{{ t.buttons }}</h2>
+<h2 id="pk-sp-buttons" class="pk-h2" {{ hook("heading-2") }}>{{ t.buttons }}</h2>
 <p class="pk-specimen-row">
-<button type="button" class="pk-btn" data-pk-variant="primary" data-pk-specimen="button-primary">{{ t.primary }}</button>
-<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-specimen="button-secondary">{{ t.secondary }}</button>
-<button type="button" class="pk-btn" data-pk-variant="danger" data-pk-specimen="button-danger">{{ t.danger }}</button>
-<button type="button" class="pk-btn" data-pk-variant="primary" data-pk-specimen="button-primary-focus">{{ t.focus }}</button>
-<button type="button" class="pk-btn" data-pk-variant="primary" disabled data-pk-specimen="button-primary-disabled">{{ t.disabled }}</button>
+<button type="button" class="pk-btn" data-pk-variant="primary" {{ hook("button-primary") }}>{{ t.primary }}</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" {{ hook("button-secondary") }}>{{ t.secondary }}</button>
+<button type="button" class="pk-btn" data-pk-variant="danger" {{ hook("button-danger") }}>{{ t.danger }}</button>
+<button type="button" class="pk-btn" data-pk-variant="ghost" {{ hook("button-ghost") }}>{{ t.ghost }}</button>
+</p>
+<p class="pk-specimen-row">
+<button type="button" class="pk-btn" data-pk-variant="primary" {{ hook("button-primary-hover") }}>{{ t.primary }} ({{ t.state_hover }})</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" {{ hook("button-secondary-hover") }}>{{ t.secondary }} ({{ t.state_hover }})</button>
+<button type="button" class="pk-btn" data-pk-variant="danger" {{ hook("button-danger-hover") }}>{{ t.danger }} ({{ t.state_hover }})</button>
+<button type="button" class="pk-btn" data-pk-variant="primary" {{ hook("button-primary-focus") }}>{{ t.focus }}</button>
+</p>
+<p class="pk-specimen-row">
+<button type="button" class="pk-btn" data-pk-variant="primary" disabled {{ hook("button-primary-disabled") }}>{{ t.disabled }}</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" disabled {{ hook("button-secondary-disabled") }}>{{ t.secondary }} ({{ t.state_disabled }})</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-size="sm" {{ hook("button-small") }}>{{ t.small }}</button>
+<button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="{{ t.edit }}" {{ hook("button-icon-only") }}>{{ symbol(sprite, "pencil") }}</button>
 </p>
 </section>
 <section aria-labelledby="pk-sp-fields">
-<h3 id="pk-sp-fields" class="pk-h3" data-pk-specimen="heading-3">{{ t.fields }}</h3>
-<div class="pk-field"><label for="pk-sp-name">{{ t.field }}</label>
-<input id="pk-sp-name" type="text" required aria-required="true" data-pk-specimen="input"></div>
-<div class="pk-field"><label for="pk-sp-search">{{ t.field_focus }}</label>
-<input id="pk-sp-search" type="search" data-pk-specimen="input-focus"></div>
-<div class="pk-field"><label for="pk-sp-mail">{{ t.field_error }}</label>
-<input id="pk-sp-mail" type="email" required aria-required="true" aria-invalid="true" aria-describedby="pk-sp-mail-error" data-pk-specimen="input-error">
-<p id="pk-sp-mail-error" class="pk-field-error">{{ t.field_error_text }}</p></div>
-<div class="pk-field"><label for="pk-sp-lang">{{ t.select }}</label>
-<select id="pk-sp-lang" data-pk-specimen="select"><option value="de">{{ t.option_de }}</option><option value="en">{{ t.option_en }}</option></select></div>
-<p><input id="pk-sp-remind" type="checkbox" data-pk-specimen="checkbox"> <label for="pk-sp-remind">{{ t.checkbox }}</label></p>
+<h3 id="pk-sp-fields" class="pk-h3" {{ hook("heading-3") }}>{{ t.fields }}</h3>
+{% for kind in ("input", "select", "textarea", "checkbox", "radio") %}
+<fieldset>
+<legend>{{ t["control_" ~ kind] }}</legend>
+{% for state in ("rest", "hover", "focus", "disabled", "invalid") %}
+{{ control(t, kind, state) }}
+{% endfor %}
+</fieldset>
+{% endfor %}
+</section>
+<section aria-labelledby="pk-sp-text">
+<h2 id="pk-sp-text" class="pk-h2">{{ t.text }}</h2>
+<p {{ hook("body-text") }}>{{ t.body }}</p>
+<p><a class="pk-link" href="/help" {{ hook("link") }}>{{ t.link }}</a></p>
+<ul {{ hook("bullet-list") }}>
+<li>{{ t.row1 }}</li>
+<li>{{ t.row2 }}</li>
+</ul>
+<p>{{ t.code_label }} <code {{ hook("code") }}>PK-SPECIMEN-0002</code></p>
+<p>{% if moment.weekday %}<span data-pk-weekday>{{ moment.weekday }}</span>{{ moment.weekday_separator }}{% endif %}<time datetime="{{ moment.iso }}" {{ hook("datetime") }}>{{ moment.stamp }}</time></p>
+<p><span class="pk-num" {{ hook("number") }}>{{ number }}</span></p>
+</section>
+<section aria-labelledby="pk-sp-layout">
+<h2 id="pk-sp-layout" class="pk-h2">{{ t.layout }}</h2>
+<div {{ hook("layout") }}>
+{% call pk.stack() %}
+{{ pk.lead(t.lead) }}
+{% call pk.cluster() %}{{ pk.badge(t.state_open) }}{{ pk.badge(t.state_done, tone="success") }}{% endcall %}
+{% endcall %}
+</div>
+<div {{ hook("cards") }}>
+{% call pk.grid() %}
+{% call pk.card(t.card_title, "pk-sp-card", foot=t.card_foot) %}<p>{{ t.card_text }}</p>{% endcall %}
+{% call pk.card(t.card_linked, "pk-sp-card-linked", href="/groups/finance") %}<p>{{ t.card_text }}</p>{% endcall %}
+{% endcall %}
+</div>
+<div {{ hook("tiles") }}>
+{{ pk.tiles([
+  {"state": "open", "name": "Flow", "symbol": "flow", "href": "/flow/", "purpose": t.tile_purpose, "example": t.tile_example},
+  {"state": "no_access", "name": "Data", "symbol": "data", "contact": t.tile_contact},
+  {"state": "stopped", "name": "Studio", "symbol": "studio"},
+]) }}
+</div>
+</section>
+<section aria-labelledby="pk-sp-lists">
+<h2 id="pk-sp-lists" class="pk-h2">{{ t.lists }}</h2>
+<div {{ hook("list") }}>
+{% call pk.list(t.table) %}
+{{ pk.list_row(t.row1, href="/tasks/1", symbol="clock", meta=moment.stamp) }}
+{{ pk.list_row(t.row2, symbol="calendar", trail=t.state_done) }}
+{% endcall %}
+</div>
+<p class="pk-specimen-row" {{ hook("badges") }}>{{ pk.badge(t.state_open) }} {{ pk.badge(t.badge_error, tone="error", symbol="circle-x") }} {{ pk.badge(t.state_done, tone="success") }}</p>
+<p {{ hook("count") }}>{{ t.tasks }} {{ pk.count(3) }}</p>
+<div {{ hook("description-list") }}>
+{{ pk.dl([(t.col_name, t.row1), (t.col_state, t.state_open), (t.col_count, "3")]) }}
+</div>
+<div class="pk-specimen-frame" data-pk-frame="menu" {{ hook("menu-open") }}>
+{{ pk.menu([{"label": t.menu_export, "href": "/tasks/export"}, {"label": t.danger, "href": "/tasks/done/delete", "post": true, "destructive": true}], open=true) }}
+</div>
 </section>
 <div class="pk-table-scroll" tabindex="0" role="region" aria-label="{{ t.table }}">
 <table class="pk-table">
-<thead><tr><th scope="col" data-pk-specimen="table-head">{{ t.col_name }}</th><th scope="col">{{ t.col_state }}</th><th scope="col" class="pk-num">{{ t.col_count }}</th></tr></thead>
+<thead><tr><th scope="col" {{ hook("table-head") }}>{{ t.col_name }}</th><th scope="col">{{ t.col_state }}</th><th scope="col" class="pk-num">{{ t.col_count }}</th></tr></thead>
 <tbody>
-<tr><td data-pk-specimen="table-cell">{{ t.row1 }}</td><td>{{ t.state_open }}</td><td class="pk-num">3</td></tr>
+<tr><td {{ hook("table-cell") }}>{{ t.row1 }}</td><td>{{ t.state_open }}</td><td class="pk-num">3</td></tr>
 <tr><td>{{ t.row2 }}</td><td>{{ t.state_done }}</td><td class="pk-num">1</td></tr>
 <tr><td>{{ t.row3 }}</td><td>{{ t.state_open }}</td><td class="pk-num">12</td></tr>
 </tbody>
 </table>
 </div>
-<dialog class="pk-dialog" aria-labelledby="pk-sp-dialog-title" aria-describedby="pk-sp-dialog-text" data-pk-specimen="dialog">
+<dialog class="pk-dialog" aria-labelledby="pk-sp-dialog-title" aria-describedby="pk-sp-dialog-text" {{ hook("dialog") }}>
 <h2 id="pk-sp-dialog-title">{{ t.dialog_title }}</h2>
 <p id="pk-sp-dialog-text">{{ t.dialog_text }}</p>
 <form method="dialog" class="pk-dialog-actions"><button class="pk-btn" data-pk-variant="secondary" value="cancel" autofocus>{{ t.secondary }}</button></form>
@@ -44,25 +132,37 @@
 <section aria-labelledby="pk-sp-messages">
 <h2 id="pk-sp-messages" class="pk-h2">{{ t.messages }}</h2>
 {% for tone, name in (("success", "circle-check"), ("info", "info"), ("warning", "warning"), ("error", "circle-x")) %}
-<div class="pk-toast" data-pk-tone="{{ tone }}" data-pk-specimen="toast-{{ tone }}">{{ symbol(sprite, name) }}<p class="pk-message-text">{{ t["toast_" ~ tone] }}</p><button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="{{ fixed.close_message }}">{{ symbol(sprite, "close") }}</button></div>
+<div class="pk-toast" data-pk-tone="{{ tone }}" {{ hook("toast-" ~ tone) }}>{{ symbol(sprite, name) }}<p class="pk-message-text">{{ t["toast_" ~ tone] }}</p><button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="{{ fixed.close_message }}">{{ symbol(sprite, "close") }}</button></div>
 {% endfor %}
+<div {{ hook("toast-undo") }}>{{ pk.toast(t.toast_deleted, undo_token="pk-specimen-undo-0001", undo_action="/tasks/undo") }}</div>
+<div class="pk-stack" data-pk-gap="sm" {{ hook("alerts") }}>
+{% for tone in ("info", "success", "warning", "error") %}
+{{ pk.alert(t["toast_" ~ tone], tone=tone) }}
+{% endfor %}
+</div>
 </section>
 <section aria-labelledby="pk-sp-states">
 <h2 id="pk-sp-states" class="pk-h2">{{ t.states }}</h2>
-<div class="pk-empty" data-pk-state="empty" data-pk-specimen="empty">{{ symbol(sprite, "inbox", size="lg") }}<p>{{ t.empty }}</p></div>
-<div class="pk-loading" data-pk-state="loading" aria-busy="true" data-pk-specimen="loading">{{ symbol(sprite, "loader", spin=True) }}<p>{{ t.loading }}</p></div>
-<div class="pk-error" role="alert" data-pk-specimen="error">
+<div class="pk-empty" data-pk-state="empty" {{ hook("empty") }}>{{ symbol(sprite, "inbox", size="lg") }}<p>{{ t.empty }}</p></div>
+<div class="pk-loading" data-pk-state="loading" aria-busy="true" {{ hook("loading") }}>{{ symbol(sprite, "loader", spin=True) }}<p>{{ t.loading }}</p></div>
+<div {{ hook("skeleton") }}>{{ pk.loading("skeleton", shapes=["line", "line", "card"]) }}</div>
+<div class="pk-error" role="alert" {{ hook("error") }}>
 {{ symbol(sprite, "circle-x") }}
 <p data-pk-part="what">{{ t.error_what }} <span data-pk-part="consequence">{{ t.error_consequence }}</span></p>
 <p data-pk-part="todo">{{ t.error_todo }}</p>
 <p data-pk-part="id">{{ t.error_id }} <code>PK-SPECIMEN-0001</code> <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">{{ symbol(sprite, "copy") }}{{ fixed.copy_reference }}</button></p>
 </div>
 </section>
-<section aria-labelledby="pk-sp-text">
-<h2 id="pk-sp-text" class="pk-h2">{{ t.text }}</h2>
-<p data-pk-specimen="body-text">{{ t.body }}</p>
-<p><a class="pk-link" href="/help" data-pk-specimen="link">{{ t.link }}</a></p>
-<p>{% if moment.weekday %}<span data-pk-weekday>{{ moment.weekday }}</span>{{ moment.weekday_separator }}{% endif %}<time datetime="{{ moment.iso }}" data-pk-specimen="datetime">{{ moment.stamp }}</time></p>
-<p><span class="pk-num" data-pk-specimen="number">{{ number }}</span></p>
+<section aria-labelledby="pk-sp-dialogs">
+<h2 id="pk-sp-dialogs" class="pk-h2">{{ t.dialogs }}</h2>
+<div class="pk-specimen-frame" {{ hook("dialog-confirm") }}>
+{{ pk.confirm_dialog("Paperless", t.confirm_function, t.confirm_object, id="pk-sp-confirm", action="/actions/confirm") }}
+</div>
+<div class="pk-specimen-frame" {{ hook("dialog-destructive") }}>
+{{ pk.destructive_dialog(t.row3, id="pk-sp-delete", period=t.restore_period, action="/reports/3/delete") }}
+</div>
 </section>
+<div {{ hook("welcome") }}>
+{{ pk.welcome(1, 3, t.welcome_title, t.welcome_text, "pk-sp-welcome") }}
+</div>
 {%- endmacro -%}

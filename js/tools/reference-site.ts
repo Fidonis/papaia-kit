@@ -50,6 +50,17 @@ export function renderComponents(kitDir: string, lang: "de" | "en"): string {
   return run.stdout;
 }
 
+/** A composed reference page (papaia-kit specimen page --page). */
+export function renderComposed(kitDir: string, page: string, lang: "de" | "en"): string {
+  const run = spawnSync("uv", ["run", "--locked", "papaia-kit", "specimen", "page", "--page", page, "--lang", lang, "--theme", "light"], {
+    cwd: kitDir,
+    encoding: "utf-8",
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (run.status !== 0) throw new Error(`papaia-kit specimen page --page ${page} failed: ${run.stderr}`);
+  return run.stdout;
+}
+
 /** Serve one specimen document (optionally changed by `transform`) and dist/ of the kit. */
 export async function startReferenceSite(
   kitDir: string,

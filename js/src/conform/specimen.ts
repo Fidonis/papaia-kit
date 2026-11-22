@@ -34,7 +34,7 @@ export interface SpecimenExpected {
   theme: "light" | "dark";
   tools: { playwright: string; axe_core: string };
   viewports: { desktop: { width: number; height: number }; narrow: { width: number; height: number } };
-  states: Record<string, "rest" | "focus" | "disabled">;
+  states: Record<string, "rest" | "hover" | "focus" | "disabled" | "invalid">;
   selectors: Record<string, string>;
   elements: Record<string, Record<string, string>>;
   tokens: Record<string, string>;

@@ -66,6 +66,48 @@ def test_contract_lists_the_required_elements() -> None:
         "datetime",
         "number",
     }
+    # Ticket KIT-052: base elements, layout, components, states and every control in every state.
+    required |= {
+        "bullet-list",
+        "code",
+        "layout",
+        "cards",
+        "card",
+        "card-linked",
+        "tiles",
+        "tile-open",
+        "tile-no-access",
+        "tile-stopped",
+        "list",
+        "list-row",
+        "badges",
+        "badge",
+        "badge-error",
+        "count",
+        "description-list",
+        "menu-open",
+        "menu-item",
+        "toast-undo",
+        "alerts",
+        "alert-info",
+        "alert-warning",
+        "skeleton",
+        "dialog-confirm",
+        "dialog-destructive",
+        "welcome",
+        "button-ghost",
+        "button-small",
+        "button-icon-only",
+        "button-primary-hover",
+        "button-secondary-hover",
+        "button-danger-hover",
+        "button-secondary-disabled",
+    }
+    for control in ("input", "select", "textarea", "checkbox", "radio"):
+        for state in ("hover", "focus", "disabled", "invalid"):
+            required.add(f"{control}-{state}")
+        required.add(control)
+    required = (required - {"input-invalid"}) | {"input-error"}
     assert set(names) == required
     assert spec.tools == {"playwright": "1.65.1", "axe_core": "4.14.1"}
 
@@ -85,7 +127,8 @@ def test_typescript_pins_equal_the_contract() -> None:
         (lambda d: d.update(extra=1), "unknown field"),
         (lambda d: d["elements"][0].update(colour="x"), "unknown field"),
         (lambda d: d["elements"][0].update(name="Bad Name"), "name"),
-        (lambda d: d["elements"][0].update(state="hover"), "state"),
+        (lambda d: d["elements"][0].update(state="pressed"), "state"),
+        (lambda d: d["elements"][0].update(selector="a:has(script)"), "selector"),
         (lambda d: d["elements"][0]["expect"].update({"margin-top": "1px"}), "property"),
         (lambda d: d["elements"][0]["expect"].update(color="var(--pk-nope)"), "variable"),
         (lambda d: d["elements"].append(dict(d["elements"][0])), "duplicate"),
@@ -162,6 +205,38 @@ def test_expected_check_fails_on_a_seeded_change(tmp_path: Path) -> None:
 def test_reference_body_carries_every_element_once(lang: str) -> None:
     body = str(specimen_body(lang))
     assert check_specimen_markup(body, load_specimen()) == []
+
+
+def test_every_control_is_shown_in_every_state() -> None:
+    spec = load_specimen()
+    states = {e.name: e.state for e in spec.elements}
+    for control in ("input", "select", "textarea", "checkbox", "radio"):
+        assert states[control] == "rest"
+        assert states[f"{control}-hover"] == "hover"
+        assert states[f"{control}-focus"] == "focus"
+        assert states[f"{control}-disabled"] == "disabled"
+        assert states["input-error" if control == "input" else f"{control}-invalid"] == "invalid"
+
+
+def test_sub_elements_are_found_through_their_section_hook() -> None:
+    spec = {e.name: e for e in load_specimen().elements}
+    assert spec["tile-no-access"].selector == (
+        '[data-pk-specimen="tiles"] [data-pk-state="no_access"]'
+    )
+    assert spec["count"].selector == '[data-pk-specimen="count"] .pk-count'
+
+
+def test_reference_body_shows_menu_and_dialogs_open() -> None:
+    root = parse(str(specimen_body("de")))
+    hooks = {
+        str(e.attrs["data-pk-specimen"]): e
+        for e in root.find_all(lambda e: "data-pk-specimen" in e.attrs)
+    }
+    assert "open" in hooks["menu-open"].find(lambda e: e.tag == "details").attrs
+    for name in ("dialog-confirm", "dialog-destructive"):
+        assert "open" in hooks[name].find(lambda e: e.tag == "dialog").attrs
+    invalid = root.find_all(lambda e: e.attrs.get("aria-invalid") == "true")
+    assert len(invalid) >= 5
 
 
 def test_markup_check_names_a_missing_and_a_doubled_element() -> None:

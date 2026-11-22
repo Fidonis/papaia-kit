@@ -89,3 +89,133 @@ export function collectLandmarks(): LandmarkSnapshot {
 export function collectReflow(): { scrollWidth: number; innerWidth: number } {
   return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth };
 }
+
+/** Snapshot of a page for the design checks (design.ts). Self-contained like every collector. */
+export function collectDesign(): import("./design.ts").DesignSnapshot {
+  const INTERACTIVE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+  const PER_FAMILY = 20;
+  const main = document.getElementById("pk-main");
+  const shown = (el: Element): boolean => {
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      box.width > 0 &&
+      box.height > 0 &&
+      !el.closest("[hidden], dialog:not([open]), details:not([open]) > :not(summary)")
+    );
+  };
+  const names = new Map<Element, string>();
+  const describe = (el: Element): string => {
+    let name = names.get(el);
+    if (name === undefined) {
+      const label = (el.getAttribute("aria-label") ?? el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const cls = el.classList[0] ? `.${el.classList[0]}` : "";
+      name = `${el.tagName.toLowerCase()}${cls}#${names.size + 1}${label ? ` "${label}"` : ""}`;
+      names.set(el, name);
+    }
+    return name;
+  };
+  const firstFamily = (raw: string): string => (raw.split(",", 1)[0] ?? "").trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const root = getComputedStyle(document.documentElement);
+  const kitFonts = ["--pk-font-body", "--pk-font-brand", "--pk-font-mono"].map((n) => firstFamily(root.getPropertyValue(n))).filter(Boolean);
+
+  // Text: every element with a text node of its own, at most PER_FAMILY places per family.
+  const texts: { where: string; family: string }[] = [];
+  const perFamily = new Map<string, number>();
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest("svg, script, style, template, noscript") || !shown(el)) continue;
+    const own = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+    if (!own) continue;
+    const family = firstFamily(getComputedStyle(el).fontFamily);
+    const seen = perFamily.get(family) ?? 0;
+    if (seen >= PER_FAMILY) continue;
+    perFamily.set(family, seen + 1);
+    texts.push({ where: describe(el), family });
+  }
+
+  // Vertical gaps between block siblings stacked on top of each other inside #pk-main.
+  const gaps: { where: string; gap: number }[] = [];
+  const inFlow = (el: Element): boolean => {
+    const style = getComputedStyle(el);
+    return (
+      shown(el) &&
+      !["absolute", "fixed"].includes(style.position) &&
+      !style.display.startsWith("inline") &&
+      !style.display.startsWith("table") &&
+      style.display !== "contents" &&
+      !el.classList.contains("pk-sr-only")
+    );
+  };
+  // Only block flow and column flex boxes stack their children by margin or gap; in a grid or a
+  // row of flex items the offsets come from alignment, not from spacing.
+  for (const parent of main ? [main, ...main.querySelectorAll("*")] : []) {
+    const box = getComputedStyle(parent);
+    const flow =
+      ["block", "flow-root", "list-item"].includes(box.display) ||
+      (box.display.endsWith("flex") && box.flexDirection.startsWith("column"));
+    if (parent.closest("svg") || !flow) continue;
+    const children = [...parent.children].filter(inFlow);
+    for (let i = 1; i < children.length; i++) {
+      const a = children[i - 1]!.getBoundingClientRect();
+      const b = children[i]!.getBoundingClientRect();
+      const stacked = b.top >= a.bottom - 0.5 && b.left < a.right && b.right > a.left;
+      if (stacked) gaps.push({ where: `${describe(children[i - 1]!)} + ${describe(children[i]!)}`, gap: b.top - a.bottom });
+    }
+  }
+
+  // Interactive elements in #pk-main. A checkbox or radio inside its label is measured with
+  // the label; links inside running text are exempt (WCAG 2.5.8, inline targets); the items
+  // of one open menu panel form one control and are not measured against each other.
+  const targets: import("./design.ts").Box[] = [];
+  const candidates = main ? [...main.querySelectorAll(INTERACTIVE)].filter(shown) : [];
+  for (const el of candidates) {
+    const style = getComputedStyle(el);
+    if (el.tagName === "A" && !el.classList.contains("pk-btn") && style.display === "inline") continue;
+    const choice = el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio");
+    const label = choice ? el.closest("label") : null;
+    const box = (label ?? el).getBoundingClientRect();
+    const outer = el.parentElement?.closest(INTERACTIVE);
+    const panel = el.closest(".pk-menu-panel, [role='menu']");
+    targets.push({
+      where: describe(el),
+      left: box.left,
+      top: box.top,
+      right: box.right,
+      bottom: box.bottom,
+      ...(outer && candidates.includes(outer) ? { inside: describe(outer) } : {}),
+      ...(panel ? { group: describe(panel) } : {}),
+    });
+  }
+
+  // Paragraphs: widest line in characters of the paragraph's own font ("0", the ch unit).
+  const paragraphs: { where: string; chars: number }[] = [];
+  const canvas = document.createElement("canvas").getContext("2d");
+  for (const p of main ? main.querySelectorAll("p") : []) {
+    if (!shown(p) || !canvas) continue;
+    const style = getComputedStyle(p);
+    canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const ch = canvas.measureText("0").width;
+    const range = document.createRange();
+    range.selectNodeContents(p);
+    const lines = new Map<number, { left: number; right: number }>();
+    for (const r of range.getClientRects()) {
+      if (r.width === 0) continue;
+      const key = Math.round(r.top);
+      const line = lines.get(key);
+      lines.set(key, line ? { left: Math.min(line.left, r.left), right: Math.max(line.right, r.right) } : { left: r.left, right: r.right });
+    }
+    const widest = Math.max(0, ...[...lines.values()].map((l) => l.right - l.left));
+    if (ch > 0 && widest > 0) paragraphs.push({ where: describe(p), chars: widest / ch });
+  }
+
+  return {
+    kitFonts,
+    texts,
+    gaps,
+    targets,
+    primaryInHeader: document.querySelectorAll('[data-pk-zone="page-header"] [data-pk-variant="primary"]').length,
+    paragraphs,
+  };
+}

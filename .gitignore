@@ -44,3 +44,5 @@ Thumbs.db
 
 # --- Reports ----------------------------------------------------------------
 licenses-report.json
+# Local review images (make shots); reference images live under refimg/ per release.
+/shots/

@@ -115,6 +115,9 @@
 
 /* Pattern 1: table. Focus outlines inside scroll containers are drawn inward. */
 .pk-table-scroll {
+  /* Containing block of the hidden texts (.pk-sr-only) of the table: they stay inside the
+     scroll container instead of widening the page (no horizontal scroll at 320 px). */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--pk-color-border);
   border-radius: var(--pk-radius-box);
@@ -173,7 +176,15 @@
   margin-block-end: var(--pk-space-4);
 }
 
-.pk-field input,
+/* Choices of one group stand 0.5rem apart (flex gap plus margin): no two targets closer
+   than 8 px (design checks, contract/design-review.md). */
+.pk-field > label:has(> :is(input[type="checkbox"], input[type="radio"])) + label:has(> :is(input[type="checkbox"], input[type="radio"])) {
+  margin-block-start: var(--pk-space-1);
+}
+
+/* Text controls only: a checkbox or radio keeps its base-layer size and stays on the text
+   line of its label. */
+.pk-field input:where(:not([type="checkbox"], [type="radio"])),
 .pk-field select,
 .pk-field textarea {
   min-height: var(--pk-space-10);
@@ -524,6 +535,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--pk-space-2);
+}
+
+/* Specimen and composed reference pages: an open dialog drawn in place, not over the page,
+   and room below an open menu so its panel covers nothing. */
+.pk-specimen-frame > dialog[open] {
+  position: static;
+  margin: 0;
+}
+
+.pk-specimen-frame[data-pk-frame="menu"] {
+  min-block-size: 10rem;
 }
 
 /* Headings and links in the content area (specimen page, contract/specimen.yaml). */

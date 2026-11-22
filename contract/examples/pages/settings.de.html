@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="papaia-kit" content="0.1.5">
+  <title>Einstellungen – Mein Bereich – Musterfirma</title>
+  <link rel="stylesheet" href="/_kit/0.1.5/css/papaia-kit.css">
+  <script src="/_kit/0.1.5/js/shell.js" defer></script>
+</head>
+<body class="pk-body">
+  <a class="pk-skip" href="#pk-main">Zum Inhalt springen</a>
+  <div class="pk-shell" data-pk-sidebar="pinned">
+    <aside id="pk-sidebar" class="pk-sidebar">
+      <div class="pk-brand" data-pk-zone="brand">
+        <a href="https://me.example.test/" aria-label="Musterfirma, Übersicht">
+          <img class="pk-brand-logo" src="/_kit/brand/logo?v=b5f666abb822cbc4e68ee26010009e304d7a6b8796760edfd7ab9b17fc3a6891" alt="">
+          <span class="pk-brand-text">
+            <span class="pk-brand-name">Musterfirma</span>
+            <span class="pk-brand-suffix">Testinstallation</span>
+          </span>
+        </a>
+      </div>
+      <details class="pk-switcher" data-pk-zone="switcher">
+        <summary aria-label="Modul wechseln, aktuell: Mein Bereich">
+          <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-me"></use></svg>
+          <span class="pk-label">Mein Bereich</span>
+          <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-chevron=""><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-chevron-down"></use></svg>
+        </summary>
+        <ul>
+          <li>
+            <a href="https://chat.example.test/" target="_blank" rel="noopener">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-chat"></use></svg>
+              <span class="pk-label">Chat (öffnet in neuem Tab)</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://studio.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-studio"></use></svg>
+              <span class="pk-label">Studio</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://data.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-data"></use></svg>
+              <span class="pk-label">Data</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://flow.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-flow"></use></svg>
+              <span class="pk-label">Flow</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://assistant.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-assistant"></use></svg>
+              <span class="pk-label">Assistant</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://me.example.test/" aria-current="page">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-me"></use></svg>
+              <span class="pk-label">Mein Bereich</span>
+              <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-current-mark=""><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-check"></use></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://manager.example.test/">
+              <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-manager"></use></svg>
+              <span class="pk-label">Manager</span>
+            </a>
+          </li>
+        </ul>
+      </details>
+      <nav class="pk-nav" data-pk-zone="nav" aria-label="Mein Bereich">
+        <ul>
+          <li><a href="/"><span class="pk-label">Übersicht</span></a></li>
+        </ul>
+        <h2 id="pk-nav-g1" class="pk-nav-group">Arbeiten</h2>
+        <ul aria-labelledby="pk-nav-g1">
+          <li>
+            <a href="/invoices">
+              <span class="pk-label">Rechnungen</span>
+            </a>
+          </li>
+          <li>
+            <a href="/settings" aria-current="page">
+              <span class="pk-label">Einstellungen</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <div class="pk-footer" data-pk-zone="footer">
+        <form method="post" action="/_kit/sidebar">
+          <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+          <button type="submit" name="sidebar" value="collapsed" aria-controls="pk-sidebar">
+            <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-sidebar-collapse"></use></svg>
+            <span class="pk-label">Seitenleiste einklappen</span>
+          </button>
+        </form>
+        <form method="post" action="/_kit/appearance">
+          <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+          <button type="submit" name="appearance" value="dark">
+            <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-moon"></use></svg>
+            <span class="pk-label">Dunkler Modus</span>
+          </button>
+        </form>
+        <details class="pk-account">
+          <summary aria-label="Kontomenü für Anna Beispiel">
+            <span class="pk-label">Kontomenü für Anna Beispiel</span>
+          </summary>
+          <ul>
+            <li>
+              <details class="pk-language">
+                <summary>
+                  <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-language"></use></svg>
+                  <span class="pk-label">Sprache</span>
+                </summary>
+                <ul>
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                      <button type="submit" name="language" value="browser" aria-current="true">Automatisch (Deutsch)</button>
+                    </form>
+                  </li>
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                      <button type="submit" name="language" value="de">Deutsch</button>
+                    </form>
+                  </li>
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                      <button type="submit" name="language" value="en">English</button>
+                    </form>
+                  </li>
+                </ul>
+              </details>
+            </li>
+            <li><a href="https://me.example.test/">Mein Bereich</a></li>
+            <li><a href="/help">Hilfe</a></li>
+            <li>
+              <form method="post" action="/auth/logout">
+                <input type="hidden" name="pk_csrf" value="csrf-reference-input-0001">
+                <button type="submit">Abmelden</button>
+              </form>
+            </li>
+          </ul>
+        </details>
+      </div>
+      <a class="pk-drawer-close" href="#pk-main">Schließen</a>
+    </aside>
+    <div class="pk-content">
+      <header class="pk-page-header" data-pk-zone="page-header">
+        <div class="pk-page-header-inner">
+          <a class="pk-menu-button" href="#pk-sidebar" aria-controls="pk-sidebar">
+            <svg class="pk-icon" aria-hidden="true" focusable="false"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-menu"></use></svg>
+            <span class="pk-label">Navigation</span>
+          </a>
+          <div class="pk-page-heading">
+            <nav class="pk-breadcrumb" aria-label="Brotkrume">
+              <ol>
+                <li><a href="/">Übersicht</a></li>
+                <li><span>Einstellungen</span></li>
+              </ol>
+            </nav>
+            <h1>Einstellungen</h1>
+          </div>
+          <div class="pk-actions">
+          </div>
+        </div>
+      </header>
+      <main id="pk-main" tabindex="-1"><div class="pk-error-summary" role="alert" tabindex="-1">
+<p>Prüfen Sie die markierten Angaben.</p>
+<ul><li><a href="#set-mail">Mail-Adresse für Erinnerungen</a></li></ul>
+</div>
+<form class="pk-form" method="post" action="/settings">
+<input type="hidden" name="pk_csrf" value="csrf-reference-input-0001"><fieldset>
+<legend>Benachrichtigungen</legend>
+<div class="pk-field"><label for="set-mail">Mail-Adresse für Erinnerungen (Pflicht)</label><input type="email" id="set-mail" name="mail" required aria-required="true" aria-describedby="set-mail-error" autocomplete="email" aria-invalid="true" value="anna.beispiel@"><p id="set-mail-error" class="pk-field-error">Geben Sie eine vollständige Mail-Adresse ein, zum Beispiel name@example.org.</p>
+</div>
+<fieldset class="pk-field" aria-describedby="set-channels-hint">
+<legend>Erinnern per</legend>
+<label for="set-channels-1"><input type="checkbox" id="set-channels-1" name="channels" value="mail" checked> Mail</label>
+<label for="set-channels-2"><input type="checkbox" id="set-channels-2" name="channels" value="me"> Hinweis in Mein Bereich</label>
+<p id="set-channels-hint">Sie können mehrere Wege wählen.</p>
+</fieldset>
+</fieldset>
+<fieldset>
+<legend>Darstellung</legend>
+<fieldset class="pk-field" role="radiogroup">
+<legend>Erscheinungsbild</legend>
+<label for="set-theme-1"><input type="radio" id="set-theme-1" name="theme" value="light"> Hell</label>
+<label for="set-theme-2"><input type="radio" id="set-theme-2" name="theme" value="dark"> Dunkel</label>
+<label for="set-theme-3"><input type="radio" id="set-theme-3" name="theme" value="system" checked> Wie das System</label>
+
+</fieldset>
+<div class="pk-field"><label for="set-lang">Sprache</label><select id="set-lang" name="lang"><option value="de" selected>Deutsch</option><option value="en">Englisch</option></select>
+</div>
+</fieldset>
+<fieldset data-pk-order>
+<legend>Reihenfolge der Module</legend>
+<p id="set-order-hint">So erscheinen die Module auf Ihrer Übersicht.</p>
+<ul class="pk-list" aria-label="Reihenfolge der Module">
+<li class="pk-list-row"><span class="pk-list-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="flow"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-flow"></use></svg></span><div class="pk-list-body">
+<p class="pk-list-primary">1. Flow</p></div><span class="pk-list-trail"><button type="submit" class="pk-btn" data-pk-variant="secondary" data-pk-icon-only aria-label="Nach unten: Flow" name="down" value="flow"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="arrow-down"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-arrow-down"></use></svg></button></span></li>
+<li class="pk-list-row"><span class="pk-list-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="data"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-data"></use></svg></span><div class="pk-list-body">
+<p class="pk-list-primary">2. Data</p></div><span class="pk-list-trail"><button type="submit" class="pk-btn" data-pk-variant="secondary" data-pk-icon-only aria-label="Nach oben: Data" name="up" value="data"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="arrow-up"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-arrow-up"></use></svg></button> <button type="submit" class="pk-btn" data-pk-variant="secondary" data-pk-icon-only aria-label="Nach unten: Data" name="down" value="data"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="arrow-down"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-arrow-down"></use></svg></button></span></li>
+<li class="pk-list-row"><span class="pk-list-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="studio"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-studio"></use></svg></span><div class="pk-list-body">
+<p class="pk-list-primary">3. Studio</p></div><span class="pk-list-trail"><button type="submit" class="pk-btn" data-pk-variant="secondary" data-pk-icon-only aria-label="Nach oben: Studio" name="up" value="studio"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="arrow-up"><use href="/_kit/0.1.5/icons/sprite.svg#pk-icon-arrow-up"></use></svg></button></span></li>
+
+</ul></fieldset>
+<div class="pk-form-actions">
+<button type="submit" class="pk-btn" data-pk-variant="primary">Speichern</button><a class="pk-btn" data-pk-variant="secondary" href="/">Abbrechen</a></div>
+
+</form></main>
+      <div id="pk-toasts">
+        <div role="status"></div>
+        <div role="alert"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -91,6 +91,13 @@
   text-decoration-thickness: 2px;
 }
 
+/* --- code ----------------------------------------------------------------------- */
+
+/* References and identifiers in the kit's mono font, never the browser's monospace. */
+:where(.pk-body #pk-main, dialog.pk-dialog) :is(code, kbd, samp, pre) {
+  font-family: var(--pk-font-mono);
+}
+
 /* --- groups and labels ------------------------------------------------------------------ */
 
 :where(.pk-body #pk-main, dialog.pk-dialog) fieldset {

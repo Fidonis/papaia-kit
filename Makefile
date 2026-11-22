@@ -25,7 +25,7 @@ bootstrap: ## Install the Python and Node tool chains from the lock files
 	cd js && npm ci --ignore-scripts
 
 .PHONY: lint
-lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-messages check-static check-licenses check-notice check-tokens ## Run every linter and repository check
+lint: lint-py lint-yaml lint-shell lint-ts check-words check-glossary check-messages check-static check-licenses check-notice check-tokens check ## Run every linter and repository check
 
 .PHONY: lint-py
 lint-py: ## ruff (lint and format check) and mypy --strict
@@ -90,17 +90,29 @@ check-tokens: ## dist/ and js/src/classes.ts are current and the colour pairs me
 	$(UV_RUN) python tools/build.py --check
 	$(UV_RUN) python tools/ts_classes.py --check
 	$(KIT) tokens contrast
-	$(KIT) specimen expected --check
-	$(KIT) base expected --check
+
+# CONTRACT_DIR points the check at a copy of the generated files (tests); default: contract/.
+CONTRACT_OUT = $(if $(CONTRACT_DIR),--out "$(CONTRACT_DIR)")
+
+.PHONY: check
+check: ## Generated contract files are current: specimen and base expected values, composed pages
+	$(KIT) specimen expected --check $(CONTRACT_OUT)
+	$(KIT) base expected --check $(CONTRACT_OUT)
+	$(KIT) specimen pages --check $(CONTRACT_OUT)
 
 .PHONY: specimen
-specimen: ## Regenerate contract/specimen-expected.<theme>.json and base-expected.<theme>.json from the tokens
+specimen: ## Regenerate contract/specimen-expected.<theme>.json, base-expected.<theme>.json and examples/pages/
 	$(KIT) specimen expected
 	$(KIT) base expected
+	$(KIT) specimen pages
 
 .PHONY: test-browser
 test-browser: ## pk-conform and pk-audit against the reference specimen page (needs the pinned Chromium)
 	cd js && npm run --silent test:browser
+
+.PHONY: shots
+shots: ## Local review images of the specimen and composed pages (1440x900, 390x844, both themes) in shots/
+	node js/tools/shots.ts --out shots
 
 .PHONY: refimg
 refimg: ## Reference images of release TAG (vX.Y.Z) for this platform; run in the pinned Playwright container

@@ -32,6 +32,7 @@ over the base layer. Values come only through `var(--pk-*)`; literal colours,
 | `p`, `dl`, `blockquote`, lists without class | At most `--pk-measure` (72ch) wide |
 | `ul`, `ol` without class | Indent 1.5rem, items 0.25rem apart |
 | `a[href]` | `--pk-color-secondary`, visited the same colour, underline 1px with offset 0.2em, 2px on hover |
+| `code`, `kbd`, `samp`, `pre` | Kit mono font `--pk-font-mono` |
 | `fieldset` | No frame, no padding |
 | `legend` | Group label: `--pk-text-sm`, 600, 0.75rem space below |
 | `label` | Block above its field, 500; next to a checkbox or radio inline, 400 |
