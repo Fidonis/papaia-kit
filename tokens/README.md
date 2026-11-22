@@ -43,7 +43,12 @@ Every theme also gets the hover, pressed and disabled colours
 `--pk-color-disabled-bg` and `--pk-color-disabled-fg`. They are not in the
 token file: the reader derives them from the theme's roles by an OKLCH
 lightness step (rules in [`contract/base.md`](../contract/base.md)) and the
-build writes them out as hex; `contrast-pairs.yaml` lists them. The group
+build writes them out as hex; `contrast-pairs.yaml` lists them. The sunken
+surface `--pk-color-surface-sunken` (ground of unavailable cards and tiles,
+[`contract/patterns/README.md`](../contract/patterns/README.md)) is derived
+the same way: the page ground one step of 0.03 away from the raised surface.
+The shadows `--pk-shadow-sm` (hovered card or tile) and `--pk-shadow-md`
+(menus above the content) are theme tokens of the group `shadow`. The group
 `measure` is the only one that accepts the unit `ch` (line length).
 
 ## Generated files (`dist/`)

@@ -39,6 +39,17 @@ export function renderBase(kitDir: string, lang: "de" | "en"): string {
   return run.stdout;
 }
 
+/** The fixture document of the layout primitives, section head, card and tile (papaia-kit components page). */
+export function renderComponents(kitDir: string, lang: "de" | "en"): string {
+  const run = spawnSync(
+    "uv",
+    ["run", "--locked", "papaia-kit", "components", "page", "--lang", lang, "--theme", "light"],
+    { cwd: kitDir, encoding: "utf-8", maxBuffer: 8 * 1024 * 1024 },
+  );
+  if (run.status !== 0) throw new Error(`papaia-kit components page failed: ${run.stderr}`);
+  return run.stdout;
+}
+
 /** Serve one specimen document (optionally changed by `transform`) and dist/ of the kit. */
 export async function startReferenceSite(
   kitDir: string,

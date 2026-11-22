@@ -1,0 +1,70 @@
+<!-- Module tile in ul.pk-tiles: symbol, display name (the one link), purpose (at most 15 words), example.
+     Texts come from the platform catalogue (ui[].summary, ui[].example), never from the module. -->
+<section data-pk-example="open">
+  <ul class="pk-tiles">
+    <li class="pk-tile" data-pk-state="open">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="chat"><use href="#pk-icon-chat"></use></svg></span>
+      <h3 class="pk-tile-name"><a class="pk-tile-link" href="https://chat.example.test/" target="_blank" rel="noopener noreferrer">Chat <span class="pk-tile-hint">(öffnet in neuem Tab)</span></a></h3>
+      <span class="pk-tile-go"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="external-link"><use href="#pk-icon-external-link"></use></svg></span>
+      <p class="pk-tile-purpose">Freies Gespräch mit dem Modell, ohne Gedächtnis und ohne Zugriff in Ihrem Namen.</p>
+      <p class="pk-tile-example"><span data-pk-label="example">Beispiel:</span> Einen langen Text in drei Sätzen zusammenfassen.</p>
+    </li>
+    <li class="pk-tile" data-pk-state="open">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="assistant"><use href="#pk-icon-assistant"></use></svg></span>
+      <h3 class="pk-tile-name"><a class="pk-tile-link" href="https://assistant.example.test/">Assistant</a></h3>
+      <span class="pk-tile-go"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="go"><use href="#pk-icon-chevron-down"></use></svg></span>
+      <p class="pk-tile-purpose">Ihr persönlicher Assistant mit Gedächtnis, Erinnerungen und Zugriff in Ihrem Namen.</p>
+      <p class="pk-tile-example"><span data-pk-label="example">Beispiel:</span> Erinnere mich morgen um 9 Uhr an den Bericht.</p>
+    </li>
+    <li class="pk-tile" data-pk-state="open">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="flow"><use href="#pk-icon-flow"></use></svg></span>
+      <h3 class="pk-tile-name"><a class="pk-tile-link" href="https://flow.example.test/">Flow</a></h3>
+      <span class="pk-tile-go"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="go"><use href="#pk-icon-chevron-down"></use></svg></span>
+      <p class="pk-tile-purpose">Wiederkehrende Abläufe automatisch ausführen, mit Bestätigung vor jedem Schreiben.</p>
+      <p class="pk-tile-example"><span data-pk-label="example">Beispiel:</span> Eingehende Rechnungen jeden Morgen ablegen.</p>
+    </li>
+    <li class="pk-tile" data-pk-state="open">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="studio"><use href="#pk-icon-studio"></use></svg></span>
+      <h3 class="pk-tile-name"><a class="pk-tile-link" href="https://studio.example.test/">Studio</a></h3>
+      <span class="pk-tile-go"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="go"><use href="#pk-icon-chevron-down"></use></svg></span>
+      <p class="pk-tile-purpose">Kleine Apps für Ihr Team bauen, prüfen lassen und teilen.</p>
+      <p class="pk-tile-example"><span data-pk-label="example">Beispiel:</span> Ein Formular für Urlaubsanträge.</p>
+    </li>
+    <li class="pk-tile" data-pk-state="open">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="data"><use href="#pk-icon-data"></use></svg></span>
+      <h3 class="pk-tile-name"><a class="pk-tile-link" href="https://data.example.test/">Data</a></h3>
+      <span class="pk-tile-go"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="go"><use href="#pk-icon-chevron-down"></use></svg></span>
+      <p class="pk-tile-purpose">Kennzahlen aus Ihren Quellen auswerten, prüfen und als Übersicht teilen.</p>
+      <p class="pk-tile-example"><span data-pk-label="example">Beispiel:</span> Umsatz je Monat als Diagramm.</p>
+    </li>
+    <li class="pk-tile" data-pk-state="open">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="me"><use href="#pk-icon-me"></use></svg></span>
+      <h3 class="pk-tile-name"><a class="pk-tile-link" href="https://me.example.test/settings">Mein Bereich</a></h3>
+      <span class="pk-tile-go"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="go"><use href="#pk-icon-chevron-down"></use></svg></span>
+      <p class="pk-tile-purpose">Sprache, Benachrichtigungen, Erinnerungen und Gruppen an einem Ort.</p>
+      <p class="pk-tile-example"><span data-pk-label="example">Beispiel:</span> Benachrichtigungen per Mail abschalten.</p>
+    </li>
+  </ul>
+</section>
+<!-- No access: an installed module the person cannot open. Text in --pk-color-text, never with opacity;
+     lock symbol and the word, never colour alone (interface spec 2.6). No link. -->
+<section data-pk-example="no_access">
+  <ul class="pk-tiles">
+    <li class="pk-tile" data-pk-state="no_access">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="data"><use href="#pk-icon-data"></use></svg></span>
+      <h3 class="pk-tile-name">Data</h3>
+      <p class="pk-tile-status"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="lock"><use href="#pk-icon-lock"></use></svg> Kein Zugang</p>
+      <p class="pk-tile-contact">Zugang erhalten Sie über IT-Service.</p>
+    </li>
+  </ul>
+</section>
+<!-- Stopped: warning symbol and the fixed sentence of the state. No link. -->
+<section data-pk-example="stopped">
+  <ul class="pk-tiles">
+    <li class="pk-tile" data-pk-state="stopped">
+      <span class="pk-tile-symbol"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="data"><use href="#pk-icon-data"></use></svg></span>
+      <h3 class="pk-tile-name">Data</h3>
+      <p class="pk-tile-status"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="warning"><use href="#pk-icon-warning"></use></svg> Data ist gerade nicht erreichbar.</p>
+    </li>
+  </ul>
+</section>

@@ -171,3 +171,104 @@ patterns:
           - {tag: data, attrs: {value: "1234567.5"}}
         texts: []
         shows: {de: "1.234.567,5", en: "1,234,567.5"}
+
+# Components (KIT-048): building blocks that are not one of the nine numbered
+# patterns, in the same form (states, mandatory elements, fixed texts) and with
+# examples/<id>.<lang>.html. README.md, sections "Component: <id>", describes
+# them. Symbols are <svg class="pk-icon" aria-hidden="true"
+# data-pk-symbol="<name>">; a state is never told by colour alone.
+components:
+  - id: layout
+    states:
+      stack:
+        require:
+          - {tag: div, attrs: {class: pk-stack, data-pk-gap: null}}
+        texts: []
+      cluster:
+        require:
+          - {tag: div, attrs: {class: pk-cluster}}
+        texts: []
+      grid:
+        require:
+          - {tag: div, attrs: {class: pk-grid, data-pk-min: null}}
+          - {tag: article, attrs: {class: pk-card}}
+        texts: []
+      lead:
+        require:
+          - {tag: p, attrs: {class: pk-lead}}
+        texts: []
+  - id: section
+    states:
+      default:
+        require:
+          - {tag: section, attrs: {aria-labelledby: null}}
+          - {tag: div, attrs: {class: pk-section-head}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: span, attrs: {class: pk-section-count}}
+          - {tag: data, attrs: {value: null}}
+          - {tag: a, attrs: {class: pk-btn, href: null}}
+        texts: []
+      described:
+        require:
+          - {tag: section, attrs: {aria-labelledby: null}}
+          - {tag: div, attrs: {class: pk-section-head}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: p, attrs: {class: pk-section-description}}
+        texts: []
+  - id: card
+    states:
+      default:
+        require:
+          - {tag: article, attrs: {class: pk-card, aria-labelledby: null}}
+          - {tag: div, attrs: {class: pk-card-head}}
+          - {tag: h3, attrs: {id: null}}
+          - {tag: div, attrs: {class: pk-card-body}}
+          - {tag: p, attrs: {class: pk-card-foot}}
+        texts: []
+      linked:
+        require:
+          - {tag: article, attrs: {class: pk-card, data-pk-linked: null}}
+          - {tag: a, attrs: {class: pk-card-link, href: null}}
+        texts: []
+      unavailable:
+        require:
+          - {tag: article, attrs: {class: pk-card, data-pk-state: unavailable}}
+          - {tag: p, attrs: {class: pk-card-status}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: warning}}
+        texts: [states.stopped.text]
+      highlight:
+        require:
+          - {tag: article, attrs: {class: pk-card, data-pk-highlight: null, tabindex: "-1"}}
+        texts: []
+  - id: tile
+    states:
+      open:
+        require:
+          - {tag: ul, attrs: {class: pk-tiles}}
+          - {tag: li, attrs: {class: pk-tile, data-pk-state: open}}
+          - {tag: span, attrs: {class: pk-tile-symbol}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: null}}
+          - {tag: h3, attrs: {class: pk-tile-name}}
+          - {tag: a, attrs: {class: pk-tile-link, href: null}}
+          - {tag: p, attrs: {class: pk-tile-purpose}}
+          - {tag: p, attrs: {class: pk-tile-example}}
+          - {tag: span, attrs: {data-pk-label: example}}
+          - {tag: svg, attrs: {data-pk-symbol: go}}
+          - {tag: a, attrs: {class: pk-tile-link, target: _blank, rel: noopener noreferrer}}
+          - {tag: span, attrs: {class: pk-tile-hint}}
+          - {tag: svg, attrs: {data-pk-symbol: external-link}}
+        texts: [tile_example, new_tab]
+      no_access:
+        require:
+          - {tag: li, attrs: {class: pk-tile, data-pk-state: no_access}}
+          - {tag: h3, attrs: {class: pk-tile-name}}
+          - {tag: p, attrs: {class: pk-tile-status}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: lock}}
+        texts: [states.no_access.title, states.no_access.todo]
+      stopped:
+        require:
+          - {tag: li, attrs: {class: pk-tile, data-pk-state: stopped}}
+          - {tag: h3, attrs: {class: pk-tile-name}}
+          - {tag: p, attrs: {class: pk-tile-status}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: warning}}
+        texts: [states.stopped.text]

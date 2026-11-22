@@ -12,7 +12,7 @@ anywhere but in the colour of a border, and roles that only one theme defines
 are refused. Errors name the token path, never the value.
 
 Besides the roles of the file, every theme gets the interaction colours of
-:data:`DERIVED_ROLES` (hover, pressed, disabled). They are derived from the
+:data:`DERIVED_ROLES` (hover, pressed, disabled, sunken). They are derived from the
 theme's own roles by a lightness step in OKLCH and written out as hex, so no
 value of the file changes and a module never computes a colour itself.
 """
@@ -448,11 +448,14 @@ DERIVED_ROLES = (
     "surface-hover",
     "disabled-bg",
     "disabled-fg",
+    "surface-sunken",
 )
 #: OKLCH lightness step of a filled control per state (hover one step, pressed two).
 FILL_STEP = 0.06
 #: OKLCH lightness step of a surface towards the text colour.
 SURFACE_STEP = 0.05
+#: OKLCH lightness step of the sunken surface below the page ground (KIT-048).
+SUNKEN_STEP = 0.03
 # A fill darker than this gets lighter on hover, a lighter one darker; both keep their label.
 _DARK_FILL = 0.4
 _DERIVED_FROM = ("primary", "error", "surface-raised", "surface-page", "text", "text-muted")
@@ -506,13 +509,21 @@ def _towards(color: Rgba, target: Rgba, step: float) -> Rgba:
     return from_oklch(lightness + delta, chroma, hue)
 
 
+def _away(color: Rgba, other: Rgba, step: float) -> Rgba:
+    lightness, chroma, hue = oklch(color)
+    delta = -step if oklch(other)[0] > lightness else step
+    return from_oklch(lightness + delta, chroma, hue)
+
+
 def derive_state_colors(colors: Mapping[str, Rgba], theme: str) -> dict[str, Rgba]:
     """Hover, pressed and disabled colours of one theme, in the order of :data:`DERIVED_ROLES`.
 
     Filled controls (primary, error) step their lightness by :data:`FILL_STEP`
     per state, lighter for a dark fill and darker for a light one; the surface
     hover and the disabled ground step towards the text colour; the disabled
-    text is the muted text without chroma.
+    text is the muted text without chroma; the sunken surface (wells, unavailable
+    cards and tiles) steps the page ground by :data:`SUNKEN_STEP` away from the
+    raised surface, one step further from it than the page.
     """
     missing = [r for r in _DERIVED_FROM if r not in colors]
     if missing:
@@ -525,6 +536,7 @@ def derive_state_colors(colors: Mapping[str, Rgba], theme: str) -> dict[str, Rgb
         "surface-hover": _towards(colors["surface-raised"], colors["text"], SURFACE_STEP),
         "disabled-bg": _towards(colors["surface-page"], colors["text"], SURFACE_STEP),
         "disabled-fg": from_oklch(muted_l, 0.0, muted_h),
+        "surface-sunken": _away(colors["surface-page"], colors["surface-raised"], SUNKEN_STEP),
     }
     return {role: derived[role] for role in DERIVED_ROLES}
 

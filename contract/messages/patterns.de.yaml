@@ -43,3 +43,7 @@ texts:
   retry: Erneut versuchen
   copy_reference: Kennung kopieren
   close: Schließen
+  # Module tile (components, KIT-048): label before the example and the hint of a link that
+  # opens a new tab.
+  tile_example: "Beispiel:"
+  new_tab: (öffnet in neuem Tab)

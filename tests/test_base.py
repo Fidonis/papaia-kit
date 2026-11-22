@@ -55,6 +55,7 @@ NEW_VARIABLES = {
     "--pk-color-surface-hover",
     "--pk-color-disabled-bg",
     "--pk-color-disabled-fg",
+    "--pk-color-surface-sunken",  # KIT-048
     "--pk-measure",
     "--pk-field-max",
     "--pk-field-max-wide",
@@ -207,6 +208,7 @@ def test_derived_values_are_stable() -> None:
         "surface-hover": "#eeeeee",
         "disabled-bg": "#e2e4e6",
         "disabled-fg": "#636363",
+        "surface-sunken": "#e9ebed",
     }
     assert {r: c.hex for r, c in tokens.themes["dark"].derived.items()} == {
         "primary-hover": "#155d95",
@@ -215,6 +217,7 @@ def test_derived_values_are_stable() -> None:
         "surface-hover": "#232528",
         "disabled-bg": "#1b1d1f",
         "disabled-fg": "#acacac",
+        "surface-sunken": "#0a0c0d",
     }
 
 

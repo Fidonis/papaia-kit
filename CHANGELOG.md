@@ -9,6 +9,28 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Components (interface spec 2.6, 3.5; modul-me MF-06; PLT-71, PLT-76,
+  PLT-75, PLT-24): layout primitives `.pk-stack` (`data-pk-gap="sm|md|lg"`),
+  `.pk-cluster`, `.pk-grid` (`data-pk-min="sm|md|lg"` = 12/16/22rem),
+  `.pk-lead`; section head `.pk-section-head` (count, at most one action,
+  description); card `.pk-card` with `.pk-card-head`, `.pk-card-body`,
+  `.pk-card-foot`, `data-pk-linked` (one stretched link, one tab stop),
+  `data-pk-state="unavailable"` and `data-pk-highlight`; module tiles
+  `ul.pk-tiles` / `.pk-tile` with `data-pk-state="open|no_access|stopped"`
+  (lock symbol, "Kein Zugang" and the contact sentence in `--pk-color-text`,
+  no opacity). Markup contract under `components` in
+  `contract/patterns/patterns.yaml` with examples
+  `contract/patterns/examples/{layout,section,card,tile}.{de,en}.html`,
+  `papaia_kit.ui.patterns.load_components()`, fixed texts `tile_example`
+  ("Beispiel:" / "Example:") and `new_tab` ("(öffnet in neuem Tab)" /
+  "(opens in new tab)") in `patterns.{de,en}.yaml`, fixture page
+  `papaia-kit components page` and browser test
+  `js/test-browser/components.browser.ts`.
+- New variables (no existing variable changes its value): per theme
+  `--pk-shadow-sm` and `--pk-shadow-md` in the token file (group `shadow`), and
+  the derived colour `--pk-color-surface-sunken` (page ground one OKLCH step of
+  0.03 away from the raised surface; light `#e9ebed`, dark `#0a0c0d`), with
+  eight new pairs in `tokens/contrast-pairs.yaml`.
 - Base layer `pk.base` (interface spec 3.1, 3.2, 3.5, 5; PLT-24, PLT-83,
   PLT-75): `ui/base.css`, shipped as `dist/css/base.css` and as the second
   layer of `dist/css/papaia-kit.css` (layer order now

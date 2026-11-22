@@ -58,3 +58,13 @@ pairs:
   - {fg: disabled-fg, bg: disabled-bg, kind: text, use: "label of a disabled button and text of a disabled field"}
   - {fg: disabled-fg, bg: surface-raised, kind: text, use: "label of a disabled ghost button"}
   - {fg: text-muted, bg: surface-raised, kind: ui, use: "border of a hovered field"}
+  # Layout primitives, cards and module tiles (KIT-048). The sunken surface is the ground of
+  # unavailable cards and of tiles without access or of a stopped module.
+  - {fg: text, bg: surface-sunken, kind: text, use: "name and contact sentence of an unavailable tile or card"}
+  - {fg: text-muted, bg: surface-sunken, kind: text, use: "purpose sentence and meta line on the sunken surface"}
+  - {fg: warning, bg: surface-sunken, kind: text, use: "warning symbol and sentence of a stopped module"}
+  - {fg: secondary, bg: surface-sunken, kind: text, use: "links on the sunken surface"}
+  - {fg: text, bg: surface-sunken, kind: ui, use: "lock symbol of a tile without access"}
+  - {fg: secondary, bg: nav-active-bg, kind: ui, use: "module symbol on the tile symbol field"}
+  # The highlighted card (2 px secondary border) is covered by "focus ring on raised surfaces".
+  - {fg: text-muted, bg: surface-page, kind: ui, use: "border of a hovered card or tile against the page ground"}

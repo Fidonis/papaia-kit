@@ -1,0 +1,44 @@
+<!-- Card on article or section: title (h3) and one trailing action in the head, body, meta line in the foot. -->
+<section data-pk-example="default">
+  <article class="pk-card" aria-labelledby="pk-ex-card-sales">
+    <div class="pk-card-head">
+      <h3 id="pk-ex-card-sales">Vertrieb</h3>
+      <a class="pk-btn" data-pk-variant="secondary" href="/groups/sales">Gruppe öffnen</a>
+    </div>
+    <div class="pk-card-body">
+      <p>Angebote und Kundenkontakte der Region Süd.</p>
+    </div>
+    <p class="pk-card-foot">12 Mitglieder · Leitung: Anna Berger</p>
+  </article>
+</section>
+<!-- A card that is one link: one real <a> whose hit area covers the card, one tab stop. -->
+<section data-pk-example="linked">
+  <article class="pk-card" data-pk-linked aria-labelledby="pk-ex-card-memory">
+    <div class="pk-card-head">
+      <h3 id="pk-ex-card-memory"><a class="pk-card-link" href="/memory/42">Ansprechpartner Firma Huber</a></h3>
+    </div>
+    <div class="pk-card-body">
+      <p>Herr Huber bevorzugt Termine am Vormittag.</p>
+    </div>
+    <p class="pk-card-foot">Gemerkt am <time datetime="2026-03-07T14:05:00+01:00">07.03.2026, 14:05</time></p>
+  </article>
+</section>
+<!-- Unavailable: dashed border, warning symbol and the fixed sentence of the state. -->
+<section data-pk-example="unavailable">
+  <article class="pk-card" data-pk-state="unavailable" aria-labelledby="pk-ex-card-paperless">
+    <div class="pk-card-head">
+      <h3 id="pk-ex-card-paperless">Paperless</h3>
+    </div>
+    <p class="pk-card-status"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="warning"><use href="#pk-icon-warning"></use></svg> Paperless ist gerade nicht erreichbar.</p>
+  </article>
+</section>
+<!-- The target of an address such as /reminders/{id}: 2 px secondary border, focused by the page. -->
+<section data-pk-example="highlight">
+  <article class="pk-card" data-pk-highlight tabindex="-1" aria-labelledby="pk-ex-card-reminder">
+    <div class="pk-card-head">
+      <h3 id="pk-ex-card-reminder">Rechnung Y prüfen</h3>
+      <button type="button" class="pk-btn" data-pk-variant="secondary">Erledigt</button>
+    </div>
+    <p class="pk-card-foot">Fällig <span data-pk-weekday>Sa.</span>, <time datetime="2026-03-07T14:05:00+01:00">07.03.2026, 14:05</time></p>
+  </article>
+</section>
