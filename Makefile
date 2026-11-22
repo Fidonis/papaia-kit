@@ -11,6 +11,10 @@ UV_RUN ?= uv run --locked
 KIT := $(UV_RUN) papaia-kit
 LICENSE_INPUTS := --python-project . --npm-lock js/package-lock.json
 
+SHELLCHECK_IMAGE ?= docker.io/koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+# A local shellcheck is used when installed; otherwise the pinned container.
+SHELLCHECK ?= $(shell command -v shellcheck 2>/dev/null || echo 'docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE)')
+
 .PHONY: help
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,7 +41,7 @@ lint-yaml: ## yamllint
 lint-shell: ## shellcheck over every tracked shell script
 	@files="$$(git ls-files '*.sh')"; \
 	if [[ -z "$$files" ]]; then echo "lint-shell: no shell scripts"; \
-	else xargs shellcheck --severity=warning <<<"$$files"; fi
+	else xargs $(SHELLCHECK) --severity=warning <<<"$$files"; fi
 
 .PHONY: lint-ts
 lint-ts: ## TypeScript type check
