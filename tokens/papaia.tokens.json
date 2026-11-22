@@ -1244,6 +1244,33 @@
       }
     }
   },
+  "measure": {
+    "$type": "dimension",
+    "$description": "Line length of running text (paragraphs and lists in the content area).",
+    "$root": {
+      "$value": {
+        "value": 72,
+        "unit": "ch"
+      }
+    }
+  },
+  "field": {
+    "$type": "dimension",
+    "$description": "Widest form control in the content area; full width below 640px.",
+    "max": {
+      "$value": {
+        "value": 32,
+        "unit": "rem"
+      }
+    },
+    "max-wide": {
+      "$value": {
+        "value": 40,
+        "unit": "rem"
+      },
+      "$description": "Widest multi-line text field."
+    }
+  },
   "breakpoint": {
     "$type": "dimension",
     "drawer": {

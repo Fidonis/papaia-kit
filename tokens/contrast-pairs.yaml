@@ -45,3 +45,16 @@ pairs:
   - {fg: warning, bg: surface-page, kind: text, use: "warning text on the page ground"}
   - {fg: error, bg: surface-raised, kind: text, use: "error text and field errors"}
   - {fg: error, bg: surface-page, kind: text, use: "error text on the page ground"}
+  # Interaction states derived in the token reader (OKLCH lightness step, KIT-047).
+  # A hovered or pressed fill is identified by its label (pairs below) and by the
+  # resting fill next to it; its edge against the ground is not measured, because the
+  # dark primary sits between its white label and the dark ground.
+  - {fg: on-primary, bg: primary-hover, kind: text, use: "label of the primary button on hover"}
+  - {fg: on-primary, bg: primary-active, kind: text, use: "label of the pressed primary button"}
+  - {fg: on-error, bg: error-hover, kind: text, use: "label of the dangerous button on hover and pressed"}
+  - {fg: text, bg: surface-hover, kind: text, use: "label of the secondary button on hover"}
+  - {fg: secondary, bg: surface-hover, kind: text, use: "label of the ghost button on hover"}
+  - {fg: text-muted, bg: surface-hover, kind: ui, use: "border of the hovered secondary button"}
+  - {fg: disabled-fg, bg: disabled-bg, kind: text, use: "label of a disabled button and text of a disabled field"}
+  - {fg: disabled-fg, bg: surface-raised, kind: text, use: "label of a disabled ghost button"}
+  - {fg: text-muted, bg: surface-raised, kind: ui, use: "border of a hovered field"}

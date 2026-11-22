@@ -1,0 +1,98 @@
+{#- Fixture content of the base layer (contract/base.md); goes into main. Plain semantic
+    HTML as server-rendered modules write it: no kit class except on the buttons and
+    the two rows that the base layer names (.pk-inline, .pk-form-actions). -#}
+{%- macro base(t, input_types) -%}
+<p>{{ t.intro }}</p>
+<p data-pk-base="paragraph">{{ t.intro_more }} <a href="/help" data-pk-base="link">{{ t.link }}</a></p>
+<h2 data-pk-base="heading-2">{{ t.h2 }}</h2>
+<p data-pk-base="paragraph-after-heading">{{ t.after_heading }}</p>
+<ul data-pk-base="list-unordered">
+<li>{{ t.ul1 }}</li>
+<li data-pk-base="list-item">{{ t.ul2 }}</li>
+</ul>
+<h3 data-pk-base="heading-3">{{ t.h3 }}</h3>
+<ol data-pk-base="list-ordered">
+<li>{{ t.ol1 }}</li>
+<li>{{ t.ol2 }}</li>
+</ol>
+<h4 data-pk-base="heading-4">{{ t.h4 }}</h4>
+<p><a href="/" data-pk-base="link-hover">{{ t.link_hover }}</a></p>
+<p><a href="/_kit/base" data-pk-visit="visited">{{ t.link }}</a></p>
+<p><a href="/_kit/base-never" data-pk-visit="fresh">{{ t.link }}</a></p>
+<form method="post" action="/_kit/base" novalidate>
+<fieldset data-pk-base="fieldset">
+<legend data-pk-base="legend">{{ t.legend }}</legend>
+{% for kind in input_types %}
+<div>
+<label for="pk-base-{{ kind }}"{% if loop.first %} data-pk-base="label"{% endif %}>{{ t[kind] }}</label>
+<input id="pk-base-{{ kind }}" name="{{ kind }}" type="{{ kind }}" data-pk-base="input-{{ kind }}">
+</div>
+{% endfor %}
+<div>
+<label for="pk-base-hover">{{ t.hover }}</label>
+<input id="pk-base-hover" name="place" type="text" data-pk-base="input-hover">
+</div>
+<div>
+<label for="pk-base-invalid">{{ t.invalid }}</label>
+<input id="pk-base-invalid" name="phone" type="text" aria-invalid="true" aria-describedby="pk-base-invalid-error" data-pk-base="input-invalid">
+<p id="pk-base-invalid-error">{{ t.invalid_text }}</p>
+</div>
+<div>
+<label for="pk-base-disabled">{{ t.disabled }}</label>
+<input id="pk-base-disabled" name="customer" type="text" value="K-1042" disabled data-pk-base="input-disabled">
+</div>
+<div>
+<label for="pk-base-select">{{ t.select }}</label>
+<select id="pk-base-select" name="lang" data-pk-base="select"><option value="de">{{ t.option_de }}</option><option value="en">{{ t.option_en }}</option></select>
+</div>
+<div>
+<label for="pk-base-textarea">{{ t.textarea }}</label>
+<textarea id="pk-base-textarea" name="note" rows="3" data-pk-base="textarea"></textarea>
+</div>
+</fieldset>
+<fieldset>
+<legend>{{ t.choices }}</legend>
+<div>
+<input id="pk-base-checkbox" name="quiet" type="checkbox" data-pk-base="checkbox">
+<label for="pk-base-checkbox" data-pk-base="label-choice">{{ t.checkbox }}</label>
+</div>
+<div>
+<input id="pk-base-radio-single" name="digest" type="radio" value="single" checked data-pk-base="radio">
+<label for="pk-base-radio-single">{{ t.radio_single }}</label>
+</div>
+<div>
+<input id="pk-base-radio-daily" name="digest" type="radio" value="daily">
+<label for="pk-base-radio-daily">{{ t.radio_daily }}</label>
+</div>
+</fieldset>
+<div>
+<label for="pk-base-inline">{{ t.inline }}</label>
+<div class="pk-inline">
+<input id="pk-base-inline" name="channel" type="text">
+<button type="button" class="pk-btn" data-pk-variant="secondary">{{ t.add }}</button>
+</div>
+</div>
+<div data-pk-row="mixed">
+<a class="pk-btn" data-pk-variant="primary" href="/_kit/base" data-pk-base="button-link">{{ t.save }}</a>
+<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-base="button-native">{{ t.cancel }}</button>
+</div>
+<div class="pk-form-actions" data-pk-row="actions">
+<button type="button" class="pk-btn" data-pk-variant="primary" data-pk-base="button-primary-hover">{{ t.save }}</button>
+<button type="button" class="pk-btn" data-pk-variant="primary" data-pk-base="button-primary-active">{{ t.save }}</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-base="button-secondary-hover">{{ t.cancel }}</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-base="button-secondary-active">{{ t.cancel }}</button>
+</div>
+<div data-pk-row="plain">
+<button type="button" class="pk-btn" data-pk-variant="danger" data-pk-base="button-danger-hover">{{ t.delete }}</button>
+<button type="button" class="pk-btn" data-pk-variant="danger" data-pk-base="button-danger-active">{{ t.delete }}</button>
+<button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-base="button-ghost-hover">{{ t.move }}</button>
+<button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-base="button-ghost-active">{{ t.move }}</button>
+</div>
+<div data-pk-row="disabled">
+<button type="button" class="pk-btn" data-pk-variant="primary" disabled data-pk-base="button-primary-disabled">{{ t.save }} ({{ t.locked }})</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" disabled data-pk-base="button-secondary-disabled">{{ t.cancel }} ({{ t.locked }})</button>
+<button type="button" class="pk-btn" data-pk-variant="danger" disabled data-pk-base="button-danger-disabled">{{ t.delete }} ({{ t.locked }})</button>
+<button type="button" class="pk-btn" data-pk-variant="ghost" disabled data-pk-base="button-ghost-disabled">{{ t.move }} ({{ t.locked }})</button>
+</div>
+</form>
+{%- endmacro -%}

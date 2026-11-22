@@ -35,12 +35,24 @@ colour spaces other than sRGB, a `hex` that disagrees with `components`,
 aliases anywhere except the colour of a border (which may only refer to a
 colour of its own theme), and roles defined in one theme only.
 
+## Derived state colours
+
+Every theme also gets the hover, pressed and disabled colours
+`--pk-color-primary-hover`, `--pk-color-primary-active`,
+`--pk-color-error-hover`, `--pk-color-surface-hover`,
+`--pk-color-disabled-bg` and `--pk-color-disabled-fg`. They are not in the
+token file: the reader derives them from the theme's roles by an OKLCH
+lightness step (rules in [`contract/base.md`](../contract/base.md)) and the
+build writes them out as hex; `contrast-pairs.yaml` lists them. The group
+`measure` is the only one that accepts the unit `ch` (line length).
+
 ## Generated files (`dist/`)
 
 | Path | Content |
 |---|---|
 | `css/tokens.css` | `@font-face` rules and all `--pk-*` variables; `:root[data-theme="light"]`, `:root[data-theme="dark"]`, and without the attribute the system setting through `prefers-color-scheme` |
-| `css/papaia-kit.css` | The stylesheet modules include: layer order `pk.tokens, pk.shell, pk.patterns` and the tokens layer |
+| `css/papaia-kit.css` | The stylesheet modules include: layer order `pk.tokens, pk.base, pk.shell, pk.patterns` and all four layers |
+| `css/base.css` | The base layer alone: plain content elements and form controls in `#pk-main` ([`contract/base.md`](../contract/base.md)) |
 | `tailwind/preset.cjs` | Tailwind CSS 3 preset: daisyUI themes `fidonis-light`/`fidonis-dark` with the literal values, colours `pk-<role>` on the channel variables, font families, radii |
 | `fonts/*.woff2` | Manrope 500/700/800, IBM Plex Sans 400/500/600, IBM Plex Mono 400, with their license texts |
 | `icons/sprite.svg` | Symbols `pk-icon-<name>`: module symbols (`chat`, `studio`, `data`, `flow`, `assistant`, `me`, `manager`) and shell symbols; use `<svg><use href="…/sprite.svg#pk-icon-check"/></svg>` |

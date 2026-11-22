@@ -10,6 +10,11 @@ The reader is strict: unknown ``$`` fields, unknown token types, colour spaces
 other than sRGB, a ``hex`` that disagrees with the ``components``, aliases
 anywhere but in the colour of a border, and roles that only one theme defines
 are refused. Errors name the token path, never the value.
+
+Besides the roles of the file, every theme gets the interaction colours of
+:data:`DERIVED_ROLES` (hover, pressed, disabled). They are derived from the
+theme's own roles by a lightness step in OKLCH and written out as hex, so no
+value of the file changes and a module never computes a colour itself.
 """
 
 from __future__ import annotations
@@ -40,9 +45,23 @@ _GROUP_FIELDS = frozenset({"$type", "$description", "$root"})
 _TOKEN_FIELDS = frozenset({"$value", "$type", "$description", "$extensions"})
 _TYPES = frozenset({"color", "dimension", "duration", "fontFamily", "shadow", "border"})
 _SHARED_GROUPS = frozenset(
-    {"radius", "font", "text", "space", "sidebar", "content", "breakpoint", "focus", "duration"}
+    {
+        "radius",
+        "font",
+        "text",
+        "space",
+        "sidebar",
+        "content",
+        "measure",
+        "field",
+        "breakpoint",
+        "focus",
+        "duration",
+    }
 )
 _DIMENSION_UNITS = frozenset({"px", "rem"})
+# Line length is a measure in characters; `ch` is accepted in this one group only.
+_MEASURE_UNITS = frozenset({"ch"})
 _DURATION_UNITS = frozenset({"ms", "s"})
 _BORDER_STYLES = frozenset({"solid", "dashed", "dotted"})
 
@@ -93,6 +112,7 @@ class Theme:
     name: str
     colors: dict[str, Rgba]
     variables: dict[str, str]
+    derived: dict[str, Rgba] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -257,7 +277,13 @@ class _Parser:
             if channel in variables:
                 raise TokenError(f"{name}.color.{role}: channel variable name is taken")
             variables[channel] = color.channels
-        return Theme(name=name, colors=colors, variables=variables)
+        derived = derive_state_colors(colors, name)
+        for role, color in derived.items():
+            variable = f"--pk-color-{role}"
+            if role in colors or variable in variables:
+                raise TokenError(f"{name}.color.{role}: name of a derived colour is taken")
+            variables[variable] = color.hex
+        return Theme(name=name, colors=colors, variables=variables, derived=derived)
 
     def variables(self, tokens: Iterable[_Token], theme: str | None) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -340,6 +366,8 @@ def _unit_number(value: object) -> bool:
 
 
 def _dimension(value: object, where: str) -> str:
+    if where.split(".", 1)[0] == "measure":
+        return _measure(value, where, _DIMENSION_UNITS | _MEASURE_UNITS)
     return _measure(value, where, _DIMENSION_UNITS)
 
 
@@ -355,7 +383,7 @@ def _measure(value: object, where: str, units: frozenset[str]) -> str:
         raise TokenError(f"{where}: value is not a number between 0 and {MAX_MEASURE}")
     if unit not in units:
         raise TokenError(f"{where}: unit is not one of {', '.join(sorted(units))}")
-    if number == 0 and unit in _DIMENSION_UNITS:
+    if number == 0 and unit in _DIMENSION_UNITS | _MEASURE_UNITS:
         return "0"
     return f"{_number(number)}{unit}"
 
@@ -408,6 +436,97 @@ def _border(value: object, where: str, theme: str | None) -> str:
     else:
         rendered = _color(color, where).css()
     return f"{_dimension(value['width'], where)} {value['style']} {rendered}"
+
+
+# --- derived interaction colours ----------------------------------------------------
+
+#: Colours every theme gets besides the roles of the token file (KIT-047).
+DERIVED_ROLES = (
+    "primary-hover",
+    "primary-active",
+    "error-hover",
+    "surface-hover",
+    "disabled-bg",
+    "disabled-fg",
+)
+#: OKLCH lightness step of a filled control per state (hover one step, pressed two).
+FILL_STEP = 0.06
+#: OKLCH lightness step of a surface towards the text colour.
+SURFACE_STEP = 0.05
+# A fill darker than this gets lighter on hover, a lighter one darker; both keep their label.
+_DARK_FILL = 0.4
+_DERIVED_FROM = ("primary", "error", "surface-raised", "surface-page", "text", "text-muted")
+
+
+def oklch(color: Rgba) -> tuple[float, float, float]:
+    """OKLCH lightness, chroma and hue (radians) of an sRGB colour (CSS Color 4 matrices)."""
+    r, g, b = (_linear(c) for c in (color.r, color.g, color.b))
+    lms = (
+        0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+        0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+        0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+    )
+    l_, m_, s_ = (math.copysign(abs(v) ** (1 / 3), v) for v in lms)
+    lightness = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+    a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+    b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+    return lightness, math.hypot(a, b_), math.atan2(b_, a)
+
+
+def _gamma(linear: float) -> float:
+    x = min(1.0, max(0.0, linear))
+    return 12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055  # noqa: PLR2004
+
+
+def from_oklch(lightness: float, chroma: float, hue: float) -> Rgba:
+    """An opaque 8-bit sRGB colour; channels outside the gamut are clipped."""
+    lightness = min(1.0, max(0.0, lightness))
+    a, b = chroma * math.cos(hue), chroma * math.sin(hue)
+    l_ = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m_ = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s_ = (lightness - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    linear = (
+        4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+        -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+        -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_,
+    )
+    r, g, b8 = (min(255, max(0, math.floor(_gamma(v) * 255 + 0.5))) for v in linear)
+    return Rgba(r, g, b8, 1.0)
+
+
+def _fill_step(color: Rgba, steps: int) -> Rgba:
+    lightness, chroma, hue = oklch(color)
+    delta = FILL_STEP if lightness < _DARK_FILL else -FILL_STEP
+    return from_oklch(lightness + steps * delta, chroma, hue)
+
+
+def _towards(color: Rgba, target: Rgba, step: float) -> Rgba:
+    lightness, chroma, hue = oklch(color)
+    delta = step if oklch(target)[0] > lightness else -step
+    return from_oklch(lightness + delta, chroma, hue)
+
+
+def derive_state_colors(colors: Mapping[str, Rgba], theme: str) -> dict[str, Rgba]:
+    """Hover, pressed and disabled colours of one theme, in the order of :data:`DERIVED_ROLES`.
+
+    Filled controls (primary, error) step their lightness by :data:`FILL_STEP`
+    per state, lighter for a dark fill and darker for a light one; the surface
+    hover and the disabled ground step towards the text colour; the disabled
+    text is the muted text without chroma.
+    """
+    missing = [r for r in _DERIVED_FROM if r not in colors]
+    if missing:
+        raise TokenError(f"{theme}.color.{missing[0]}: needed for the derived state colours")
+    muted_l, _, muted_h = oklch(colors["text-muted"])
+    derived = {
+        "primary-hover": _fill_step(colors["primary"], 1),
+        "primary-active": _fill_step(colors["primary"], 2),
+        "error-hover": _fill_step(colors["error"], 1),
+        "surface-hover": _towards(colors["surface-raised"], colors["text"], SURFACE_STEP),
+        "disabled-bg": _towards(colors["surface-page"], colors["text"], SURFACE_STEP),
+        "disabled-fg": from_oklch(muted_l, 0.0, muted_h),
+    }
+    return {role: derived[role] for role in DERIVED_ROLES}
 
 
 # --- contrast ------------------------------------------------------------------
@@ -509,7 +628,7 @@ def check_contrast(tokens: TokenSet, pairs: ContrastPairs) -> list[ContrastResul
     """Contrast of every pair in every theme, in pair order, light first."""
     results = []
     for name in THEMES:
-        colors = tokens.themes[name].colors
+        colors = {**tokens.themes[name].colors, **tokens.themes[name].derived}
         for index, pair in enumerate(pairs.pairs):
             for role in (pair.fg, pair.bg):
                 if role not in colors:

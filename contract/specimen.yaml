@@ -35,9 +35,9 @@ elements:
   - name: button-primary-disabled
     state: disabled
     expect:
-      background-color: var(--pk-color-primary)
-      color: var(--pk-color-on-primary)
-      opacity: "0.6"
+      background-color: var(--pk-color-disabled-bg)
+      color: var(--pk-color-disabled-fg)
+      opacity: "1"
   - name: button-secondary
     state: rest
     expect:

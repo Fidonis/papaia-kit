@@ -2,20 +2,28 @@
  * variable; mandatory are element, role, ARIA attributes, data-pk-* hooks and
  * the fixed texts, see contract/patterns/README.md. */
 
+/* <a class="pk-btn"> and <button class="pk-btn"> render the same box: box sizing,
+ * margin, font and line height are reset instead of left to the browser. */
 .pk-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--pk-space-2);
+  box-sizing: border-box;
   min-height: var(--pk-space-10);
+  margin: 0;
   padding: var(--pk-space-2) var(--pk-space-4);
   border: 1px solid transparent;
   border-radius: var(--pk-radius-btn);
   font-family: var(--pk-font-body);
   font-size: var(--pk-text-sm);
+  font-style: normal;
   font-weight: 600;
   line-height: var(--pk-text-sm-line-height);
+  letter-spacing: normal;
+  text-align: center;
   text-decoration: none;
+  text-transform: none;
   cursor: pointer;
   transition: background-color var(--pk-duration-base), border-color var(--pk-duration-base);
 }
@@ -47,10 +55,62 @@
   outline-offset: var(--pk-focus-ring-offset);
 }
 
-.pk-btn:disabled,
-.pk-btn[aria-disabled="true"] {
+/* Hover, pressed and disabled for all four variants (derived colours, tokens/README.md). */
+.pk-btn[data-pk-variant="primary"]:hover {
+  background: var(--pk-color-primary-hover);
+}
+
+.pk-btn[data-pk-variant="primary"]:active {
+  background: var(--pk-color-primary-active);
+}
+
+.pk-btn[data-pk-variant="secondary"]:hover {
+  background: var(--pk-color-surface-hover);
+  border-color: var(--pk-color-text-muted);
+}
+
+.pk-btn[data-pk-variant="secondary"]:active {
+  background: var(--pk-color-border);
+  border-color: var(--pk-color-text-muted);
+}
+
+.pk-btn[data-pk-variant="danger"]:is(:hover, :active) {
+  background: var(--pk-color-error-hover);
+}
+
+.pk-btn[data-pk-variant="ghost"]:hover {
+  background: var(--pk-color-surface-hover);
+}
+
+.pk-btn[data-pk-variant="ghost"]:active {
+  background: var(--pk-color-border);
+}
+
+.pk-btn:active:not(:disabled, [aria-disabled="true"]) {
+  translate: 0 1px;
+}
+
+/* Disabled is drawn with its own colours; the label says why (pattern 2). */
+.pk-btn:is(:disabled, [aria-disabled="true"]),
+.pk-btn[data-pk-variant]:is(:disabled, [aria-disabled="true"]) {
+  background: var(--pk-color-disabled-bg);
+  border-color: transparent;
+  color: var(--pk-color-disabled-fg);
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 1;
+}
+
+.pk-btn[data-pk-variant="ghost"]:is(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+/* Button rows: 0.5rem between buttons, in a row container and side by side in text. */
+.pk-btn + .pk-btn {
+  margin-inline-start: var(--pk-space-2);
+}
+
+:is(.pk-form-actions, .pk-dialog-actions, .pk-actions, .pk-inline, .pk-specimen-row) > .pk-btn + .pk-btn {
+  margin-inline-start: 0;
 }
 
 /* Pattern 1: table. Focus outlines inside scroll containers are drawn inward. */
@@ -125,8 +185,23 @@
   font: inherit;
 }
 
+.pk-field :is(input, select, textarea):hover {
+  border-color: var(--pk-color-text-muted);
+}
+
+.pk-field :is(input, select, textarea):focus {
+  border-color: var(--pk-color-secondary);
+}
+
 .pk-field [aria-invalid="true"] {
   border-color: var(--pk-color-error);
+}
+
+.pk-field :is(input, select, textarea):disabled {
+  border-color: var(--pk-color-disabled-bg);
+  background: var(--pk-color-disabled-bg);
+  color: var(--pk-color-disabled-fg);
+  cursor: not-allowed;
 }
 
 .pk-field-error {
@@ -145,6 +220,7 @@
 .pk-form-actions,
 .pk-dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--pk-space-2);
   justify-content: flex-start;
 }

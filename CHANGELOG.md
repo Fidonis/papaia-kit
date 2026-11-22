@@ -9,6 +9,40 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Base layer `pk.base` (interface spec 3.1, 3.2, 3.5, 5; PLT-24, PLT-83,
+  PLT-75): `ui/base.css`, shipped as `dist/css/base.css` and as the second
+  layer of `dist/css/papaia-kit.css` (layer order now
+  `pk.tokens, pk.base, pk.shell, pk.patterns`), scoped to
+  `.pk-body #pk-main` and `dialog.pk-dialog`. Plain headings, paragraphs,
+  lists, links, fieldsets, labels and form controls without a wrapper get the
+  kit's typography, flow spacing and `.pk-field` look (`contract/base.md`,
+  `contract/base.yaml`, generated `contract/base-expected.<theme>.json`,
+  `papaia-kit base expected|page`, fixture page and browser test
+  `js/test-browser/base.browser.ts`, `js/src/conform/base.ts`).
+- New variables (no existing variable changes its value): `--pk-measure`
+  (72ch), `--pk-field-max` (32rem), `--pk-field-max-wide` (40rem) in the token
+  file (groups `measure` and `field`); per theme the derived state colours
+  `--pk-color-primary-hover`, `--pk-color-primary-active`,
+  `--pk-color-error-hover`, `--pk-color-surface-hover`,
+  `--pk-color-disabled-bg`, `--pk-color-disabled-fg` (OKLCH lightness step,
+  written out as hex; light `#1b3f5e`, `#2c4f6f`, `#b0262b`, `#eeeeee`,
+  `#e2e4e6`, `#636363`; dark `#155d95`, `#004c82`, `#da5758`, `#232528`,
+  `#1b1d1f`, `#acacac`), listed in `tokens/contrast-pairs.yaml`.
+
+### Changed
+
+- visual: buttons have hover, pressed and disabled states in all four
+  variants; disabled is drawn with `--pk-color-disabled-bg`/`-fg` instead of
+  `opacity: 0.6` (`specimen.yaml` element `button-primary-disabled` updated).
+  `<a class="pk-btn">` and `<button class="pk-btn">` render the same box
+  (box sizing, margin, font reset); adjacent buttons keep 0.5rem apart;
+  `.pk-form-actions`, `.pk-dialog-actions` and `.pk-actions` wrap.
+- visual: `.pk-field` controls get hover, focus and disabled borders.
+- visual (shell): the menu button label stays on one line; `h1`, breadcrumb
+  and navigation rows hyphenate before breaking anywhere; the page heading
+  moves under the menu button where it would get less than 15rem; an empty
+  `.pk-actions` takes no space.
+
 - Preferences: `papaia_kit.ui.prefs` reads language, appearance and time
   zone from `prefs` (`GET /api/v1/preferences/me`) into the session at login,
   reloads them before rendering when the `pk_ui` etag changed, and gives

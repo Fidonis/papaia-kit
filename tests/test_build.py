@@ -273,7 +273,7 @@ def test_fonts_match_the_token_file() -> None:
 def test_layered_stylesheet_declares_the_layer_order() -> None:
     css = (DIST / "css" / "papaia-kit.css").read_text(encoding="utf-8")
     body = [line for line in css.splitlines() if line and not line.startswith(("/*", " *"))]
-    assert body[0] == "@layer pk.tokens, pk.shell, pk.patterns;"
+    assert body[0] == "@layer pk.tokens, pk.base, pk.shell, pk.patterns;"
     assert "@layer pk.tokens {" in css
     assert "--pk-color-primary: #0a2f4d;" in css
 

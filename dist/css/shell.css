@@ -26,11 +26,13 @@
   flex: none;
 }
 
-/* Break instead of cutting off (UXB-P06). */
+/* Break instead of cutting off (UXB-P06): hyphenate first (lang of the page), break
+ * anywhere only where no hyphenation point fits. */
 .pk-brand-text,
 .pk-label,
 .pk-page-heading,
 .pk-breadcrumb {
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -295,13 +297,16 @@ div.pk-switcher {
 
 .pk-page-header-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--pk-space-4);
   max-width: var(--pk-content-max);
 }
 
+/* Where the heading would get less than 15rem next to the menu button, it moves
+ * onto its own row instead of breaking its words. */
 .pk-page-heading {
-  flex: 1 1 auto;
+  flex: 1 1 15rem;
   min-width: 0;
 }
 
@@ -315,12 +320,20 @@ div.pk-switcher {
 
 .pk-menu-button {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--pk-space-2);
   padding: var(--pk-space-2);
   border-radius: var(--pk-radius-btn);
   color: var(--pk-color-text);
   text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The menu button is not one of the breaking elements of UXB-P06: one line. */
+.pk-menu-button .pk-label {
+  hyphens: manual;
+  overflow-wrap: normal;
 }
 
 .pk-breadcrumb ol {
@@ -340,7 +353,12 @@ div.pk-switcher {
 
 .pk-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--pk-space-2);
+}
+
+.pk-actions:empty {
+  display: none;
 }
 
 .pk-btn[data-pk-variant="primary"] {

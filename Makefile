@@ -89,10 +89,12 @@ check-tokens: ## dist/ is current and the colour pairs meet the WCAG contrast th
 	$(UV_RUN) python tools/build.py --check
 	$(KIT) tokens contrast
 	$(KIT) specimen expected --check
+	$(KIT) base expected --check
 
 .PHONY: specimen
-specimen: ## Regenerate contract/specimen-expected.<theme>.json from the tokens
+specimen: ## Regenerate contract/specimen-expected.<theme>.json and base-expected.<theme>.json from the tokens
 	$(KIT) specimen expected
+	$(KIT) base expected
 
 .PHONY: test-browser
 test-browser: ## pk-conform and pk-audit against the reference specimen page (needs the pinned Chromium)
