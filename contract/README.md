@@ -15,6 +15,7 @@ disagree, the schema wins and the prose is corrected.
 | [`tasks.md`](tasks.md): task item, task routes of a source, the collector `papaia_kit.tasks.collect()` | `task-item.v1` |
 | [`authz.md`](authz.md): server-side check chain, `azp-allowlist.json`, chain origin, revocation list | `error.v1` (rejections) |
 | [`shell/shell.md`](shell/shell.md): markup contract of the shell (zones, measures, switcher, account menu), reference inputs and expected outputs, [`shell/normalize.md`](shell/normalize.md) | `shell/input.schema.json` (`papaia.shell-input/1`) |
+| [`pages.md`](pages.md): named targets, return parameter `from`, delegation targets, page list from module parts, administration map, places that depend on another module | `pages.schema.json`, `admin-map.schema.json`, `depends-on.schema.json` |
 | [`assertion.md`](assertion.md): module context assertion `X-Papaia-Module-Context`, server modes `off`/`log`/`enforce` | `error.v1` (rejections) |
 
 `examples/` holds documents that validate against the schemas; the tests in
@@ -31,6 +32,8 @@ function runs unchanged (Python, TypeScript, conformance suites).
 | `messages/consequences.{de,en}.yaml` | Closed list of consequence sentences |
 | `messages/consequences.register.json` | Kit minor version in which each consequence id was added |
 | `messages/shell.{de,en}.yaml` | Fixed texts of the shell |
+| `admin-map.yaml` | Administration entries of every module, review group, old paths (`308`), task -> place -> role |
+| `depends-on.yaml` | Places whose function needs another module, with the "not set up" sentence |
 | `messages/states.{de,en}.yaml` | Fixed texts of the five states (interface spec 2.4) |
 | `messages/patterns.{de,en}.yaml` | Fixed texts of the nine patterns (interface spec 3.5) |
 | `patterns/` | The nine patterns: description, states, mandatory markup, examples, timing |

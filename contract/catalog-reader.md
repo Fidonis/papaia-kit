@@ -103,7 +103,9 @@ request; the switcher is never the control.
 The calling module appends `?from=<module>:<target>:<key>` to an address in
 another module. The called module resolves it with
 `resolve_from(catalog, from)` (TypeScript: `resolveFrom`) and shows the
-breadcrumb "Zurück zu <title>" only for a result:
+breadcrumb "Zurück zu <title>" only for a result. A stopped module still
+resolves, with `running` false; the shell then shows the locked link of
+interface spec 2.4 ("<module> ist gerade nicht erreichbar.") instead of a link:
 
 ```
 key = "-"               the target pattern has no placeholder (list targets)
@@ -111,13 +113,13 @@ key = "-"               the target pattern has no placeholder (list targets)
     | <id>~<version>    two placeholders; version = [1-9][0-9]{0,8}
 ```
 
-- `module` is a switcher id of a running surface; `target` is a name in its
+- `module` is a switcher id of a surface in the catalog; `target` is a name in its
   `targets`, or `admin` for its `admin_url`.
 - The address is `public_url` without trailing `/` joined with the pattern,
   the placeholders filled in order; `after_done`, when the target names one,
   is joined the same way.
 - Everything else is discarded, without breadcrumb, redirect or message: an
-  unknown or stopped module, an unknown target, a key that does not fit the
+  unknown module, an unknown target, a key that does not fit the
   number of placeholders, any other character (`/`, `.`, `%`, white space,
   a line break, non-ASCII), a third `:`, a scheme, `//`, and any value longer
   than 256 characters.
@@ -129,7 +131,7 @@ key = "-"               the target pattern has no placeholder (list targets)
 | File | Content |
 |---|---|
 | `vectors/visible_modules.json` | One catalog, role sets with the expected switcher order, link cases (`open`, `locked`, `hidden`, `absent`) |
-| `vectors/from.json` | One catalog with targets, `from` values with the expected return address (`module`, `target`, `url`, `after_done`) or `null` for a discarded value |
+| `vectors/from.json` | One catalog with targets, `from` values (`cases`) with the expected return address (`module`, `target`, `url`, `after_done`, `running`) or `null` for a discarded value; delegation cases (`delegation`) for `papaia_kit.ui.address.delegation_url` |
 | `vectors/catalog_reader.json` | Ordered file versions against one path (absent before the first read, valid, not JSON, unknown field, hash mismatch, duplicate id, delegation `idle_days` greater than `max_days`, delegation lifetime above 7 / 30 days in `kritis`, duplicate member name, lone surrogate, number out of range, integer above 2^53, nesting too deep, new, changed, stopped, removed entry, file removed) with the expected state in use, absent flag and changes |
 
 Every implementation of the reader runs these files unchanged; the Python and

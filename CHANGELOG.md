@@ -9,6 +9,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Addresses and page list: `papaia_kit.ui.address` with `target_url()` and
+  `delegation_url()`, built on `papaia_kit.catalog.resolve_from()`, for links
+  with the return parameter `from` and the delegation targets `flow:delegation` and `assistant:delegation` with
+  `return_to` (shared vectors `contract/vectors/from.json`); the page list
+  schema `contract/pages.schema.json` (`papaia.pages-part/1`,
+  `papaia.pages/1`), `papaia_kit.ui.pages` and `papaia-kit pages union|check`
+  for the union of the module parts `ui/pages.yaml`; the administration map
+  `contract/admin-map.yaml` and the dependent places `contract/depends-on.yaml`
+  with `papaia_kit.ui.admin_map` (`contract/pages.md`).
 - Erasure: `ErasureJournal.retain()` is the retention run of the journal. It
   removes entries older than the oldest restore point plus 30 days and older
   than `--offsite-retention` (default 90 days) plus 30 days, only as a prefix
@@ -24,7 +33,9 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   TypeScript output for every vector. `make test` runs both.
 - Catalog: `resolve_from(catalog, from)` for the return path
   `<module>:<target>:<key>` with the shared vectors `contract/vectors/from.json`
-  (foreign, malformed and stopped-module values are discarded).
+  (foreign and malformed values are discarded; a stopped module resolves with
+  `running` false for the locked link of interface spec 2.4, Python and
+  TypeScript alike).
 - `dist/js/theme-sync.js` (from `ui/theme-sync.js`) for React consoles:
   appearance switch without reload, fallback to the plain form post, `pk_ui`
   sync across hosts with the window event `pk:preferences`.

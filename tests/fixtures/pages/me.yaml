@@ -1,0 +1,60 @@
+# Sample module part (not My area's own part): input of the union tests.
+format: papaia.pages-part/1
+module: me
+signed_off_by: {name: Sample Product Owner, date: "2026-11-19"}
+pages:
+  - module: me
+    path: /
+    title_key: nav.overview
+    nav_group: nav.main
+    kinds: [liste]
+    needs_neighbours: true
+    person: anna
+  - module: me
+    path: /memory
+    target: memory
+    title_key: nav.memory
+    nav_group: nav.main
+    kinds: [liste, zerstörend]
+    needs_neighbours: false
+    person: anna
+  - module: me
+    path: "/memory/{entry_id}"
+    target: memory_entry
+    title_key: nav.memory
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: me
+    path: /settings/language
+    title_key: groups.language
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: me
+    path: /help
+    title_key: nav.help
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: me
+    path: /_kit/specimen
+    title_key: pages.specimen
+    kinds: [tabelle, liste, formular]
+    needs_neighbours: false
+    person: anna
+  - module: me
+    state: no_access
+    title_key: states.no_access.title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: carla
+leitweg:
+  - name: change_language
+    steps:
+      - {step: 1, action: Sprache öffnen, path: /settings/language}
+      - {step: 2, action: English wählen und speichern, path: /settings/language}
+  - name: delete_entry
+    steps:
+      - {step: 1, action: Gedächtnis öffnen, path: /memory}
+      - {step: 2, action: Eintrag löschen, path: "/memory/{entry_id}"}

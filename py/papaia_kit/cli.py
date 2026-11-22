@@ -105,7 +105,7 @@ from papaia_kit.repo import (
     valid_range,
     write_baseline,
 )
-from papaia_kit.ui import shell_cli, words_cli
+from papaia_kit.ui import pages_cli, shell_cli, words_cli
 from papaia_kit.ui.messages import MessageError, check_message_dir
 from papaia_kit.ui.tokens import (
     ContrastPairError,
@@ -204,6 +204,7 @@ def _parser() -> argparse.ArgumentParser:
 
     _tokens_parser(groups)
     shell_cli.add_parser(groups)
+    pages_cli.add_parser(groups)
     _messages_parser(groups)
 
     _assertion_parser(groups)
@@ -1026,6 +1027,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "words": words_cli.run,
         "tokens": _tokens,
         "shell": shell_cli.run,
+        "pages": pages_cli.run,
         "messages": _messages,
     }
     try:

@@ -8,7 +8,13 @@ import { MAX_FROM_LENGTH, readCatalog, resolveFrom, type ReturnTarget } from "..
 interface FromCase {
   name: string;
   from: string;
-  expect: { module: string; target: string; url: string; after_done: string | null } | null;
+  expect: {
+    module: string;
+    target: string;
+    url: string;
+    after_done: string | null;
+    running: boolean;
+  } | null;
 }
 
 const doc = JSON.parse(
@@ -26,6 +32,7 @@ function asVector(target: ReturnTarget | null): FromCase["expect"] {
     target: target.target,
     url: target.url,
     after_done: target.afterDone,
+    running: target.running,
   };
 }
 
@@ -60,4 +67,10 @@ test("value must be text", () => {
   for (const value of [1, ["flow:task:abc"], {}]) {
     assert.throws(() => resolveFrom(catalog, value as never), TypeError);
   }
+});
+
+test("stopped module resolves as a locked link", () => {
+  const target = resolveFrom(catalog, "knowledge-map:topic:abc");
+  assert.ok(target);
+  assert.equal(target.running, false);
 });

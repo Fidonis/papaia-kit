@@ -56,6 +56,7 @@ const result = {
               title: target.title,
               url: target.url,
               after_done: target.afterDone,
+              running: target.running,
             },
       ];
     }),

@@ -1,6 +1,6 @@
 {
   "format": "papaia.vectors.from/1",
-  "description": "Shared vectors for resolve_from(catalog, from) in Python and resolveFrom(catalog, from) in TypeScript (oberflaeche 2.5). from is <module>:<target>:<key>; key is '-' for a target without placeholder, an identifier [A-Za-z0-9-]{1,64} for one placeholder, <identifier>~<version> for two. The target admin stands for admin_url. expect is the return address, or null: the value is discarded without breadcrumb, redirect or message.",
+  "description": "Shared vectors for the return parameter from (oberflaeche 2.4, 2.5). cases: resolve_from(catalog, from) in Python and resolveFrom(catalog, from) in TypeScript; from is <module>:<target>:<key>, key is '-' for a target without placeholder, an identifier [A-Za-z0-9-]{1,64} for one placeholder, <identifier>~<version> for two. The target admin stands for admin_url. expect is the return address (module, target, url, after_done, running), or null: the value is discarded without breadcrumb, redirect or message. A stopped module resolves with running false: the shell shows the locked link. delegation: delegation_url(catalog, holder, return_to) in Python; expect is the grant address with return_to, or null: no link.",
   "catalog": {
     "format": "papaia.platform-services/1",
     "generated_at": "2026-11-21T09:00:00Z",
@@ -82,12 +82,18 @@
               },
               "tasks": {
                 "pattern": "/tasks"
+              },
+              "app_run": {
+                "pattern": "/run/{app_id}"
+              },
+              "draft": {
+                "pattern": "/build/{draft_id}"
               }
             },
             "admin_url": "/admin"
           }
         ],
-        "content_hash": "sha256:27b22c6feee41e8129ebe2a35f1bf257730cd3a4106ecac11739fb3d9057273b"
+        "content_hash": "sha256:e36b90d9d79037b4c542bd0f7acc8bd94a7ae7c840fbd9f940619706dd19c6de"
       },
       {
         "id": "data",
@@ -123,11 +129,14 @@
               },
               "project": {
                 "pattern": "/projects/{project_id}"
+              },
+              "evidence": {
+                "pattern": "/analyses/{analysis_id}/versions/{version}/evidence"
               }
             }
           }
         ],
-        "content_hash": "sha256:d72e3e867244fcf2db8b6c7e190539514f01c89377879f0bf619547df8fd1130"
+        "content_hash": "sha256:62e0a9f7bde86f599b8252dd35d286fdc274a1862cbae4b65cb77942c15789ee"
       },
       {
         "id": "flow",
@@ -167,12 +176,21 @@
               },
               "run": {
                 "pattern": "/runs/{run_id}"
+              },
+              "workflow": {
+                "pattern": "/workflows/{workflow_id}"
+              },
+              "form": {
+                "pattern": "/forms/{form_id}"
+              },
+              "delegation": {
+                "pattern": "/delegation"
               }
             },
             "admin_url": "/admin"
           }
         ],
-        "content_hash": "sha256:8463350766c8ec787f4533d4f708e859620b25321195a74893f2d7f3928d00ed"
+        "content_hash": "sha256:8cb549bbd4ffd8370cd86e0f37eacff8e4518702314f484928a1cd9235ae7758"
       },
       {
         "id": "assistant",
@@ -209,11 +227,14 @@
               },
               "home": {
                 "pattern": "/"
+              },
+              "delegation": {
+                "pattern": "/delegation"
               }
             }
           }
         ],
-        "content_hash": "sha256:954cc2b3052761b1dcf7a7557df05f8c7df2a4341741a78ac136a76bd5a195ab"
+        "content_hash": "sha256:ca6cfb2bfcff24d168949eddf962461ef60efd43ba9f54b6e6eabb70f714454b"
       },
       {
         "id": "me",
@@ -247,11 +268,29 @@
               },
               "memory_entry": {
                 "pattern": "/memory/{entry_id}"
+              },
+              "reminders": {
+                "pattern": "/reminders"
+              },
+              "reminder": {
+                "pattern": "/reminders/{reminder_id}"
+              },
+              "notifications": {
+                "pattern": "/notifications"
+              },
+              "group": {
+                "pattern": "/groups/{module_id}"
+              },
+              "delegations": {
+                "pattern": "/delegations"
+              },
+              "integrations": {
+                "pattern": "/integrations"
               }
             }
           }
         ],
-        "content_hash": "sha256:3f59162c1cdd17b426c9a5d49fecde2ddd75f23240227a47cfe4357a006b7ae7"
+        "content_hash": "sha256:d888558d3f3e8612ee942b64734cbdfb84abff50b0111d039066f9a556c992aa"
       },
       {
         "id": "knowledge-map",
@@ -319,11 +358,17 @@
             "targets": {
               "modules": {
                 "pattern": "/modules"
+              },
+              "users": {
+                "pattern": "/users"
+              },
+              "audit": {
+                "pattern": "/audit"
               }
             }
           }
         ],
-        "content_hash": "sha256:a656e6ed9075446f038057894639a2a1aa8610d274ae9a601df44023d2425f08"
+        "content_hash": "sha256:28d41ae0cfc34464c76eea6860c54b38944097a4ab9b0755b627402b65f12e30"
       }
     ],
     "models": []
@@ -336,7 +381,8 @@
         "module": "data",
         "target": "analysis",
         "url": "https://data.example.org/analyses/01JD8Z5Q4W2C9V3XKZ7M0N6B1R/versions/3",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -346,7 +392,8 @@
         "module": "flow",
         "target": "task",
         "url": "https://flow.example.org/tasks/01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
-        "after_done": "https://flow.example.org/tasks"
+        "after_done": "https://flow.example.org/tasks",
+        "running": true
       }
     },
     {
@@ -356,7 +403,8 @@
         "module": "studio",
         "target": "tasks",
         "url": "https://studio.example.org/tasks",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -366,7 +414,8 @@
         "module": "assistant",
         "target": "conversation",
         "url": "https://assistant.example.org/conversations/3f2b8c1e-9d4a-4f7b-8e2c-1a5d6b7c8e9f",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -376,7 +425,8 @@
         "module": "assistant",
         "target": "home",
         "url": "https://assistant.example.org/",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -386,7 +436,8 @@
         "module": "me",
         "target": "memory_entry",
         "url": "https://portal.example.org/me/memory/01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -396,7 +447,8 @@
         "module": "manager",
         "target": "modules",
         "url": "https://manager.example.org/modules",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -406,7 +458,8 @@
         "module": "flow",
         "target": "admin",
         "url": "https://flow.example.org/admin",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -416,7 +469,8 @@
         "module": "flow",
         "target": "run",
         "url": "https://flow.example.org/runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "after_done": null
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -426,7 +480,74 @@
         "module": "data",
         "target": "analysis",
         "url": "https://data.example.org/analyses/abc/versions/999999999",
-        "after_done": null
+        "after_done": null,
+        "running": true
+      }
+    },
+    {
+      "name": "me reminders list",
+      "from": "me:reminders:-",
+      "expect": {
+        "module": "me",
+        "target": "reminders",
+        "url": "https://portal.example.org/me/reminders",
+        "after_done": null,
+        "running": true
+      }
+    },
+    {
+      "name": "me delegations list",
+      "from": "me:delegations:-",
+      "expect": {
+        "module": "me",
+        "target": "delegations",
+        "url": "https://portal.example.org/me/delegations",
+        "after_done": null,
+        "running": true
+      }
+    },
+    {
+      "name": "manager users list",
+      "from": "manager:users:-",
+      "expect": {
+        "module": "manager",
+        "target": "users",
+        "url": "https://manager.example.org/users",
+        "after_done": null,
+        "running": true
+      }
+    },
+    {
+      "name": "studio handover",
+      "from": "studio:handover:01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
+      "expect": {
+        "module": "studio",
+        "target": "handover",
+        "url": "https://studio.example.org/handover/01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
+        "after_done": null,
+        "running": true
+      }
+    },
+    {
+      "name": "data evidence with id and version",
+      "from": "data:evidence:01JD8Z5Q4W2C9V3XKZ7M0N6B1R~2",
+      "expect": {
+        "module": "data",
+        "target": "evidence",
+        "url": "https://data.example.org/analyses/01JD8Z5Q4W2C9V3XKZ7M0N6B1R/versions/2/evidence",
+        "after_done": null,
+        "running": true
+      }
+    },
+    {
+      "name": "admin target of studio",
+      "from": "studio:admin:-",
+      "expect": {
+        "module": "studio",
+        "target": "admin",
+        "url": "https://studio.example.org/admin",
+        "after_done": null,
+        "running": true
       }
     },
     {
@@ -456,13 +577,19 @@
     },
     {
       "name": "unknown target",
-      "from": "flow:workflow:01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
+      "from": "flow:nothing:01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
       "expect": null
     },
     {
-      "name": "stopped module",
+      "name": "stopped module resolves as a locked link",
       "from": "knowledge-map:topic:01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
-      "expect": null
+      "expect": {
+        "module": "knowledge-map",
+        "target": "topic",
+        "url": "https://knowledge-map.example.org/topics/01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
+        "after_done": null,
+        "running": false
+      }
     },
     {
       "name": "module without targets",
@@ -597,6 +724,72 @@
     {
       "name": "very long value",
       "from": "flow:task:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expect": null
+    },
+    {
+      "name": "admin target of a stopped module without admin_url",
+      "from": "knowledge-map:admin:-",
+      "expect": null
+    },
+    {
+      "name": "admin target without admin_url in my area",
+      "from": "me:admin:-",
+      "expect": null
+    }
+  ],
+  "delegation": [
+    {
+      "name": "flow holder back to my area",
+      "holder": "flow",
+      "return_to": "me:delegations:-",
+      "expect": "https://flow.example.org/delegation?return_to=me:delegations:-"
+    },
+    {
+      "name": "assistant holder back to a conversation",
+      "holder": "assistant",
+      "return_to": "assistant:conversation:01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
+      "expect": "https://assistant.example.org/delegation?return_to=assistant:conversation:01JD8Z5Q4W2C9V3XKZ7M0N6B1R"
+    },
+    {
+      "name": "assistant holder back to reminders",
+      "holder": "assistant",
+      "return_to": "me:reminders:-",
+      "expect": "https://assistant.example.org/delegation?return_to=me:reminders:-"
+    },
+    {
+      "name": "foreign return_to discarded",
+      "holder": "flow",
+      "return_to": "https://example.org",
+      "expect": null
+    },
+    {
+      "name": "protocol-relative return_to discarded",
+      "holder": "flow",
+      "return_to": "//example.org",
+      "expect": null
+    },
+    {
+      "name": "unknown return_to module discarded",
+      "holder": "assistant",
+      "return_to": "unbekannt:x:1",
+      "expect": null
+    },
+    {
+      "name": "holder without delegation target",
+      "holder": "studio",
+      "return_to": "me:delegations:-",
+      "expect": null
+    },
+    {
+      "name": "stopped holder without delegation target",
+      "holder": "knowledge-map",
+      "return_to": "me:delegations:-",
+      "expect": null
+    },
+    {
+      "name": "holder not installed",
+      "holder": "wiki",
+      "return_to": "me:delegations:-",
       "expect": null
     }
   ]

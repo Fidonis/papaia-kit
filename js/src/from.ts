@@ -9,7 +9,9 @@
  *          | <id>~<version>    two placeholders, version = [1-9][0-9]{0,8}
  *
  * The target `admin` stands for the module's `adminUrl` when the module names
- * no target of that name. The module must be in the catalog and running.
+ * no target of that name. The module must be in the catalog; a stopped module
+ * still resolves, with `running` false, so the shell shows the locked link of
+ * interface spec 2.4 instead of a link.
  * Everything else is discarded (`null`): no breadcrumb, no redirect, no
  * message. An address passed as a parameter is never evaluated; the result is
  * always the catalog's `publicUrl` joined with the catalog's pattern.
@@ -34,6 +36,8 @@ export interface ReturnTarget {
   readonly url: string;
   /** Absolute address of the target's `after_done` path, if the target names one. */
   readonly afterDone: string | null;
+  /** False for a stopped module: the shell shows a locked link (interface spec 2.4). */
+  readonly running: boolean;
 }
 
 const FROM = /^([a-z0-9][a-z0-9._-]{0,127}):([a-z][a-z0-9_]{0,39}):([A-Za-z0-9~-]{1,74})$/;
@@ -92,7 +96,7 @@ export function resolveFrom(catalog: Catalog, value: string | null | undefined):
   }
   const [, moduleId = "", targetName = "", key = ""] = match;
   const surface = findSurface(catalog, moduleId);
-  if (surface === null || !surface.running) {
+  if (surface === null) {
     return null;
   }
   const found = target(surface, targetName);
@@ -112,5 +116,6 @@ export function resolveFrom(catalog: Catalog, value: string | null | undefined):
     title: surface.title,
     url: base + path,
     afterDone: found.afterDone === null ? null : base + found.afterDone,
+    running: surface.running,
   });
 }

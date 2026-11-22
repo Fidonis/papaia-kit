@@ -23,6 +23,7 @@ def _as_vector(target: ReturnTarget | None) -> dict[str, Any] | None:
         "target": target.target,
         "url": target.url,
         "after_done": target.after_done,
+        "running": target.running,
     }
 
 
@@ -70,3 +71,19 @@ def test_value_longer_than_the_bound_is_discarded_before_parsing() -> None:
 def test_value_must_be_text(value: Any) -> None:
     with pytest.raises(TypeError):
         resolve_from(CATALOG, value)
+
+
+def test_stopped_module_resolves_as_a_locked_link() -> None:
+    # Interface spec 2.4: the link stays visible, locked, with the module title.
+    target = resolve_from(CATALOG, "knowledge-map:topic:abc")
+    assert target is not None
+    assert target.running is False
+    assert target.label("de") == "Wissenslandkarte"
+    assert target.label("en") == "Knowledge map"
+
+
+def test_label_falls_back_to_german() -> None:
+    target = resolve_from(CATALOG, "me:memory:-")
+    assert target is not None
+    assert target.label("en") == "My area"
+    assert target.label("fr") == "Mein Bereich"

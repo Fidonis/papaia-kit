@@ -245,6 +245,7 @@ const catalog = readCatalog(catalogJson);  // checks ui[] strictly, throws Catal
 const switcher = visibleModules(catalog, idTokenClaims.roles);
 const back = resolveFrom(catalog, new URLSearchParams(location.search).get("from"));
 // back?.url, back?.title.de -> breadcrumb "Zurück zu <title>"; null: no breadcrumb
+// back?.running === false: the module is stopped, show the locked link
 ```
 
 The package ships TypeScript sources (`exports` points to `src/index.ts`, imports
@@ -642,6 +643,7 @@ catalog = reader.get()  # checks the file at most every 30 s
 if catalog is not None:
     switcher = visible_modules(catalog, id_token_claims["roles"])
     back = resolve_from(catalog, request.args.get("from"))  # None: no breadcrumb
+    # back.running is False for a stopped module: show the locked link
 ```
 
 Holders of delegations and the personal area take every expiry date they show

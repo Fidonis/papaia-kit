@@ -1,0 +1,29 @@
+# Places where a function of one module depends on another module
+# (interface spec 2.4, PLT-73-A1). When the module named in `needs` has no
+# `ui[]` entry in the catalog, the place shows no link to it and shows the
+# sentence below instead; `{module}` is the display name of `needs` from the
+# glossary. A stopped module keeps the locked link of interface spec 2.4.
+# Checked by papaia_kit.ui.admin_map (schema contract/depends-on.schema.json).
+format: papaia.depends-on/1
+
+not_set_up:
+  de: "{module} ist in dieser Installation nicht eingerichtet."
+  en: "{module} is not set up in this installation."
+
+places:
+  - {module: studio, place: data_handover, path: "/build/{draft_id}", needs: data}
+  - {module: studio, place: data_sources, path: "/build/{draft_id}", needs: data}
+  - {module: studio, place: my_tasks_flow, path: /tasks, needs: flow}
+  - {module: studio, place: my_tasks_data, path: /tasks, needs: data}
+  - {module: flow, place: open_in_studio, path: "/tasks/{task_id}", needs: studio}
+  - {module: flow, place: my_tasks_studio, path: /tasks, needs: studio}
+  - {module: flow, place: my_tasks_data, path: /tasks, needs: data}
+  - {module: assistant, place: memory, path: /, needs: me}
+  - {module: assistant, place: reminders, path: /, needs: me}
+  - {module: assistant, place: workflows, path: /, needs: flow}
+  - {module: me, place: my_tasks_flow, path: /, needs: flow}
+  - {module: me, place: my_tasks_studio, path: /, needs: studio}
+  - {module: me, place: my_tasks_data, path: /, needs: data}
+  - {module: me, place: delegations_flow, path: /delegations, needs: flow}
+  - {module: me, place: delegations_assistant, path: /delegations, needs: assistant}
+  - {module: data, place: open_in_studio, path: "/analyses/{analysis_id}/versions/{version}", needs: studio}

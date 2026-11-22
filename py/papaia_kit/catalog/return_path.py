@@ -10,9 +10,11 @@ both are tested against ``contract/vectors/from.json``::
         | <id>~<version>               two placeholders, version = [1-9][0-9]{0,8}
 
 The target ``admin`` stands for the module's ``admin_url`` when the module names
-no target of that name. The module must be in the catalog and running.
+no target of that name. The module must be in the catalog. A stopped module
+still resolves, with ``running`` false: the shell shows the locked link of
+interface spec 2.4 ("<module> ist gerade nicht erreichbar.") instead of a link.
 
-Anything else is discarded: an unknown module or target, a stopped module, any
+Anything else is discarded: an unknown module or target, any
 character outside the classes above (``/``, ``.``, ``%``, a scheme, white space,
 non-ASCII), a key that does not fit the number of placeholders, or a value
 longer than :data:`MAX_FROM_LENGTH`. Discarding means ``None``: no breadcrumb,
@@ -66,6 +68,12 @@ class ReturnTarget:
     """Absolute address of the object in the calling module."""
     after_done: str | None
     """Absolute address of the target's ``after_done`` path, if the target names one."""
+    running: bool
+    """False for a stopped module: the shell shows a locked link (interface spec 2.4)."""
+
+    def label(self, lang: str) -> str:
+        """Display name of the module in ``lang``, German when that language is missing."""
+        return self.title.get(lang) or self.title["de"]
 
 
 def resolve_from(catalog: Catalog, value: str | None) -> ReturnTarget | None:
@@ -74,7 +82,7 @@ def resolve_from(catalog: Catalog, value: str | None) -> ReturnTarget | None:
     if match is None:
         return None
     surface = catalog.surface(match["module"])
-    if surface is None or not surface.running:
+    if surface is None:
         return None
     target = _target(surface.data, match["target"])
     if target is None:
@@ -92,6 +100,7 @@ def resolve_from(catalog: Catalog, value: str | None) -> ReturnTarget | None:
         title=surface.title,
         url=base + path,
         after_done=base + after_done if after_done is not None else None,
+        running=surface.running,
     )
 
 

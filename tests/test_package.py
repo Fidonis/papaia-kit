@@ -82,6 +82,7 @@ def test_catalog_vectors_are_discoverable() -> None:
     vectors = papaia_kit.contract_dir() / "vectors"
     assert (vectors / "visible_modules.json").is_file()
     assert (vectors / "catalog_reader.json").is_file()
+    assert (vectors / "from.json").is_file()
 
 
 def test_contract_directory_is_discoverable() -> None:
@@ -128,6 +129,12 @@ WHEEL_FILES = (
     "papaia_kit/_data/schemas/injection-corpus.v1.schema.json",
     "papaia_kit/_data/contract/vectors/visible_modules.json",
     "papaia_kit/_data/contract/vectors/catalog_reader.json",
+    "papaia_kit/_data/contract/vectors/from.json",
+    "papaia_kit/_data/contract/pages.schema.json",
+    "papaia_kit/_data/contract/admin-map.yaml",
+    "papaia_kit/_data/contract/admin-map.schema.json",
+    "papaia_kit/_data/contract/depends-on.yaml",
+    "papaia_kit/_data/contract/depends-on.schema.json",
     "papaia_kit/_data/glossary/glossary.yaml",
     "papaia_kit/_data/glossary/glossary.schema.json",
     "papaia_kit/py.typed",

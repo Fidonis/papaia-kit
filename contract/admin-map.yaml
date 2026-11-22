@@ -1,0 +1,63 @@
+# Map of the administration places (interface spec 7, PLT-77, RE-78).
+#
+# One file for every module: the navigation group "Verwaltung" lists the
+# entries below in this order and with these titles, nothing else of its own
+# except the module's domain administration pages, which each need a row
+# under `tasks`. Roles are assigned only in the manager; personal
+# integrations live only in My area. Old paths answer with `redirect_status`.
+# Checked by papaia_kit.ui.admin_map (schema contract/admin-map.schema.json).
+format: papaia.admin-map/1
+redirect_status: 308
+
+group:
+  title: {de: Verwaltung, en: Administration}
+
+entries:
+  - id: emergency_stop
+    title: {de: Not-Aus, en: Emergency stop}
+    path: /admin/emergency-stop
+    modules: [studio, flow, assistant]
+  - id: integrations
+    title: {de: Anbindungen freischalten, en: Enable integrations}
+    path: /admin/integrations
+  - id: settings
+    title: {de: Einstellungen, en: Settings}
+    path: /admin/settings
+  - id: audit_log
+    title: {de: Audit-Log (in Manager), en: Audit log (in Manager)}
+    target: manager:audit
+    filter: module
+  - id: roles
+    title: {de: Rollen vergeben (in Manager), en: Assign roles (in Manager)}
+    target: manager:users
+    optional: true
+
+review:
+  title: {de: Prüfen, en: Review}
+  path: /reviews
+
+redirects:
+  - {from: /admin/halt, to: /admin/emergency-stop}
+  - {from: /admin/stop, to: /admin/emergency-stop}
+  - {from: /admin/connections, to: /admin/integrations}
+  - {from: /admin/audit, to_target: manager:audit}
+  - {from: /review, to: /reviews}
+
+# Task -> place -> role. Every task has exactly one place. `admin_url` is
+# the module's ui[].admin_url in the catalog; `module` (place module only)
+# limits a domain administration page to that module.
+tasks:
+  - {id: install_module, place: manager, path: /modules, role: papaia-operator}
+  - {id: upgrade, place: manager, path: /modules, role: papaia-operator}
+  - {id: backup_restore, place: manager, path: /backup, role: papaia-operator}
+  - {id: users_and_roles, place: manager, path: /users, role: papaia-admin}
+  - {id: studio_build_level, place: manager, path: /users, role: papaia-admin}
+  - {id: name_and_logo, place: manager, path: /settings, role: papaia-admin}
+  - {id: contact, place: manager, path: /settings, role: papaia-admin}
+  - {id: audit_log, place: manager, path: /audit, role: papaia-auditor}
+  - {id: personal_integrations, place: me, path: /integrations, role: person}
+  - {id: admin_overview, place: module, path: admin_url, role: "module:admin"}
+  - {id: emergency_stop, place: module, path: /admin/emergency-stop, role: "module:admin"}
+  - {id: enable_integrations, place: module, path: /admin/integrations, role: "module:admin"}
+  - {id: module_settings, place: module, path: /admin/settings, role: "module:admin"}
+  - {id: reviews, place: module, path: /reviews, role: "module:reviewer"}

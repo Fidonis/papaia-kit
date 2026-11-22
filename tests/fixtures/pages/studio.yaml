@@ -1,0 +1,70 @@
+# Sample module part (not Studio's own part): input of the union tests.
+format: papaia.pages-part/1
+module: studio
+signed_off_by: {name: Sample Product Owner, date: "2026-11-20"}
+pages:
+  - module: studio
+    path: /
+    title_key: nav.overview
+    nav_group: nav.main
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/apps/{app_id}"
+    target: app
+    title_key: pages.app
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/build/{draft_id}"
+    target: draft
+    title_key: pages.draft
+    primary_action_key: actions.share
+    kinds: [bau-editor]
+    needs_neighbours: true
+    person: ben
+  - module: studio
+    path: /tasks
+    target: tasks
+    title_key: nav.my_tasks
+    nav_group: nav.main
+    kinds: [tabelle]
+    needs_neighbours: true
+    person: anna
+  - module: studio
+    path: /admin/emergency-stop
+    title_key: admin.emergency_stop
+    nav_group: nav.admin
+    kinds: [zerstörend]
+    needs_neighbours: false
+    person: dora
+  - module: studio
+    path: /help
+    title_key: nav.help
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /_kit/specimen
+    title_key: pages.specimen
+    kinds: [tabelle, liste, formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    state: no_access
+    title_key: states.no_access.title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: carla
+leitweg:
+  - name: template_column_share
+    steps:
+      - {step: 1, action: Vorlage wählen, path: /}
+      - {step: 2, action: Spalte ergänzen, path: "/build/{draft_id}"}
+      - {step: 3, action: Teilen, path: "/build/{draft_id}"}
+  - name: use_app
+    steps:
+      - {step: 1, action: App öffnen, path: "/apps/{app_id}"}
+      - {step: 2, action: Formular absenden, path: "/apps/{app_id}"}

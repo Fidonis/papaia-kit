@@ -42,6 +42,7 @@ def _python_results() -> dict[str, Any]:
             "title": dict(target.title),
             "url": target.url,
             "after_done": target.after_done,
+            "running": target.running,
         }
 
     def moment(vector: dict[str, Any]) -> dict[str, Any]:
