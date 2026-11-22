@@ -1,0 +1,197 @@
+# Elements of the specimen page /_kit/specimen and the computed styles that
+# pk-conform reads from each (contract/specimen.md). Every element carries
+# data-pk-specimen="<name>" unless it names its own selector. A value is either
+# a kit variable var(--pk-*) (resolved per theme from tokens/papaia.tokens.json)
+# or a literal; `papaia-kit specimen expected` turns them into
+# contract/specimen-expected.<theme>.json.
+format: papaia.specimen/1
+tools:
+  playwright: "1.65.1"
+  axe_core: "4.14.1"
+viewports:
+  desktop: {width: 1280, height: 800}
+  narrow: {width: 320, height: 640}
+elements:
+  - name: button-primary
+    state: rest
+    expect: &button
+      background-color: var(--pk-color-primary)
+      color: var(--pk-color-on-primary)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-sm)
+      font-weight: "600"
+      line-height: var(--pk-text-sm-line-height)
+      border-top-left-radius: var(--pk-radius-btn)
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-4)
+  - name: button-primary-focus
+    state: focus
+    expect:
+      background-color: var(--pk-color-primary)
+      outline-color: var(--pk-color-secondary)
+      outline-style: solid
+      outline-width: 2px
+      outline-offset: var(--pk-focus-ring-offset)
+  - name: button-primary-disabled
+    state: disabled
+    expect:
+      background-color: var(--pk-color-primary)
+      color: var(--pk-color-on-primary)
+      opacity: "0.6"
+  - name: button-secondary
+    state: rest
+    expect:
+      <<: *button
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-border)
+  - name: button-danger
+    state: rest
+    expect:
+      <<: *button
+      background-color: var(--pk-color-error)
+      color: var(--pk-color-on-error)
+  - name: input
+    state: rest
+    expect: &field
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-border)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-base)
+      border-top-left-radius: var(--pk-radius-btn)
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-3)
+  - name: input-focus
+    state: focus
+    expect:
+      outline-color: var(--pk-color-secondary)
+      outline-style: solid
+      outline-width: 2px
+  - name: input-error
+    state: rest
+    expect:
+      <<: *field
+      border-top-color: var(--pk-color-error)
+  - name: select
+    state: rest
+    expect: *field
+  - name: checkbox
+    state: rest
+    expect: {}
+  - name: table-head
+    state: rest
+    expect:
+      color: var(--pk-color-text-muted)
+      font-size: var(--pk-text-sm)
+      font-weight: "600"
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-3)
+  - name: table-cell
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-size: var(--pk-text-sm)
+      line-height: var(--pk-text-sm-line-height)
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-3)
+  - name: dialog
+    state: rest
+    expect:
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-border)
+      border-top-left-radius: var(--pk-radius-box)
+      padding-top: var(--pk-space-6)
+  - name: toast-success
+    state: rest
+    expect: &toast
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-success)
+      border-top-left-radius: var(--pk-radius-box)
+      padding-top: var(--pk-space-3)
+      padding-left: var(--pk-space-4)
+  - name: toast-info
+    state: rest
+    expect:
+      <<: *toast
+      border-top-color: var(--pk-color-info)
+  - name: toast-warning
+    state: rest
+    expect:
+      <<: *toast
+      border-top-color: var(--pk-color-warning)
+  - name: toast-error
+    state: rest
+    expect:
+      <<: *toast
+      border-top-color: var(--pk-color-error)
+  - name: empty
+    state: rest
+    expect:
+      color: var(--pk-color-text-muted)
+      padding-top: var(--pk-space-8)
+      padding-left: var(--pk-space-4)
+  - name: loading
+    state: rest
+    expect:
+      color: var(--pk-color-text-muted)
+      padding-top: var(--pk-space-6)
+      padding-left: var(--pk-space-4)
+  - name: error
+    state: rest
+    expect:
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      border-top-color: var(--pk-color-error)
+      border-top-left-radius: var(--pk-radius-box)
+      padding-top: var(--pk-space-3)
+      padding-left: var(--pk-space-4)
+  - name: heading-1
+    selector: '[data-pk-zone="page-header"] h1'
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-brand)
+      font-size: var(--pk-text-2xl)
+      font-weight: "700"
+      line-height: var(--pk-text-2xl-line-height)
+  - name: heading-2
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-brand)
+      font-size: var(--pk-text-xl)
+      font-weight: "700"
+      line-height: var(--pk-text-xl-line-height)
+  - name: heading-3
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-brand)
+      font-size: var(--pk-text-lg)
+      font-weight: "600"
+      line-height: var(--pk-text-lg-line-height)
+  - name: body-text
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-base)
+      line-height: var(--pk-text-base-line-height)
+  - name: link
+    state: rest
+    expect:
+      color: var(--pk-color-secondary)
+      font-family: var(--pk-font-body)
+  - name: datetime
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+  - name: number
+    state: rest
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)

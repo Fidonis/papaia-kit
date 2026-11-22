@@ -49,6 +49,21 @@ added since 0.1.4.
   for the union of the module parts `ui/pages.yaml`; the administration map
   `contract/admin-map.yaml` and the dependent places `contract/depends-on.yaml`
   with `papaia_kit.ui.admin_map` (`contract/pages.md`).
+- UI conformance (oberflaeche 3.5, 3.8, 5; PLT-83, PLT-25-A7, PLT-75):
+  `contract/specimen.md` and `contract/specimen.yaml` (elements of
+  `/_kit/specimen`, read properties, pinned Playwright 1.65.1 and axe-core
+  4.14.1, viewports), generated `contract/specimen-expected.<theme>.json`
+  (`papaia-kit specimen expected [--check]`, part of `make check-tokens`),
+  the reference specimen content `papaia_kit.ui.specimen.specimen_body()` and
+  document (`papaia-kit specimen page`). TypeScript: `pk-conform` (computed
+  styles and tokens with the comparison rule, landmarks, zones, reflow at
+  320 px, reference images with YIQ threshold 0.1 and at most 0.5 %
+  differing pixels) and `pk-audit` (axe baseline with `a11y-known.yaml`);
+  `make refimg TAG=…` makes the reference images of a kit release under
+  `refimg/<playwright>/<platform>/<module>/`.
+- Patterns (`visual`, new classes only): toast tones `info`, `warning`,
+  `error`; `.pk-h2`, `.pk-h3`, `.pk-link`, `.pk-specimen-row`.
+
 - Erasure: `ErasureJournal.retain()` is the retention run of the journal. It
   removes entries older than the oldest restore point plus 30 days and older
   than `--offsite-retention` (default 90 days) plus 30 days, only as a prefix

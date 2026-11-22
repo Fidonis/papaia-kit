@@ -359,6 +359,48 @@ only; every module checks rights server-side.
 cd js && npm run typecheck && npm test
 ```
 
+## UI conformance
+
+Every module serves the specimen page `/_kit/specimen` and runs two checks of
+the kit in its CI, normative in `contract/specimen.md`:
+
+- `pk-conform` (Playwright): computed styles of every specimen element and the
+  `--pk-*` variables of `:root` against `contract/specimen-expected.<theme>.json`
+  (comparison rule: sRGB channels within 1, lengths to 0.5 px, first font
+  family, weight as number), landmarks, page title, shell zones and widths,
+  `<meta name="papaia-kit">`, no horizontal scrolling at 320 px, and the zones
+  against the reference images of the kit release (at most 0.5 % differing
+  pixels).
+- `pk-audit` (axe-core): no `critical` or `serious` violation of WCAG 2.1 A/AA
+  on the given pages, both themes, at rest and with menus or dialog open;
+  every other violation listed with a ticket in the module's `a11y-known.yaml`.
+
+Playwright and axe-core versions are pinned in `contract/specimen.yaml`; the
+module installs exactly these (`playwright-core`, `axe-core`) and runs inside
+the Playwright container of the same version. The kit's TypeScript sources run
+with Node 22 type stripping, which Node refuses below `node_modules`, so the
+module unpacks the vendored package outside it:
+
+```sh
+mkdir -p .pk && tar -xzf vendor/papaia-kit/<v>/papaia-kit-<v>.tgz -C .pk
+node .pk/package/bin/pk-conform.ts --base-url http://127.0.0.1:<port> --module me \
+  --storage-state signed-in.json --kit-dir <kit root with contract/ and refimg/> --report conform.json
+node .pk/package/bin/pk-audit.ts --base-url http://127.0.0.1:<port> --page / --page /help \
+  --page /_kit/specimen --known a11y-known.yaml --storage-state signed-in.json --report audit.json
+```
+
+Exit codes of `pk-conform`: 0 passed, 1 deviation, 2 usage, 3 reference images
+not checked (no set for this platform). `pk-audit`: 0 passed, 1 violation, 2
+usage. Visibility checks are display only; every module still checks rights
+server-side.
+
+```sh
+uv run --locked papaia-kit specimen expected --check     # expected values current (make check-tokens)
+uv run --locked papaia-kit specimen page --module flow    # reference document of /_kit/specimen
+make test-browser                                         # self test with seeded deviations (pinned Chromium)
+make refimg TAG=v0.1.4                                    # kit release only, in the Playwright container
+```
+
 ## Erasure journal
 
 `papaia_kit.erasure` is the only writer of the erasure journal. Each module with

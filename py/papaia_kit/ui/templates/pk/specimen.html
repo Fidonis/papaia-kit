@@ -1,0 +1,64 @@
+{#- Reference content of /_kit/specimen (contract/specimen.md); goes into main. -#}
+{%- macro specimen(t, moment, number) -%}
+<section aria-labelledby="pk-sp-buttons">
+<h2 id="pk-sp-buttons" class="pk-h2" data-pk-specimen="heading-2">{{ t.buttons }}</h2>
+<p class="pk-specimen-row">
+<button type="button" class="pk-btn" data-pk-variant="primary" data-pk-specimen="button-primary">{{ t.primary }}</button>
+<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-specimen="button-secondary">{{ t.secondary }}</button>
+<button type="button" class="pk-btn" data-pk-variant="danger" data-pk-specimen="button-danger">{{ t.danger }}</button>
+<button type="button" class="pk-btn" data-pk-variant="primary" data-pk-specimen="button-primary-focus">{{ t.focus }}</button>
+<button type="button" class="pk-btn" data-pk-variant="primary" disabled data-pk-specimen="button-primary-disabled">{{ t.disabled }}</button>
+</p>
+</section>
+<section aria-labelledby="pk-sp-fields">
+<h3 id="pk-sp-fields" class="pk-h3" data-pk-specimen="heading-3">{{ t.fields }}</h3>
+<div class="pk-field"><label for="pk-sp-name">{{ t.field }}</label>
+<input id="pk-sp-name" type="text" required aria-required="true" data-pk-specimen="input"></div>
+<div class="pk-field"><label for="pk-sp-search">{{ t.field_focus }}</label>
+<input id="pk-sp-search" type="search" data-pk-specimen="input-focus"></div>
+<div class="pk-field"><label for="pk-sp-mail">{{ t.field_error }}</label>
+<input id="pk-sp-mail" type="email" required aria-required="true" aria-invalid="true" aria-describedby="pk-sp-mail-error" data-pk-specimen="input-error">
+<p id="pk-sp-mail-error" class="pk-field-error">{{ t.field_error_text }}</p></div>
+<div class="pk-field"><label for="pk-sp-lang">{{ t.select }}</label>
+<select id="pk-sp-lang" data-pk-specimen="select"><option value="de">{{ t.option_de }}</option><option value="en">{{ t.option_en }}</option></select></div>
+<p><input id="pk-sp-remind" type="checkbox" data-pk-specimen="checkbox"> <label for="pk-sp-remind">{{ t.checkbox }}</label></p>
+</section>
+<div class="pk-table-scroll" tabindex="0" role="region" aria-label="{{ t.table }}">
+<table class="pk-table">
+<thead><tr><th scope="col" data-pk-specimen="table-head">{{ t.col_name }}</th><th scope="col">{{ t.col_state }}</th><th scope="col" class="pk-num">{{ t.col_count }}</th></tr></thead>
+<tbody>
+<tr><td data-pk-specimen="table-cell">{{ t.row1 }}</td><td>{{ t.state_open }}</td><td class="pk-num">3</td></tr>
+<tr><td>{{ t.row2 }}</td><td>{{ t.state_done }}</td><td class="pk-num">1</td></tr>
+<tr><td>{{ t.row3 }}</td><td>{{ t.state_open }}</td><td class="pk-num">12</td></tr>
+</tbody>
+</table>
+</div>
+<dialog class="pk-dialog" aria-labelledby="pk-sp-dialog-title" aria-describedby="pk-sp-dialog-text" data-pk-specimen="dialog">
+<h2 id="pk-sp-dialog-title">{{ t.dialog_title }}</h2>
+<p id="pk-sp-dialog-text">{{ t.dialog_text }}</p>
+<form method="dialog" class="pk-dialog-actions"><button class="pk-btn" data-pk-variant="secondary" value="cancel" autofocus>{{ t.secondary }}</button></form>
+</dialog>
+<section aria-labelledby="pk-sp-messages">
+<h2 id="pk-sp-messages" class="pk-h2">{{ t.messages }}</h2>
+{% for tone in ("success", "info", "warning", "error") %}
+<div class="pk-toast" data-pk-tone="{{ tone }}" data-pk-specimen="toast-{{ tone }}">{{ t["toast_" ~ tone] }}</div>
+{% endfor %}
+</section>
+<section aria-labelledby="pk-sp-states">
+<h2 id="pk-sp-states" class="pk-h2">{{ t.states }}</h2>
+<div class="pk-empty" data-pk-state="empty" data-pk-specimen="empty">{{ t.empty }}</div>
+<div class="pk-loading" data-pk-state="loading" aria-busy="true" data-pk-specimen="loading">{{ t.loading }}</div>
+<div class="pk-error" role="alert" data-pk-specimen="error">
+<p data-pk-part="what">{{ t.error_what }} <span data-pk-part="consequence">{{ t.error_consequence }}</span></p>
+<p data-pk-part="todo">{{ t.error_todo }}</p>
+<p data-pk-part="id">{{ t.error_id }} <code>PK-SPECIMEN-0001</code></p>
+</div>
+</section>
+<section aria-labelledby="pk-sp-text">
+<h2 id="pk-sp-text" class="pk-h2">{{ t.text }}</h2>
+<p data-pk-specimen="body-text">{{ t.body }}</p>
+<p><a class="pk-link" href="/help" data-pk-specimen="link">{{ t.link }}</a></p>
+<p>{% if moment.weekday %}<span data-pk-weekday>{{ moment.weekday }}</span>{{ moment.weekday_separator }}{% endif %}<time datetime="{{ moment.iso }}" data-pk-specimen="datetime">{{ moment.stamp }}</time></p>
+<p><span class="pk-num" data-pk-specimen="number">{{ number }}</span></p>
+</section>
+{%- endmacro -%}

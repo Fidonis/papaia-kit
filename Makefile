@@ -84,6 +84,20 @@ tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, ico
 check-tokens: ## dist/ is current and the colour pairs meet the WCAG contrast thresholds
 	$(UV_RUN) python tools/build.py --check
 	$(KIT) tokens contrast
+	$(KIT) specimen expected --check
+
+.PHONY: specimen
+specimen: ## Regenerate contract/specimen-expected.<theme>.json from the tokens
+	$(KIT) specimen expected
+
+.PHONY: test-browser
+test-browser: ## pk-conform and pk-audit against the reference specimen page (needs the pinned Chromium)
+	cd js && npm run --silent test:browser
+
+.PHONY: refimg
+refimg: ## Reference images of release TAG (vX.Y.Z) for this platform; run in the pinned Playwright container
+	@test -n "$(TAG)" || { echo "usage: make refimg TAG=vX.Y.Z"; exit 2; }
+	node js/tools/refimg.ts --release "$(TAG)"
 
 .PHONY: check-commits
 check-commits: ## Author, committer, sign-off and wording for RANGE (e.g. origin/main..HEAD)

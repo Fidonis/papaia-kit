@@ -1,6 +1,15 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "ESNext.Disposable",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
@@ -14,6 +23,9 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "src"
+    "src",
+    "bin",
+    "tools",
+    "test-browser"
   ]
 }

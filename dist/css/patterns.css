@@ -187,6 +187,18 @@
   border-color: var(--pk-color-success);
 }
 
+.pk-toast[data-pk-tone="info"] {
+  border-color: var(--pk-color-info);
+}
+
+.pk-toast[data-pk-tone="warning"] {
+  border-color: var(--pk-color-warning);
+}
+
+.pk-toast[data-pk-tone="error"] {
+  border-color: var(--pk-color-error);
+}
+
 /* Pattern 6: empty state. */
 .pk-empty {
   padding: var(--pk-space-8) var(--pk-space-4);
@@ -232,6 +244,37 @@
 /* Pattern 9: the weekday stays its own element before the date. */
 [data-pk-weekday] {
   font-variant-numeric: tabular-nums;
+}
+
+/* Specimen page: a row of samples that wraps at narrow widths. */
+.pk-specimen-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pk-space-2);
+}
+
+/* Headings and links in the content area (specimen page, contract/specimen.yaml). */
+.pk-h2,
+.pk-h3 {
+  margin: var(--pk-space-6) 0 var(--pk-space-3);
+  font-family: var(--pk-font-brand);
+}
+
+.pk-h2 {
+  font-size: var(--pk-text-xl);
+  font-weight: 700;
+  line-height: var(--pk-text-xl-line-height);
+}
+
+.pk-h3 {
+  font-size: var(--pk-text-lg);
+  font-weight: 600;
+  line-height: var(--pk-text-lg-line-height);
+}
+
+.pk-link {
+  color: var(--pk-color-secondary);
+  text-decoration: underline;
 }
 
 .pk-sr-only {
