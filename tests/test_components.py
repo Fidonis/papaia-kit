@@ -320,8 +320,7 @@ def test_surface_sunken_lies_below_the_page_ground() -> None:
 
 def test_new_variables_are_in_the_changelog() -> None:
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Shipped with the design layer in 0.2.0.
-    entry = changelog.split("## [0.2.0] - ", 1)[1].split("\n## [", 1)[0]
+    entry = changelog.split("## [0.1.0] - ", 1)[1].split("\n## [", 1)[0]
     for name in ("--pk-shadow-sm", "--pk-shadow-md", "--pk-color-surface-sunken"):
         assert f"`{name}`" in entry, name
 

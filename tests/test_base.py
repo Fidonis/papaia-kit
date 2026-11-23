@@ -46,7 +46,7 @@ TOKENS = tokens_dir() / "papaia.tokens.json"
 PAIRS = tokens_dir() / "contrast-pairs.yaml"
 CONTRACT = contract_dir()
 DIST = REPO_ROOT / "dist"
-SNAPSHOT = REPO_ROOT / "tests" / "fixtures" / "tokens" / "variables-0.1.5.json"
+SNAPSHOT = REPO_ROOT / "tests" / "fixtures" / "tokens" / "variables-manager.json"
 SCOPE = ":where(.pk-body #pk-main, dialog.pk-dialog)"
 NEW_VARIABLES = {
     "--pk-color-primary-hover",
@@ -137,7 +137,7 @@ def test_base_refuses_a_literal_colour(tmp_path: Path) -> None:
 
 
 def test_no_existing_variable_changes_its_value() -> None:
-    """PLT-24-A1 against the manager stays equal: every 0.1.5 variable keeps its value."""
+    """PLT-24-A1 against the manager stays equal: every shared variable keeps its value."""
     snapshot: dict[str, Any] = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     tokens = load_tokens(TOKENS)
     assert {k: tokens.shared[k] for k in snapshot["shared"]} == snapshot["shared"]
@@ -163,8 +163,7 @@ def test_new_variables_exist_in_both_themes_and_in_tokens_css() -> None:
 
 def test_every_new_variable_is_in_the_changelog() -> None:
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Shipped with the design layer in 0.2.0.
-    entry = changelog.split("## [0.2.0] - ", 1)[1].split("\n## [", 1)[0]
+    entry = changelog.split("## [0.1.0] - ", 1)[1].split("\n## [", 1)[0]
     missing = sorted(n for n in NEW_VARIABLES if f"`{n}`" not in entry)
     assert missing == []
 

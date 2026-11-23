@@ -278,32 +278,32 @@ def _mutated(change: dict[str, Any]) -> dict[str, Any]:
     ("data", "ids", "version", "match"),
     [
         # An id in the language files that the register does not name.
-        (_register(), (*SPECIFIED_IDS, "nothing_shown"), "0.1.2", "not in the register"),
+        (_register(), (*SPECIFIED_IDS, "nothing_shown"), "0.1.0", "not in the register"),
         # An id in the register that the language files lack.
         (
             _mutated({"minors": {"0.1": [*SPECIFIED_IDS, "nothing_shown"]}}),
             SPECIFIED_IDS,
-            "0.1.2",
+            "0.1.0",
             "not in the language files",
         ),
         # Added under a kit minor that is not released with this version.
         (
             _mutated({"minors": {"0.1": list(SPECIFIED_IDS), "0.2": ["nothing_shown"]}}),
             (*SPECIFIED_IDS, "nothing_shown"),
-            "0.1.3",
+            "0.1.0",
             "later than the kit version",
         ),
         (
             _mutated({"minors": {"0.1": [*SPECIFIED_IDS], "0.2": ["kept"]}}),
             SPECIFIED_IDS,
-            "0.2.0",
+            "0.3.0",
             "more than once",
         ),
-        (_mutated({"minors": {"v0.1": list(SPECIFIED_IDS)}}), SPECIFIED_IDS, "0.1.2", "minor"),
-        (_mutated({"minors": {"0.1": ["Kept!"]}}), ("Kept!",), "0.1.2", "malformed id"),
-        (_mutated({"minors": []}), SPECIFIED_IDS, "0.1.2", "minors"),
-        (_mutated({"version": 2}), SPECIFIED_IDS, "0.1.2", "version"),
-        (_mutated({"extra": True}), SPECIFIED_IDS, "0.1.2", "unknown"),
+        (_mutated({"minors": {"v0.1": list(SPECIFIED_IDS)}}), SPECIFIED_IDS, "0.1.0", "minor"),
+        (_mutated({"minors": {"0.1": ["Kept!"]}}), ("Kept!",), "0.1.0", "malformed id"),
+        (_mutated({"minors": []}), SPECIFIED_IDS, "0.1.0", "minors"),
+        (_mutated({"version": 2}), SPECIFIED_IDS, "0.1.0", "version"),
+        (_mutated({"extra": True}), SPECIFIED_IDS, "0.1.0", "unknown"),
     ],
 )
 def test_register_check_rejects(
@@ -314,6 +314,6 @@ def test_register_check_rejects(
 
 
 def test_new_id_under_the_current_minor_is_accepted() -> None:
-    data = _mutated({"minors": {"0.1": list(SPECIFIED_IDS), "0.2": ["nothing_shown"]}})
-    minors = check_consequence_register(data, (*SPECIFIED_IDS, "nothing_shown"), "0.2.0")
-    assert minors["0.2"] == ("nothing_shown",)
+    data = _mutated({"minors": {"0.1": list(SPECIFIED_IDS), "0.3": ["nothing_shown"]}})
+    minors = check_consequence_register(data, (*SPECIFIED_IDS, "nothing_shown"), "0.3.0")
+    assert minors["0.3"] == ("nothing_shown",)

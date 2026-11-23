@@ -9,37 +9,37 @@ repos:
   - name: papaia
     role: core
     kit:
-      version: 0.1.4
+      version: 0.1.0
       renders_ui: false
   - name: papaia-manager
     role: manager
     kit:
-      version: 0.2.2
+      version: 0.1.0
       renders_ui: true
   - name: papaia-kit
     role: kit
-    version: 0.2.3
+    version: 0.1.0
   - name: papaia-connections
     role: module
     kit:
-      version: 0.1.4
+      version: 0.1.0
       renders_ui: false
   - name: papaia-me
     role: module
     kit:
-      version: 0.2.2
+      version: 0.1.0
       renders_ui: true
   - name: papaia-flow
     role: module
     kit:
-      version: 0.2.2
+      version: 0.1.0
   - name: papaia-assistant
     role: module
     kit:
-      version: 0.2.3
+      version: 0.1.0
       renders_ui: true
   - name: qdrant-mcp-rbac
     role: mcp
     kit:
-      version: 0.1.1
+      version: 0.1.0
       renders_ui: false

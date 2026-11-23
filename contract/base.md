@@ -58,9 +58,10 @@ less than 15rem next to the menu button, it moves onto its own row.
 
 ## Variables
 
-The base layer adds variables and changes none: every variable of kit 0.1.5
-keeps its value (`tests/fixtures/tokens/variables-0.1.5.json`, so the value
-comparison with the manager, PLT-24-A1, stays equal).
+The base layer adds variables and changes none: every variable the kit
+shares with the manager keeps its value
+(`tests/fixtures/tokens/variables-manager.json`, so the value comparison with
+the manager, PLT-24-A1, stays equal).
 
 | Variable | Value |
 |---|---|

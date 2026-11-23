@@ -1,5 +1,5 @@
 {
-  "$comment": "Every CSS variable of kit 0.1.5 with its value; no later version may change one (KIT-047).",
+  "$comment": "Every CSS variable the kit shares with the manager, with its value; no release may change one (PLT-24-A1).",
   "shared": {
     "--pk-radius-box": "0.75rem",
     "--pk-radius-btn": "0.5rem",

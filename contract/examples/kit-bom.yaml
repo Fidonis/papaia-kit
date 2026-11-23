@@ -6,12 +6,12 @@
 format: papaia.kit-bom/1
 modules:
   - name: papaia
-    kit: 0.1.4
+    kit: 0.1.0
     renders_ui: false
   - name: papaia-me
-    kit: 0.2.0
+    kit: 0.1.0
   - name: papaia-flow
-    kit: 0.2.0
+    kit: 0.1.0
     renders_ui: true
   - name: papaia-studio
-    kit: 0.2.0
+    kit: 0.1.0

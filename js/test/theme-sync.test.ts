@@ -81,7 +81,7 @@ function browser(options: { lang: string; theme: string | null; cookie?: string 
   const dark = options.theme === "dark";
   form.button.setAttribute("value", dark ? "light" : "dark");
   form.button.label.textContent = "server text";
-  form.button.icon.setAttribute("href", `/_kit/0.1.2/icons/sprite.svg#pk-icon-${dark ? "sun" : "moon"}`);
+  form.button.icon.setAttribute("href", `/_kit/0.1.0/icons/sprite.svg#pk-icon-${dark ? "sun" : "moon"}`);
   const listeners = new Map<string, Listener[]>();
   const windowListeners = new Map<string, Listener[]>();
   const events: FakeEvent[] = [];
@@ -168,7 +168,7 @@ test("switching to dark changes data-theme and the button at once, then posts th
   assert.equal(b.root.getAttribute("data-theme"), "dark");
   assert.equal(b.form.button.value, "light");
   assert.equal(b.form.button.label.textContent, texts("de")["appearance_light"]);
-  assert.equal(b.form.button.icon.getAttribute("href"), "/_kit/0.1.2/icons/sprite.svg#pk-icon-sun");
+  assert.equal(b.form.button.icon.getAttribute("href"), "/_kit/0.1.0/icons/sprite.svg#pk-icon-sun");
   assert.equal(b.calls.length, 1);
   const call = b.calls[0]!;
   assert.equal(call.url, "/_kit/appearance");
@@ -187,7 +187,7 @@ test("switching to light in English uses the English label", () => {
   assert.equal(b.root.getAttribute("data-theme"), "light");
   assert.equal(b.form.button.value, "dark");
   assert.equal(b.form.button.label.textContent, texts("en")["appearance_dark"]);
-  assert.equal(b.form.button.icon.getAttribute("href"), "/_kit/0.1.2/icons/sprite.svg#pk-icon-moon");
+  assert.equal(b.form.button.icon.getAttribute("href"), "/_kit/0.1.0/icons/sprite.svg#pk-icon-moon");
 });
 
 test("a rejected write restores the old state and falls back to the plain form post", async () => {

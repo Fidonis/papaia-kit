@@ -173,9 +173,8 @@ def test_contributing_and_changelog_state_the_license() -> None:
     assert "This project is published under the [MIT license](LICENSE)." in contributing
     assert "licensed under the same\nMIT license" in contributing
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
-    assert "MIT" in unreleased
-    assert "keep the license they were published under" in " ".join(unreleased.split())
+    release = changelog.split("## [0.1.0] - ", 1)[1].split("\n## [", 1)[0]
+    assert "published under the MIT license" in " ".join(release.split())
 
 
 def test_no_project_file_carries_an_apache_spdx_header() -> None:

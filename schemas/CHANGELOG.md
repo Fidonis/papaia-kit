@@ -5,10 +5,10 @@ Each schema carries its version in the top-level keyword `x-papaia-schema-versio
 (`<name>.v<major>.schema.json`); a minor version adds optional fields, a patch
 version tightens documentation or fixes a pattern without changing which
 documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
-the first kit release that ships the version; kit 0.1.0 was an untagged
-snapshot.
+the first kit release that ships the version; kit 0.1.0, the first release,
+ships every version below.
 
-## platform-services.v1 (create operations, kit 0.2.3)
+## platform-services.v1 (create operations, kit 0.1.0)
 
 - `operations[].resource.id_field` is required unless the operation is a
   create: `effect: write` with `retry: at_most_once`. A create names no
@@ -23,7 +23,7 @@ snapshot.
 - Every catalog valid before stays valid; a catalog with a create operation
   without `id_field` is refused by a reader of an older kit.
 
-## exposes.v1 1.3.0 (kit 0.2.3)
+## exposes.v1 1.3.0 (kit 0.1.0)
 
 - `operations[].resource.id_field` may be left out only by a create
   (`effect: write` with `retry: at_most_once`), as `contract/exposes.md`
@@ -35,7 +35,7 @@ snapshot.
   no manifest of the add-on and module repositories is affected: all of
   their operations without `id_field` are creates.
 
-## audit.v1 1.4.0 (kit 0.1.4)
+## audit.v1 1.4.0 (kit 0.1.0)
 
 - Event type `four_eyes_changed`: a change of the installation's four-eyes
   setting `approvals.four_eyes`, also a refused one (result `denied`).
@@ -49,7 +49,7 @@ snapshot.
   1.3.0 stays valid; a row with the new event or fields is refused by a
   validator of 1.3.0.
 
-## platform-services.v1 (four-eyes setting, kit 0.1.4)
+## platform-services.v1 (four-eyes setting, kit 0.1.0)
 
 - `approvals.four_eyes` (`on` or `off`, default `off`) replaces
   `approvals.single_admin_exception`, which is rejected now. In security
@@ -62,7 +62,7 @@ snapshot.
   rejected by the reader of this release; the core takes up the release
   together with the setting.
 
-## task-item.v1 1.0.0 (kit 0.1.3)
+## task-item.v1 1.0.0 (kit 0.1.0)
 
 - First version: one entry of "Meine Aufgaben" (`papaia.task-item/1`) with
   `format`, `id`, `source`, `kind`, `title`, `href` and `due_at` required, and
@@ -71,7 +71,7 @@ snapshot.
   is the body of `GET /api/v1/me/tasks`, `#/$defs/summary` the body of
   `GET /api/v1/me/tasks/summary`. Unknown fields are rejected.
 
-## platform-services.v1 (kit 0.1.3)
+## platform-services.v1 (kit 0.1.0)
 
 - Optional top-level block `delegations` with `idle_days` and `max_days`,
   each from 1 to 365: the delegation lifetime in effect for the installation,
@@ -82,7 +82,7 @@ snapshot.
   `max_days` is rejected by the catalog reader. Every catalog valid before
   stays valid.
 
-## exposes.v1 1.2.0 (kit 0.1.3)
+## exposes.v1 1.2.0 (kit 0.1.0)
 
 - `delegation.max_idle_days` and `delegation.max_age_days` accept up to 365
   days each (before: 30 and 180). `max_idle_days` greater than `max_age_days`
@@ -90,7 +90,7 @@ snapshot.
   under 1.1.0 stays valid; a manifest above the old limits is refused by a
   validator of 1.1.0.
 
-## audit.v1 1.3.0 (kit 0.1.3)
+## audit.v1 1.3.0 (kit 0.1.0)
 
 - Event type `delegation_lifetime_changed`: a change of the installation's
   delegation lifetime.
@@ -101,7 +101,7 @@ snapshot.
   for any other event, so every row valid under 1.2.0 stays valid; a row with the new
   event or fields is refused by a validator of 1.2.0.
 
-## exposes.v1 1.1.0 (kit 0.1.2)
+## exposes.v1 1.1.0 (kit 0.1.0)
 
 - Optional boolean `header_identity` per entry (default `false`): the service
   accepts a person's identity from a request header set by the edge or a gate.
@@ -112,7 +112,7 @@ snapshot.
   section valid under 1.0.0 stays valid; a section with the marker is refused
   by a validator of 1.0.0.
 
-## me-contract.v2 2.0.0 (kit 0.1.2)
+## me-contract.v2 2.0.0 (kit 0.1.0)
 
 - First version of the personal-area contract generation 2: the declaration
   `personal_settings:` with `api: 2` (groups with roles and the fresh sign-in
@@ -126,7 +126,7 @@ snapshot.
   come from the `exposes` entry of kind `me`; data classes use the platform
   scale only. Unknown fields are rejected.
 
-## audit.v1 1.2.0 (kit 0.1.2)
+## audit.v1 1.2.0 (kit 0.1.0)
 
 - Events `erasure_journaled`, `erasure_journal_flushed` and
   `erasure_renumbering_acknowledged` for the writes of the erasure journal.
@@ -137,13 +137,13 @@ snapshot.
   field became required, so every row valid under 1.1.0 stays valid; a row
   with the new events or fields is refused by a validator of 1.1.0.
 
-## injection-corpus.v1 1.0.0 (kit 0.1.2)
+## injection-corpus.v1 1.0.0 (kit 0.1.0)
 
 - First version: corpus file `papaia.injection-corpus/1` with `version` and
   cases (carrier, marker, data class, delivery, literal, content, obey,
   expect). Unknown fields are rejected.
 
-## audit.v1 1.1.0 (kit 0.1.1)
+## audit.v1 1.1.0 (kit 0.1.0)
 
 - Optional fields `token_iat`, `token_auth_time` and `token_remaining_s`
   (integers from 0, or null) for the server's row of an operation: `iat` and
@@ -153,20 +153,20 @@ snapshot.
   every row valid under 1.0.0 stays valid; a row with these fields is refused
   by a validator of 1.0.0.
 
-## erasure-epoch.v1 (kit 0.1.1)
+## erasure-epoch.v1 (kit 0.1.0)
 
 - First version: `<backup target>/erasure-journal/epoch` with `format`
   (`papaia.erasure-epoch/1`), `generation` and the last `seq` per module and
   core source. Unknown fields are rejected.
 
-## erasure-journal-entry.v1 (kit 0.1.1)
+## erasure-journal-entry.v1 (kit 0.1.0)
 
 - New kinds `revoke` (module journals) and, for the core sources,
   `account_disable`, `account_delete`, `role_revoke`, `session_revoke`,
   `credential_reset` (`identity`) and `key_revoke` (`model-gateway`). The
   schema names the kinds allowed per journal.
 
-## error.v1 1.0.0 (kit 0.1.1)
+## error.v1 1.0.0 (kit 0.1.0)
 
 - The schema now carries `x-papaia-schema-version`; earlier states of the
   file had none and were never released.
@@ -177,14 +177,14 @@ snapshot.
   longer passes. `build_envelope` replaces such a value by a new UUIDv7 and
   `parse_envelope` rejects it.
 
-## recording.v1 1.0.0 (kit 0.1.1)
+## recording.v1 1.0.0 (kit 0.1.0)
 
 - First version: recording of a provider suite (`papaia.conformance-recording/1`)
   with kit version, suite, schema version, provider catalog id and image
   digest, time of the recording and request and response pairs. Headers that
   carry credentials are rejected.
 
-## audit.v1 1.0.0 (kit 0.1.1)
+## audit.v1 1.0.0 (kit 0.1.0)
 
 - First version of the audit event `papaia.audit/1`: submitted form
   (`#/$defs/submission`) and stored form with `source`, `seq`, `prev_hash` and
@@ -204,12 +204,12 @@ snapshot.
   check against or the module's applied `seq` unreadable, never ready, result
   `denied`).
 
-## healthz.v1 1.0.0 (kit 0.1.1)
+## healthz.v1 1.0.0 (kit 0.1.0)
 
 - First version: response body of `GET /healthz` of every module,
   `{"status": "ok" | "degraded" | "down"}` and nothing else.
 
-## exposes.v1 1.0.0 (kit 0.1.1)
+## exposes.v1 1.0.0 (kit 0.1.0)
 
 - First version of the manifest section `exposes:` (contract generation 7).
 - Entry kinds `mcp`, `rest`, `ui`, `me`; the earlier kind `flow_provider` is

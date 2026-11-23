@@ -208,37 +208,13 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_patch_release_after_the_design_layer() -> None:
-    # 0.1.2 shipped the me contract v2; 0.1.3 is the test issuer release
-    # (KIT-046); 0.1.4 the four-eyes setting; 0.1.5 the page list, the
-    # addresses and the consequence sentences; 0.1.6 preference-aware
-    # rendering and the edge pages. The design layer adds variables, patterns
-    # and macros and changes how plain elements render: minor version 0.2.0.
-    # 0.2.1 fixes layout defects of 0.2.0 patterns and adds two design checks;
-    # 0.2.2 puts the visible brand text into the brand link's accessible name;
-    # 0.2.3 lets catalog create operations leave out resource.id_field.
-    assert VERSION == "0.2.3"
+def test_version_is_the_first_release() -> None:
+    # 0.1.0 is the first public release; the internal milestones before it
+    # were never tagged or published (tests/test_first_release.py).
+    assert VERSION == "0.1.0"
 
 
-# --- the 0.2.0 changelog entry ----------------------------------------------------
-
-_BLOCK = re.compile(r"^\s*(:root[^{]*?)\s*\{\s*$")
-_DECL = re.compile(r"^\s*(--pk-[a-z0-9-]+):\s*(.+?);\s*$")
-
-
-def _custom_properties(css: str) -> dict[str, dict[str, str]]:
-    """``--pk-*`` declarations of dist/css/tokens.css per ``:root`` block."""
-    blocks: dict[str, dict[str, str]] = {}
-    current: str | None = None
-    for line in css.splitlines():
-        if found := _BLOCK.match(line):
-            current = found.group(1)
-            blocks.setdefault(current, {})
-        elif line.strip() == "}":
-            current = None
-        elif (found := _DECL.match(line)) and current is not None:
-            blocks[current][found.group(1)] = found.group(2)
-    return blocks
+# --- the 0.1.0 changelog entry ----------------------------------------------------
 
 
 def _entry(version: str) -> str:
@@ -247,35 +223,8 @@ def _entry(version: str) -> str:
     return dict(zip(parts[1::2], parts[2::2], strict=True))[version]
 
 
-def _bullets(entry: str) -> list[str]:
-    return [" ".join(b.split()) for b in re.split(r"^- ", entry, flags=re.M)[1:]]
-
-
-FROZEN = json.loads(
-    (REPO_ROOT / "tests" / "fixtures" / "release" / "tokens-0.1.6.json").read_text("utf-8")
-)
-CURRENT = _custom_properties(
-    (REPO_ROOT / "dist" / "css" / "tokens.css").read_text(encoding="utf-8")
-)
-
-
-def test_no_existing_variable_changes_its_value() -> None:
-    assert FROZEN["release"] == "0.1.6"
-    assert set(FROZEN["blocks"]) == set(CURRENT)
-    for block, values in FROZEN["blocks"].items():
-        for name, value in values.items():
-            assert CURRENT[block].get(name) == value, f"{block} {name}"
-
-
-def test_changelog_names_every_new_variable() -> None:
-    entry = _entry("0.2.0")
-    new = {n for block, vs in CURRENT.items() for n in vs if n not in FROZEN["blocks"][block]}
-    assert new, "the design layer adds variables"
-    assert sorted(n for n in new if f"`{n}`" not in entry) == []
-
-
 def test_changelog_names_every_macro_and_component() -> None:
-    entry = _entry("0.2.0")
+    entry = _entry("0.1.0")
     template = REPO_ROOT / "py" / "papaia_kit" / "ui" / "templates" / "pk" / "components.html"
     macros = re.findall(r"\{%-? *macro ([a-z][a-z_]*)", template.read_text(encoding="utf-8"))
     assert len(macros) > 30
@@ -289,18 +238,10 @@ def test_changelog_names_every_macro_and_component() -> None:
     assert sorted(set(components) - named) == []
 
 
-def test_changelog_marks_the_base_layer_and_the_button_states_visual() -> None:
-    bullets = _bullets(_entry("0.2.0"))
-    (base,) = [b for b in bullets if "Base layer `pk.base`" in b]
-    assert re.search(r"\bvisual\b", base)
-    (buttons,) = [b for b in bullets if "buttons have hover, pressed and disabled states" in b]
-    assert buttons.startswith("visual:")
-
-
 def test_changelog_states_the_compatibility_rule() -> None:
-    entry = _entry("0.2.0")
+    entry = _entry("0.1.0")
     assert "pk-check bom" in entry
-    assert "0.1.x" in entry
+    assert "contract/versions.yaml" in entry
 
 
 def test_issuer_image_tag_follows_the_version() -> None:
@@ -681,11 +622,11 @@ def test_changelog_entry_is_required(
 @pytest.mark.parametrize(
     ("tag", "registry_rel"),
     [
-        ("0.1.1", "abs"),
+        ("0.1.0", "abs"),
         ("v0.1", "abs"),
-        ("v0.1.1;true", "abs"),
+        ("v0.1.0;true", "abs"),
         ("v01.1.1", "abs"),
-        ("-v0.1.1", "abs"),
+        ("-v0.1.0", "abs"),
         ("v9.9.9", "abs"),  # well formed, but no such tag
         (TAG, "relative"),
         (TAG, "inside"),
@@ -830,15 +771,15 @@ def _next_tag(repo: Path, tag: str, register: str) -> None:
     _git(repo, "tag", tag)
 
 
-BASE = {"0.1": ["kept", "not_saved"]}
+BASE = {"1.0": ["kept", "not_saved"]}
 
 
 @pytest.mark.parametrize(
     ("previous", "current", "old", "new"),
     [
-        (BASE, BASE, "0.1.2", "0.1.3"),
-        (BASE, {**BASE, "0.2": ["nothing_shown"]}, "0.1.3", "0.2.0"),
-        (BASE, {"1.0": ["kept"]}, "0.9.0", "1.0.0"),  # a major version may change the list
+        (BASE, BASE, "1.0.0", "1.0.1"),
+        (BASE, {**BASE, "1.1": ["nothing_shown"]}, "1.0.1", "1.1.0"),
+        (BASE, {"2.0": ["kept"]}, "1.9.0", "2.0.0"),  # a major version may change the list
     ],
 )
 def test_consequence_growth_allowed(
@@ -850,12 +791,12 @@ def test_consequence_growth_allowed(
 @pytest.mark.parametrize(
     ("current", "old", "new", "match"),
     [
-        ({"0.1": ["kept", "not_saved", "nothing_shown"]}, "0.1.2", "0.1.3", "kit 0.1 changed"),
-        ({**BASE, "0.1x": ["nothing_shown"]}, "0.1.2", "0.1.3", "need a kit minor version"),
-        ({**BASE, "0.2": ["nothing_shown"]}, "0.1.2", "0.1.3", "need a kit minor version"),
-        ({**BASE, "0.3": ["nothing_shown"]}, "0.1.2", "0.2.0", "only under 0.2"),
-        ({"0.1": ["kept"]}, "0.1.2", "0.2.0", "kit 0.1 changed"),
-        ({"0.1": ["not_saved", "kept"]}, "0.1.2", "0.1.3", "kit 0.1 changed"),
+        ({"1.0": ["kept", "not_saved", "nothing_shown"]}, "1.0.0", "1.0.1", "kit 1.0 changed"),
+        ({**BASE, "1.0x": ["nothing_shown"]}, "1.0.0", "1.0.1", "need a kit minor version"),
+        ({**BASE, "1.1": ["nothing_shown"]}, "1.0.0", "1.0.1", "need a kit minor version"),
+        ({**BASE, "1.2": ["nothing_shown"]}, "1.0.0", "1.1.0", "only under 1.1"),
+        ({"1.0": ["kept"]}, "1.0.0", "1.1.0", "kit 1.0 changed"),
+        ({"1.0": ["not_saved", "kept"]}, "1.0.0", "1.0.1", "kit 1.0 changed"),
     ],
 )
 def test_consequence_growth_refused(

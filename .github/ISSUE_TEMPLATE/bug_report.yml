@@ -36,7 +36,7 @@ body:
     id: version
     attributes:
       label: Version / commit SHA
-      placeholder: v0.1.5 / aee1af1
+      placeholder: v0.1.0 / 1a2b3c4
     validations:
       required: false
   - type: textarea

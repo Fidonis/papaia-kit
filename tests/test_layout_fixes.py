@@ -1,4 +1,4 @@
-"""Layout fixes of 0.2.1: description lists in narrow containers, the unavailable card,
+"""Layout fixes: description lists in narrow containers, the unavailable card,
 the welcome target and the sidebar column (oberflaeche 2.6, 3.5, 3.8).
 
 The browser half (computed widths at 1440 and 390 px, the design checks

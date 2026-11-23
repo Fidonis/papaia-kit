@@ -8,7 +8,7 @@ function good(): LandmarkSnapshot {
   return {
     lang: "de",
     title: "Musterseite – Flow – Musterfirma",
-    kitMeta: "0.1.4",
+    kitMeta: "0.1.0",
     firstFocusable: { tag: "a", className: "pk-skip", href: "#pk-main" },
     mains: 1,
     navs: [{ name: "Flow" }, { name: "Brotkrume" }],
@@ -20,7 +20,7 @@ function good(): LandmarkSnapshot {
   };
 }
 
-const opts = { lang: "de", kitVersion: "0.1.4" };
+const opts = { lang: "de", kitVersion: "0.1.0" };
 
 test("the reference landmarks pass", () => {
   assert.deepEqual(checkLandmarks(good(), opts), []);
@@ -42,7 +42,7 @@ const seeded: [string, (s: LandmarkSnapshot) => void, string][] = [
   ["sidebar width", (s) => { s.sidebarWidth = 240; }, "sidebar"],
   ["left edge", (s) => { s.zoneLeft = { ...s.zoneLeft, footer: 8 }; }, "left-edge"],
   ["two primary actions", (s) => { s.primaryInHeader = 2; }, "primary"],
-  ["kit meta", (s) => { s.kitMeta = "0.1.3"; }, "papaia-kit"],
+  ["kit meta", (s) => { s.kitMeta = "0.0.9"; }, "papaia-kit"],
   ["no kit meta", (s) => { s.kitMeta = null; }, "papaia-kit"],
 ];
 
