@@ -118,3 +118,9 @@ mypy_path = "py:probe-addon"
 explicit_package_bases = true
 exclude = ["^tests/fixtures/static/"]
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+[tool.uv]
+# The version is read from py/papaia_kit/__init__.py at build time. uv caches the
+# editable build, so it must rebuild when that file changes; otherwise a runner with
+# a warm cache keeps the metadata of an older version.
+cache-keys = [{ file = "pyproject.toml" }, { file = "py/papaia_kit/__init__.py" }]
