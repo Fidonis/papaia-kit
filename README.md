@@ -7,6 +7,59 @@ checks that run in each repository's CI.
 
 The kit is a library. It runs no service of its own.
 
+## Install
+
+The kit is not on a package index. Every release `vX.Y.Z` on the releases page
+of this repository carries these files (built by `make release`, see "Building
+a release"):
+
+| File | Content |
+|---|---|
+| `papaia_kit-<version>-py3-none-any.whl` | Python package with the command line tools `papaia-kit`, `pk-words`, `pk-check` |
+| `papaia_kit-<version>.tar.gz` | Python source distribution, also the source of `contract/` for the browser checks |
+| `papaia-kit-<version>.tgz` | npm package `@papaia/kit` with `pk-conform` and `pk-audit` |
+| `papaia-kit-refimg-<version>.tar.gz` | Reference images of the release for `pk-conform` (`refimg/`) |
+| `SHA256SUMS` | sha256 of the four files above |
+| `kit.lock` | Version, commit and sha256 of the files, for consumers |
+
+Download the files of one release into `vendor/papaia-kit/<version>/` and
+check them before use:
+
+```sh
+cd vendor/papaia-kit/0.2.3
+sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
+```
+
+Python: bind the wheel as a path source, lock it and keep `kit.lock` next to
+`pyproject.toml`. `uv.lock` then carries the same sha256 as `SHA256SUMS`.
+
+```toml
+[project]
+dependencies = ["papaia-kit==0.2.3"]
+
+[tool.uv.sources]
+papaia-kit = { path = "vendor/papaia-kit/0.2.3/papaia_kit-0.2.3-py3-none-any.whl" }
+```
+
+```sh
+uv lock && uv sync --locked
+```
+
+Browser checks: unpack the npm package outside `node_modules` (see "UI
+conformance") and build the folder for `--kit-dir` from `contract/` of the
+source distribution and the reference images:
+
+```sh
+mkdir -p .pk/kit
+tar -xzf vendor/papaia-kit/0.2.3/papaia-kit-0.2.3.tgz -C .pk
+tar -xzf vendor/papaia-kit/0.2.3/papaia_kit-0.2.3.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.2.3/contract
+tar -xzf vendor/papaia-kit/0.2.3/papaia-kit-refimg-0.2.3.tar.gz -C .pk/kit
+node .pk/package/bin/pk-conform.ts --kit-dir .pk/kit --base-url http://127.0.0.1:<port> --module me
+```
+
+`pk-conform` needs `playwright-core` and `axe-core` in the versions of
+`contract/specimen.yaml` next to the package (`.pk/node_modules`).
+
 ## Layout
 
 | Path | Content |
@@ -135,7 +188,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.
 make bootstrap   # uv sync --locked, npm ci
 make lint        # ruff, mypy, yamllint, shellcheck, typecheck, wording, licenses, tokens
 make test        # pytest, node --test
-make release TAG=vX.Y.Z REGISTRY=/abs/path   # see "Building a release"
+make release TAG=vX.Y.Z REGISTRY=/abs/path REFIMG=/abs/path/refimg   # see "Building a release"
 ```
 
 ## Design tokens
@@ -391,12 +444,13 @@ Playwright and axe-core versions are pinned in `contract/specimen.yaml`; the
 module installs exactly these (`playwright-core`, `axe-core`) and runs inside
 the Playwright container of the same version. The kit's TypeScript sources run
 with Node 22 type stripping, which Node refuses below `node_modules`, so the
-module unpacks the vendored package outside it:
+module unpacks the vendored package outside it; `.pk/kit` holds `contract/`
+and `refimg/` of the release (see "Install"):
 
 ```sh
 mkdir -p .pk && tar -xzf vendor/papaia-kit/<v>/papaia-kit-<v>.tgz -C .pk
 node .pk/package/bin/pk-conform.ts --base-url http://127.0.0.1:<port> --module me \
-  --storage-state signed-in.json --kit-dir <kit root with contract/ and refimg/> --report conform.json
+  --storage-state signed-in.json --kit-dir .pk/kit --report conform.json
 node .pk/package/bin/pk-audit.ts --base-url http://127.0.0.1:<port> --page / --page /help \
   --page /_kit/specimen --known a11y-known.yaml --storage-state signed-in.json --report audit.json
 ```
@@ -1404,34 +1458,53 @@ row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
 ### Building a release
 
-After the release commit is tagged:
+The reference images are an input of the build: after the release commit is
+tagged, run `make refimg TAG=v0.2.3` on a checkout of the tag in the pinned
+Playwright container of each platform (`linux-amd64`, `linux-arm64`) and
+collect both platform folders in one `refimg/` folder. Then:
 
 ```sh
-make release TAG=v0.2.3 REGISTRY=/abs/path/to/registry
+make release-dry-run TAG=v0.2.3 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release TAG=v0.2.3 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
 make release-verify TAG=v0.2.3 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not
 the work tree), checks that the tag, `py/papaia_kit/__init__.py`,
 `js/package.json` and `CHANGELOG.md` agree on the version, and builds wheel and
-source tarball with `uv build` and `SOURCE_DATE_EPOCH` set to the commit time.
-The build backend and its dependencies are pinned with sha256 in
-`release/build-constraints.txt` (`--require-hashes`). The result goes to:
+source tarball with `uv build --offline` and `SOURCE_DATE_EPOCH` set to the
+commit time. The build backend and its dependencies are pinned with sha256 in
+`release/build-constraints.txt` (`--require-hashes`); `make release-backend`
+(part of `make bootstrap` and of the release targets) fetches them into the uv
+cache beforehand, so the build itself fetches nothing. The tool packs the npm
+package itself (`package/` with `package.json`, the folders of its `files`,
+`LICENSE` and `NOTICE`, as `npm pack` lays it out) and the reference images
+(`refimg/<playwright>/<platform>/...`). It takes the images only as exactly
+the set that `js/src/conform/refimg.ts` of the tag names for the Playwright
+version of the tag and both platforms, PNG files only, no symlinks; anything
+else exits 2. Both archives have sorted entries, the commit time, owner 0 and
+mode 0644, so the same input gives the same bytes. The result goes to:
 
 ```text
 <registry>/papaia-kit/<version>/papaia_kit-<version>-py3-none-any.whl
 <registry>/papaia-kit/<version>/papaia_kit-<version>.tar.gz
+<registry>/papaia-kit/<version>/papaia-kit-<version>.tgz
+<registry>/papaia-kit/<version>/papaia-kit-refimg-<version>.tar.gz
 <registry>/papaia-kit/<version>/SHA256SUMS
 <registry>/papaia-kit/<version>/kit.lock
 ```
 
 The registry is a plain directory outside the repository (usable as
-`--find-links`). A version already there is never replaced: an identical
-rebuild changes nothing, other content is refused (exit 1). `release-verify`
-checks the files against `SHA256SUMS`, rebuilds the tag locally and fails
-(exit 1) when any digest differs. Invalid input (tag not `vX.Y.Z`, unknown
-tag, relative path, registry inside the repository, symlinked registry
-folder) exits 2 before anything is written.
+`--find-links`); its folder holds the files of the release page. A version
+already there is never replaced: an identical rebuild changes nothing, other
+content is refused (exit 1). `release-dry-run` builds and lists the same set
+with its sha256 and `kit.lock` and writes nothing. `release-verify` checks the
+files against `SHA256SUMS`, rebuilds wheel, source tarball and npm package from
+the tag, checks that the image archive holds exactly the set of the tag packed
+the same way, and fails (exit 1) when any digest differs. Invalid input (tag
+not `vX.Y.Z`, unknown tag, relative path, registry inside the repository,
+symlinked registry folder, incomplete or foreign image set) exits 2 before
+anything is written.
 
 ## License
 

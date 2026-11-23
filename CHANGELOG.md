@@ -52,6 +52,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - Shared vectors `contract/vectors/halt.json` and the conformance suite
   `papaia-kit conformance halt` (kit guard, or a module's halt check behind a
   driver command).
+- Release build: `make release` also writes the npm package
+  `papaia-kit-<version>.tgz` (`js/` with `LICENSE` and `NOTICE`, laid out as
+  `npm pack` does) and the reference images `papaia-kit-refimg-<version>.tar.gz`
+  (the complete `make refimg` set of the tag for both platforms, given with
+  `REFIMG=`); both are listed in `SHA256SUMS` and `kit.lock` and rebuild byte
+  for byte. `make release-dry-run` builds and lists the set without writing.
+  `uv build` runs offline; `make release-backend` fetches the pinned backend.
+- README section "Install" for users of a release: download, check
+  `SHA256SUMS`, bind the wheel as a path source, unpack the browser tools.
 
 ### Changed
 
@@ -80,6 +89,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   30 days" instead of "for for 30 days".
 - Composed data page: the Flow module is named "Flow" (it was "Abläufe" and
   "Workflows"), as on the overview and in the glossary.
+
+### Fixed
+
+- The probe add-on image label `de.fidonis.platform-kit` and the test model
+  image tag in `testing/pruefmodell/README.md` name the kit version; a test
+  keeps them equal to `py/papaia_kit/__init__.py`.
 
 ## [0.2.3] - 2026-11-23
 

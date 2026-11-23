@@ -44,5 +44,7 @@ Thumbs.db
 
 # --- Reports ----------------------------------------------------------------
 licenses-report.json
-# Local review images (make shots); reference images live under refimg/ per release.
+# Local review images (make shots). Reference images (make refimg) are an input of
+# the release build and ship as papaia-kit-refimg-<version>.tar.gz, not in the tree.
 /shots/
+/refimg/

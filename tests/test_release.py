@@ -1,8 +1,9 @@
 """Release of the kit: version, changelog, dependency range and the release build.
 
-The release build exports a tag, builds the wheel and the source tarball with
-SOURCE_DATE_EPOCH set to the tag's commit time and writes them, their sha256
-and a ``kit.lock`` into a local registry directory. Consumers vendor the kit by
+The release build exports a tag, builds the wheel, the source tarball and the
+npm package with SOURCE_DATE_EPOCH set to the tag's commit time, packs the
+reference images made for that tag and writes them, their sha256 and a
+``kit.lock`` into a local registry directory. Consumers vendor the kit by
 version and hash, so the same version must always yield the same bytes and a
 version already in the registry is never replaced by other content.
 """
@@ -17,7 +18,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tomllib
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +36,13 @@ VERSION = papaia_kit.__version__
 TAG = f"v{VERSION}"
 WHEEL = f"papaia_kit-{VERSION}-py3-none-any.whl"
 SDIST = f"papaia_kit-{VERSION}.tar.gz"
+NPM = f"papaia-kit-{VERSION}.tgz"
+REFIMG = f"papaia-kit-refimg-{VERSION}.tar.gz"
+ARTEFACTS = sorted([WHEEL, SDIST, NPM, REFIMG])
+PLATFORMS = ("linux-amd64", "linux-arm64")
+PLAYWRIGHT = json.loads(
+    (REPO_ROOT / "contract" / "specimen-expected.light.json").read_text(encoding="utf-8")
+)["tools"]["playwright"]
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": "/dev/null",
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -87,6 +97,62 @@ def _snapshot(target: Path, *, edit: dict[str, str] | None = None, tag: str = TA
     return target
 
 
+def _expected_refimg() -> list[str]:
+    """Every reference image path of the release, from the layout of the TypeScript package."""
+    script = """
+import { REFIMG_MODULES, REFIMG_SHOTS, PAGE_SHOTS, PAGE_SHOT_VIEWPORTS, refimgPath, pageShotPath }
+  from "./js/src/conform/refimg.ts";
+const [playwright, ...platforms] = process.argv.slice(1);
+const out = [];
+for (const platform of platforms) {
+  for (const theme of ["light", "dark"]) {
+    for (const module of REFIMG_MODULES) for (const shot of REFIMG_SHOTS)
+      out.push(refimgPath({ playwright, platform, module, shot: shot.name, theme }));
+    for (const page of PAGE_SHOTS) for (const viewport of Object.keys(PAGE_SHOT_VIEWPORTS))
+      out.push(pageShotPath({ playwright, platform, page, viewport, theme }));
+  }
+}
+console.log(JSON.stringify(out));
+"""
+    node = shutil.which("node")
+    assert node is not None, "node is required for the release build (make bootstrap)"
+    completed = subprocess.run(  # noqa: S603 - fixed script, no shell
+        [node, "--input-type=module", "-e", script, PLAYWRIGHT, *PLATFORMS],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    paths: list[str] = json.loads(completed.stdout)
+    return sorted(paths)
+
+
+def _png(text: str) -> bytes:
+    """A valid 1 x 1 PNG that carries ``text`` so that every image differs."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(kind + data).to_bytes(4, "big")
+        return len(data).to_bytes(4, "big") + kind + data + crc
+
+    header = (1).to_bytes(4, "big") * 2 + bytes([8, 2, 0, 0, 0])
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"tEXt", b"Comment\0" + text.encode())
+        + chunk(b"IDAT", zlib.compress(b"\0\xff\xff\xff"))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _make_refimg(target: Path) -> Path:
+    """A complete reference image set as ``make refimg`` leaves it, in ``target``/refimg."""
+    for rel in _expected_refimg():
+        path = target / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(_png(rel))
+    return target / "refimg"
+
+
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-I", str(SCRIPT), *args], capture_output=True, text=True, check=False
@@ -114,9 +180,17 @@ def tagged(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="module")
-def registry(tmp_path_factory: pytest.TempPathFactory, tagged: Path) -> Path:
+def refimg(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return _make_refimg(tmp_path_factory.mktemp("refimg-run"))
+
+
+@pytest.fixture(scope="module")
+def registry(tmp_path_factory: pytest.TempPathFactory, tagged: Path, refimg: Path) -> Path:
     root = tmp_path_factory.mktemp("registry") / "kit-registry"
-    result = _run("build", "--repo", str(tagged), "--tag", TAG, "--registry", str(root))
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(root),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     assert result.returncode == 0, result.stderr
     return root
 
@@ -236,10 +310,54 @@ def test_issuer_image_tag_follows_the_version() -> None:
 
 def test_release_examples_follow_the_version() -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert set(re.findall(r"make release(?:-verify)? TAG=(v\d+\.\d+\.\d+)", readme)) == {TAG}
+    examples = re.findall(r"make release(?:-verify|-dry-run)? TAG=(v\d+\.\d+\.\d+)", readme)
+    assert set(examples) == {TAG}
     assert set(re.findall(r"papaia_kit-(\d+\.\d+\.\d+)-py3", readme)) == {VERSION}
+    assert set(re.findall(r"papaia-kit(?:-refimg)?-(\d+\.\d+\.\d+)\.t", readme)) == {VERSION}
     lock = (REPO_ROOT / "release" / "kit.lock.example").read_text(encoding="utf-8")
     assert set(re.findall(r"(\d+\.\d+\.\d+)", lock)) == {VERSION}
+
+
+def test_readme_has_an_install_section_for_public_users() -> None:
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    sections = re.split(r"^## ", readme, flags=re.M)
+    (install,) = [s for s in sections if s.startswith("Install\n")]
+    for name in (WHEEL, NPM, REFIMG, "SHA256SUMS", "kit.lock"):
+        assert name in install, name
+    assert "sha256sum -c" in install or "shasum -a 256 -c" in install
+    assert "[tool.uv.sources]" in install
+
+
+# --- version labels of images and examples ----------------------------------------
+
+
+def test_probe_image_label_is_the_kit_version() -> None:
+    dockerfile = (REPO_ROOT / "probe-addon" / "Dockerfile").read_text(encoding="utf-8")
+    assert re.findall(r'^LABEL de\.fidonis\.platform-kit="([^"]*)"$', dockerfile, re.M) == [VERSION]
+
+
+def test_every_image_with_the_kit_label_names_the_kit_version() -> None:
+    listed = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", "*Dockerfile"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    labels = {
+        rel: re.findall(r"de\.fidonis\.platform-kit=\"?([^\"\s]*)", (REPO_ROOT / rel).read_text())
+        for rel in listed
+    }
+    assert labels["probe-addon/Dockerfile"]
+    assert {rel: [v for v in found if v != VERSION] for rel, found in labels.items()} == {
+        rel: [] for rel in labels
+    }
+
+
+def test_test_model_image_tag_follows_the_version() -> None:
+    readme = (REPO_ROOT / "testing" / "pruefmodell" / "README.md").read_text(encoding="utf-8")
+    tags = re.findall(r"papaia-kit-test-model:(\S+)", readme)
+    assert tags
+    assert set(tags) == {VERSION}
 
 
 def test_cryptography_range_is_not_capped_below_the_consumers_release() -> None:
@@ -269,7 +387,7 @@ def test_kit_lock_example_has_the_released_shape() -> None:
     example = tomllib.loads((REPO_ROOT / "release" / "kit.lock.example").read_text("utf-8"))
     assert set(example) == {"version", "commit", "source_date_epoch", "files"}
     assert example["version"] == VERSION
-    assert {f["name"] for f in example["files"]} == {WHEEL, SDIST}
+    assert sorted(f["name"] for f in example["files"]) == ARTEFACTS
     for entry in example["files"]:
         assert set(entry) == {"name", "path", "sha256"}
         assert entry["path"] == f"vendor/papaia-kit/{VERSION}/{entry['name']}"
@@ -284,47 +402,126 @@ def test_typescript_lock_carries_the_version() -> None:
 # --- release build ----------------------------------------------------------------
 
 
-def test_build_writes_wheel_sdist_sums_and_lock(tagged: Path, registry: Path) -> None:
+def test_build_writes_the_full_artefact_set(tagged: Path, registry: Path) -> None:
     folder = registry / "papaia-kit" / VERSION
     assert sorted(p.name for p in folder.iterdir()) == sorted(
-        ["SHA256SUMS", "kit.lock", WHEEL, SDIST]
+        ["SHA256SUMS", "kit.lock", *ARTEFACTS]
     )
     sums = _sums(folder)
-    assert sums == {WHEEL: _sha256(folder / WHEEL), SDIST: _sha256(folder / SDIST)}
+    assert sums == {name: _sha256(folder / name) for name in ARTEFACTS}
     lock = tomllib.loads((folder / "kit.lock").read_text(encoding="utf-8"))
     assert lock["version"] == VERSION
     assert lock["commit"] == _git(tagged, "rev-parse", f"{TAG}^{{commit}}")
     assert lock["source_date_epoch"] == int(_git(tagged, "show", "-s", "--format=%ct", TAG))
     assert {f["name"]: f["sha256"] for f in lock["files"]} == sums
+    for entry in lock["files"]:
+        assert entry["path"] == f"vendor/papaia-kit/{VERSION}/{entry['name']}"
 
 
-def test_wheel_builds_reproducibly_from_the_tag(
-    tmp_path: Path, tagged: Path, registry: Path
+def _members(path: Path) -> list[tarfile.TarInfo]:
+    with tarfile.open(path, "r:gz") as tar:
+        return tar.getmembers()
+
+
+def test_npm_package_is_the_js_folder_with_license(tagged: Path, registry: Path) -> None:
+    tgz = registry / "papaia-kit" / VERSION / NPM
+    members = _members(tgz)
+    names = [m.name for m in members]
+    assert names == sorted(names)
+    tracked = _git(tagged, "ls-files", "js/src", "js/bin").split()
+    expected = {f"package/{rel[3:]}" for rel in tracked}
+    expected |= {"package/package.json", "package/LICENSE", "package/NOTICE"}
+    assert set(names) == expected
+    epoch = int(_git(tagged, "show", "-s", "--format=%ct", TAG))
+    for member in members:
+        assert member.isfile()
+        assert (member.mtime, member.uid, member.gid, member.mode) == (epoch, 0, 0, 0o644)
+        assert (member.uname, member.gname) == ("", "")
+    with tarfile.open(tgz, "r:gz") as tar:
+        package = tar.extractfile("package/package.json")
+        license_file = tar.extractfile("package/LICENSE")
+        assert package is not None and license_file is not None
+        assert json.loads(package.read())["version"] == VERSION
+        assert license_file.read() == (tagged / "LICENSE").read_bytes()
+
+
+def test_refimg_archive_holds_exactly_the_reference_images(
+    tagged: Path, registry: Path, refimg: Path
+) -> None:
+    archive = registry / "papaia-kit" / VERSION / REFIMG
+    members = _members(archive)
+    expected = _expected_refimg()
+    assert len(expected) == len(PLATFORMS) * 2 * (6 * 5 + 6 * 2)
+    assert [m.name for m in members] == expected
+    epoch = int(_git(tagged, "show", "-s", "--format=%ct", TAG))
+    with tarfile.open(archive, "r:gz") as tar:
+        for member in members:
+            assert (member.mtime, member.uid, member.gid, member.mode) == (epoch, 0, 0, 0o644)
+            handle = tar.extractfile(member)
+            assert handle is not None
+            assert handle.read() == (refimg.parent / member.name).read_bytes()
+
+
+def test_dry_run_builds_the_full_set_and_writes_nothing(
+    tagged: Path, registry: Path, refimg: Path, tmp_path: Path
+) -> None:
+    target = tmp_path / "r"
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(target),
+        "--refimg", str(refimg), "--dry-run",
+    )  # fmt: skip
+    assert result.returncode == 0, result.stderr
+    assert not target.exists()
+    assert "dry run" in result.stdout
+    listed = dict(
+        (name, digest)
+        for digest, name in re.findall(r"^([0-9a-f]{64})  (\S+)$", result.stdout, re.M)
+    )
+    assert listed == _sums(registry / "papaia-kit" / VERSION)
+
+
+def test_every_artefact_builds_reproducibly_from_the_tag(
+    tmp_path: Path, tagged: Path, registry: Path, refimg: Path
 ) -> None:
     # A second clone has other file times and another path; the bytes must not change.
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", str(tagged), str(clone)], check=True)
+    images = tmp_path / "images" / "refimg"
+    shutil.copytree(refimg, images, copy_function=shutil.copyfile)
     other = tmp_path / "other-registry"
-    result = _run("build", "--repo", str(clone), "--tag", TAG, "--registry", str(other))
+    result = _run(
+        "build", "--repo", str(clone), "--tag", TAG, "--registry", str(other),
+        "--refimg", str(images),
+    )  # fmt: skip
     assert result.returncode == 0, result.stderr
-    assert _sums(other / "papaia-kit" / VERSION) == _sums(registry / "papaia-kit" / VERSION)
+    folder = other / "papaia-kit" / VERSION
+    assert _sums(folder) == _sums(registry / "papaia-kit" / VERSION)
+    for name in ARTEFACTS:
+        assert (folder / name).read_bytes() == (
+            registry / "papaia-kit" / VERSION / name
+        ).read_bytes()
     # The checksum in the registry equals a local build from the tag.
     verified = _run("verify", "--repo", str(clone), "--tag", TAG, "--registry", str(registry))
     assert verified.returncode == 0, verified.stderr
     assert "matches" in verified.stdout
 
 
-def test_build_again_with_identical_content_changes_nothing(tagged: Path, registry: Path) -> None:
+def test_build_again_with_identical_content_changes_nothing(
+    tagged: Path, registry: Path, refimg: Path
+) -> None:
     folder = registry / "papaia-kit" / VERSION
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    result = _run("build", "--repo", str(tagged), "--tag", TAG, "--registry", str(registry))
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(registry),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     assert result.returncode == 0, result.stderr
     assert "already in the registry" in result.stdout
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
 
 
 def test_same_version_with_other_content_is_refused(
-    tmp_path: Path, tmp_path_factory: pytest.TempPathFactory, registry: Path
+    tmp_path: Path, tmp_path_factory: pytest.TempPathFactory, registry: Path, refimg: Path
 ) -> None:
     changed = _snapshot(
         tmp_path_factory.mktemp("kit-b"),
@@ -334,7 +531,10 @@ def test_same_version_with_other_content_is_refused(
     shutil.copytree(registry, target)
     folder = target / "papaia-kit" / VERSION
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    result = _run("build", "--repo", str(changed), "--tag", TAG, "--registry", str(target))
+    result = _run(
+        "build", "--repo", str(changed), "--tag", TAG, "--registry", str(target),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     _refused(result, 1)
     assert "other content" in result.stderr
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
@@ -351,6 +551,27 @@ def test_verify_detects_a_replaced_wheel(tmp_path: Path, tagged: Path, registry:
     result = _run("verify", "--repo", str(tagged), "--tag", TAG, "--registry", str(target))
     _refused(result, 1)
     assert "SHA256SUMS" in result.stderr
+
+
+def test_verify_detects_a_refimg_archive_with_another_layout(
+    tmp_path: Path, tagged: Path, registry: Path
+) -> None:
+    target = tmp_path / "registry"
+    shutil.copytree(registry, target)
+    folder = target / "papaia-kit" / VERSION
+    with tarfile.open(folder / REFIMG, "r:gz") as tar:
+        kept = [(m, tar.extractfile(m)) for m in tar.getmembers()[1:]]
+        with tarfile.open(folder / f"{REFIMG}.new", "w:gz") as out:
+            for member, handle in kept:
+                out.addfile(member, handle)
+    (folder / f"{REFIMG}.new").replace(folder / REFIMG)
+    sums = _sums(folder) | {REFIMG: _sha256(folder / REFIMG)}
+    (folder / "SHA256SUMS").write_text(
+        "".join(f"{sums[n]}  {n}\n" for n in sorted(sums)), encoding="utf-8"
+    )
+    result = _run("verify", "--repo", str(tagged), "--tag", TAG, "--registry", str(target))
+    _refused(result, 1)
+    assert REFIMG in result.stderr
 
 
 def test_verify_detects_replaced_wheel_and_sums(
@@ -371,26 +592,30 @@ def test_verify_detects_replaced_wheel_and_sums(
 
 
 def test_version_of_the_tag_must_match_the_package(
-    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path, refimg: Path
 ) -> None:
     repo = _snapshot(tmp_path_factory.mktemp("kit-c"), tag="v9.9.9")
     result = _run(
-        "build", "--repo", str(repo), "--tag", "v9.9.9", "--registry", str(tmp_path / "r")
-    )
+        "build", "--repo", str(repo), "--tag", "v9.9.9", "--registry", str(tmp_path / "r"),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     _refused(result, 1)
     assert "9.9.9" in result.stderr
     assert not (tmp_path / "r").exists()
 
 
 def test_changelog_entry_is_required(
-    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path, refimg: Path
 ) -> None:
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     repo = _snapshot(
         tmp_path_factory.mktemp("kit-d"),
         edit={"CHANGELOG.md": changelog.replace(f"## [{VERSION}]", "## [0.0.9]")},
     )
-    result = _run("build", "--repo", str(repo), "--tag", TAG, "--registry", str(tmp_path / "r"))
+    result = _run(
+        "build", "--repo", str(repo), "--tag", TAG, "--registry", str(tmp_path / "r"),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     _refused(result, 1)
     assert "CHANGELOG.md" in result.stderr
     assert not (tmp_path / "r").exists()
@@ -411,7 +636,7 @@ def test_changelog_entry_is_required(
     ],
 )
 def test_invalid_input_is_rejected_before_any_write(
-    tagged: Path, tmp_path: Path, tag: str, registry_rel: str
+    tagged: Path, tmp_path: Path, refimg: Path, tag: str, registry_rel: str
 ) -> None:
     registry_arg = {
         "abs": str(tmp_path / "r"),
@@ -419,27 +644,107 @@ def test_invalid_input_is_rejected_before_any_write(
         "inside": str(tagged / "dist-registry"),
         "dotdot": str(tmp_path / "x" / ".." / "r"),
     }[registry_rel]
-    result = _run("build", "--repo", str(tagged), "--tag", tag, "--registry", registry_arg)
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", tag, "--registry", registry_arg,
+        "--refimg", str(refimg),
+    )  # fmt: skip
     _refused(result, 2)
     assert not (tmp_path / "r").exists()
     assert not (tagged / "dist-registry").exists()
 
 
-def test_symlinked_registry_folder_is_refused(tagged: Path, tmp_path: Path) -> None:
+def _break_missing(root: Path) -> None:
+    next(iter(sorted(root.rglob("*.png")))).unlink()
+
+
+def _break_extra(root: Path) -> None:
+    (root / PLAYWRIGHT / "linux-amd64" / "me" / "extra-light.png").write_bytes(_png("extra"))
+
+
+def _break_not_png(root: Path) -> None:
+    next(iter(sorted(root.rglob("*.png")))).write_bytes(b"GIF89a")
+
+
+def _break_symlink(root: Path) -> None:
+    first = next(iter(sorted(root.rglob("*.png"))))
+    first.unlink()
+    first.symlink_to(root.parent / "elsewhere.png")
+    (root.parent / "elsewhere.png").write_bytes(_png("elsewhere"))
+
+
+def _break_platform(root: Path) -> None:
+    shutil.rmtree(root / PLAYWRIGHT / "linux-arm64")
+
+
+def _break_playwright(root: Path) -> None:
+    (root / PLAYWRIGHT).rename(root / "1.0.0")
+
+
+@pytest.mark.parametrize(
+    "breaker",
+    [
+        _break_missing,
+        _break_extra,
+        _break_not_png,
+        _break_symlink,
+        _break_platform,
+        _break_playwright,
+    ],
+)
+def test_incomplete_or_foreign_reference_images_are_rejected(
+    tagged: Path, tmp_path: Path, breaker: Any
+) -> None:
+    images = _make_refimg(tmp_path / "run")
+    breaker(images)
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(tmp_path / "r"),
+        "--refimg", str(images),
+    )  # fmt: skip
+    _refused(result, 2)
+    assert "refimg" in result.stderr
+    assert not (tmp_path / "r").exists()
+
+
+@pytest.mark.parametrize("variant", ["missing", "relative", "file", "symlink"])
+def test_refimg_argument_is_checked(
+    tagged: Path, tmp_path: Path, refimg: Path, variant: str
+) -> None:
+    link = tmp_path / "link"
+    link.symlink_to(refimg)
+    plain = tmp_path / "file"
+    plain.write_text("x", encoding="utf-8")
+    args = {
+        "missing": [],
+        "relative": ["--refimg", "refimg"],
+        "file": ["--refimg", str(plain)],
+        "symlink": ["--refimg", str(link)],
+    }[variant]
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(tmp_path / "r"), *args
+    )
+    _refused(result, 2)
+    assert not (tmp_path / "r").exists()
+
+
+def test_symlinked_registry_folder_is_refused(tagged: Path, tmp_path: Path, refimg: Path) -> None:
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     root = tmp_path / "r"
     root.mkdir()
     (root / "papaia-kit").symlink_to(elsewhere)
-    result = _run("build", "--repo", str(tagged), "--tag", TAG, "--registry", str(root))
+    result = _run(
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(root),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     _refused(result, 2)
     assert list(elsewhere.iterdir()) == []
 
 
-def test_unknown_option_is_rejected(tagged: Path, tmp_path: Path) -> None:
+def test_unknown_option_is_rejected(tagged: Path, tmp_path: Path, refimg: Path) -> None:
     result = _run(
-        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(tmp_path / "r"), "--force"
-    )
+        "build", "--repo", str(tagged), "--tag", TAG, "--registry", str(tmp_path / "r"),
+        "--refimg", str(refimg), "--force",
+    )  # fmt: skip
     _refused(result, 2)
 
 
@@ -505,7 +810,7 @@ def test_consequence_growth_refused(
 
 
 def test_patch_tag_that_adds_a_consequence_is_refused(
-    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path, refimg: Path
 ) -> None:
     repo = _snapshot(tmp_path_factory.mktemp("kit-e"))
     current = json.loads((REPO_ROOT / REGISTER_REL).read_text(encoding="utf-8"))["minors"]
@@ -513,22 +818,26 @@ def test_patch_tag_that_adds_a_consequence_is_refused(
     minor = ".".join(VERSION.split(".")[:2])
     grown = [*current.get(minor, []), "x_y"]
     _next_tag(repo, later, _register_with(**{minor.replace(".", "_"): grown}))
-    result = _run("build", "--repo", str(repo), "--tag", later, "--registry", str(tmp_path / "r"))
+    result = _run(
+        "build", "--repo", str(repo), "--tag", later, "--registry", str(tmp_path / "r"),
+        "--refimg", str(refimg),
+    )  # fmt: skip
     _refused(result, 1)
     assert "consequence" in result.stderr
     assert not (tmp_path / "r").exists()
 
 
 def test_minor_tag_may_add_a_consequence_under_its_minor(
-    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path
+    tmp_path_factory: pytest.TempPathFactory, tmp_path: Path, refimg: Path
 ) -> None:
     repo = _snapshot(tmp_path_factory.mktemp("kit-f"))
     major, minor = VERSION.split(".")[:2]
     next_minor = f"{major}.{int(minor) + 1}"
     _next_tag(repo, f"v{next_minor}.0", _register_with(**{next_minor.replace(".", "_"): ["x_y"]}))
     result = _run(
-        "build", "--repo", str(repo), "--tag", f"v{next_minor}.0", "--registry", str(tmp_path / "r")
-    )
+        "build", "--repo", str(repo), "--tag", f"v{next_minor}.0",
+        "--registry", str(tmp_path / "r"), "--refimg", str(refimg),
+    )  # fmt: skip
     # Past the consequence check; refused later because the package keeps its version.
     _refused(result, 1)
     assert "consequence" not in result.stderr

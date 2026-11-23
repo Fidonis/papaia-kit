@@ -1,12 +1,18 @@
 """Build a kit release from a tag into a local registry, or verify one there.
 
-Consumers vendor the kit by version and sha256 (wheel or source tarball,
-``kit.lock`` and ``uv.lock``). That only works if one version always means the
-same bytes, so the build
+Consumers vendor the kit by version and sha256 (wheel, source tarball or npm
+package, ``kit.lock`` and ``uv.lock``) and compare their pages against the
+reference images of the release. That only works if one version always means
+the same bytes, so the build
 
 - exports exactly the tagged commit (``git archive``), never the work tree,
 - sets ``SOURCE_DATE_EPOCH`` to the commit time and pins the build backend with
   hashes (``release/build-constraints.txt`` of that commit),
+- packs the npm package (``js/`` with LICENSE and NOTICE) and the reference
+  images itself, with sorted entries, the commit time, owner 0 and mode 0644,
+- takes the reference images only as the complete set that ``make refimg`` of
+  the tag writes (every path of ``js/src/conform/refimg.ts`` of the tag for the
+  Playwright version the tag pins and both platforms, PNG files only),
 - refuses a tag whose version differs from the package or has no changelog
   entry,
 - refuses a tag that changes the closed list of consequence sentences other
@@ -19,17 +25,27 @@ Layout of the registry (a plain directory, usable as ``--find-links``)::
 
     <registry>/papaia-kit/<version>/papaia_kit-<version>-py3-none-any.whl
     <registry>/papaia-kit/<version>/papaia_kit-<version>.tar.gz
+    <registry>/papaia-kit/<version>/papaia-kit-<version>.tgz
+    <registry>/papaia-kit/<version>/papaia-kit-refimg-<version>.tar.gz
     <registry>/papaia-kit/<version>/SHA256SUMS
     <registry>/papaia-kit/<version>/kit.lock
 
+``--dry-run`` builds and checks the same set but writes nothing. Nothing is
+fetched from the network during the build: ``uv build`` runs offline against
+the uv cache, which ``make release-backend`` fills beforehand with the pinned
+and hashed backend, and ``node`` only reads the image layout of the exported
+tag.
+
 Exit codes: 0 done, 1 refused or mismatch, 2 invalid input. Uses only the
-standard library, ``git`` and ``uv``.
+standard library, ``git``, ``uv`` and ``node``.
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -47,11 +63,34 @@ TAG_RE = re.compile(r"v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0
 VERSION_RE = re.compile(r'^__version__ = "([^"\n]{1,32})"$', re.M)
 COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 REGISTER = "contract/messages/consequences.register.json"
+PLATFORMS = ("linux-amd64", "linux-arm64")
+THEMES = ("light", "dark")
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+MAX_IMAGE_BYTES = 16 << 20
+NPM_EXTRA = ("LICENSE", "NOTICE")
 LOCK_HEADER = """\
 # papaia-kit release for consumers that vendor the kit.
-# Copy the files into vendor/papaia-kit/<version>/, keep this file next to the
-# pyproject.toml that binds the wheel as a path source; uv.lock carries the
-# same sha256. Rebuild and compare with: make release-verify TAG=v<version>
+# Copy the files you use into vendor/papaia-kit/<version>/, keep this file next
+# to the pyproject.toml that binds the wheel as a path source; uv.lock carries
+# the same sha256. The .tgz is the npm package (pk-conform, pk-audit), the
+# refimg archive the reference images for --kit-dir. Rebuild and compare with:
+# make release-verify TAG=v<version>
+"""
+# Prints every reference image path of the exported tag for one Playwright
+# version and the given platforms; the layout is the one of refimg.ts there.
+REFIMG_LAYOUT_JS = """
+const [layout, playwright, ...platforms] = process.argv.slice(1);
+const r = await import(layout);
+const out = [];
+for (const platform of platforms) {
+  for (const theme of ["light", "dark"]) {
+    for (const module of r.REFIMG_MODULES) for (const shot of r.REFIMG_SHOTS)
+      out.push(r.refimgPath({ playwright, platform, module, shot: shot.name, theme }));
+    for (const page of r.PAGE_SHOTS) for (const viewport of Object.keys(r.PAGE_SHOT_VIEWPORTS))
+      out.push(r.pageShotPath({ playwright, platform, page, viewport, theme }));
+  }
+}
+console.log(JSON.stringify(out));
 """
 
 
@@ -196,34 +235,186 @@ def _check_source(source: Path, version: str) -> None:
         raise RefusedError(f"CHANGELOG.md has no dated entry for {version}")
 
 
-def _artifact_names(version: str) -> tuple[str, str]:
+def _python_names(version: str) -> tuple[str, str]:
     return f"papaia_kit-{version}-py3-none-any.whl", f"papaia_kit-{version}.tar.gz"
 
 
-def _build(repo: Path, tag: str, work: Path) -> tuple[str, str, int, dict[str, Path]]:
-    """Build wheel and sdist of ``tag`` under ``work``; return version, commit, epoch, files."""
+def _npm_name(version: str) -> str:
+    return f"papaia-kit-{version}.tgz"
+
+
+def _refimg_name(version: str) -> str:
+    return f"papaia-kit-refimg-{version}.tar.gz"
+
+
+def _artifact_names(version: str) -> tuple[str, ...]:
+    return (*_python_names(version), _npm_name(version), _refimg_name(version))
+
+
+def _check_refimg_arg(raw: str) -> Path:
+    path = Path(raw)
+    if not path.is_absolute() or ".." in path.parts or str(path) != os.path.normpath(raw):
+        raise InvalidInputError(f"refimg must be an absolute, normalized path, got {raw!r}")
+    if path.is_symlink() or not path.is_dir():
+        raise InvalidInputError(f"refimg {path} must be a directory, not a symlink or file")
+    return path
+
+
+def _expected_refimg(source: Path) -> list[str]:
+    """Paths below ``refimg/`` that ``make refimg`` of the exported tag writes."""
+    expected = json.loads(
+        (source / "contract" / "specimen-expected.light.json").read_text(encoding="utf-8")
+    )
+    playwright = expected.get("tools", {}).get("playwright")
+    if not isinstance(playwright, str) or not re.fullmatch(
+        r"\d{1,4}\.\d{1,4}\.\d{1,4}", playwright
+    ):
+        raise RefusedError("contract/specimen-expected.light.json names no Playwright version")
+    node = shutil.which("node")
+    if node is None:
+        raise RefusedError("node is needed to read the reference image layout")
+    layout = (source / "js" / "src" / "conform" / "refimg.ts").as_uri()
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("NODE_", "npm_"))}
+    result = subprocess.run(  # noqa: S603 - fixed program and script, no shell
+        [node, "--input-type=module", "-e", REFIMG_LAYOUT_JS, layout, playwright, *PLATFORMS],
+        cwd=source,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RefusedError(f"reading the reference image layout failed: {result.stderr.strip()}")
+    paths = json.loads(result.stdout)
+    prefix = f"refimg/{playwright}/"
+    if (
+        not isinstance(paths, list)
+        or not paths
+        or not all(isinstance(p, str) and p.startswith(prefix) for p in paths)
+        or len(set(paths)) != len(paths)
+    ):
+        raise RefusedError("the reference image layout of the tag is malformed")
+    return sorted(p.removeprefix("refimg/") for p in paths)
+
+
+def _refimg_files(root: Path, expected: list[str]) -> dict[str, bytes]:
+    """Read the reference image set below ``root``; refuse anything but exactly ``expected``."""
+    found: dict[str, Path] = {}
+    for current, dirs, files in os.walk(root, followlinks=False):
+        here = Path(current)
+        for name in dirs + files:
+            path = here / name
+            rel = path.relative_to(root).as_posix()
+            if path.is_symlink():
+                raise InvalidInputError(f"refimg {rel} is a symlink")
+            if name in files:
+                if not path.is_file():
+                    raise InvalidInputError(f"refimg {rel} is not a regular file")
+                found[rel] = path
+    missing = sorted(set(expected) - set(found))
+    extra = sorted(set(found) - set(expected))
+    if missing or extra:
+        raise InvalidInputError(
+            f"refimg is not the set of this release: {len(missing)} missing "
+            f"{missing[:3]}, {len(extra)} unexpected {extra[:3]}"
+        )
+    images: dict[str, bytes] = {}
+    for rel in expected:
+        data = found[rel].read_bytes()
+        if len(data) > MAX_IMAGE_BYTES or not data.startswith(PNG_SIGNATURE):
+            raise InvalidInputError(f"refimg {rel} is not a PNG image of at most 16 MiB")
+        images[rel] = data
+    return images
+
+
+def _pack(entries: dict[str, bytes], epoch: int, target: Path) -> None:
+    """Write a gzip tar whose bytes depend only on ``entries`` and ``epoch``."""
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name in sorted(entries):
+            info = tarfile.TarInfo(name)
+            info.size = len(entries[name])
+            info.mtime = epoch
+            info.mode = 0o644
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            tar.addfile(info, io.BytesIO(entries[name]))
+    with (
+        target.open("wb") as handle,
+        gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=9) as gz,
+    ):
+        gz.write(raw.getvalue())
+
+
+def _npm_entries(source: Path) -> dict[str, bytes]:
+    """``npm pack`` layout of ``js/``: package.json, its ``files`` and LICENSE, NOTICE."""
+    js = source / "js"
+    manifest = json.loads((js / "package.json").read_text(encoding="utf-8"))
+    listed = manifest.get("files")
+    if not isinstance(listed, list) or not all(
+        isinstance(f, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", f) for f in listed
+    ):
+        raise RefusedError("js/package.json files must list plain folder names")
+    entries = {"package/package.json": (js / "package.json").read_bytes()}
+    for folder in listed:
+        root = js / folder
+        if not root.is_dir() or root.is_symlink():
+            raise RefusedError(f"js/{folder} named in package.json is not a folder")
+        for path in root.rglob("*"):
+            if path.is_symlink():
+                raise RefusedError(f"js/{path.relative_to(js).as_posix()} is a symlink")
+            if path.is_file():
+                entries[f"package/{path.relative_to(js).as_posix()}"] = path.read_bytes()
+    for name in NPM_EXTRA:
+        entries[f"package/{name}"] = (source / name).read_bytes()
+    return entries
+
+
+def _build(
+    repo: Path, tag: str, work: Path, refimg: Path | None
+) -> tuple[str, str, int, dict[str, Path]]:
+    """Build the artefacts of ``tag`` under ``work``; return version, commit, epoch, files.
+
+    Without ``refimg`` only the artefacts made from the tag alone are built
+    (wheel, sdist, npm package); ``verify`` checks the image archive itself.
+    """
     version, commit, epoch = _check_tag(repo, tag)
     source = work / "source"
     source.mkdir()
     _export(repo, commit, source)
     _check_consequences(repo, version, commit)
     _check_source(source, version)
+    files: dict[str, Path] = {}
+    if refimg is not None:
+        images = _refimg_files(refimg, _expected_refimg(source))
+        files[_refimg_name(version)] = work / _refimg_name(version)
+        _pack(
+            {f"refimg/{rel}": data for rel, data in images.items()},
+            epoch,
+            files[_refimg_name(version)],
+        )
     out = work / "dist"
     env = {k: v for k, v in os.environ.items() if not k.startswith(("UV_", "PIP_"))}
     env["SOURCE_DATE_EPOCH"] = str(epoch)
     command = [
-        "uv", "build", "--sdist", "--wheel", "--no-config", "--quiet",
+        "uv", "build", "--offline", "--sdist", "--wheel", "--no-config", "--quiet",
         "--build-constraints", str(source / "release" / "build-constraints.txt"),
         "--require-hashes", "--out-dir", str(out), str(source),
     ]  # fmt: skip
     result = subprocess.run(command, env=env, capture_output=True, text=True, check=False)
     if result.returncode != 0:
-        raise RefusedError(f"build failed: {result.stderr.strip()}")
-    names = _artifact_names(version)
+        hint = ""
+        if "network was disabled" in result.stderr:
+            hint = " (fetch the pinned build backend first: make release-backend)"
+        raise RefusedError(f"build failed{hint}: {result.stderr.strip()}")
+    names = _python_names(version)
     built = sorted(p.name for p in out.iterdir() if p.name != ".gitignore")
     if built != sorted(names):
         raise RefusedError(f"unexpected build output: {built}")
-    return version, commit, epoch, {name: out / name for name in names}
+    files.update({name: out / name for name in names})
+    files[_npm_name(version)] = work / _npm_name(version)
+    _pack(_npm_entries(source), epoch, files[_npm_name(version)])
+    return version, commit, epoch, files
 
 
 def _sha256(path: Path) -> str:
@@ -266,11 +457,18 @@ def _lock_text(version: str, commit: str, epoch: int, sums: dict[str, str]) -> s
     return "\n".join(lines) + "\n"
 
 
-def build(repo: Path, tag: str, registry_arg: str) -> str:
+def build(repo: Path, tag: str, registry_arg: str, refimg_arg: str, dry_run: bool = False) -> str:
     registry = _check_registry(registry_arg, repo)
+    refimg = _check_refimg_arg(refimg_arg)
     with tempfile.TemporaryDirectory(prefix="kit-release-") as tmp:
-        version, commit, epoch, files = _build(repo, tag, Path(tmp))
+        version, commit, epoch, files = _build(repo, tag, Path(tmp), refimg)
         sums = {name: _sha256(path) for name, path in files.items()}
+        if dry_run:
+            return (
+                f"{PACKAGE} {version} from {commit}: dry run, nothing written\n"
+                + _sums_text(sums)
+                + _lock_text(version, commit, epoch, sums)
+            )
         folder = registry / PACKAGE / version
         if folder.is_symlink():
             raise InvalidInputError(f"{folder} must not be a symlink")
@@ -311,14 +509,40 @@ def verify(repo: Path, tag: str, registry_arg: str) -> str:
         if not (folder / name).is_file() or _sha256(folder / name) != digest:
             raise RefusedError(f"{name} does not match SHA256SUMS in {folder}")
     with tempfile.TemporaryDirectory(prefix="kit-release-") as tmp:
-        _, commit, _, files = _build(repo, tag, Path(tmp))
+        work = Path(tmp)
+        _, commit, epoch, files = _build(repo, tag, work, None)
         local = {name: _sha256(path) for name, path in files.items()}
+        local[_refimg_name(version)] = _repack_refimg(
+            folder / _refimg_name(version), _expected_refimg(work / "source"), epoch, work
+        )
     if local != recorded:
         differing = sorted(n for n in local if local[n] != recorded.get(n))
         raise RefusedError(
             f"local build of {tag} ({commit}) differs from the registry: {differing}"
         )
     return f"{PACKAGE} {version}: local build of {tag} matches the registry\n" + _sums_text(local)
+
+
+def _repack_refimg(archive: Path, expected: list[str], epoch: int, work: Path) -> str:
+    """Unpack the image archive of the registry, check its set and pack it again.
+
+    The images are an input of the release (rendered in the platform
+    containers), so they cannot be rebuilt from the tag; the archive must hold
+    exactly the set of the tag and be packed the way ``build`` packs it.
+    """
+    unpacked = work / "refimg-check"
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            for member in tar.getmembers():
+                if not member.isfile() or not member.name.startswith("refimg/"):
+                    raise RefusedError(f"{archive.name} holds {member.name!r}")
+            tar.extractall(unpacked, filter="data")
+        images = _refimg_files(unpacked / "refimg", expected)
+    except (tarfile.TarError, OSError, InvalidInputError) as exc:
+        raise RefusedError(f"{archive.name} is not the image set of this release: {exc}") from exc
+    repacked = work / archive.name
+    _pack({f"refimg/{rel}": data for rel, data in images.items()}, epoch, repacked)
+    return _sha256(repacked)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -339,14 +563,25 @@ def main(argv: list[str] | None = None) -> int:
             default=str(Path(__file__).resolve().parent.parent),
             help="repository holding the tag (default: this checkout)",
         )
+        if name == "build":
+            sub.add_argument(
+                "--refimg",
+                required=True,
+                help="absolute refimg/ directory written by make refimg of the tag",
+            )
+            sub.add_argument(
+                "--dry-run", action="store_true", help="build and list the set, write nothing"
+            )
     args = parser.parse_args(argv)
     repo = Path(args.repo)
     os.umask(0o022)
     try:
         if not repo.is_absolute() or not repo.is_dir():
             raise InvalidInputError("--repo must be an absolute path to a directory")
-        action = build if args.command == "build" else verify
-        print(action(repo, args.tag, args.registry))
+        if args.command == "build":
+            print(build(repo, args.tag, args.registry, args.refimg, args.dry_run))
+        else:
+            print(verify(repo, args.tag, args.registry))
     except InvalidInputError as exc:
         sys.stderr.write(f"{PROG}: invalid input: {exc}\n")
         return 2

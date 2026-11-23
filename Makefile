@@ -20,7 +20,7 @@ help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 .PHONY: bootstrap
-bootstrap: ## Install the Python and Node tool chains from the lock files
+bootstrap: release-backend ## Install the Python and Node tool chains from the lock files
 	uv sync --locked
 	cd js && npm ci --ignore-scripts
 
@@ -132,13 +132,29 @@ secrets: ## Secret scan over the full git history (needs gitleaks on PATH)
 vulns: ## Known vulnerabilities of the locked Python and JavaScript dependencies (needs osv-scanner on PATH)
 	osv-scanner scan source --lockfile uv.lock --lockfile js/package-lock.json
 
+# Outside the repository: an environment that keeps the pinned build backend in the uv
+# cache, so that the release build itself runs with uv build --offline.
+BACKEND_ENV = $(shell uv cache dir)/papaia-kit-release-backend
+
+.PHONY: release-backend
+release-backend: ## Fetch the pinned build backend (release/build-constraints.txt, sha256) into the uv cache
+	uv venv --quiet --allow-existing "$(BACKEND_ENV)"
+	uv pip install --quiet --python "$(BACKEND_ENV)" --require-hashes -r release/build-constraints.txt
+
+RELEASE_USAGE = usage: make $@ TAG=vX.Y.Z REGISTRY=/abs/path REFIMG=/abs/path/to/refimg
+
 .PHONY: release
-release: ## Build TAG (vX.Y.Z) into the local registry REGISTRY (absolute path): wheel, sdist, SHA256SUMS, kit.lock
-	@test -n "$(TAG)" -a -n "$(REGISTRY)" || { echo "usage: make release TAG=vX.Y.Z REGISTRY=/abs/path"; exit 2; }
-	$(UV_RUN) python -I release/kit_release.py build --tag "$(TAG)" --registry "$(REGISTRY)"
+release: release-backend ## Build TAG (vX.Y.Z) into REGISTRY: wheel, sdist, npm package, images of REFIMG, SHA256SUMS, kit.lock
+	@test -n "$(TAG)" -a -n "$(REGISTRY)" -a -n "$(REFIMG)" || { echo "$(RELEASE_USAGE)"; exit 2; }
+	$(UV_RUN) python -I release/kit_release.py build --tag "$(TAG)" --registry "$(REGISTRY)" --refimg "$(REFIMG)"
+
+.PHONY: release-dry-run
+release-dry-run: release-backend ## Build and list the full artefact set of TAG with REFIMG; writes nothing
+	@test -n "$(TAG)" -a -n "$(REGISTRY)" -a -n "$(REFIMG)" || { echo "$(RELEASE_USAGE)"; exit 2; }
+	$(UV_RUN) python -I release/kit_release.py build --dry-run --tag "$(TAG)" --registry "$(REGISTRY)" --refimg "$(REFIMG)"
 
 .PHONY: release-verify
-release-verify: ## Rebuild TAG locally and compare it with the registry REGISTRY
+release-verify: release-backend ## Rebuild TAG locally and compare it with the registry REGISTRY
 	@test -n "$(TAG)" -a -n "$(REGISTRY)" || { echo "usage: make release-verify TAG=vX.Y.Z REGISTRY=/abs/path"; exit 2; }
 	$(UV_RUN) python -I release/kit_release.py verify --tag "$(TAG)" --registry "$(REGISTRY)"
 

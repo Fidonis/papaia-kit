@@ -129,8 +129,9 @@ local review; they are never reference images.
 
 Reference images are made only in a kit release, from the reference specimen
 page with the test branding of `shell/inputs/branding/` (`make refimg
-TAG=vX.Y.Z` in the container of each platform), and change only with a diff
-report in the changelog. Module repositories keep no reference images. Without
+TAG=vX.Y.Z` in the container of each platform), ship as the release file
+`papaia-kit-refimg-<version>.tar.gz` (unpacked into the folder given to
+`--kit-dir`), and change only with a diff report in the changelog. Module repositories keep no reference images. Without
 a reference set for the platform the shots are reported as not checked and
 `pk-conform` ends with exit code 3, never as passed.
 
