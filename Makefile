@@ -74,11 +74,11 @@ check-licenses: ## Dependency licenses against the policy, plus the seeded-viola
 
 .PHONY: check-notice
 check-notice: ## THIRD_PARTY_LICENSES.md is current
-	$(KIT) licenses render $(LICENSE_INPUTS) --check
+	$(KIT) licenses render $(LICENSE_INPUTS) --media tokens/media.yaml --check
 
 .PHONY: notice
-notice: ## Regenerate THIRD_PARTY_LICENSES.md
-	$(KIT) licenses render $(LICENSE_INPUTS)
+notice: ## Regenerate THIRD_PARTY_LICENSES.md (dependencies and the bundled fonts and icons)
+	$(KIT) licenses render $(LICENSE_INPUTS) --media tokens/media.yaml
 
 .PHONY: tokens
 tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, icons) and js/src/classes.ts

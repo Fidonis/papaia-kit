@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from papaia_kit.licenses.expression import Record, classify, effective_license
+from papaia_kit.licenses.media import Register, render_assets
 from papaia_kit.licenses.policy import Exceptions, Policy, normalise_name
 
 _ECOSYSTEM_TITLES = {"python": "Python", "javascript": "JavaScript"}
@@ -40,12 +41,20 @@ def _table(records: Iterable[Record], exceptions: Exceptions, policy: Policy) ->
     return [*lines, ""]
 
 
-def render_markdown(records: list[Record], exceptions: Exceptions, policy: Policy) -> str:
+def render_markdown(
+    records: list[Record],
+    exceptions: Exceptions,
+    policy: Policy,
+    *,
+    media: Register | None = None,
+) -> str:
     """Render the third-party license list; the output is stable for equal input.
 
     Each row names the license expression, its class under the policy, the
     scope and where the license was read (metadata field and license files,
-    lock file, or the [[verified]] source).
+    lock file, or the [[verified]] source). With ``media`` (the register of
+    ``tokens/media.yaml``) the section "Bundled assets" lists every shipped
+    font and icon with its license.
     """
     lines = [
         "# Third-party licenses",
@@ -64,6 +73,8 @@ def render_markdown(records: list[Record], exceptions: Exceptions, policy: Polic
     other = [r for r in records if r.scope == "runtime" and r.ecosystem not in _ECOSYSTEM_TITLES]
     if other:
         lines += ["## Runtime: other", "", *_table(other, exceptions, policy)]
+    if media is not None:
+        lines += render_assets(media)
     for scope, title in (("service", "Third-party services"), ("build", "Build and test")):
         lines += [f"## {title}", ""]
         wanted = {"build", "test"} if scope == "build" else {scope}

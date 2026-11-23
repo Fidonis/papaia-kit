@@ -93,6 +93,7 @@ from papaia_kit.licenses import (
     python_records,
     render_markdown,
 )
+from papaia_kit.licenses.media import load_register
 from papaia_kit.names import InvalidName, Kind, entries, exchange_scope, validate
 from papaia_kit.repo import (
     BaselineError,
@@ -184,6 +185,12 @@ def _parser() -> argparse.ArgumentParser:
     _license_inputs(render)
     render.add_argument("--output", type=Path, default=Path("THIRD_PARTY_LICENSES.md"))
     render.add_argument("--check", action="store_true", help="fail if the file is not current")
+    render.add_argument(
+        "--media",
+        type=Path,
+        help="media register (tokens/media.yaml) of the fonts and icons the repository ships; "
+        "adds the section 'Bundled assets'",
+    )
 
     repo = groups.add_parser("repo", help="repository discipline")
     rep = repo.add_subparsers(dest="command", required=True)
@@ -572,7 +579,10 @@ def _licenses(args: argparse.Namespace) -> int:
         if incomplete:
             print("cannot render from an incomplete environment", file=sys.stderr)
             return EXIT_FAIL
-        text = render_markdown(records, exceptions, policy)
+        if args.media and args.media.name != "media.yaml":
+            raise PolicyError("--media expects a file named media.yaml")
+        register = load_register(args.media.parent) if args.media else None
+        text = render_markdown(records, exceptions, policy, media=register)
         if args.check:
             current = args.output.read_text(encoding="utf-8") if args.output.is_file() else ""
             if current != text:

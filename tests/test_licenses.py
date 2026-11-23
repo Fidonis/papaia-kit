@@ -8,8 +8,10 @@ import sys
 from datetime import date
 from importlib import metadata
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 
 from papaia_kit.cli import main
 from papaia_kit.licenses import (
@@ -26,7 +28,8 @@ from papaia_kit.licenses import (
     render_markdown,
     sources,
 )
-from tests.conftest import FIXTURES
+from papaia_kit.licenses.media import load_register
+from tests.conftest import FIXTURES, REPO_ROOT
 
 LICENSES = FIXTURES / "licenses"
 TODAY = date(2026, 11, 20)
@@ -699,4 +702,82 @@ def test_render_fails_on_an_incomplete_environment(
     target = tmp_path / "THIRD_PARTY_LICENSES.md"
     args = ["licenses", "render", "--python-project", str(project), "--output", str(target)]
     assert main(args) == 1
+    assert not target.exists()
+
+
+# --- bundled assets (fonts and icons shipped under dist/) -----------------------------
+
+
+def _assets_section(text: str) -> str:
+    assert "\n## Bundled assets\n" in text, "no section 'Bundled assets'"
+    return text.split("\n## Bundled assets\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_shipped_license_list_names_every_bundled_font_and_icon_file() -> None:
+    section = _assets_section((REPO_ROOT / "THIRD_PARTY_LICENSES.md").read_text(encoding="utf-8"))
+    for folder in ("fonts", "icons"):
+        files = sorted(p.name for p in (REPO_ROOT / "dist" / folder).iterdir())
+        assert files, folder
+        for name in files:
+            assert f"`dist/{folder}/{name}`" in section, f"dist/{folder}/{name} not listed"
+
+
+def test_assets_section_names_license_and_holder_of_every_registered_file() -> None:
+    licenses, media = load_register(REPO_ROOT / "tokens")
+    text = render_markdown([], NO_EXCEPTIONS, load_policy(), media=(licenses, media))
+    section = _assets_section(text)
+    assert text.index("## Runtime: JavaScript") < text.index("## Bundled assets")
+    assert text.index("## Bundled assets") < text.index("## Third-party services")
+    fonts = [m for m in media if m.kind == "font"]
+    icons = [m for m in media if m.kind == "icon"]
+    assert fonts and icons
+    for font in fonts:
+        spdx = licenses[font.license].spdx
+        name = f"`dist/fonts/{Path(font.file).name}`"
+        row = next(line for line in section.splitlines() if name in line)
+        assert f"| {spdx} |" in row and font.holder in row and font.release in row
+    for icon in icons:
+        spdx = licenses[icon.license].spdx
+        row = next(line for line in section.splitlines() if f"| `pk-icon-{icon.symbol}` |" in line)
+        assert f"| {spdx} |" in row and icon.holder in row and icon.release in row
+
+
+def test_render_without_media_has_no_assets_section() -> None:
+    text = render_markdown([], NO_EXCEPTIONS, load_policy())
+    assert "Bundled assets" not in text
+
+
+def test_cli_render_with_media_writes_and_checks_the_assets_section(tmp_path: Path) -> None:
+    target = tmp_path / "THIRD_PARTY_LICENSES.md"
+    args = ["licenses", "render", "--records", str(LICENSES / "clean.json")]
+    args += ["--output", str(target)]
+    media = ["--media", str(REPO_ROOT / "tokens" / "media.yaml")]
+    assert main([*args, *media]) == 0
+    section = _assets_section(target.read_text(encoding="utf-8"))
+    assert "`dist/fonts/manrope-latin-700-normal.woff2`" in section
+    assert main([*args, *media, "--check"]) == 0
+    assert main([*args, "--check"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda d: d["media"][0].update(note="x"), "note"),
+        (lambda d: d["media"][0].update(license="unknown-license"), "unknown-license"),
+        (lambda d: d["media"][0].update(sha256="0" * 64), "sha256"),
+        (lambda d: d.update(version=2), "version"),
+    ],
+)
+def test_cli_render_refuses_an_invalid_media_register(
+    tmp_path: Path, change: Any, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tokens = tmp_path / "tokens"
+    shutil.copytree(REPO_ROOT / "tokens", tokens)
+    doc = yaml.safe_load((tokens / "media.yaml").read_text(encoding="utf-8"))
+    change(doc)
+    (tokens / "media.yaml").write_text(yaml.safe_dump(doc), encoding="utf-8")
+    target = tmp_path / "out.md"
+    args = ["licenses", "render", "--records", str(LICENSES / "clean.json")]
+    assert main([*args, "--media", str(tokens / "media.yaml"), "--output", str(target)]) == 2
+    assert message in capsys.readouterr().err
     assert not target.exists()

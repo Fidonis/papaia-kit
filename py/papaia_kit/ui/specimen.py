@@ -222,7 +222,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "dialogs": "Dialogs",
         "confirm_function": "File document",
         "confirm_object": "Invoice 2026-0042",
-        "restore_period": "for 30 days",
+        "restore_period": "30 days",
         "welcome_title": "Welcome to My area",
         "welcome_text": "Here you see your tasks and reminders.",
     },

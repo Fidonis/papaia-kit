@@ -33,6 +33,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `contract/suite-bom-kit.schema.json` (`$defs/module_kit`, example
   `contract/examples/suite-bom-kit.yaml`) for the core's schema to take over.
 - Refusals name the modules and the kit version to move them to.
+- `THIRD_PARTY_LICENSES.md` has a section "Bundled assets": every font under
+  `dist/fonts` and every symbol of `dist/icons/sprite.svg` with license,
+  license text, rights holder, release and source.
+  `papaia-kit licenses render --media tokens/media.yaml` generates it from
+  the media register; `make notice` and `make check-notice` pass the option.
+  `tools/build.py` and the renderer share one register reader
+  (`papaia_kit.licenses.media`).
 
 ### Changed
 
@@ -49,6 +56,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   or `(name, kit, renders_ui)`.
 - `pk-check bom` accepts files up to 1 MiB (the limit of the suite bill of
   materials), up from 256 KiB, and its summary counts the modules with kit UI.
+
+### Fixed
+
+- Numeric table cells (`.pk-num`) are aligned to the end again. The rule
+  `.pk-table th, .pk-table td {text-align: start}` outranked `.pk-num`, so
+  every numeric column in every module was left-aligned; `.pk-table .pk-num`
+  now carries the end alignment. Browser test on the specimen and the
+  composed list page.
+- Specimen page (English): the restore period reads "can be restored for
+  30 days" instead of "for for 30 days".
+- Composed data page: the Flow module is named "Flow" (it was "Abläufe" and
+  "Workflows"), as on the overview and in the glossary.
 
 ## [0.2.3] - 2026-11-23
 

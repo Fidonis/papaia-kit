@@ -125,6 +125,34 @@ test("the unchanged composed list page has no design finding", async () => {
   assert.deepEqual(await designFindings((h) => h), []);
 });
 
+test("numeric table cells (.pk-num) are aligned to the end, text cells to the start", async () => {
+  for (const name of ["specimen", "list"] as const) {
+    for (const lang of ["de", "en"] as const) {
+      const site = await startReferenceSite(KIT_DIR, html[name]![lang], KIT_VERSION, undefined, PATH);
+      try {
+        const context = await browser.newContext({ viewport: DESIGN_VIEWPORTS.desktop, reducedMotion: "reduce" });
+        try {
+          const page = await openPage(context, `${site.url}${PATH}`, "light");
+          const cells = await page.evaluate(() =>
+            [...document.querySelectorAll(".pk-table th, .pk-table td")].map((el) => ({
+              numeric: el.classList.contains("pk-num"),
+              align: getComputedStyle(el).textAlign,
+            })),
+          );
+          const numeric = cells.filter((c) => c.numeric);
+          assert.ok(numeric.length >= 2, `${name} (${lang}): no numeric column found`);
+          assert.deepEqual([...new Set(numeric.map((c) => c.align))], ["end"], `${name} (${lang})`);
+          assert.deepEqual([...new Set(cells.filter((c) => !c.numeric).map((c) => c.align))], ["start"], `${name} (${lang})`);
+        } finally {
+          await context.close();
+        }
+      } finally {
+        await site.close();
+      }
+    }
+  }
+});
+
 for (const [name, transform, check] of seeded) {
   test(`seeded deviation fails the design checks: ${name}`, async () => {
     const found = await designFindings(transform);

@@ -1332,7 +1332,9 @@ div.pk-switcher {
   cursor: pointer;
 }
 
-.pk-num {
+/* `.pk-table .pk-num` outranks `.pk-table th, .pk-table td` (start alignment). */
+.pk-num,
+.pk-table .pk-num {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }

@@ -241,7 +241,7 @@ _DATA: dict[str, dict[str, Any]] = {
         "data_modules": [
             {
                 "id": "flow",
-                "name": "Abläufe",
+                "name": "Flow",
                 "categories": [
                     {
                         "title": "Einstellungen",
@@ -367,7 +367,7 @@ _DATA: dict[str, dict[str, Any]] = {
         "data_modules": [
             {
                 "id": "flow",
-                "name": "Workflows",
+                "name": "Flow",
                 "categories": [
                     {
                         "title": "Settings",

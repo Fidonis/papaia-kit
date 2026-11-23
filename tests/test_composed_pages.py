@@ -177,3 +177,10 @@ def test_make_check_fails_on_stale_expected_values(tmp_path: Path) -> None:
     result = make_check()
     assert result.returncode != 0
     assert "specimen-expected.dark.json" in result.stderr
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_data_page_names_the_flow_module_flow(lang: str) -> None:
+    main_el = _main(composed_page("data", lang=lang, theme="light"))
+    heading = main_el.find(lambda e: e.attrs.get("id") == "dt-flow")
+    assert heading.text().strip() == "Flow"

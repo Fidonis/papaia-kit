@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import html
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -279,3 +281,30 @@ def test_page_command_prints_the_document(capsys: pytest.CaptureFixture[str]) ->
     out = capsys.readouterr().out
     assert 'data-pk-specimen="button-primary"' in out
     assert "<title>Specimen – My area – Musterfirma</title>" in out
+
+
+_DOUBLED_WORD = re.compile(r"(?<![\w-])(\w+)\s+\1(?![\w-])", re.IGNORECASE)
+
+
+def _visible_text(page: str) -> str:
+    body = re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.DOTALL)
+    return html.unescape(re.sub(r"<[^>]+>", " ", body))
+
+
+@pytest.mark.parametrize(
+    ("lang", "sentence"),
+    [
+        ("en", "“Report” will be deleted and can be restored for 30 days."),
+        ("de", "„Bericht“ wird gelöscht und kann 30 Tage lang wiederhergestellt werden."),
+    ],
+)
+def test_specimen_restore_period_reads_as_one_sentence(lang: str, sentence: str) -> None:
+    text = " ".join(_visible_text(specimen_page(module="flow", lang=lang, theme="light")).split())
+    assert sentence in text
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_specimen_text_has_no_doubled_word(lang: str) -> None:
+    page = specimen_page(module="flow", lang=lang, theme="light")
+    texts = [html.unescape(t) for t in re.findall(r">([^<]+)<", page)]
+    assert [m.group(0) for t in texts for m in _DOUBLED_WORD.finditer(t)] == []
