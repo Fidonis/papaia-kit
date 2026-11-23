@@ -184,7 +184,7 @@ def test_brand_links_to_the_me_overview_with_its_accessible_name() -> None:
     brand = _dom(_input("rs-anna-de-light")).find(zone("brand"))
     link = brand.find(tag("a"))
     assert link.attrs["href"] == "https://me.example.test/"
-    assert link.attrs["aria-label"] == "Musterfirma, Übersicht"
+    assert link.attrs["aria-label"] == "Musterfirma Testinstallation, Übersicht"
     logo = link.find(tag("img"))
     assert logo.attrs["alt"] == ""
     assert str(logo.attrs["src"]).startswith("/_kit/brand/logo?v=")
@@ -198,7 +198,24 @@ def test_brand_without_me_links_to_the_own_module_root() -> None:
 
 def test_brand_label_in_english() -> None:
     brand = _dom(_input("rs-anna-en-dark")).find(zone("brand"))
-    assert brand.find(tag("a")).attrs["aria-label"] == "Musterfirma, overview"
+    assert brand.find(tag("a")).attrs["aria-label"] == "Musterfirma Testinstallation, overview"
+
+
+@pytest.mark.parametrize("name", INPUT_NAMES)
+def test_brand_label_starts_with_the_visible_text(name: str) -> None:
+    """WCAG 2.5.3 (label in name): the accessible name contains the visible words first."""
+    link = _dom(_input(name)).find(zone("brand")).find(tag("a"))
+    visible = " ".join(link.text().split())
+    assert visible == "Musterfirma Testinstallation"
+    assert str(link.attrs["aria-label"]).startswith(f"{visible}, ")
+
+
+def test_brand_label_without_suffix_is_the_name() -> None:
+    doc = _input("rs-anna-de-light")
+    doc["catalog"]["branding"].pop("suffix")
+    link = _dom(doc).find(zone("brand")).find(tag("a"))
+    assert " ".join(link.text().split()) == "Musterfirma"
+    assert link.attrs["aria-label"] == "Musterfirma, Übersicht"
 
 
 # --- switcher (2.2, PLT-25-A1) --------------------------------------------------------------

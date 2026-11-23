@@ -1,10 +1,11 @@
 # Fixed texts of the shell (interface spec 2.1-2.3, contract/shell/shell.md).
 #
 # Every module renders these texts through the kit; no module keeps its own
-# copy. Placeholders in braces are filled by the kit: {name} (installation
-# name or display name of the person), {module} (display name of a module
-# from the catalog) and {language} (name of the language the browser asked
-# for). Both language files carry exactly the same keys.
+# copy. Placeholders in braces are filled by the kit: {name} (visible text
+# of the brand, installation name and suffix, or display name of the
+# person), {module} (display name of a module from the catalog) and
+# {language} (name of the language the browser asked for). Both language
+# files carry exactly the same keys.
 version: 1
 lang: en
 

@@ -7,6 +7,24 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-23
+
+Accessibility fix of the shell. No variable is added or changes its value, no
+macro argument changes its meaning and nothing renders differently on screen,
+so 0.2.2 combines with 0.2.0 and 0.2.1 in one suite. Consumers re-vendor the
+wheel and update `kit.lock` and `uv.lock`; CI stacks use the issuer image
+`papaia-kit-test-issuer:0.2.2`. A module that renders the shell itself follows
+the changed accessible name of `contract/shell/shell.md` section 4.
+
+### Fixed
+
+- Shell brand link: the accessible name starts with the visible text of the
+  link, installation name and suffix (`Musterfirma Testinstallation,
+  Übersicht` instead of `Musterfirma, Übersicht`), WCAG 2.5.3 label in name.
+  Without a suffix it stays `<installation>, Übersicht`. The axe rule
+  `label-content-name-mismatch` reported the brand on every page of every
+  module (KIT-023); the browser tests no longer list it as a known defect.
+
 ## [0.2.1] - 2026-11-23
 
 Fixes of the 0.2.0 patterns found on the first module pages built from them,

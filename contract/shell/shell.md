@@ -70,7 +70,7 @@ Measures are those of the manager (interface spec 2.1); all values come from
 
 | Zone | Markup | Measures |
 |---|---|---|
-| `brand` | `div.pk-brand` › `a[href][aria-label="<installation>, Übersicht"]` › `img.pk-brand-logo[src="/_kit/brand/logo?v=<sha256>"][alt=""]` (only with `logo_sha256`), `span.pk-brand-name`, `span.pk-brand-suffix` | padding 1.25 rem; border bottom 1 px `border`; logo height 2 rem; name Manrope 800 1 rem; suffix 0.75 rem `text-muted`, no opacity on text |
+| `brand` | `div.pk-brand` › `a[href][aria-label="<installation> <suffix>, Übersicht"]` › `img.pk-brand-logo[src="/_kit/brand/logo?v=<sha256>"][alt=""]` (only with `logo_sha256`), `span.pk-brand-name`, `span.pk-brand-suffix` | padding 1.25 rem; border bottom 1 px `border`; logo height 2 rem; name Manrope 800 1 rem; suffix 0.75 rem `text-muted`, no opacity on text |
 | `switcher` | with catalog: `details.pk-switcher` › `summary[aria-label="Modul wechseln, aktuell: <module>"]` (symbol, name, chevron) and `ul` › `li` › `a`; without catalog: `div.pk-switcher` with symbol and name only | container padding 0.5 rem × 0.75 rem, border bottom 1 px; button width 14.5 rem (232 px), min height 2.5 rem, padding 0.625 rem × 0.75 rem, radius `--pk-radius-btn`; the list opens in the flow below the button and pushes `nav` down, in the 64 px rail as an overlay to its right |
 | `nav` | `nav.pk-nav[aria-label="<module>"]` › `ul` with the fixed first row „Übersicht“ (`/`), then per group `h2#pk-nav-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-nav-g<n>"]` | padding 1 rem × 0.75 rem, row gap 0.125 rem; row padding 0.625 rem × 0.75 rem, radius 0.5 rem, 0.875 rem / 1.25 rem, 500; current row `aria-current="page"`, `nav-active-bg`, `secondary`, 600; group heading 0.75 rem, uppercase, `text-muted` |
 | `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account` | border top 1 px, padding 0.75 rem; rows as `nav` |
@@ -85,10 +85,13 @@ ellipsis.
 ## 4 Brand (Ä-30)
 
 The brand links to the entry page, the overview of Mein Bereich (`public_url`
-of `me` from the catalog), with the accessible name `<installation>, Übersicht`
-(English: `<installation>, overview`). Without `me` in the catalog, and without
-a catalog (Flow standalone), it links to `/` of the own module. The first `nav`
-row of every module is „Übersicht“ (overview of the module).
+of `me` from the catalog), with the accessible name
+`<installation> <suffix>, Übersicht` (English: `<installation> <suffix>,
+overview`; without a suffix `<installation>, Übersicht`). The accessible name
+starts with the visible text of the link, name and suffix (WCAG 2.5.3, label in
+name). Without `me` in the catalog, and without a catalog (Flow standalone), it
+links to `/` of the own module. The first `nav` row of every module is
+„Übersicht“ (overview of the module).
 
 ## 5 Switcher (PLT-25-A1…A3, Ä-51)
 

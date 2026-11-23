@@ -5,16 +5,16 @@
 # The consumer keeps the files under vendor/papaia-kit/<version>/, binds the
 # wheel as a path source in pyproject.toml ([tool.uv.sources]) and checks in a
 # test that this file, the folder and uv.lock name the same version and sha256.
-version = "0.2.1"
-commit = "<40 hex digits: commit of the tag v0.2.1>"
+version = "0.2.2"
+commit = "<40 hex digits: commit of the tag v0.2.2>"
 source_date_epoch = 0
 
 [[files]]
-name = "papaia_kit-0.2.1-py3-none-any.whl"
-path = "vendor/papaia-kit/0.2.1/papaia_kit-0.2.1-py3-none-any.whl"
+name = "papaia_kit-0.2.2-py3-none-any.whl"
+path = "vendor/papaia-kit/0.2.2/papaia_kit-0.2.2-py3-none-any.whl"
 sha256 = "<64 hex digits from SHA256SUMS>"
 
 [[files]]
-name = "papaia_kit-0.2.1.tar.gz"
-path = "vendor/papaia-kit/0.2.1/papaia_kit-0.2.1.tar.gz"
+name = "papaia_kit-0.2.2.tar.gz"
+path = "vendor/papaia-kit/0.2.2/papaia_kit-0.2.2.tar.gz"
 sha256 = "<64 hex digits from SHA256SUMS>"

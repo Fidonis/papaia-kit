@@ -159,7 +159,7 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
             "suffix": branding.get("suffix"),
             "logo": _logo(branding),
             "href": me.public_url if me else "/",
-            "label": texts["brand_label"].format(name=installation),
+            "label": texts["brand_label"].format(name=_brand_text(branding)),
         },
         "switcher": _switcher(doc, catalog, module, lang, texts),
         "nav": _nav(doc, catalog, lang, texts),
@@ -196,6 +196,16 @@ def _module(doc: Mapping[str, Any], catalog: Catalog | None, lang: str) -> dict[
         "title": title[lang],
         "icon": surface.icon if surface else given["icon"],
     }
+
+
+def _brand_text(branding: Mapping[str, Any]) -> str:
+    """The visible text of the brand link: the name, then the suffix if there is one.
+
+    The accessible name of the link starts with exactly this text (WCAG 2.5.3, label in
+    name), so a speech user who reads the visible words out reaches the link.
+    """
+    suffix = branding.get("suffix")
+    return f"{branding['name']} {suffix}" if suffix else str(branding["name"])
 
 
 def _logo(branding: Mapping[str, Any]) -> str | None:

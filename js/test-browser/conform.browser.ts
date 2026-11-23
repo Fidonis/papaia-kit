@@ -97,11 +97,6 @@ test("the same page photographed twice differs by at most 0.5 %", async () => {
   }
 });
 
-// Known defect of the shell contract (KIT-023), found by this audit: the brand link's accessible
-// name "<installation>, Übersicht" (oberflaeche 2.1, Ä-30) leaves out the visible suffix
-// (WCAG 2.5.3). It blocks every module until the contract is decided; this test fails as soon
-// as it changes, so the list is updated with the fix.
-const SHELL_DEFECTS = ['label-content-name-mismatch a[aria-label="Musterfirma, Übersicht"]'];
 
 async function audit(transform?: (h: string) => string) {
   const site = await startReferenceSite(KIT_DIR, html, KIT_VERSION, transform);
@@ -120,13 +115,15 @@ async function audit(transform?: (h: string) => string) {
   }
 }
 
-test("axe on the reference specimen: no critical or serious violation beyond the known shell defect", async () => {
+test("axe on the reference specimen: no critical or serious violation", async () => {
   const runs = await audit();
   assert.deepEqual(runs.map((r) => `${r.theme}:${r.state}`), [
     "light:rest", "light:menus-open", "light:dialog-open", "dark:rest", "dark:menus-open", "dark:dialog-open",
   ]);
   const blocking = evaluateAxe(runs, []).blocking.map((v) => `${v.id} ${(v.targets ?? []).join(",")}`);
-  assert.deepEqual([...new Set(blocking)], SHELL_DEFECTS);
+  // KIT-055: the brand link's accessible name starts with its visible text (WCAG 2.5.3), so the
+  // former shell defect label-content-name-mismatch (KIT-023) is gone as well.
+  assert.deepEqual([...new Set(blocking)], []);
 });
 
 test("axe: a seeded field without label in the content blocks", async () => {

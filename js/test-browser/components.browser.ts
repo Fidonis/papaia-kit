@@ -25,8 +25,6 @@ const AXE_CORE = (
     tools: { axe_core: string };
   }
 ).tools.axe_core;
-// Known defect of the shell contract (KIT-023), the same as in conform.browser.ts.
-const SHELL_DEFECTS = new Set(["label-content-name-mismatch"]);
 const GRID = '[data-pk-component="tile"] [data-pk-example="open"] ul.pk-tiles';
 
 let browser: Browser;
@@ -260,8 +258,7 @@ test("axe on every example: no critical or serious finding", async () => {
         });
         assert.ok(runs.length >= 2);
         const blocking = evaluateAxe(runs, [])
-          .blocking.filter((v) => !SHELL_DEFECTS.has(v.id))
-          .map((v) => `${v.theme}:${v.state} ${v.id} ${(v.targets ?? []).join(",")}`);
+          .blocking.map((v) => `${v.theme}:${v.state} ${v.id} ${(v.targets ?? []).join(",")}`);
         assert.deepEqual(blocking, [], `${lang} ${viewport.width}`);
       }
     });

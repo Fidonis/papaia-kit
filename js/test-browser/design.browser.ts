@@ -20,9 +20,6 @@ import { renderComposed, renderSpecimen, startReferenceSite } from "../tools/ref
 const KIT_DIR = fileURLToPath(new URL("../..", import.meta.url));
 const expected = loadExpected(KIT_DIR, "light");
 const PATH = "/_kit/page";
-// Known defect of the shell contract (KIT-023, see conform.browser.ts): reported by every run
-// until the contract is decided; nothing else may block.
-const SHELL_DEFECT = /^label-content-name-mismatch a\[aria-label="Musterfirma, (Übersicht|overview)"\]$/;
 
 let browser: Browser;
 const html: Record<string, Record<"de" | "en", string>> = {};
@@ -62,8 +59,7 @@ for (const name of PAGE_SHOTS) {
           ["light:desktop", "light:phone", "light:reflow", "dark:desktop", "dark:phone", "dark:reflow"],
         );
         const blocking = [...new Set(report.a11y.blocking.map((v) => `${v.id} ${(v.targets ?? []).join(",")}`))];
-        assert.equal(blocking.length, 1, JSON.stringify(blocking));
-        assert.match(blocking[0]!, SHELL_DEFECT);
+        assert.deepEqual(blocking, []);
         assert.deepEqual(report.a11y.unlisted.filter((v) => v.impact === "critical" || v.impact === "serious"), []);
       } finally {
         await site.close();
