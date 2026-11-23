@@ -7,6 +7,17 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Changed
+
+- CI: the lint job runs the full `make lint`, so the glossary, message,
+  static suite, token and generated contract file checks run on every pull
+  request, as the Makefile states. Before, it ran only `lint-py`, `lint-yaml`,
+  `lint-shell` and `lint-ts`.
+- CI: the new `test-browser` job runs the browser suite (`make test-browser`)
+  in the Playwright container `v1.65.1-noble`, pinned by digest.
+  `tests/test_ci_workflow.py` keeps the workflow, the Makefile recipes and the
+  Playwright pin of `contract/specimen.yaml` in step.
+
 ## [0.2.3] - 2026-11-23
 
 Schema fix for add-ons with create tools. No variable, macro or page changes,

@@ -981,7 +981,10 @@ names and the `papaia-kit names` commands are described in `contract/names.md`.
 
 CI also scans the full history for secrets (`make secrets`, gitleaks) and the
 lock files for known vulnerabilities (`make vulns`, osv-scanner); both tools are
-pinned by version and sha256 in the workflow.
+pinned by version and sha256 in the workflow. The lint job runs the full
+`make lint`; the browser suite (`make test-browser`) runs in its own job in the
+Playwright container of the version in `contract/specimen.yaml`, pinned by
+digest.
 
 ### Python dependencies
 
