@@ -22,6 +22,7 @@ codes:
   PK-CONTRACT-001: contract_mismatch
   PK-BUDGET-001: budget_exceeded
   PK-CONTEXT-001: forbidden_or_not_found
+  PK-HALT-001: upstream_unavailable
   PK-INTERNAL-001: internal_error
   PK-REVIEW-SELF: forbidden_or_not_found
   # Connection register: refusals that name their reason carry an own hint

@@ -79,6 +79,10 @@ codes:
     what: Der Aufruf kam nicht über eine App der Plattform.
     consequence: not_executed
     todo: Öffnen Sie die Funktion in der Plattform und versuchen Sie es erneut.
+  PK-HALT-001:
+    what: Die Plattform ist durch einen Not-Halt angehalten.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.
   PK-INTERNAL-001:
     what: Etwas ist unerwartet schiefgegangen.
     todo: Versuchen Sie es später erneut.

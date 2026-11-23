@@ -9,7 +9,7 @@ disagree, the schema wins and the prose is corrected.
 | `platform-services.md` | `platform-services.v1`, `platform-groups.v1` |
 | `catalog-reader.md` | Consumer behaviour for both files (reader of `papaia_kit.catalog`) |
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
-| [`conformance.md`](conformance.md): conformance suites `manifest`, `catalog-consumer`, `recording`, `realm`, `server`; recording format of provider suites | `recording.v1` |
+| [`conformance.md`](conformance.md): conformance suites `manifest`, `catalog-consumer`, `halt`, `recording`, `realm`, `server`; recording format of provider suites | `recording.v1` |
 | [`exchange.md`](exchange.md): token exchange client `papaia_kit.exchange`, one audience per token, chain only as declared | none |
 | [`me-contract.md`](me-contract.md): personal-area contract version 2, declaration `personal_settings:` and module API (groups, fields, collections, data, deletion receipts, 412/428, idempotency key, fresh sign-in) | `me-contract.v2` |
 | [`tasks.md`](tasks.md): task item, task routes of a source, the collector `papaia_kit.tasks.collect()` | `task-item.v1` |
@@ -21,6 +21,7 @@ disagree, the schema wins and the prose is corrected.
 | [`base.md`](base.md): base layer `pk.base` for plain content elements and form controls in `#pk-main`, derived state colours, fixture page | `base.yaml` (`papaia.base/1`), `base-expected.<theme>.json` (generated) |
 | Kit versions of a suite: compatibility matrix with the `visual` flag of every release, `renders_ui` per module, `pk-check bom` (README, "Kit versions in one suite") | `versions.yaml` (`papaia.kit-versions/1`), `kit-bom.schema.json` (`papaia.kit-bom/1`), `suite-bom-kit.schema.json` (field `repos[].kit` of `papaia.suite-bom/1`), `examples/kit-bom.yaml`, `examples/suite-bom-kit.yaml` |
 | [`assertion.md`](assertion.md): module context assertion `X-Papaia-Module-Context`, server modes `off`/`log`/`enforce` | `error.v1` (rejections) |
+| [`halt.md`](halt.md): platform halt guard `papaia_kit.halt.HaltGuard`, state file, fail-closed reads, refusal and its audit row | `audit.v1`, `error.v1` (refusal) |
 
 `examples/` holds documents that validate against the schemas; the tests in
 `tests/` use them as the base of every positive and negative vector. The
@@ -42,5 +43,6 @@ function runs unchanged (Python, TypeScript, conformance suites).
 | `messages/patterns.{de,en}.yaml` | Fixed texts of the nine patterns (interface spec 3.5) |
 | `patterns/` | The nine patterns: description, states, mandatory markup, examples, timing |
 | `vectors/formats.json` | Pattern 9 formats, weekday per kind of time value, shared vectors |
+| `vectors/halt.json` | Platform halt guard: halted, released, stale, corrupt, unreadable, missing but expected and missing folder, in order against one folder |
 | `forbidden-patterns.yaml` | Patterns that never appear in text shown to people |
 | `instruction-patterns.yaml` | Text shaped like an instruction to a model, rejected in manifests |

@@ -25,7 +25,7 @@ The kit is a library. It runs no service of its own.
 | `probe-addon/` | Probe add-on: small MCP server proving the contract end to end, see `probe-addon/README.md` |
 
 Python subpackages: `catalog`, `exchange`, `authz`, `audit`, `erasure`,
-`errors`, `assertion`, `conformance`, `names`, `tasks`, `ui`, plus `licenses`
+`errors`, `assertion`, `conformance`, `halt`, `names`, `tasks`, `ui`, plus `licenses`
 and `repo` for the repository checks below.
 
 `papaia_kit.data_classes` reads the one data class scale
@@ -858,6 +858,38 @@ A refusal raises `AuthzDenied` with an error envelope and hands one
 comes from the configured upstream origins; the `X-Papaia-Origin-Azp` header is
 information only, a mismatch is recorded as `origin_header_mismatch`. Details:
 `contract/authz.md`.
+
+## Platform halt
+
+`papaia_kit.halt.HaltGuard` is the one reader of the platform halt
+(`state/halt.json`, written only by the core's host command). Every module and
+server that acts holds one guard on the read-only mounted folder
+(`PAPAIA_HALT_DIR`) and asks it before each write, send, delete, model call,
+flow step and delivery; a poll every 5 s covers the notice in every interface.
+Any doubt about the file (unreadable, not the four fields, a link, a folder or
+a pipe in its place, gone after it was seen, folder not mounted) counts as an
+active halt. The guard only reads.
+
+```python
+from papaia_kit.halt import Action, HaltGuard, PlatformHalted
+
+guard = HaltGuard.from_env(audit=writer.record, writer="mcp-paperless")
+poller = guard.start_polling()  # poller.stop() on shutdown
+
+try:
+    guard.require(Action.WRITE, correlation_id=cid, principal=principal, request=request)
+    guard.require(Action.MODEL, correlation_id=cid)  # before a model call
+except PlatformHalted as halted:
+    return error_response(halted.status, halted.envelope)  # PK-HALT-001, HTTP 503
+```
+
+A refused write, send or delete hands one `papaia.audit/1` row to the audit
+writer: `result: denied`, `event: operation`, the identity fields of the
+principal, `catalog_id`, `operation`, `effect` of the request and
+`error_code: PK-HALT-001`, never the reason or author of the halt. Integration
+points, the state table and the row: `contract/halt.md`. Modules prove their
+check with `papaia-kit conformance halt` (with `--driver` around their own
+reader).
 
 ## Conformance suites
 

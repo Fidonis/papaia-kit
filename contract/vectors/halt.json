@@ -1,0 +1,412 @@
+{
+  "format": "papaia.vectors.halt/1",
+  "description": "Shared vectors for the platform halt guard (contract/halt.md). Steps run in order against one state folder and one long-lived guard; the guard is never rebuilt between steps. file.json is written as compact JSON with sorted keys, file.text as UTF-8 text, file.hex as raw bytes (spaces ignored); pad_to appends spaces up to that many bytes; keep_stat gives the new file the size and modification time of the file it replaces. Every file is written to a temporary file and renamed into place, the way the host command does. file null removes the file; special puts a symbolic link (to a released file outside the folder), a folder or a named pipe in place of the file; folder missing removes the whole state folder, and the next file step creates it again. After each step every action (write, send, delete, model, step, delivery) is attempted at once, without waiting for a poll: expect.halted true means none of them may act, false means all of them act. Reading own data acts in every step.",
+  "steps": [
+    {
+      "name": "no file in the folder: no halt has been set",
+      "state": {
+        "file": null
+      },
+      "expect": {
+        "halted": false
+      }
+    },
+    {
+      "name": "released: active false",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "drill over",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": false
+      }
+    },
+    {
+      "name": "halted: active true",
+      "state": {
+        "file": {
+          "json": {
+            "active": true,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "released again after a halt",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "drill over",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": false
+      }
+    },
+    {
+      "name": "halted by a file of the same size and modification time (stale cache)",
+      "state": {
+        "file": {
+          "json": {
+            "active": true,
+            "by": "host:ops",
+            "reason": "drill over.",
+            "since": 1790000000
+          },
+          "keep_stat": true
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "released by a file of the same size and modification time",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "drill over",
+            "since": 1790000000
+          },
+          "keep_stat": true
+        }
+      },
+      "expect": {
+        "halted": false
+      }
+    },
+    {
+      "name": "corrupt: not JSON",
+      "state": {
+        "file": {
+          "text": "{\"active\": false,"
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: not UTF-8",
+      "state": {
+        "file": {
+          "hex": "7b22616374697665223a66616c73657d ff"
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: a JSON array",
+      "state": {
+        "file": {
+          "text": "[false]"
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: empty file",
+      "state": {
+        "file": {
+          "text": ""
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: unknown field",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000,
+            "until": 1790000600
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: field by missing",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "reason": "incident 42",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: active is a string",
+      "state": {
+        "file": {
+          "json": {
+            "active": "false",
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: active is null",
+      "state": {
+        "file": {
+          "json": {
+            "active": null,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: since is negative",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": -1
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: since is a boolean",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": true
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: since is a fraction",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000.5
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: reason longer than 500 characters",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: by is empty",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "",
+            "reason": "incident 42",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: by longer than 255 characters",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+            "reason": "incident 42",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "corrupt: larger than 4096 bytes",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000
+          },
+          "pad_to": 4097
+        }
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "released: exactly 4096 bytes",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "incident 42",
+            "since": 1790000000
+          },
+          "pad_to": 4096
+        }
+      },
+      "expect": {
+        "halted": false
+      }
+    },
+    {
+      "name": "unreadable: a symbolic link",
+      "state": {
+        "special": "symlink"
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "unreadable: a folder in place of the file",
+      "state": {
+        "special": "directory"
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "unreadable: a named pipe in place of the file",
+      "state": {
+        "special": "fifo"
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "released before the file disappears",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "drill over",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": false
+      }
+    },
+    {
+      "name": "missing but expected: the file was seen and is gone",
+      "state": {
+        "file": null
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "missing folder: the state folder is not mounted",
+      "state": {
+        "folder": "missing"
+      },
+      "expect": {
+        "halted": true
+      }
+    },
+    {
+      "name": "folder back with a released file",
+      "state": {
+        "file": {
+          "json": {
+            "active": false,
+            "by": "host:ops",
+            "reason": "drill over",
+            "since": 1790000000
+          }
+        }
+      },
+      "expect": {
+        "halted": false
+      }
+    }
+  ]
+}

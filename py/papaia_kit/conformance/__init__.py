@@ -24,7 +24,9 @@
   (``412``/``428``, idempotency, field errors, fresh sign-in, deletion
   receipt); with ``--record`` it also writes the provider recording;
 - ``handover``: the digest of the Data to Studio handover schema against the
-  digest Studio pins and the one of the bill of materials.
+  digest Studio pins and the one of the bill of materials;
+- ``halt``: the shared platform halt vectors against the kit guard or a
+  module's halt check behind a driver command (PLT-61).
 
 See ``contract/conformance.md``.
 """
@@ -39,6 +41,14 @@ from papaia_kit.conformance.catalog_consumer import (
     run_catalog_consumer,
 )
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
+from papaia_kit.conformance.halt import (
+    HALT_ACTIONS,
+    HaltCommandDriver,
+    HaltDriver,
+    HaltDriverFactory,
+    KitHaltDriver,
+    run_halt_suite,
+)
 from papaia_kit.conformance.handover import (
     HANDOVER_CHECKS,
     HANDOVER_CONTRACT,
@@ -150,6 +160,7 @@ __all__ = [
     "CARRIERS",
     "CHAIN_HOLDER",
     "DELEGATION_HOLDERS",
+    "HALT_ACTIONS",
     "HANDOVER_CHECKS",
     "HANDOVER_CONTRACT",
     "HEADER_IDENTITY_PROPERTY",
@@ -177,11 +188,15 @@ __all__ = [
     "Finding",
     "Fetch",
     "FunctionDriver",
+    "HaltCommandDriver",
+    "HaltDriver",
+    "HaltDriverFactory",
     "HandoverError",
     "InjectionCase",
     "InjectionCommandDriver",
     "InjectionDriver",
     "IssuerTokens",
+    "KitHaltDriver",
     "KitReaderDriver",
     "ManifestError",
     "MeTarget",
@@ -236,6 +251,7 @@ __all__ = [
     "record_server_suite",
     "recording_digest",
     "run_catalog_consumer",
+    "run_halt_suite",
     "run_handover_suite",
     "run_injection",
     "run_me_v2_suite",

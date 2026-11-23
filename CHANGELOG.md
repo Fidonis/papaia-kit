@@ -40,6 +40,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   the media register; `make notice` and `make check-notice` pass the option.
   `tools/build.py` and the renderer share one register reader
   (`papaia_kit.licenses.media`).
+- `papaia_kit.halt.HaltGuard`: the shared reader of the platform halt
+  (`state/halt.json`, security 4.11, PLT-61). Checked before each write,
+  send, delete, model call, flow step and delivery (one `stat`, parsed again
+  on change and at least every 5 s), plus a 5 s poll thread. Fails closed on
+  an unusable file, a link, folder or pipe in its place, a file that
+  disappeared after it was seen and a missing folder; it only reads. A
+  refused write, send or delete writes one `denied` audit row with the new
+  kit code `PK-HALT-001` (`upstream_unavailable`, HTTP 503). See
+  `contract/halt.md`.
+- Shared vectors `contract/vectors/halt.json` and the conformance suite
+  `papaia-kit conformance halt` (kit guard, or a module's halt check behind a
+  driver command).
 
 ### Changed
 

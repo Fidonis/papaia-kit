@@ -79,6 +79,10 @@ codes:
     what: The call did not come through an app of the platform.
     consequence: not_executed
     todo: Open the function in the platform and try again.
+  PK-HALT-001:
+    what: The platform is stopped by an emergency halt.
+    consequence: not_executed
+    todo: Ask {contact}.
   PK-INTERNAL-001:
     what: Something went wrong unexpectedly.
     todo: Try again later.

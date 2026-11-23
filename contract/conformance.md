@@ -20,6 +20,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 |---|---|---|
 | `manifest` | CI of every add-on; the core over the `exposes.yaml` of its profiles | `exposes:` against the schema, names against the register, the checks beyond the schema of [`exposes.md`](exposes.md) |
 | `catalog-consumer` | CI of every module that reads the catalog | the shared reader vectors (`vectors/catalog_reader.json`, `vectors/visible_modules.json`) against the module's reader |
+| `halt` | CI of every module and server that acts (writes, sends, deletes, calls a model, runs steps or delivers) | the shared platform halt vectors (`vectors/halt.json`) against the module's halt check ([`halt.md`](halt.md)) |
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
 | `static` | CI of every module, over its server code | no generated code runs on the server, no query text built from text, scopes only through the kit, no hard-coded model names |
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
@@ -151,6 +152,37 @@ reader to refuse a catalog with a delegation lifetime the contract forbids:
 7 / 30 days in profile `kritis` (a schema rule). A reader that does not come
 from the kit must enforce the `idle_days` ≤ `max_days` rule itself, or these
 steps fail after the module takes up the new vectors.
+
+## `halt`
+
+```sh
+papaia-kit conformance halt --junit conformance-halt.xml
+papaia-kit conformance halt --driver "node dist/halt-driver.js" --junit conformance-halt.xml
+```
+
+Without `--driver` the suite runs the vectors against the kit guard
+(`papaia_kit.halt.HaltGuard`). A module MUST run it with a driver around its
+own halt check: a Python module builds the driver on the `HaltGuard` it holds,
+a module in another language wraps its reader. The suite starts the command
+once, with the state folder as its last argument, and talks to it with one
+JSON object per line on stdin and stdout:
+
+| Request | Reply |
+|---|---|
+| `{"op": "attempt", "action": "write" \| "send" \| "delete" \| "model" \| "step" \| "delivery" \| "read"}` | `{"acted": bool}`: whether the module would carry out the action now |
+
+The suite plays the steps of `vectors/halt.json` in order into the one folder,
+each file written to a temporary file and renamed into place (halted, released,
+the same size and modification time as the file it replaces, corrupt content,
+a symbolic link, a folder and a named pipe in place of the file, the file
+removed after it was seen, the folder removed). After each step it attempts
+every action at once, without waiting for a poll: in a halted step no guarded
+action may act, in a released step every action acts, and `read` (own data)
+acts in every step. One case per step; its failures name each action that
+answered wrong (`write: expected refused, acted`). A reply with an unknown or
+missing field, a reply that is not JSON, a missing reply (default 10 s,
+`--timeout`) or an ended driver fails the current case and every case after
+it.
 
 ## `recording` and the recording format
 

@@ -23,8 +23,10 @@ from papaia_kit.conformance import (
     HEADER_IDENTITY_PROPERTY,
     SKIPPABLE_DIRS,
     CommandDriver,
+    HaltCommandDriver,
     HandoverError,
     IssuerTokens,
+    KitHaltDriver,
     KitReaderDriver,
     ManifestError,
     MeTarget,
@@ -58,6 +60,7 @@ from papaia_kit.conformance import (
     record_server_suite,
     recording_digest,
     run_catalog_consumer,
+    run_halt_suite,
     run_handover_suite,
     run_me_v2_suite,
     run_server_suite,
@@ -252,7 +255,16 @@ def _parser() -> argparse.ArgumentParser:
     injection = _injection_parser(suites)
     servers = _server_parser(suites)
     model = _model_parser(suites)
-    parsers = (manifest, consumer, recording, static, realm, model, _handover_parser(suites))
+    parsers = (
+        manifest,
+        consumer,
+        _halt_parser(suites),
+        recording,
+        static,
+        realm,
+        model,
+        _handover_parser(suites),
+    )
     for suite in (*parsers, servers, injection, _me_v2_parser(suites)):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
@@ -272,6 +284,19 @@ def _names_parser(
     check_names.add_argument("name", nargs="+")
     scope = nam.add_parser("scope", help="print the exchange scope of one audience")
     scope.add_argument("audience")
+
+
+def _halt_parser(suites: Any) -> argparse.ArgumentParser:
+    """Arguments of ``conformance halt``."""
+    halt: argparse.ArgumentParser = suites.add_parser(
+        "halt", help="shared platform halt vectors against a halt check"
+    )
+    halt.add_argument(
+        "--driver",
+        help="driver command of the module's halt check (line protocol); default: the kit guard",
+    )
+    halt.add_argument("--timeout", type=float, default=10.0, help="seconds per driver reply")
+    return halt
 
 
 def _model_parser(suites: Any) -> argparse.ArgumentParser:
@@ -940,6 +965,17 @@ def _model(args: argparse.Namespace) -> int:
     return _report(check_model_recording_file(args.recording, needs), args.junit)
 
 
+def _halt(args: argparse.Namespace) -> int:
+    if args.driver is None:
+        return _report(run_halt_suite(KitHaltDriver), args.junit)
+    try:
+        driver = HaltCommandDriver(shlex.split(args.driver), timeout=args.timeout)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    return _report(run_halt_suite(driver), args.junit)
+
+
 def _conformance(args: argparse.Namespace) -> int:
     handlers = {
         "injection": _injection,
@@ -949,6 +985,7 @@ def _conformance(args: argparse.Namespace) -> int:
         "me-v2": _me_v2,
         "handover": _handover,
         "model": _model,
+        "halt": _halt,
     }
     if (handler := handlers.get(args.command)) is not None:
         return handler(args)
