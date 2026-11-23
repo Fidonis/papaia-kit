@@ -86,3 +86,23 @@ codes:
     what: You cannot review your own version.
     consequence: not_changed
     todo: Ask a second person with the role {role} to review it.
+  CONNECTIONS-CONSENT-MISSING:
+    what: Your delegation for this connection is missing.
+    consequence: not_executed
+    todo: Grant the delegation in My area.
+  CONNECTIONS-FOUR-EYES:
+    what: You cannot approve your own proposal.
+    consequence: not_changed
+    todo: Ask a second authorised person to approve it.
+  CONNECTIONS-TARGET-NOT-APPROVED:
+    what: The target is not or no longer approved for you.
+    consequence: not_executed
+    todo: Ask {contact} if you need the target.
+  CONNECTIONS-TOO-LARGE:
+    what: The details are too large.
+    consequence: not_saved
+    todo: Shorten your details and send them again.
+  CONNECTIONS-SERVICE-HELD:
+    what: The service is on hold because it fetched an unusual number of credentials.
+    consequence: not_executed
+    todo: Ask {contact}.

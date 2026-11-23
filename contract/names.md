@@ -32,8 +32,10 @@ registered must follow the rule of its kind. A role whose prefix is no known
 module (`foo-bar`, `wiki-admin`) is rejected; a new module extends
 `ROLE_MODULES` in the same change that registers it.
 
-The register also carries the service account `svc-papaia-people` (core person
-search and group members, security 1.9) and the client `papaia-kit-testclient`
+The register also carries the core person search (security 1.9): the audience
+and bearer-only client `papaia-people` with its exchange scope
+`aud-papaia-people`, and the service account `svc-papaia-people`. It carries the
+client `papaia-kit-testclient`
 (owner `papaia-kit`, `test_profile_only = true`). The test client exists only in
 the realm of the test profile; the realm sync of the product profile does not
 create it, and the realm conformance check of the product profile reports it as

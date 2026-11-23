@@ -7,6 +7,21 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Error model: the 19 codes of the connection register (`CONNECTIONS-…`) map
+  to a kit class, with display texts in German and English. `FORBIDDEN`,
+  `NOT-ALLOWED` and `NOT-FOUND` are aliases of `PK-ACCESS-001` and read like a
+  missing account or target; `CONSENT-MISSING`, `FOUR-EYES` and
+  `TARGET-NOT-APPROVED` stay `forbidden_or_not_found` and carry an own hint;
+  `TOO-LARGE` is `invalid_input`, `SERVICE-HELD` is `budget_exceeded`, and the
+  remaining codes are aliases of the kit code of their class. Before, every
+  register code fell back to `internal_error`. No new consequence sentence.
+- Naming register: the audience and bearer-only client `papaia-people` (core
+  person search, owner `papaia`) and its exchange scope `aud-papaia-people`,
+  as the core register already carries them. A test compares the kit register
+  with the core's register snapshot on every entry both carry.
+
 ### Changed
 
 - CI: the lint job runs the full `make lint`, so the glossary, message,

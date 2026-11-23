@@ -1207,6 +1207,24 @@ in `contract/errors.yaml`. A well-formed code that is not listed keeps its name
 and gets the class and texts of `PK-INTERNAL-001`; a malformed code is replaced
 by `PK-INTERNAL-001`.
 
+The connection register's codes are listed with their class:
+
+| Class | `CONNECTIONS-…` codes |
+|---|---|
+| `unauthenticated` | `UNAUTHENTICATED` |
+| `forbidden_or_not_found` | `FORBIDDEN`, `NOT-ALLOWED`, `NOT-FOUND` (the text of `PK-ACCESS-001`, so a refusal reads like a missing account or target); `CONSENT-MISSING`, `FOUR-EYES`, `TARGET-NOT-APPROVED` (own hint) |
+| `invalid_input` | `INVALID`, `TOO-LARGE` |
+| `conflict` | `STATE` |
+| `rate_limited` | `RATE` |
+| `budget_exceeded` | `SERVICE-HELD` |
+| `upstream_unavailable` | `UNREACHABLE`, `KEYS`, `TLS`, `JOURNAL` |
+| `contract_mismatch` | `SEALING` |
+| `internal_error` | `ERROR`, `CLOSED` |
+
+A code without an own hint is an alias of the kit code of its class and shows
+its text. An envelope with one of these codes carries a status of its class
+(`CLASSES[cls].statuses`).
+
 ```python
 from papaia_kit.errors import build_envelope, display_text, display_text_for, parse_envelope
 

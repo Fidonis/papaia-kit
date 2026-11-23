@@ -44,6 +44,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("papaia-studio-builder-mcp", "papaia-studio", "Studio builder for the chat"),
     ("papaia-prefs", "papaia-me", "preference store"),
     ("papaia-audit", "papaia", "core audit service, read API"),
+    ("papaia-people", "papaia", "core person search and group members, read API"),
     ("mcp-paperless", "paperless-mcp-rbac", "Paperless MCP server"),
     ("mcp-qdrant", "qdrant-mcp-rbac", "Qdrant MCP server"),
     ("mcp-qdrant-ingest", "qdrant-mcp-rbac", "Qdrant MCP server, ingest surface"),

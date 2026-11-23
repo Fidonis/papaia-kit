@@ -86,3 +86,23 @@ codes:
     what: Sie können Ihre eigene Version nicht prüfen.
     consequence: not_changed
     todo: Bitten Sie eine zweite Person mit der Rolle {role} um die Prüfung.
+  CONNECTIONS-CONSENT-MISSING:
+    what: Für diese Verbindung fehlt Ihre Vollmacht.
+    consequence: not_executed
+    todo: Erteilen Sie die Vollmacht in Mein Bereich.
+  CONNECTIONS-FOUR-EYES:
+    what: Sie können Ihren eigenen Vorschlag nicht freigeben.
+    consequence: not_changed
+    todo: Bitten Sie eine zweite berechtigte Person um die Freigabe.
+  CONNECTIONS-TARGET-NOT-APPROVED:
+    what: Das Ziel ist nicht oder nicht mehr für Sie freigegeben.
+    consequence: not_executed
+    todo: Fragen Sie {contact}, wenn Sie das Ziel brauchen.
+  CONNECTIONS-TOO-LARGE:
+    what: Die Angaben sind zu umfangreich.
+    consequence: not_saved
+    todo: Kürzen Sie Ihre Angaben und senden Sie sie erneut.
+  CONNECTIONS-SERVICE-HELD:
+    what: Der Dienst ist angehalten, weil er ungewöhnlich viele Zugangsdaten abgerufen hat.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.

@@ -24,13 +24,41 @@ codes:
   PK-CONTEXT-001: forbidden_or_not_found
   PK-INTERNAL-001: internal_error
   PK-REVIEW-SELF: forbidden_or_not_found
+  # Connection register: refusals that name their reason carry an own hint
+  # and stay in the class of a refusal; a person whose request is refused
+  # learns nothing more than the register itself tells.
+  CONNECTIONS-CONSENT-MISSING: forbidden_or_not_found
+  CONNECTIONS-FOUR-EYES: forbidden_or_not_found
+  CONNECTIONS-TARGET-NOT-APPROVED: forbidden_or_not_found
+  CONNECTIONS-TOO-LARGE: invalid_input
+  CONNECTIONS-SERVICE-HELD: budget_exceeded
 
-# Module codes that show the text of a kit code character for character
-# (interface spec, pattern 8, review of one's own version). PK-REVIEW-SELF and
+# Module codes that show the text of a kit code character for character and
+# take its class.
+#
+# Review of one's own version (interface spec, pattern 8). PK-REVIEW-SELF and
 # its aliases are used only while approvals.four_eyes is on (always in
 # profile kritis); with the setting off the submitter's approval goes through
 # with the audit flag selbstfreigabe (contract/platform-services.md 2.7).
+#
+# Connection register: FORBIDDEN, NOT-ALLOWED and NOT-FOUND show the one text
+# of PK-ACCESS-001, so a refusal cannot be told from an account or target
+# that does not exist.
 aliases:
   STUDIO-REVIEW-001: PK-REVIEW-SELF
   FLOW-REVIEW-SELF: PK-REVIEW-SELF
   DATA-REVIEW-SELF: PK-REVIEW-SELF
+  CONNECTIONS-UNAUTHENTICATED: PK-AUTH-001
+  CONNECTIONS-FORBIDDEN: PK-ACCESS-001
+  CONNECTIONS-NOT-ALLOWED: PK-ACCESS-001
+  CONNECTIONS-NOT-FOUND: PK-ACCESS-001
+  CONNECTIONS-INVALID: PK-INPUT-001
+  CONNECTIONS-STATE: PK-CONFLICT-001
+  CONNECTIONS-RATE: PK-RATE-001
+  CONNECTIONS-UNREACHABLE: PK-UPSTREAM-001
+  CONNECTIONS-KEYS: PK-UPSTREAM-001
+  CONNECTIONS-TLS: PK-UPSTREAM-001
+  CONNECTIONS-JOURNAL: PK-UPSTREAM-001
+  CONNECTIONS-SEALING: PK-CONTRACT-001
+  CONNECTIONS-ERROR: PK-INTERNAL-001
+  CONNECTIONS-CLOSED: PK-INTERNAL-001
