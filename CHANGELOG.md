@@ -9,6 +9,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Community files: contribution guide, trademark notice, code owners, issue
+  forms, dependabot, release-drafter and the milestone workflows that label
+  issues on merge into `releases/x.y.z` and close them when the release is
+  published.
+
 - Error model: the 19 codes of the connection register (`CONNECTIONS-…`) map
   to a kit class, with display texts in German and English. `FORBIDDEN`,
   `NOT-ALLOWED` and `NOT-FOUND` are aliases of `PK-ACCESS-001` and read like a
@@ -53,8 +58,8 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `papaia-kit conformance halt` (kit guard, or a module's halt check behind a
   driver command).
 - Release build: `make release` also writes the npm package
-  `papaia-kit-<version>.tgz` (`js/` with `LICENSE` and `NOTICE`, laid out as
-  `npm pack` does) and the reference images `papaia-kit-refimg-<version>.tar.gz`
+  `papaia-kit-<version>.tgz` (`js/` with `LICENSE` and
+  `THIRD_PARTY_LICENSES.md`, laid out as `npm pack` does) and the reference images `papaia-kit-refimg-<version>.tar.gz`
   (the complete `make refimg` set of the tag for both platforms, given with
   `REFIMG=`); both are listed in `SHA256SUMS` and `kit.lock` and rebuild byte
   for byte. `make release-dry-run` builds and lists the set without writing.
@@ -64,6 +69,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Changed
 
+- License: the kit is licensed under the MIT license, like every other papaia
+  repository, and no longer under Apache-2.0. `NOTICE` is dropped; the
+  third-party licenses stay in `THIRD_PARTY_LICENSES.md`, and the bundled
+  fonts and icons keep their own licenses. Versions released before this
+  change keep the license they were published under. The change reaches a
+  consuming repository with the next kit version it vendors. The wheel, the
+  source tarball and the npm tarball carry `LICENSE` and
+  `THIRD_PARTY_LICENSES.md`; `policy/license-policy.toml` names the project
+  license in the new `[project]` table.
 - CI: the lint job runs the full `make lint`, so the glossary, message,
   static suite, token and generated contract file checks run on every pull
   request, as the Makefile states. Before, it ran only `lint-py`, `lint-yaml`,

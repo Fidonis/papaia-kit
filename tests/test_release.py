@@ -20,7 +20,9 @@ import subprocess
 import sys
 import tarfile
 import tomllib
+import zipfile
 import zlib
+from email.parser import HeaderParser
 from pathlib import Path
 from typing import Any
 
@@ -430,7 +432,7 @@ def test_npm_package_is_the_js_folder_with_license(tagged: Path, registry: Path)
     assert names == sorted(names)
     tracked = _git(tagged, "ls-files", "js/src", "js/bin").split()
     expected = {f"package/{rel[3:]}" for rel in tracked}
-    expected |= {"package/package.json", "package/LICENSE", "package/NOTICE"}
+    expected |= {"package/package.json", "package/LICENSE", "package/THIRD_PARTY_LICENSES.md"}
     assert set(names) == expected
     epoch = int(_git(tagged, "show", "-s", "--format=%ct", TAG))
     for member in members:
@@ -480,6 +482,61 @@ def test_dry_run_builds_the_full_set_and_writes_nothing(
     assert listed == _sums(registry / "papaia-kit" / VERSION)
 
 
+# --- license in the release artefacts ------------------------------------------------
+
+LICENSE_FILES = ("LICENSE", "THIRD_PARTY_LICENSES.md")
+
+
+def _license_headers(raw: str) -> tuple[str | None, list[str], list[str]]:
+    headers = HeaderParser().parsestr(raw, headersonly=True)
+    classifiers = [c for c in headers.get_all("Classifier", []) if c.startswith("License ::")]
+    return headers.get("License-Expression"), headers.get_all("License-File", []), classifiers
+
+
+def test_wheel_declares_mit_and_carries_the_license_files(registry: Path) -> None:
+    with zipfile.ZipFile(registry / "papaia-kit" / VERSION / WHEEL) as wheel:
+        names = set(wheel.namelist())
+        info = f"papaia_kit-{VERSION}.dist-info"
+        expression, files, classifiers = _license_headers(
+            wheel.read(f"{info}/METADATA").decode("utf-8")
+        )
+        for name in LICENSE_FILES:
+            assert f"{info}/licenses/{name}" in names, name
+        license_text = wheel.read(f"{info}/licenses/LICENSE").decode("utf-8")
+    assert expression == "MIT"
+    assert sorted(files) == sorted(LICENSE_FILES)
+    assert not [c for c in classifiers if "Apache" in c]
+    assert license_text.startswith("MIT License\n")
+    assert not [n for n in names if n.endswith("/NOTICE")]
+
+
+def test_sdist_declares_mit_and_carries_the_license_files(registry: Path) -> None:
+    root = f"papaia_kit-{VERSION}"
+    with tarfile.open(registry / "papaia-kit" / VERSION / SDIST) as sdist:
+        names = set(sdist.getnames())
+        member = sdist.extractfile(f"{root}/PKG-INFO")
+        assert member is not None
+        expression, files, _ = _license_headers(member.read().decode("utf-8"))
+    assert expression == "MIT"
+    assert sorted(files) == sorted(LICENSE_FILES)
+    for name in LICENSE_FILES:
+        assert f"{root}/{name}" in names, name
+    assert f"{root}/NOTICE" not in names
+
+
+def test_npm_tarball_declares_mit_and_carries_the_license_files(registry: Path) -> None:
+    with tarfile.open(registry / "papaia-kit" / VERSION / NPM, "r:gz") as tarball:
+        names = set(tarball.getnames())
+        for name in LICENSE_FILES:
+            member = tarball.extractfile(f"package/{name}")
+            assert member is not None, name
+            assert member.read() == (REPO_ROOT / name).read_bytes(), name
+        manifest = tarball.extractfile("package/package.json")
+        assert manifest is not None
+        assert json.loads(manifest.read())["license"] == "MIT"
+    assert "package/NOTICE" not in names
+
+
 def test_every_artefact_builds_reproducibly_from_the_tag(
     tmp_path: Path, tagged: Path, registry: Path, refimg: Path
 ) -> None:
@@ -525,7 +582,7 @@ def test_same_version_with_other_content_is_refused(
 ) -> None:
     changed = _snapshot(
         tmp_path_factory.mktemp("kit-b"),
-        edit={"NOTICE": (REPO_ROOT / "NOTICE").read_text(encoding="utf-8") + "\nchanged\n"},
+        edit={"LICENSE": (REPO_ROOT / "LICENSE").read_text(encoding="utf-8") + "\nchanged\n"},
     )
     target = tmp_path / "registry"
     shutil.copytree(registry, target)

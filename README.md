@@ -1,5 +1,7 @@
 # papaia-kit
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Shared contract package of the papaia platform. Every module, add-on and server
 reads the contract from here instead of keeping its own copy: schemas, readers
 and writers for the shared formats, the license policy and the conformance
@@ -1232,7 +1234,9 @@ without marks and visible key names; nodes marked `exempt` (`person`,
 
 `policy/license-policy.toml` sorts SPDX identifiers into classes and decides
 per scope (`runtime`, `build`, `test`, `service`) which classes are allowed,
-allowed only with an exception, or denied. In short:
+allowed only with an exception, or denied. Its `[project]` table names the
+license of the papaia repositories themselves (`MIT`); the loader accepts only
+a permissive identifier there. In short:
 
 1. Own code and own images use permissive licenses only (fonts OFL-1.1, data
    and icons CC-BY-4.0 with attribution).
@@ -1478,7 +1482,7 @@ commit time. The build backend and its dependencies are pinned with sha256 in
 (part of `make bootstrap` and of the release targets) fetches them into the uv
 cache beforehand, so the build itself fetches nothing. The tool packs the npm
 package itself (`package/` with `package.json`, the folders of its `files`,
-`LICENSE` and `NOTICE`, as `npm pack` lays it out) and the reference images
+`LICENSE` and `THIRD_PARTY_LICENSES.md`, as `npm pack` lays it out) and the reference images
 (`refimg/<playwright>/<platform>/...`). It takes the images only as exactly
 the set that `js/src/conform/refimg.ts` of the tag names for the Playwright
 version of the tag and both platforms, PNG files only, no symlinks; anything
@@ -1508,5 +1512,8 @@ anything is written.
 
 ## License
 
-Apache License 2.0, see `LICENSE` and `NOTICE`. Third-party components are
-listed in `THIRD_PARTY_LICENSES.md`.
+MIT, see [LICENSE](LICENSE). Third-party components are listed in
+`THIRD_PARTY_LICENSES.md`. Name and logo: [TRADEMARK.md](TRADEMARK.md).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the pull request workflow and
+[SECURITY.md](SECURITY.md) for reporting a vulnerability.

@@ -14,8 +14,8 @@ name = "papaia-kit"
 dynamic = ["version"]
 description = "Shared contract package of the papaia platform: schemas, readers, writers and conformance checks."
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
 requires-python = ">=3.12"
 authors = [{ name = "Fidonis GmbH" }]
 # Runtime dependencies take a range so that consumers can apply security
@@ -77,7 +77,6 @@ include = [
     "tools/",
     "ui/",
     "LICENSE",
-    "NOTICE",
     "README.md",
     "THIRD_PARTY_LICENSES.md",
 ]

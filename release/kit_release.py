@@ -8,7 +8,7 @@ the same bytes, so the build
 - exports exactly the tagged commit (``git archive``), never the work tree,
 - sets ``SOURCE_DATE_EPOCH`` to the commit time and pins the build backend with
   hashes (``release/build-constraints.txt`` of that commit),
-- packs the npm package (``js/`` with LICENSE and NOTICE) and the reference
+- packs the npm package (``js/`` with LICENSE and THIRD_PARTY_LICENSES.md) and the reference
   images itself, with sorted entries, the commit time, owner 0 and mode 0644,
 - takes the reference images only as the complete set that ``make refimg`` of
   the tag writes (every path of ``js/src/conform/refimg.ts`` of the tag for the
@@ -67,7 +67,7 @@ PLATFORMS = ("linux-amd64", "linux-arm64")
 THEMES = ("light", "dark")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_IMAGE_BYTES = 16 << 20
-NPM_EXTRA = ("LICENSE", "NOTICE")
+NPM_EXTRA = ("LICENSE", "THIRD_PARTY_LICENSES.md")
 LOCK_HEADER = """\
 # papaia-kit release for consumers that vendor the kit.
 # Copy the files you use into vendor/papaia-kit/<version>/, keep this file next
@@ -347,7 +347,7 @@ def _pack(entries: dict[str, bytes], epoch: int, target: Path) -> None:
 
 
 def _npm_entries(source: Path) -> dict[str, bytes]:
-    """``npm pack`` layout of ``js/``: package.json, its ``files`` and LICENSE, NOTICE."""
+    """``npm pack`` layout of ``js/``: package.json, ``files``, LICENSE, THIRD_PARTY_LICENSES.md."""
     js = source / "js"
     manifest = json.loads((js / "package.json").read_text(encoding="utf-8"))
     listed = manifest.get("files")

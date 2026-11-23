@@ -56,6 +56,7 @@ class Policy:
     spdx_ids: Mapping[str, str]  # upper-case -> canonical spelling
     scopes: Mapping[str, ScopeRule]
     editions: Mapping[str, Mapping[str, ScopeRule]]
+    project_license: str | None = None  # license of the papaia repositories themselves
 
     def class_of(self, spdx: str) -> str:
         return self.classes.get(spdx.upper(), UNKNOWN)
@@ -154,6 +155,24 @@ def _edition(table: Any, where: str) -> dict[str, ScopeRule]:
     }
 
 
+def _project_license(
+    data: Mapping[str, Any], classes: Mapping[str, str], spdx_ids: Mapping[str, str], where: str
+) -> str | None:
+    if "project" not in data:
+        return None
+    table = data["project"]
+    if not isinstance(table, dict):
+        raise PolicyError(f"{where}: [project] must be a table")
+    _reject_unknown(table, ("license",), f"{where}: project")
+    value = table.get("license")
+    if not isinstance(value, str) or not value.strip() or len(value) > _MAX_TEXT:
+        raise PolicyError(f"{where}: project.license must be a non-empty string")
+    key = value.strip().upper()
+    if classes.get(key) != "permissive":
+        raise PolicyError(f"{where}: project.license must be a permissive license of the policy")
+    return spdx_ids[key]
+
+
 def load_policy(path: Path | None = None) -> Policy:
     """Load the license policy; without a path the policy shipped with the kit."""
     path = path or policy_dir() / "license-policy.toml"
@@ -162,7 +181,7 @@ def load_policy(path: Path | None = None) -> Policy:
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise PolicyError(f"{path}: {exc}") from exc
     where = str(path)
-    _reject_unknown(data, ("version", "classes", "scope", "standalone"), where)
+    _reject_unknown(data, ("version", "project", "classes", "scope", "standalone"), where)
     if data.get("version") != 1:
         raise PolicyError(f"{where}: unsupported policy version {data.get('version')!r}")
     raw_classes = data.get("classes", {})
@@ -185,7 +204,8 @@ def load_policy(path: Path | None = None) -> Policy:
         name: _edition(table, f"{where}: standalone.{name}")
         for name, table in data.get("standalone", {}).items()
     }
-    return Policy(1, classes, spdx_ids, scopes, editions)
+    project = _project_license(data, classes, spdx_ids, where)
+    return Policy(1, classes, spdx_ids, scopes, editions, project)
 
 
 def _text(entry: Mapping[str, Any], key: str, where: str) -> str:
