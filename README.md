@@ -1329,24 +1329,45 @@ a fallback. Details in `contract/exchange.md`.
 
 ### Kit versions in one suite
 
-Modules may carry different kit versions of one major version, but only when
-no release between them changes how existing markup renders. Every changelog
-entry that changes a variable's value or the rendering of existing markup is
-marked `visual`, and the compatibility matrix
-[`contract/versions.yaml`](contract/versions.yaml) lists every release with that
-flag. A suite bill of materials names each module's kit version
-(`papaia.kit-bom/1`, [`contract/kit-bom.schema.json`](contract/kit-bom.schema.json),
-example [`contract/examples/kit-bom.yaml`](contract/examples/kit-bom.yaml)):
+Modules may carry different kit versions of one major version, but modules
+that render kit UI only when no release between their versions changes how
+existing markup renders. Every changelog entry that changes a variable's value
+or the rendering of existing markup is marked `visual`, and the compatibility
+matrix [`contract/versions.yaml`](contract/versions.yaml) lists every release
+with that flag. A bill of materials names each module's kit version and
+whether the module renders kit UI, in one of two forms:
+
+- `papaia.kit-bom/1` ([`contract/kit-bom.schema.json`](contract/kit-bom.schema.json),
+  example [`contract/examples/kit-bom.yaml`](contract/examples/kit-bom.yaml)):
+  one entry per module with `name`, `kit` and `renders_ui`;
+- the suite bill of materials `papaia.suite-bom/1` of the core, where each repo
+  that vendors the kit carries `kit: {version, renders_ui}`
+  ([`contract/suite-bom-kit.schema.json`](contract/suite-bom-kit.schema.json),
+  field definition `$defs/module_kit`, excerpt
+  [`contract/examples/suite-bom-kit.yaml`](contract/examples/suite-bom-kit.yaml)).
+  Only `schema`, `repos[].name` and `repos[].kit` are read; the signature and
+  every other field are checked by the core.
 
 ```sh
 pk-check bom suite-kit.yaml      # same as: papaia-kit bom check suite-kit.yaml
+pk-check bom suite-1.10.0.yaml   # the kit versions of a suite bill of materials
 ```
 
-It refuses different major versions, a version the matrix does not know (check
-with the newest kit of the suite) and two versions with a `visual` release
-after the lower and up to the higher one. Groups that may be combined today:
-0.1.0 to 0.1.4, 0.1.5 to 0.1.6, and 0.2.0 to 0.2.3; 0.1.x and 0.2.x never. Exit 0
-allowed, 1 refused or malformed, 2 file not readable. A release cut adds its
+Rules:
+
+- every module (contract rule): a version the matrix knows (check with the
+  newest kit of the suite) and the same major version as the others;
+- modules that render kit UI (visual rule): no `visual` release after the
+  lower and up to the higher of two versions.
+
+`renders_ui: false` marks a module without kit UI (core tools, connections,
+MCP servers); it only lowers the visual rule, never the contract rule. A module
+without the field renders kit UI. A refusal names the modules and the version
+to move them to: the newest version among the modules that render kit UI.
+Groups that may be combined today between modules with kit UI: 0.1.0 to 0.1.4,
+0.1.5 to 0.1.6, and 0.2.0 to 0.2.3; 0.1.x and 0.2.x never. A module without kit
+UI may stay on any 0.x version of the matrix. Exit 0 allowed, 1 refused or
+malformed, 2 file not readable or larger than 1 MiB. A release cut adds its
 row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
 ### Building a release

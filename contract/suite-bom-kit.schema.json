@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia.invalid/contract/suite-bom-kit.schema.json",
+  "title": "Kit versions in the suite bill of materials (papaia.suite-bom/1, field repos[].kit)",
+  "description": "The part of the suite bill of materials `papaia.suite-bom/1` that `pk-check bom` reads: the schema name and, per repo, its name and the optional field `kit` with the kit version of the repo's kit.lock and whether it renders kit UI. The suite bill of materials itself, with its other fields and its signature, is defined and checked by the core; the core's schema takes the field `kit` from `$defs/module_kit` unchanged. The rules are those of `papaia.kit-bom/1` (contract/kit-bom.schema.json); a repo without `kit` carries no kit (for example the kit itself) and is not checked.",
+  "type": "object",
+  "required": [
+    "schema",
+    "repos"
+  ],
+  "properties": {
+    "schema": {
+      "const": "papaia.suite-bom/1"
+    },
+    "repos": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "description": "Repository name."
+          },
+          "kit": {
+            "$ref": "#/$defs/module_kit"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "module_kit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version"
+      ],
+      "description": "Kit carried by one repo of the suite.",
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+          "description": "Kit version of the repo's kit.lock."
+        },
+        "renders_ui": {
+          "type": "boolean",
+          "default": true,
+          "description": "false for a repo that renders no kit UI (core tools, connections, MCP servers): the visual rule does not apply to it, the matrix and major-version rule still do. Without the field the repo renders kit UI."
+        }
+      }
+    }
+  }
+}

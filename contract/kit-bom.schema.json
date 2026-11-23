@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://papaia.invalid/contract/kit-bom.schema.json",
   "title": "Kit versions of a suite bill of materials (papaia.kit-bom/1)",
-  "description": "The kit version each module of one suite carries, as its kit.lock names it. `pk-check bom` refuses a file whose versions must not be combined (interface spec 3.6, UXB-P13): different major versions, a version the compatibility matrix contract/versions.yaml does not know, or a release marked `visual` between two of them.",
+  "description": "The kit version each module of one suite carries, as its kit.lock names it, and whether the module renders kit UI. `pk-check bom` refuses a file whose versions must not be combined (interface spec 3.6, UXB-P13): for every module, a version the compatibility matrix contract/versions.yaml does not know or a different major version; between modules that render kit UI, also a release marked `visual` between two of their versions.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "modules"],
@@ -26,6 +26,11 @@
             "type": "string",
             "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
             "description": "Kit version of the module's kit.lock."
+          },
+          "renders_ui": {
+            "type": "boolean",
+            "default": true,
+            "description": "false for a module that renders no kit UI (no shell, no kit pages or macros), for example core tools, connections or an MCP server: the visual rule does not apply to it, the matrix and major-version rule still do. A module without the field renders kit UI."
           }
         }
       }

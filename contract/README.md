@@ -19,7 +19,7 @@ disagree, the schema wins and the prose is corrected.
 | [`specimen.md`](specimen.md): specimen page `/_kit/specimen`, composed reference pages, comparison rule, structure checks, reference images, accessibility baseline (`pk-conform`, `pk-audit`) | `specimen.yaml` (`papaia.specimen/1`), `specimen-expected.<theme>.json` (generated), `examples/pages/<page>.<lang>.html` (generated) |
 | [`design-review.md`](design-review.md): design checks `pk-conform --design` and the review list for module pull requests | composed pages in `examples/pages/` |
 | [`base.md`](base.md): base layer `pk.base` for plain content elements and form controls in `#pk-main`, derived state colours, fixture page | `base.yaml` (`papaia.base/1`), `base-expected.<theme>.json` (generated) |
-| Kit versions of a suite: compatibility matrix with the `visual` flag of every release, `pk-check bom` (README, "Kit versions in one suite") | `versions.yaml` (`papaia.kit-versions/1`), `kit-bom.schema.json` (`papaia.kit-bom/1`), `examples/kit-bom.yaml` |
+| Kit versions of a suite: compatibility matrix with the `visual` flag of every release, `renders_ui` per module, `pk-check bom` (README, "Kit versions in one suite") | `versions.yaml` (`papaia.kit-versions/1`), `kit-bom.schema.json` (`papaia.kit-bom/1`), `suite-bom-kit.schema.json` (field `repos[].kit` of `papaia.suite-bom/1`), `examples/kit-bom.yaml`, `examples/suite-bom-kit.yaml` |
 | [`assertion.md`](assertion.md): module context assertion `X-Papaia-Module-Context`, server modes `off`/`log`/`enforce` | `error.v1` (rejections) |
 
 `examples/` holds documents that validate against the schemas; the tests in

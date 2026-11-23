@@ -21,6 +21,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   person search, owner `papaia`) and its exchange scope `aud-papaia-people`,
   as the core register already carries them. A test compares the kit register
   with the core's register snapshot on every entry both carry.
+- Kit versions of a suite: `renders_ui` per entry of `papaia.kit-bom/1`
+  (`contract/kit-bom.schema.json`). The rendering rule of `pk-check bom` (no
+  release with a rendering change between two versions) applies only to
+  modules that render kit UI; the contract rule (version in the
+  matrix, same major version) still applies to every module. A module without
+  the field renders kit UI. A suite with core tools and connections on 0.1.4
+  and UI modules on 0.2.x now passes; a UI module on 0.1.x is still refused.
+- `pk-check bom` also reads a suite bill of materials `papaia.suite-bom/1`:
+  per repo `kit: {version, renders_ui}`. The kit defines that field in
+  `contract/suite-bom-kit.schema.json` (`$defs/module_kit`, example
+  `contract/examples/suite-bom-kit.yaml`) for the core's schema to take over.
+- Refusals name the modules and the kit version to move them to.
 
 ### Changed
 
@@ -32,6 +44,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   in the Playwright container `v1.65.1-noble`, pinned by digest.
   `tests/test_ci_workflow.py` keeps the workflow, the Makefile recipes and the
   Playwright pin of `contract/specimen.yaml` in step.
+- `papaia_kit.bom.load_bom` returns `BomEntry` tuples `(name, kit,
+  renders_ui)`; `check_bom` takes `(name, kit)` (counts as rendering kit UI)
+  or `(name, kit, renders_ui)`.
+- `pk-check bom` accepts files up to 1 MiB (the limit of the suite bill of
+  materials), up from 256 KiB, and its summary counts the modules with kit UI.
 
 ## [0.2.3] - 2026-11-23
 

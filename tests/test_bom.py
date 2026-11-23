@@ -24,6 +24,7 @@ from papaia_kit.bom import (
     BOM_FORMAT,
     MAX_BOM_BYTES,
     MAX_MODULES,
+    SUITE_BOM_FORMAT,
     BomError,
     Release,
     check_bom,
@@ -34,7 +35,10 @@ from papaia_kit.cli import check_main, main
 from tests.conftest import REPO_ROOT
 
 SCHEMA = json.loads((REPO_ROOT / "contract" / "kit-bom.schema.json").read_text("utf-8"))
+SUITE_SCHEMA_PATH = REPO_ROOT / "contract" / "suite-bom-kit.schema.json"
 MATRIX = REPO_ROOT / "contract" / "versions.yaml"
+SUITE_EXAMPLE = REPO_ROOT / "contract" / "examples" / "suite-bom-kit.yaml"
+SUITE_GOLDEN = REPO_ROOT / "tests" / "fixtures" / "bom" / "suite-bom-kit.out"
 
 
 def _bom(*pairs: tuple[str, str], **extra: Any) -> dict[str, Any]:
@@ -203,12 +207,14 @@ def test_schema_is_valid_and_accepts_the_example() -> None:
         (REPO_ROOT / "contract" / "examples" / "kit-bom.yaml").read_text(encoding="utf-8")
     )
     Draft202012Validator(SCHEMA).validate(example)
-    assert load_bom(_bytes(example)) == [(m["name"], m["kit"]) for m in example["modules"]]
+    assert load_bom(_bytes(example)) == [
+        (m["name"], m["kit"], m.get("renders_ui", True)) for m in example["modules"]
+    ]
 
 
 def test_json_input_is_read_as_well() -> None:
     document = _bom(("papaia-me", "0.2.0"))
-    assert load_bom(json.dumps(document).encode()) == [("papaia-me", "0.2.0")]
+    assert load_bom(json.dumps(document).encode()) == [("papaia-me", "0.2.0", True)]
 
 
 @pytest.mark.parametrize(
@@ -300,3 +306,230 @@ def test_unknown_pk_check_command_is_a_usage_error() -> None:
     with pytest.raises(SystemExit) as caught:
         check_main(["files"])
     assert caught.value.code == 2
+
+
+# --- modules without kit UI (renders_ui) ------------------------------------------
+#
+# The visual rule protects modules that render the kit frame; a module without
+# kit UI (core tools, connections, MCP servers) only needs the contract rule:
+# a version the matrix knows, with the major version of the suite.
+
+_UI, _NO_UI = True, False
+
+
+def _flagged(*rows: tuple[str, str, bool | None]) -> dict[str, Any]:
+    modules = []
+    for name, kit, ui in rows:
+        entry: dict[str, Any] = {"name": name, "kit": kit}
+        if ui is not None:
+            entry["renders_ui"] = ui
+        modules.append(entry)
+    return {"format": BOM_FORMAT, "modules": modules}
+
+
+# The suite of the release audit: core and connections vendor 0.1.4, the UI
+# modules 0.2.2 (kit 0.2.3 matrix).
+_AUDIT_SUITE = (
+    ("papaia", "0.1.4", _NO_UI),
+    ("papaia-connections", "0.1.4", _NO_UI),
+    ("papaia-manager", "0.2.2", _UI),
+    ("papaia-me", "0.2.2", _UI),
+    ("papaia-flow", "0.2.2", _UI),
+    ("papaia-assistant", "0.2.2", _UI),
+)
+
+
+def test_non_ui_modules_on_0_1_4_combine_with_ui_modules_on_0_2_x() -> None:
+    entries = load_bom(_bytes(_flagged(*_AUDIT_SUITE)))
+    assert check_bom(entries, load_matrix()) == []
+
+
+def test_entries_carry_the_flag_in_file_order() -> None:
+    entries = load_bom(_bytes(_flagged(("a", "0.1.4", _NO_UI), ("b", "0.2.2", None))))
+    assert [(e.name, e.kit, e.renders_ui) for e in entries] == [
+        ("a", "0.1.4", False),
+        ("b", "0.2.2", True),
+    ]
+
+
+def test_ui_module_on_0_1_x_is_refused_naming_module_and_target_version() -> None:
+    rows = (*_AUDIT_SUITE[:3], ("papaia-me", "0.1.4", _UI), *_AUDIT_SUITE[4:])
+    (problem,) = check_bom(load_bom(_bytes(_flagged(*rows))), load_matrix())
+    assert "0.1.5 is visual" in problem
+    assert "move papaia-me to kit 0.2.2" in problem
+    assert "papaia-connections" not in problem
+
+
+def test_module_without_the_flag_counts_as_rendering_ui() -> None:
+    rows = (("papaia-connections", "0.1.4", None), ("papaia-me", "0.2.2", _UI))
+    (problem,) = check_bom(load_bom(_bytes(_flagged(*rows))), load_matrix())
+    assert "move papaia-connections to kit 0.2.2" in problem
+
+
+def test_two_tuples_count_as_rendering_ui() -> None:
+    assert check_bom([("a", "0.1.4"), ("b", "0.2.2")], load_matrix())
+
+
+@pytest.mark.parametrize(
+    ("rows", "match"),
+    [
+        ((("core", "1.0.0", _NO_UI), ("papaia-me", "0.2.1", _UI)), r"major.*move core to kit"),
+        ((("core", "0.1.3", _NO_UI), ("papaia-me", "0.2.0", _UI)), r"0\.1\.3 is not in"),
+        ((("core", "0.2.2", _NO_UI), ("papaia-me", "0.2.0", _UI)), r"0\.2\.2 is not in"),
+    ],
+)
+def test_the_flag_does_not_lower_the_contract_check(
+    rows: tuple[tuple[str, str, bool], ...], match: str
+) -> None:
+    small = (Release.parse("0.1.4", visual=False), *_SMALL[1:])
+    problems = check_bom([(n, k, u) for n, k, u in rows], small)
+    assert re.search(match, "; ".join(problems))
+
+
+def test_only_non_ui_modules_skip_the_visual_rule_between_each_other() -> None:
+    entries = [("core", "0.1.4", False), ("connections", "0.1.6", False)]
+    assert check_bom(entries, load_matrix()) == []
+
+
+def test_ui_modules_in_three_groups_each_name_the_newest_version() -> None:
+    entries = [("a", "0.1.4", True), ("b", "0.1.6", True), ("c", "0.2.2", True)]
+    problems = check_bom(entries, load_matrix())
+    assert len(problems) == 2
+    assert "move a to kit 0.2.2" in problems[0]
+    assert "move b to kit 0.2.2" in problems[1]
+
+
+def test_schema_accepts_the_flag_and_the_example_uses_it() -> None:
+    example = yaml.safe_load(
+        (REPO_ROOT / "contract" / "examples" / "kit-bom.yaml").read_text(encoding="utf-8")
+    )
+    flags = {m.get("renders_ui", True) for m in example["modules"]}
+    assert flags == {True, False}
+    item = SCHEMA["properties"]["modules"]["items"]
+    assert item["properties"]["renders_ui"]["type"] == "boolean"
+    assert "renders_ui" not in item["required"]
+
+
+@pytest.mark.parametrize("value", ["no", 0, None, [True]])
+def test_flag_must_be_a_boolean(value: Any) -> None:
+    module: dict[str, Any] = {"name": "a", "kit": "0.2.0", "renders_ui": value}
+    document = {"format": BOM_FORMAT, "modules": [module]}
+    assert "renders_ui" in _rejected(document)
+
+
+# --- the suite bill of materials (papaia.suite-bom/1, repos[].kit) -----------------
+
+
+def _suite(*repos: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {"schema": SUITE_BOM_FORMAT, "suite": "1.10.0", "repos": list(repos), **extra}
+
+
+def _repo(name: str, kit: Any = None, **extra: Any) -> dict[str, Any]:
+    repo: dict[str, Any] = {"name": name, "role": "module", **extra}
+    if kit is not None:
+        repo["kit"] = kit
+    return repo
+
+
+def test_suite_schema_is_valid_and_accepts_the_example() -> None:
+    schema = json.loads(SUITE_SCHEMA_PATH.read_text("utf-8"))
+    Draft202012Validator.check_schema(schema)
+    example = yaml.safe_load(SUITE_EXAMPLE.read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(example)
+    module_kit = schema["$defs"]["module_kit"]
+    assert module_kit["additionalProperties"] is False
+    assert module_kit["required"] == ["version"]
+    assert module_kit["properties"]["renders_ui"]["type"] == "boolean"
+
+
+def test_suite_example_reads_per_module_kit_versions() -> None:
+    entries = load_bom(SUITE_EXAMPLE.read_bytes())
+    example = yaml.safe_load(SUITE_EXAMPLE.read_text(encoding="utf-8"))
+    expected = [
+        (r["name"], r["kit"]["version"], r["kit"].get("renders_ui", True))
+        for r in example["repos"]
+        if "kit" in r
+    ]
+    assert [(e.name, e.kit, e.renders_ui) for e in entries] == expected
+    assert any(not e.renders_ui for e in entries)
+    assert check_bom(entries, load_matrix()) == []
+
+
+def test_suite_bom_skips_repos_without_a_kit_entry() -> None:
+    document = _suite(
+        _repo("papaia-kit", role="kit", version="0.2.3"),
+        _repo("papaia-me", {"version": "0.2.2", "renders_ui": True}),
+        _repo("papaia", {"version": "0.1.4", "renders_ui": False}, role="core"),
+    )
+    entries = load_bom(_bytes(document))
+    assert [(e.name, e.kit, e.renders_ui) for e in entries] == [
+        ("papaia-me", "0.2.2", True),
+        ("papaia", "0.1.4", False),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("document", "match"),
+    [
+        (_suite(_repo("papaia-me")), r"no repo names its kit version"),
+        (_suite(_repo("papaia-me", {"version": "0.2.2", "extra": 1})), r"repos/0/kit.*extra"),
+        (_suite(_repo("papaia-me", {"version": "v0.2.2"})), r"repos/0/kit/version"),
+        (_suite(_repo("papaia-me", {"renders_ui": True})), r"repos/0/kit.*version"),
+        (_suite(_repo("papaia-me", {"version": "0.2.2", "renders_ui": "yes"})), "renders_ui"),
+        (_suite(_repo("papaia-me", "0.2.2")), r"repos/0/kit"),
+        (_suite(_repo("Papaia Me", {"version": "0.2.2"})), r"repos/0/name"),
+        (
+            _suite(
+                _repo("papaia-me", {"version": "0.2.2"}), _repo("papaia-me", {"version": "0.2.2"})
+            ),
+            "twice",
+        ),
+        ({**_suite(_repo("a", {"version": "0.2.2"})), "schema": "papaia.suite-bom/2"}, "schema"),
+        (_suite(), "repos"),
+        ({"schema": SUITE_BOM_FORMAT}, "repos"),
+        (_suite(*[_repo(f"m{i}", {"version": "0.2.2"}) for i in range(MAX_MODULES + 1)]), "repos"),
+        ({"modules": []}, "format papaia.kit-bom/1 or schema papaia.suite-bom/1"),
+        ({**_bom(("a", "0.2.0")), "schema": SUITE_BOM_FORMAT}, "schema"),
+    ],
+)
+def test_malformed_suite_bom_is_rejected(document: Any, match: str) -> None:
+    assert re.search(match, _rejected(document))
+
+
+def test_suite_bom_messages_do_not_quote_free_text() -> None:
+    marker = "secret-looking-free-text"
+    text = _rejected(_suite(_repo("a", {"version": marker})))
+    assert marker not in text
+
+
+def test_pk_check_bom_on_the_suite_example_matches_the_golden_output(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert check_main(["bom", str(SUITE_EXAMPLE)]) == 0
+    out = capsys.readouterr().out
+    assert out == SUITE_GOLDEN.read_text(encoding="utf-8")
+
+
+def test_pk_check_bom_refuses_a_ui_module_on_0_1_x_in_a_suite_bom(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    document = _suite(
+        _repo("papaia", {"version": "0.1.4", "renders_ui": False}, role="core"),
+        _repo("papaia-me", {"version": "0.1.4"}),
+        _repo("papaia-flow", {"version": "0.2.2", "renders_ui": True}),
+    )
+    path = _write(tmp_path, document, "suite-1.10.0.yaml")
+    assert check_main(["bom", str(path)]) == 1
+    err = capsys.readouterr().err
+    assert "move papaia-me to kit 0.2.2" in err
+    assert "bill of materials refused" in err
+
+
+def test_pk_check_bom_passes_the_audit_suite_with_flags(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _write(tmp_path, _flagged(*_AUDIT_SUITE))
+    assert check_main(["bom", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "6 modules (4 render kit UI)" in out
+    assert "0.1.4, 0.2.2 may be combined" in out

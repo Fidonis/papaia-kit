@@ -1,0 +1,45 @@
+# Excerpt of a suite bill of materials (papaia.suite-bom/1): the fields that
+# pk-check bom reads (contract/suite-bom-kit.schema.json). The full file of the
+# core also carries tag, commit, images, totals and the signing key; the core
+# checks those and the signature (papaia-ctl suite verify).
+# Check with: pk-check bom contract/examples/suite-bom-kit.yaml
+schema: papaia.suite-bom/1
+suite: 1.10.0
+repos:
+  - name: papaia
+    role: core
+    kit:
+      version: 0.1.4
+      renders_ui: false
+  - name: papaia-manager
+    role: manager
+    kit:
+      version: 0.2.2
+      renders_ui: true
+  - name: papaia-kit
+    role: kit
+    version: 0.2.3
+  - name: papaia-connections
+    role: module
+    kit:
+      version: 0.1.4
+      renders_ui: false
+  - name: papaia-me
+    role: module
+    kit:
+      version: 0.2.2
+      renders_ui: true
+  - name: papaia-flow
+    role: module
+    kit:
+      version: 0.2.2
+  - name: papaia-assistant
+    role: module
+    kit:
+      version: 0.2.3
+      renders_ui: true
+  - name: qdrant-mcp-rbac
+    role: mcp
+    kit:
+      version: 0.1.1
+      renders_ui: false

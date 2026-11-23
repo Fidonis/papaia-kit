@@ -1,8 +1,9 @@
 """``papaia-kit bom check FILE`` and ``pk-check bom FILE``: kit versions of a suite.
 
-Reads a bill of materials ``papaia.kit-bom/1`` and refuses it when its kit
-versions must not be combined (:mod:`papaia_kit.bom`). Exit 0 allowed, 1
-refused or malformed, 2 file missing, unreadable or too large.
+Reads a bill of materials ``papaia.kit-bom/1`` or the kit versions of a suite
+bill of materials ``papaia.suite-bom/1`` and refuses it when its kit versions
+must not be combined (:mod:`papaia_kit.bom`). Exit 0 allowed, 1 refused or
+malformed, 2 file missing, unreadable or too large.
 """
 
 from __future__ import annotations
@@ -21,7 +22,9 @@ EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("file", type=Path, help="bill of materials (papaia.kit-bom/1)")
+    parser.add_argument(
+        "file", type=Path, help="bill of materials (papaia.kit-bom/1 or papaia.suite-bom/1)"
+    )
 
 
 def add_parser(groups: Any) -> None:
@@ -50,8 +53,12 @@ def run(args: argparse.Namespace) -> int:
             print(f"  {problem}", file=sys.stderr)
         print(f"bill of materials refused (kit {__version__})", file=sys.stderr)
         return EXIT_FAIL
-    versions = sorted({kit for _, kit in entries})
-    print(f"bom: {len(entries)} modules, kit {', '.join(versions)} may be combined")
+    versions = sorted({entry.kit for entry in entries}, key=lambda v: tuple(map(int, v.split("."))))
+    ui = sum(1 for entry in entries if entry.renders_ui)
+    print(
+        f"bom: {len(entries)} modules ({ui} render kit UI), kit {', '.join(versions)} "
+        "may be combined"
+    )
     return EXIT_OK
 
 

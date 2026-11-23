@@ -1,11 +1,17 @@
 # Kit versions of one suite (papaia.kit-bom/1, contract/kit-bom.schema.json).
 # Each entry names a module repository and the kit version of its kit.lock.
+# renders_ui: false marks a module without kit UI (core tools, connections,
+# MCP servers): only the matrix and the major version are checked for it.
 # Check with: pk-check bom contract/examples/kit-bom.yaml
 format: papaia.kit-bom/1
 modules:
+  - name: papaia
+    kit: 0.1.4
+    renders_ui: false
   - name: papaia-me
     kit: 0.2.0
   - name: papaia-flow
     kit: 0.2.0
+    renders_ui: true
   - name: papaia-studio
     kit: 0.2.0
