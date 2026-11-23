@@ -35,7 +35,7 @@
       "kind": "mcp",
       "state": "running",
       "trust": "platform",
-      "content_hash": "sha256:3521e892c6eea7e1b23b90d38e32a4faba867caac721261ae59c9288b78577ab",
+      "content_hash": "sha256:7df47ad677ce4dfe0f92d4ac0766acd32a781f8e5826bf01943a5169252d82ad",
       "title": {"de": "Dokumente", "en": "Documents"},
       "description": {"de": "Dokumentenarchiv mit Personenrechten", "en": "Document archive with personal rights"},
       "address": "http://paperless-mcp:8000/mcp",
@@ -70,6 +70,20 @@
           "resource": {"type": "document", "id_field": "document_id"},
           "rights_check": "server_and_check_access",
           "role_hint": "Schreibrecht am Dokument",
+          "timeout": "30s"
+        },
+        {
+          "name": "upload_document",
+          "version": 1,
+          "title": {"de": "Dokument ablegen", "en": "File document"},
+          "via": "tools",
+          "effect": "write",
+          "retry": "at_most_once",
+          "input_schema": {"type": "object", "properties": {"file_base64": {"type": "string"}, "filename": {"type": "string", "maxLength": 255}}, "required": ["file_base64", "filename"]},
+          "output_schema": {"type": "object"},
+          "data_class_max": "confidential",
+          "resource": {"type": "document"},
+          "rights_check": "server",
           "timeout": "30s"
         }
       ],

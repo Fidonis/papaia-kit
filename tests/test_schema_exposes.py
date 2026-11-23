@@ -298,8 +298,8 @@ def test_schema_id_names_the_file() -> None:
     assert schema()["$id"].endswith("/" + SCHEMA_PATH.name)
 
 
-def test_schema_version_names_the_lifetime_change() -> None:
-    assert schema()["x-papaia-schema-version"] == "1.2.0"
+def test_schema_version_names_the_create_operation_rule() -> None:
+    assert schema()["x-papaia-schema-version"] == "1.3.0"
 
 
 def test_schema_version_string_has_a_changelog_entry() -> None:

@@ -8,6 +8,33 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0 was an untagged
 snapshot.
 
+## platform-services.v1 (create operations, kit 0.2.3)
+
+- `operations[].resource.id_field` is required unless the operation is a
+  create: `effect: write` with `retry: at_most_once`. A create names no
+  existing object yet, so `resource` may carry only `type`. Read, update
+  (`write` with `safe` or `idempotent`), `send`, `delete` and `check`
+  operations that carry a `resource` still need `id_field`.
+- Before, every `resource` needed `id_field`, while `exposes.v1` let a create
+  leave it out; the core refused the catalog of every add-on with a create
+  tool. The rule is the same `if`/`else` branch as in `exposes.v1` 1.3.0, so
+  every operation valid in a manifest stays valid in the catalog
+  (`tests/test_schema_create_operations.py`).
+- Every catalog valid before stays valid; a catalog with a create operation
+  without `id_field` is refused by a reader of an older kit.
+
+## exposes.v1 1.3.0 (kit 0.2.3)
+
+- `operations[].resource.id_field` may be left out only by a create
+  (`effect: write` with `retry: at_most_once`), as `contract/exposes.md`
+  already stated in prose; the schema now says it in an `if`/`else` branch
+  shared with `platform-services.v1`. A manifest that leaves out `id_field`
+  on a read, update, `send`, `delete` or `check` operation is refused with
+  the pointer `<entry>/operations/<n>/resource/id_field`.
+- This refuses manifests 1.2.0 accepted. No example manifest of the kit and
+  no manifest of the add-on and module repositories is affected: all of
+  their operations without `id_field` are creates.
+
 ## audit.v1 1.4.0 (kit 0.1.4)
 
 - Event type `four_eyes_changed`: a change of the installation's four-eyes

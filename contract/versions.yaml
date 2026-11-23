@@ -8,7 +8,7 @@
 # it otherwise. A release cut adds its row here (tests/test_bom.py compares
 # the rows with CHANGELOG.md).
 #
-# Resulting groups that may be combined: 0.1.0-0.1.4; 0.1.5-0.1.6; 0.2.0-0.2.2.
+# Resulting groups that may be combined: 0.1.0-0.1.4; 0.1.5-0.1.6; 0.2.0-0.2.3.
 format: papaia.kit-versions/1
 releases:
   - version: 0.1.0
@@ -30,4 +30,6 @@ releases:
   - version: 0.2.1
     visual: false
   - version: 0.2.2
+    visual: false
+  - version: 0.2.3
     visual: false

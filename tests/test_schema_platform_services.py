@@ -36,7 +36,16 @@ F = ("services", _index("flow.console"))  # kind ui, with targets and admin_url
 UI = (*F, "ui", 0)
 OP_READ = (*P, "operations", 0)
 OP_WRITE = (*P, "operations", 1)
+OP_CREATE = (*P, "operations", 2)  # write, at_most_once, resource without id_field
 EVENT = (*P, "events", 0)
+
+
+def _without_id_field(effect: str, retry: str) -> dict[str, Any]:
+    """The example's write operation turned into a non-create without resource.id_field."""
+    op: dict[str, Any] = copy.deepcopy(EXAMPLE["services"][P[1]]["operations"][1])
+    op.update(effect=effect, retry=retry, resource={"type": "document"})
+    return op
+
 
 # PLT-02-A1: at least one entry each for these surfaces.
 REQUIRED_SURFACES = {
@@ -400,7 +409,10 @@ INVALID: list[tuple[str, KeyPath, object]] = [
     ("operation role hint too long", (*OP_READ, "role_hint"), "x" * 81),
     ("operation bad timeout", (*OP_READ, "timeout"), "30 seconds"),
     ("write operation without resource", (*OP_WRITE, "resource"), DROP),
-    ("resource without id_field", (*OP_WRITE, "resource", "id_field"), DROP),
+    ("update without id_field", OP_WRITE, _without_id_field("write", "idempotent")),
+    ("delete without id_field", OP_WRITE, _without_id_field("delete", "idempotent")),
+    ("check without id_field", OP_WRITE, _without_id_field("check", "safe")),
+    ("create resource without type", (*OP_CREATE, "resource", "type"), DROP),
     # event
     ("event missing payload schema", (*EVENT, "payload_schema"), DROP),
     ("event missing data class", (*EVENT, "data_class_max"), DROP),

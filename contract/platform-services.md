@@ -89,7 +89,7 @@ no account owners, no credential references and no backup or retention detail.
 | `retry` | yes | `safe`, `idempotent`, `at_most_once` |
 | `input_schema`, `output_schema` | yes | JSON Schema 2020-12 |
 | `data_class_max` | yes | Highest data class the operation returns or writes |
-| `resource` | for `write`, `delete`, `check` | `{type, id_field}`: kind of the resource and the input field holding its id |
+| `resource` | for `write`, `delete`, `check` | `{type, id_field}`: kind of the resource and the input field holding its id; only a create (`effect: write` with `retry: at_most_once`) may leave out `id_field`, same rule as `exposes.v1` |
 | `rights_check` | yes | `server` or `server_and_check_access` |
 | `role_hint` | no | ≤ 80 characters, display only |
 | `timeout` | no | digits followed by `ms`, `s` or `m` |

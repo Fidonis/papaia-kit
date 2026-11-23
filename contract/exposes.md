@@ -182,7 +182,7 @@ catalog's top-level `branding`).
 | `input_schema` | yes | JSON Schema 2020-12 with `type: object`, see [Embedded schemas](#embedded-schemas) |
 | `output_schema` | yes | JSON Schema 2020-12, see [Embedded schemas](#embedded-schemas) |
 | `data_class_max` | yes | data class |
-| `resource` | with `write`, `delete`, `check` | `{type, id_field}`: kind of resource and the input field holding its id; `id_field` is left out only when the operation creates a new resource |
+| `resource` | with `write`, `delete`, `check` | `{type, id_field}`: kind of resource and the input field holding its id; only a create (`effect: write` with `retry: at_most_once`) may leave out `id_field`, because it names no existing object yet |
 | `rights_check` | yes | `server` or `server_and_check_access` |
 | `role_hint` | no | display only, at most 80 characters, never used for a decision |
 | `timeout` | no | `^[0-9]{1,6}(ms\|s\|m)$` |

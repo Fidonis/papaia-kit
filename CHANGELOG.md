@@ -7,6 +7,33 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-11-23
+
+Schema fix for add-ons with create tools. No variable, macro or page changes,
+so 0.2.3 combines with 0.2.0 to 0.2.2 in one suite. The core re-vendors the
+wheel and the npm tarball and updates `kit.lock` and `uv.lock`, so that it
+accepts the catalog of an add-on whose manifest declares a create operation;
+CI stacks use the issuer image `papaia-kit-test-issuer:0.2.3`.
+
+### Fixed
+
+- `platform-services.v1`: a create operation (`effect: write` with
+  `retry: at_most_once`) may leave out `resource.id_field`, as `exposes.v1`
+  allows. Before, the catalog schema required `id_field` on every
+  `resource`, and every add-on with a create tool (for example the paperless
+  tools `upload_document`, `create_tag` and `create_correspondent`) could not
+  be installed. Every other operation with a `resource` still needs
+  `id_field`.
+- `exposes.v1` 1.3.0: the schema states the same condition in the same
+  `if`/`else` branch; before, only the prose of `contract/exposes.md` limited
+  the omission to creates, and the schema accepted an update or delete
+  without `id_field`. No known manifest is affected.
+- Example catalog: `paperless.documents` shows a create operation without
+  `id_field` next to the write operation with it.
+- Contract test `tests/test_schema_create_operations.py`: every operation
+  valid under `exposes.v1` maps to a valid `platform-services.v1` operation,
+  and both schemas accept the same resource shapes.
+
 ## [0.2.2] - 2026-11-23
 
 Accessibility fix of the shell. No variable is added or changes its value, no

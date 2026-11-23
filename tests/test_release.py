@@ -139,8 +139,9 @@ def test_version_is_the_patch_release_after_the_design_layer() -> None:
     # rendering and the edge pages. The design layer adds variables, patterns
     # and macros and changes how plain elements render: minor version 0.2.0.
     # 0.2.1 fixes layout defects of 0.2.0 patterns and adds two design checks;
-    # 0.2.2 puts the visible brand text into the brand link's accessible name.
-    assert VERSION == "0.2.2"
+    # 0.2.2 puts the visible brand text into the brand link's accessible name;
+    # 0.2.3 lets catalog create operations leave out resource.id_field.
+    assert VERSION == "0.2.3"
 
 
 # --- the 0.2.0 changelog entry ----------------------------------------------------
