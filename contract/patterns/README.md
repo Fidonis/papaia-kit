@@ -336,9 +336,11 @@ two forms posting to the module: "Weiter" / "Next" (primary, `/welcome/next`
 with the current `step`) and "Überspringen" / "Skip" (ghost, `/welcome/skip`).
 Both work without script. `data-pk-welcome-step` names the step.
 
-The element of the current step carries `data-pk-welcome-target`: a 2px
-`secondary` outline with 4px offset; the module may give it `tabindex="-1"`
-and focus it. Nothing moves under reduced motion. The fixed texts are in
+The element of the current step carries `data-pk-welcome-target`: the head
+of a section whose heading carries the `secondary` bar of the welcome card, no
+permanent outline. The module may give it `tabindex="-1"` and focus it; on
+keyboard focus (`:focus-visible`) it shows the focus ring (`--pk-focus-ring`,
+2px `secondary`, offset `--pk-focus-ring-offset`), never on pointer focus. Nothing moves under reduced motion. The fixed texts are in
 `welcome.{de,en}.yaml`, among them the three steps of the landing page
 (`landing.modules`, `landing.tasks`, `landing.settings`) and the help page
 button "Begrüßung erneut zeigen" / "Show the welcome again" (`restart`). Whether

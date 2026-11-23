@@ -214,22 +214,44 @@ test("welcome: three steps render and both buttons post without script", async (
   }
 });
 
-test("welcome target: a 2 px outline with offset in the secondary colour", async () => {
+test("welcome target: no permanent outline, a 2 px focus ring with offset in the secondary colour on keyboard focus", async () => {
   await withSite("de", async (site) => {
     const page = await open(site);
-    const style = await page.locator("[data-pk-welcome-target]").first().evaluate((el) => {
-      const s = getComputedStyle(el);
-      const probe = document.createElement("span");
-      probe.style.color = "var(--pk-color-secondary)";
-      document.body.append(probe);
-      const secondary = getComputedStyle(probe).color;
-      probe.remove();
-      return { width: s.outlineWidth, style: s.outlineStyle, offset: parseFloat(s.outlineOffset), color: s.outlineColor, secondary };
-    });
-    assert.equal(style.width, "2px");
-    assert.equal(style.style, "solid");
-    assert.ok(style.offset > 0);
-    assert.equal(style.color, style.secondary);
+    const target = page.locator("[data-pk-welcome-target]").first();
+    const read = (): Promise<{ focusVisible: boolean; width: string; style: string; offset: number; color: string; secondary: string; ringOffset: number }> =>
+      target.evaluate((el) => {
+        const s = getComputedStyle(el);
+        const probe = document.createElement("span");
+        probe.style.color = "var(--pk-color-secondary)";
+        probe.style.outlineOffset = "var(--pk-focus-ring-offset)";
+        document.body.append(probe);
+        const secondary = getComputedStyle(probe).color;
+        const ringOffset = parseFloat(getComputedStyle(probe).outlineOffset);
+        probe.remove();
+        return {
+          focusVisible: el.matches(":focus-visible"),
+          width: s.outlineWidth,
+          style: s.outlineStyle,
+          offset: parseFloat(s.outlineOffset),
+          color: s.outlineColor,
+          secondary,
+          ringOffset,
+        };
+      });
+    // At rest the block carries no outline (KIT-054): only the secondary bar at its heading.
+    const rest = await read();
+    assert.equal(rest.focusVisible, false);
+    assert.equal(rest.style, "none");
+    // Keyboard focus (the module focuses the block by script after keyboard use): the focus ring.
+    await page.keyboard.press("Tab");
+    await target.evaluate((el) => (el as HTMLElement).focus());
+    const focused = await read();
+    assert.equal(focused.focusVisible, true);
+    assert.equal(focused.width, "2px");
+    assert.equal(focused.style, "solid");
+    assert.ok(focused.offset > 0);
+    assert.equal(focused.offset, focused.ringOffset);
+    assert.equal(focused.color, focused.secondary);
     await page.context().close();
   });
 });
