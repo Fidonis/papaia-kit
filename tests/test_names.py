@@ -189,9 +189,10 @@ def test_flow_has_no_unprefixed_scope() -> None:
     assert "aud-flow" in _names(Kind.SCOPE)
 
 
-def test_only_the_chain_holder_is_both_exchange_client_and_audience() -> None:
+def test_only_the_named_exceptions_are_both_exchange_client_and_audience() -> None:
+    # The chain holder papaia-data and the core chat relay (core ADR 0029).
     exchanging = {e.name for e in entries(Kind.CLIENT) if e.token_exchange}
-    assert exchanging & _names(Kind.AUDIENCE) == {"papaia-data"}
+    assert exchanging & _names(Kind.AUDIENCE) == {"papaia-data", "papaia-chat-relay"}
 
 
 def test_token_exchange_flag_is_only_set_on_clients() -> None:

@@ -45,6 +45,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("papaia-prefs", "papaia-me", "preference store"),
     ("papaia-audit", "papaia", "core audit service, read API"),
     ("papaia-people", "papaia", "core person search and group members, read API"),
+    ("papaia-chat-relay", "papaia", "core chat relay for tool servers outside the suite"),
     ("mcp-paperless", "paperless-mcp-rbac", "Paperless MCP server"),
     ("mcp-qdrant", "qdrant-mcp-rbac", "Qdrant MCP server"),
     ("mcp-qdrant-ingest", "qdrant-mcp-rbac", "Qdrant MCP server, ingest surface"),
@@ -55,6 +56,10 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
 
 # Clients that are not resource servers, plus the clients above whose
 # settings differ from plain bearer-only. (name, owner, purpose, token exchange)
+# A client with token exchange is never an audience; the named exceptions are
+# the chain holder papaia-data and the core chat relay papaia-chat-relay (core
+# ADR 0029: the chat token carries the relay's audience, the relay exchanges it
+# for exactly the add-on's audience).
 _CLIENTS: tuple[tuple[str, str, str, bool], ...] = (
     ("papaia-studio-gateway", "papaia-studio", "Studio gateway (BFF); never an audience", True),
     ("papaia-studio-builder-mcp", "papaia-studio", "Studio builder, own sign-in", False),
@@ -70,6 +75,12 @@ _CLIENTS: tuple[tuple[str, str, str, bool], ...] = (
     ("assist-gate", "papaia-assist", "assistant gate, only token holder (existing)", True),
     ("papaia-manager", "papaia-manager", "Manager", True),
     ("librechat", "papaia", "chat (existing name)", False),
+    (
+        "papaia-chat-relay",
+        "papaia",
+        "core chat relay; exchanges the chat token for one add-on audience",
+        True,
+    ),
 )
 
 # Clients that exist only in the realm of the test profile (security 1.2).

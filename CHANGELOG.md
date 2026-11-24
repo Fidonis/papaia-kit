@@ -7,6 +7,20 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-25
+
+Patch release with new names in the register; markup and variables are unchanged.
+
+### Contract
+
+- The naming register carries the core chat relay (core ADR 0029): the
+  audience and the client `papaia-chat-relay` (owner `papaia`, client with
+  token exchange) and its exchange scope `aud-papaia-chat-relay`, built by
+  `exchange_scope`. The relay is the second named exception to the rule that a
+  client with token exchange is never an audience, next to the chain holder
+  `papaia-data`. The register names them and grants nothing
+  (`contract/names.md`).
+
 ## [0.1.1] - 2026-11-24
 
 Patch release with a new repository check option; markup and variables are unchanged.

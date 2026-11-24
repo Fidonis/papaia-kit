@@ -41,10 +41,27 @@ the realm of the test profile; the realm sync of the product profile does not
 create it, and the realm conformance check of the product profile reports it as
 a deviation if it is present (PLT-21-A5).
 
-A client with token exchange is never an audience. The only exception is the
-chain holder `papaia-data`. `papaia-data-ui`, `flow-console`, `flow-engine` and
-the other exchanging clients are therefore rejected as audiences and as the
-audience part of an exchange scope.
+The register also carries the core chat relay (core ADR 0029): the audience and
+the client `papaia-chat-relay` (owner `papaia`, client with token exchange) and
+its exchange scope `aud-papaia-chat-relay`, built by `exchange_scope`. The chat
+token carries the relay's audience; the relay exchanges it for a token with
+exactly the audience of one add-on outside the suite. The register only names
+them and grants nothing: the core creates the client, its audience mapper on
+`librechat` and its optional scopes only while an add-on is allowed for the
+chat, and no pairing names the relay as an audience, so the realm never holds
+the scope `aud-papaia-chat-relay`.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `papaia-chat-relay` | audience | `papaia` | – |
+| `papaia-chat-relay` | client | `papaia` | yes |
+| `aud-papaia-chat-relay` | scope | `papaia` | – |
+
+A client with token exchange is never an audience. The named exceptions are the
+chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
+`papaia-data-ui`, `flow-console`, `flow-engine` and the other exchanging clients
+are therefore rejected as audiences and as the audience part of an exchange
+scope.
 
 ## Removed names
 
@@ -122,6 +139,7 @@ uv run --locked papaia-kit names list                      # the register as JSO
 uv run --locked papaia-kit names list --kind service-account
 uv run --locked papaia-kit names check --kind audience mcp-wiki flow
 uv run --locked papaia-kit names scope papaia-studio       # prints aud-papaia-studio
+uv run --locked papaia-kit names check --kind client papaia-chat-relay
 ```
 
 `names check` exits with 1 and names the successor of every rejected name.

@@ -93,6 +93,7 @@ def test_the_releases_are_the_rows_and_none_is_visual() -> None:
     assert load_matrix() == (
         Release.parse("0.1.0", visual=False),
         Release.parse("0.1.1", visual=False),
+        Release.parse("0.1.2", visual=False),
     )
 
 
