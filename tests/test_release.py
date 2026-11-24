@@ -208,10 +208,11 @@ def test_changelog_names_the_current_version_first() -> None:
     assert "0.1.0" in [version for version, _ in entries]
 
 
-def test_version_is_the_first_release() -> None:
-    # 0.1.0 is the first public release; the internal milestones before it
-    # were never tagged or published (tests/test_first_release.py).
-    assert VERSION == "0.1.0"
+def test_version_is_the_current_release() -> None:
+    # 0.1.0 is the first public release, 0.1.1 the patch after it; the internal
+    # milestones before 0.1.0 were never tagged or published
+    # (tests/test_first_release.py).
+    assert VERSION == "0.1.1"
 
 
 # --- the 0.1.0 changelog entry ----------------------------------------------------

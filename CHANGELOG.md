@@ -7,6 +7,20 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-24
+
+Patch release with a new repository check option; markup and variables are unchanged.
+
+### Checks
+
+- `papaia-kit repo commits` reads an optional start boundary from
+  `commit-boundary.toml` at the repository root (or `--boundary <file>`): one
+  commit by full SHA with a required reason. That commit and its ancestors are
+  not checked, every later commit is; the boundary must be an ancestor of the
+  end of the checked range, and the check prints one line naming it and its
+  reason. Without the file the check is unchanged (README, "Start boundary of
+  the commit check").
+
 ## [0.1.0] - 2026-11-23
 
 First public release of the kit, published under the MIT license

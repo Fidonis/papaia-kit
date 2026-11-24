@@ -99,11 +99,16 @@ from papaia_kit.licenses import (
 from papaia_kit.licenses.media import load_register
 from papaia_kit.names import InvalidName, Kind, entries, exchange_scope, validate
 from papaia_kit.repo import (
+    COMMIT_BOUNDARY_FILE,
     BaselineError,
+    BoundaryNotAncestorError,
+    CommitBoundary,
+    CommitBoundaryError,
     Finding,
     check_commits,
     check_reason,
     check_words,
+    load_commit_boundary,
     load_words_baseline,
     scan_files,
     valid_range,
@@ -195,27 +200,7 @@ def _parser() -> argparse.ArgumentParser:
         "adds the section 'Bundled assets'",
     )
 
-    repo = groups.add_parser("repo", help="repository discipline")
-    rep = repo.add_subparsers(dest="command", required=True)
-    words = rep.add_parser("words", help="denied terms in tracked and new files")
-    words.add_argument("--root", type=Path, default=Path())
-    words.add_argument(
-        "--baseline",
-        type=Path,
-        help="frozen baseline of this repository: listed hits pass, other hits and stale "
-        "entries fail",
-    )
-    words.add_argument(
-        "--write-baseline",
-        action="store_true",
-        help="create the --baseline file once from the current hits (refuses an existing file)",
-    )
-    words.add_argument("--reason", help="reason written into every entry with --write-baseline")
-    commits = rep.add_parser("commits", help="author, committer, sign-off and message")
-    commits.add_argument("--root", type=Path, default=Path())
-    commits.add_argument("--email-domain", default="fidonis.de")
-    commits.add_argument("range", help="revision range, e.g. origin/main..HEAD or HEAD")
-
+    _repo_parser(groups)
     _names_parser(groups)
     words_cli.add_parser(groups)
 
@@ -268,6 +253,38 @@ def _parser() -> argparse.ArgumentParser:
     for suite in (*parsers, servers, injection, _me_v2_parser(suites)):
         suite.add_argument("--junit", type=Path, help="write the result as JUnit XML")
     return parser
+
+
+def _repo_parser(
+    groups: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    """Arguments of ``repo``."""
+    repo = groups.add_parser("repo", help="repository discipline")
+    rep = repo.add_subparsers(dest="command", required=True)
+    words = rep.add_parser("words", help="denied terms in tracked and new files")
+    words.add_argument("--root", type=Path, default=Path())
+    words.add_argument(
+        "--baseline",
+        type=Path,
+        help="frozen baseline of this repository: listed hits pass, other hits and stale "
+        "entries fail",
+    )
+    words.add_argument(
+        "--write-baseline",
+        action="store_true",
+        help="create the --baseline file once from the current hits (refuses an existing file)",
+    )
+    words.add_argument("--reason", help="reason written into every entry with --write-baseline")
+    commits = rep.add_parser("commits", help="author, committer, sign-off and message")
+    commits.add_argument("--root", type=Path, default=Path())
+    commits.add_argument("--email-domain", default="fidonis.de")
+    commits.add_argument(
+        "--boundary",
+        type=Path,
+        help=f"start boundary of the check (default: {COMMIT_BOUNDARY_FILE} in the root, "
+        "if present): this commit and its ancestors are not checked",
+    )
+    commits.add_argument("range", help="revision range, e.g. origin/main..HEAD or HEAD")
 
 
 def _names_parser(
@@ -706,7 +723,26 @@ def _repo(args: argparse.Namespace) -> int:
     if not valid_range(args.range):
         print(f"invalid revision range {args.range!r}", file=sys.stderr)
         return EXIT_USAGE
-    findings = check_commits(args.root, args.range, args.email_domain)
+    path = args.boundary
+    if path is None and (args.root / COMMIT_BOUNDARY_FILE).exists():
+        path = args.root / COMMIT_BOUNDARY_FILE
+    boundary: CommitBoundary | None = None
+    if path is not None:
+        try:
+            boundary = load_commit_boundary(path)
+        except CommitBoundaryError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+    try:
+        findings = check_commits(args.root, args.range, args.email_domain, boundary)
+    except CommitBoundaryError as exc:
+        print(f"error: {exc} ({path})", file=sys.stderr)
+        return EXIT_FAIL if isinstance(exc, BoundaryNotAncestorError) else EXIT_USAGE
+    if boundary is not None:
+        print(
+            f"repo commits: boundary {boundary.commit} ({path}), it and its ancestors "
+            f"are not checked; reason: {boundary.reason}"
+        )
     _print_findings(findings, "commit rule violation(s)")
     if findings:
         return EXIT_FAIL

@@ -1,10 +1,10 @@
-"""Kit 0.1.0, the first public release.
+"""Kit 0.1.0, the first public release, and the releases after it.
 
 Before 0.1.0 the kit had only internal milestones that were never tagged or
-published. The first release carries one version in every version source, one
-dated changelog section, a compatibility matrix with that single release, and
-no file of the repository names an internal milestone number, so nothing can
-be mistaken for an installable earlier release.
+published. Every release carries one version in every version source, one
+dated changelog section per release, a compatibility matrix with exactly the
+releases, and no file of the repository names an internal milestone number,
+so nothing can be mistaken for an installable earlier release.
 """
 
 from __future__ import annotations
@@ -22,13 +22,16 @@ import papaia_kit
 from tests.conftest import REPO_ROOT
 from tests.test_release import _make_refimg, _run, _snapshot
 
-RELEASE = "0.1.0"
+FIRST = "0.1.0"
+# The current release and every release in ascending order.
+RELEASE = "0.1.1"
+RELEASES = (FIRST, RELEASE)
 
 # The internal milestone numbers that were never released, and the series that
 # consisted only of them. A later release that takes one of these numbers
 # removes it here in the same change.
 INTERNAL = frozenset(
-    {"0.1.1", "0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.2.0", "0.2.1", "0.2.2", "0.2.3"}
+    {"0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.2.0", "0.2.1", "0.2.2", "0.2.3"}
 )
 INTERNAL_SERIES = frozenset({"0.2"})
 VERSION = re.compile(r"(?<![\d.])(\d+)\.(\d+)\.(x|\d+)(?!\.?\d)")
@@ -86,7 +89,7 @@ def _text(rel: str) -> str | None:
 # --- one version in every version source ---------------------------------------------
 
 
-def test_the_package_version_is_the_first_release() -> None:
+def test_the_package_version_is_the_current_release() -> None:
     assert papaia_kit.__version__ == RELEASE
 
 
@@ -112,9 +115,10 @@ def test_every_version_source_names_the_release() -> None:
     assert sources == dict.fromkeys(sources, RELEASE)
 
 
-def test_the_compatibility_matrix_holds_only_the_release() -> None:
+def test_the_compatibility_matrix_holds_only_the_releases() -> None:
     matrix = yaml.safe_load((REPO_ROOT / "contract" / "versions.yaml").read_text("utf-8"))
-    assert matrix["releases"] == [{"version": RELEASE, "visual": False}]
+    assert [str(r["version"]) for r in matrix["releases"]] == list(RELEASES)
+    assert matrix["releases"][0] == {"version": FIRST, "visual": False}
 
 
 def test_images_examples_and_pages_name_the_release() -> None:
@@ -171,15 +175,15 @@ def _changelog() -> str:
     return (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
 
-def test_changelog_has_one_release_section() -> None:
+def test_changelog_has_one_section_per_release() -> None:
     entries = re.findall(r"^## \[([^\]]+)\]", _changelog(), re.M)
     dated = re.findall(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", _changelog(), re.M)
-    assert dated == [RELEASE]
-    assert [e for e in entries if e != "Unreleased"] == [RELEASE]
+    assert dated == list(reversed(RELEASES))
+    assert [e for e in entries if e != "Unreleased"] == list(reversed(RELEASES))
 
 
 def test_release_section_names_the_license_and_no_upgrade_path() -> None:
-    section = _changelog().split(f"## [{RELEASE}] - ", 1)[1]
+    section = _changelog().split(f"## [{FIRST}] - ", 1)[1]
     assert re.search(r"\bMIT\b", section)
     assert not re.search(r"(?i)\bupgrad", _changelog())
     assert not re.search(r"(?i)\bmigrat", section)
@@ -194,10 +198,11 @@ def test_release_section_names_the_license_and_no_upgrade_path() -> None:
         ("kit 0.1.4 and 0.2.2", True),
         ("0.1.x and 0.2.x cannot be combined", True),
         ("papaia-kit==0.2.3", True),
-        ("/_kit/0.1.1/css", True),
+        ("/_kit/0.1.2/css", True),
         ("variables-0.1.5.json", True),
         ("make release TAG=v0.2.3.", True),
         ("kit 0.1.0", False),
+        ("kit 0.1.1", False),
         ("the 0.1.x series", False),
         ("kit 0.3.0", False),
         ("exposes.v1 1.2.0", False),

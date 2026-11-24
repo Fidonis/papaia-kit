@@ -89,8 +89,11 @@ def test_matrix_marks_exactly_the_releases_with_a_visual_changelog_entry() -> No
         assert release.visual is marked, release.text
 
 
-def test_the_first_release_is_the_only_row_and_not_visual() -> None:
-    assert load_matrix() == (Release.parse("0.1.0", visual=False),)
+def test_the_releases_are_the_rows_and_none_is_visual() -> None:
+    assert load_matrix() == (
+        Release.parse("0.1.0", visual=False),
+        Release.parse("0.1.1", visual=False),
+    )
 
 
 def test_matrix_ships_in_the_package() -> None:

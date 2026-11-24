@@ -5,8 +5,10 @@ private tooling). A repository whose existing texts hold such terms as product
 vocabulary freezes them in a baseline file (``load_words_baseline``,
 ``check_words``): a listed hit passes, any other hit fails, and an entry whose
 hit disappeared fails as stale. ``commits`` checks author, committer, sign-off
-and message of every commit in a range. The patterns are stored base64-encoded
-so that this file does not match itself.
+and message of every commit in a range; an optional start boundary
+(``commit-boundary.toml``, ``load_commit_boundary``) leaves one named commit and
+its ancestors out. The patterns are stored base64-encoded so that this file
+does not match itself.
 """
 
 from __future__ import annotations
@@ -416,12 +418,117 @@ def valid_range(revision_range: str) -> bool:
     )
 
 
-def check_commits(root: Path, revision_range: str, email_domain: str) -> list[Finding]:
-    """Check author, committer, sign-off and wording of every commit in the range."""
+# Start boundary of the commit check, one per repository.
+COMMIT_BOUNDARY_FILE = "commit-boundary.toml"
+MAX_BOUNDARY_BYTES = 4096
+_FULL_SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+_BOUNDARY_KEYS = frozenset({"version", "commit", "reason"})
+
+
+class CommitBoundaryError(ValueError):
+    """The boundary file cannot be used; the message names the file."""
+
+
+class BoundaryNotAncestorError(CommitBoundaryError):
+    """The boundary commit is not an ancestor of the end of the checked range."""
+
+
+@dataclass(frozen=True)
+class CommitBoundary:
+    """One commit, named by its full SHA, from which on the commit rules apply.
+
+    The commit itself and all its ancestors are left out of ``check_commits``;
+    every later commit is checked. ``reason`` says why the earlier history is
+    exempt (one line, no denied term).
+    """
+
+    commit: str
+    reason: str
+
+
+def load_commit_boundary(path: Path) -> CommitBoundary:
+    """Read and check a boundary file; raises ``CommitBoundaryError`` naming the file."""
+    try:
+        with path.open("rb") as handle:
+            data = handle.read(MAX_BOUNDARY_BYTES + 1)
+        if len(data) > MAX_BOUNDARY_BYTES:
+            raise CommitBoundaryError(f"larger than {MAX_BOUNDARY_BYTES} bytes")
+        document: dict[str, Any] = tomllib.loads(data.decode("utf-8"))
+        if unknown := sorted(set(document) - _BOUNDARY_KEYS):
+            raise CommitBoundaryError(f"unknown key(s) {', '.join(unknown)}")
+        if type(document.get("version")) is not int or document["version"] != 1:
+            raise CommitBoundaryError("version must be 1")
+        if missing := sorted(_BOUNDARY_KEYS - set(document)):
+            raise CommitBoundaryError(f"missing key(s) {', '.join(missing)}")
+        commit = document["commit"]
+        if not isinstance(commit, str) or not _FULL_SHA.fullmatch(commit):
+            raise CommitBoundaryError(
+                "commit must be the full SHA of one commit in lower-case hexadecimal digits"
+            )
+        try:
+            reason = check_reason(document["reason"])
+        except BaselineError as exc:
+            raise CommitBoundaryError(str(exc)) from exc
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, CommitBoundaryError) as exc:
+        raise CommitBoundaryError(f"commit boundary {path}: {exc}") from exc
+    return CommitBoundary(commit, reason)
+
+
+def range_end(revision_range: str) -> str:
+    """The revision a range ends at: the right side of ``A..B`` or ``A...B``, else the range."""
+    for separator in ("...", ".."):
+        if separator in revision_range:
+            return revision_range.split(separator, 1)[1]
+    return revision_range
+
+
+def _git_ok(root: Path, *args: str) -> bool:
+    try:
+        _git(root, *args)
+    except subprocess.CalledProcessError:
+        return False
+    return True
+
+
+def check_boundary(root: Path, revision_range: str, boundary: CommitBoundary) -> None:
+    """The boundary names a commit of the repository that the range end descends from."""
     if not valid_range(revision_range):
         raise ValueError(f"invalid revision range {revision_range!r}")
+    if not _git_ok(root, "cat-file", "-e", f"{boundary.commit}^{{commit}}"):
+        raise CommitBoundaryError(f"commit boundary: no commit {boundary.commit} in the repository")
+    end = range_end(revision_range)
+    if not _git_ok(root, "merge-base", "--is-ancestor", boundary.commit, end):
+        raise BoundaryNotAncestorError(
+            f"commit boundary {boundary.commit} is not an ancestor of {end}, "
+            "the end of the checked range"
+        )
+
+
+def check_commits(
+    root: Path,
+    revision_range: str,
+    email_domain: str,
+    boundary: CommitBoundary | None = None,
+) -> list[Finding]:
+    """Check author, committer, sign-off and wording of every commit in the range.
+
+    With a ``boundary`` the boundary commit and its ancestors are left out; the
+    boundary must be an ancestor of the end of the range (``check_boundary``).
+    """
+    if not valid_range(revision_range):
+        raise ValueError(f"invalid revision range {revision_range!r}")
+    excluded: tuple[str, ...] = ()
+    if boundary is not None:
+        check_boundary(root, revision_range, boundary)
+        excluded = (f"^{boundary.commit}",)
     log = _git(
-        root, "log", "-z", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B", revision_range, "--"
+        root,
+        "log",
+        "-z",
+        "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B",
+        revision_range,
+        *excluded,
+        "--",
     )
     suffix = "@" + email_domain.lower()
     findings = []

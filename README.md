@@ -28,7 +28,7 @@ Download the files of one release into `vendor/papaia-kit/<version>/` and
 check them before use:
 
 ```sh
-cd vendor/papaia-kit/0.1.0
+cd vendor/papaia-kit/0.1.1
 sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
 ```
 
@@ -37,10 +37,10 @@ Python: bind the wheel as a path source, lock it and keep `kit.lock` next to
 
 ```toml
 [project]
-dependencies = ["papaia-kit==0.1.0"]
+dependencies = ["papaia-kit==0.1.1"]
 
 [tool.uv.sources]
-papaia-kit = { path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" }
+papaia-kit = { path = "vendor/papaia-kit/0.1.1/papaia_kit-0.1.1-py3-none-any.whl" }
 ```
 
 ```sh
@@ -53,9 +53,9 @@ source distribution and the reference images:
 
 ```sh
 mkdir -p .pk/kit
-tar -xzf vendor/papaia-kit/0.1.0/papaia-kit-0.1.0.tgz -C .pk
-tar -xzf vendor/papaia-kit/0.1.0/papaia_kit-0.1.0.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.1.0/contract
-tar -xzf vendor/papaia-kit/0.1.0/papaia-kit-refimg-0.1.0.tar.gz -C .pk/kit
+tar -xzf vendor/papaia-kit/0.1.1/papaia-kit-0.1.1.tgz -C .pk
+tar -xzf vendor/papaia-kit/0.1.1/papaia_kit-0.1.1.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.1.1/contract
+tar -xzf vendor/papaia-kit/0.1.1/papaia-kit-refimg-0.1.1.tar.gz -C .pk/kit
 node .pk/package/bin/pk-conform.ts --kit-dir .pk/kit --base-url http://127.0.0.1:<port> --module me
 ```
 
@@ -480,7 +480,7 @@ uv run --locked papaia-kit base expected --check         # base layer expected v
 uv run --locked papaia-kit base page --lang de           # fixture page of the base layer (contract/base.md)
 uv run --locked papaia-kit components page --lang de     # fixture page of the components: layout, section, card, tile, list, badge, dl, menu, welcome
 make test-browser                                         # self test with seeded deviations (pinned Chromium)
-make refimg TAG=v0.1.0                                    # kit release only, in the Playwright container
+make refimg TAG=v0.1.1                                    # kit release only, in the Playwright container
 ```
 
 ## Erasure journal
@@ -846,6 +846,7 @@ uv run --locked papaia-kit licenses render --python-project . --npm-lock js/pack
 uv run --locked papaia-kit repo words
 
 # Author, committer, sign-off and wording of every commit in a range
+# (optionally from a start boundary on, see below)
 uv run --locked papaia-kit repo commits origin/main..HEAD
 ```
 
@@ -1149,6 +1150,34 @@ more than 1 MiB, or a hit that is no valid `term`.
   freely, but every added or changed entry needs a reviewed change with its own
   reason for that place.
 
+### Start boundary of the commit check
+
+A repository whose history begins before the commit rules applied names one
+start commit in `commit-boundary.toml` at its root (another file with
+`repo commits --boundary <file>`). That commit and all its ancestors are not
+checked; every later commit in the range is checked as before. Without the
+file the check is unchanged.
+
+```toml
+version = 1
+commit = "<full SHA of the start commit>"
+reason = "<why the earlier history is exempt>"
+```
+
+- `commit` is the full SHA (40 or 64 lower-case hexadecimal digits) of a
+  commit of the repository; no abbreviation, branch name, wildcard or date.
+- `reason` is required: one trimmed line of at most 300 characters without a
+  denied term.
+- The file has exactly these three keys; there are no exemptions by author,
+  date or pattern.
+- The start commit must be an ancestor of (or equal to) the end of the checked
+  range (the right side of `A..B` or `A...B`, or the revision itself);
+  otherwise the check fails (exit 1) and names both.
+- A malformed file, a missing reason or a commit the repository does not hold
+  is a usage error (exit 2).
+- When the boundary is used, the check prints one line with the commit, the
+  file and the reason.
+
 ## Glossary and word check
 
 `glossary/glossary.yaml` is the binding German/English glossary of every
@@ -1411,7 +1440,7 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.1.0-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.1.1-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
@@ -1454,22 +1483,23 @@ Rules:
 MCP servers); it only lowers the visual rule, never the contract rule. A module
 without the field renders kit UI. A refusal names the modules and the version
 to move them to: the newest version among the modules that render kit UI.
-Today the matrix holds one release, 0.1.0, so every module of a suite vendors
-0.1.0; any other version is refused by the contract rule. Exit 0 allowed, 1 refused or
+Today the matrix holds the releases 0.1.0 and 0.1.1 (neither is visual), so
+every module of a suite vendors one of them; any other version is refused by
+the contract rule. Exit 0 allowed, 1 refused or
 malformed, 2 file not readable or larger than 1 MiB. A release cut adds its
 row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
 ### Building a release
 
 The reference images are an input of the build: after the release commit is
-tagged, run `make refimg TAG=v0.1.0` on a checkout of the tag in the pinned
+tagged, run `make refimg TAG=v0.1.1` on a checkout of the tag in the pinned
 Playwright container of each platform (`linux-amd64`, `linux-arm64`) and
 collect both platform folders in one `refimg/` folder. Then:
 
 ```sh
-make release-dry-run TAG=v0.1.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
-make release TAG=v0.1.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
-make release-verify TAG=v0.1.0 REGISTRY=/abs/path/to/registry
+make release-dry-run TAG=v0.1.1 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release TAG=v0.1.1 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release-verify TAG=v0.1.1 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not
