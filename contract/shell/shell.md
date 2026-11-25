@@ -119,9 +119,17 @@ From top to bottom:
 1. Sidebar: `button[name=sidebar]` with value `collapsed` („Seitenleiste
    einklappen“) or `pinned` („Seitenleiste ausklappen“); the server sets the
    `pk_sidebar` cookie.
-2. Appearance: `button[name=appearance]` with value `dark` („Dunkler Modus“,
-   for light and system) or `light` („Heller Modus“, for dark). The server
-   writes `prefs` with the person's token and answers `303`
+2. Appearance: `button[name=appearance]`. Its label names the action, the
+   appearance the switch turns on, never the one that shows: value `dark`
+   („Dunkler Modus“ / “Dark mode”, moon symbol) while the light appearance
+   shows, value `light` („Heller Modus“ / “Light mode”, sun symbol) while the
+   dark one shows. The server renders it from the stored choice and renders
+   `system` like light; the button carries both labels
+   (`data-pk-label-dark`, `data-pk-label-light`), and `shell.js` sets label,
+   symbol and value from `prefers-color-scheme` on load and on every change
+   while no choice is stored. The accessible name is the visible label (no
+   `aria-label`, no `aria-pressed`). The server writes `prefs` with the
+   person's token and answers `303`
    (`papaia_kit.ui.prefs.write_preferences`, `return_target`).
 3. Account menu `details.pk-account`, `summary[aria-label="Kontomenü für
    <name>"]`, opening upwards. Its top-level `ul` has exactly four `li`, in this
@@ -138,7 +146,9 @@ From top to bottom:
 
 Every form is `method="post"` and carries `input[type=hidden][name=pk_csrf]`.
 
-Below 1024 px the sidebar is hidden. The menu button is a link to
+Below 1024 px the sidebar is hidden. The menu button „Menü“ / “Menu” shows
+the menu symbol (`#pk-icon-menu` of the kit sprite, `aria-hidden`) next to its
+label on one line; its accessible name is the label. It is a link to
 `#pk-sidebar`; `#pk-sidebar:target` shows the sidebar as a 256 px drawer and
 `a.pk-drawer-close[href="#pk-main"]` closes it. With `shell.js` the link
 becomes a button without history entry, the drawer is modal (focus kept, rest
@@ -156,6 +166,9 @@ Optional enhancement, no dependencies, no stored state:
 - switcher and account menu: Escape closes and returns focus to the summary,
   arrow keys, Home and End move between entries, a click outside closes;
 - drawer as described in 7;
+- appearance switch as described in 7: label, symbol and value follow the
+  shown appearance (`data-theme`, otherwise `prefers-color-scheme`, also when
+  it changes while the page is open); the script reads only that media query;
 - `--pk-page-header-height` for scroll padding and the toast position;
 - `window.pkShell.update({title, navCurrent, focus})` for route changes in a
   React console: `h1`, `<title>`, current `nav` row, focus on `h1`, announcement

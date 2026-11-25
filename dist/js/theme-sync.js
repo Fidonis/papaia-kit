@@ -27,7 +27,8 @@
   var NATIVE = "data-pk-native";
   var COOKIE = "pk_ui";
   var PK_UI = /^(light|dark|system)\.(de|en|browser)\.([A-Za-z0-9._~+\/=-]{1,128})$/;
-  /* Equal to appearance_dark and appearance_light in contract/messages/shell.{de,en}.yaml. */
+  /* Equal to appearance_dark and appearance_light in contract/messages/shell.{de,en}.yaml;
+   * used when the button carries no data-pk-label-dark / data-pk-label-light. */
   var LABELS = {
     de: { dark: "Dunkler Modus", light: "Heller Modus" },
     en: { dark: "Dark mode", light: "Light mode" }
@@ -47,13 +48,21 @@
     return theme === "light" || theme === "dark" ? theme : "system";
   }
 
-  /* The button offers the other appearance; for system it offers dark, as the server renders it. */
+  /* The appearance on screen: the stored one, or for system the prefers-color-scheme. */
+  function shown(appearance) {
+    if (appearance === "light" || appearance === "dark") {
+      return appearance;
+    }
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  /* The button names the action: it offers the appearance that does not show. */
   function setButton(button, appearance) {
-    var offer = appearance === "dark" ? "light" : "dark";
+    var offer = shown(appearance) === "dark" ? "light" : "dark";
     button.setAttribute("value", offer);
     var label = button.querySelector(".pk-label");
     if (label) {
-      label.textContent = LABELS[language()][offer];
+      label.textContent = button.getAttribute("data-pk-label-" + offer) || LABELS[language()][offer];
     }
     var use = button.querySelector("use");
     var href = use && use.getAttribute("href");

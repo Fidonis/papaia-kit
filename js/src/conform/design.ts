@@ -35,6 +35,25 @@ export interface Box {
   group?: string;
 }
 
+/** An appearance switch: its label (accessible name) and the appearance on screen. */
+export interface AppearanceSwitch {
+  where: string;
+  label: string;
+  shown: "light" | "dark";
+}
+
+// Words that name an appearance in a switch label, German and English, as whole words.
+const DARK_WORDS = /(?<![\p{L}\p{N}])(dunkel|dunkle|dunkler|dunkles|dunklen|dunklem|dark)(?![\p{L}\p{N}])/iu;
+const LIGHT_WORDS = /(?<![\p{L}\p{N}])(hell|helle|heller|helles|hellen|hellem|light)(?![\p{L}\p{N}])/iu;
+
+/** The appearance a switch label names, or null when it names none or both. */
+export function namedAppearance(label: string): "light" | "dark" | null {
+  const dark = DARK_WORDS.test(label);
+  const light = LIGHT_WORDS.test(label);
+  if (dark === light) return null;
+  return dark ? "dark" : "light";
+}
+
 export interface DesignSnapshot {
   /** first family of every --pk-font-* variable on :root, lower case */
   kitFonts: string[];
@@ -52,6 +71,8 @@ export interface DesignSnapshot {
   textBoxes: { where: string; width: number; parentWidth: number; lines: number }[];
   /** elements without focus that draw an outline (a focus ring left standing, a framed block) */
   outlines: { where: string; style: string; width: number }[];
+  /** buttons and links that switch the appearance, anywhere on the page (shell or console) */
+  appearanceSwitches: AppearanceSwitch[];
 }
 
 function bounded(snap: DesignSnapshot): void {
@@ -63,6 +84,7 @@ function bounded(snap: DesignSnapshot): void {
     ["textBoxes", snap.textBoxes],
     ["outlines", snap.outlines],
     ["kitFonts", snap.kitFonts],
+    ["appearanceSwitches", snap.appearanceSwitches],
   ] as const) {
     if (!Array.isArray(list) || list.length > MAX_ENTRIES) {
       throw new RangeError(`design snapshot: ${name} must be a list of at most ${MAX_ENTRIES} entries`);
@@ -133,6 +155,12 @@ export function checkDesign(snap: DesignSnapshot): Finding[] {
   }
   for (const { where, style, width } of snap.outlines) {
     add("outline", `${where}: ${style} outline of ${round(width)} px without focus; outlines are for keyboard focus only`);
+  }
+  // A switch names the action, the appearance it turns on; naming the one on screen misleads.
+  for (const { where, label, shown } of snap.appearanceSwitches) {
+    if (namedAppearance(label) === shown) {
+      add("appearance-label", `${where}: label "${label}" names the ${shown} appearance that already shows; name the appearance the switch turns on`);
+    }
   }
   return found;
 }

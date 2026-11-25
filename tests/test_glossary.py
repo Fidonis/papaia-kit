@@ -18,6 +18,7 @@ from papaia_kit.ui.glossary import (
     load_glossary,
     role_display,
 )
+from papaia_kit.ui.shell import shell_texts
 from tests.conftest import REPO_ROOT
 
 GLOSSARY = REPO_ROOT / "glossary" / "glossary.yaml"
@@ -237,3 +238,17 @@ def test_not_a_mapping_is_rejected(tmp_path: Path) -> None:
     path.write_text("- just a list\n", encoding="utf-8")
     with pytest.raises(GlossaryError):
         load_glossary(path)
+
+
+def test_fixed_shell_control_labels_equal_the_shell_messages() -> None:
+    # The menu button reads "Menü"/"Menu"; the appearance labels name the action
+    # (entry 24): the appearance the switch turns on.
+    controls = load_glossary().fixed.controls
+    assert set(controls) == {"menu_button", "appearance_dark", "appearance_light"}
+    assert controls["menu_button"] == {"de": "Menü", "en": "Menu"}
+    for lang in ("de", "en"):
+        texts = shell_texts(lang)
+        for key, labels in controls.items():
+            assert labels[lang] == texts[key], (lang, key)
+    note = load_glossary().by_id["erscheinungsbild"].note or ""
+    assert "turns on" in note

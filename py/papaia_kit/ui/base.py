@@ -40,7 +40,14 @@ STATES = frozenset({"rest", "hover", "active", "disabled"})
 #: Input types the base layer styles like a ``.pk-field`` control (ticket order).
 BASE_INPUT_TYPES = ("text", "email", "search", "number", "date", "time", "url", "password")
 COLOR_PROPS = frozenset(
-    {"background-color", "color", "border-top-color", "text-decoration-color", "accent-color"}
+    {
+        "background-color",
+        "color",
+        "border-top-color",
+        "border-left-color",
+        "text-decoration-color",
+        "accent-color",
+    }
 )
 LENGTH_PROPS = frozenset(
     {
@@ -48,9 +55,11 @@ LENGTH_PROPS = frozenset(
         "line-height",
         "margin-top",
         "margin-bottom",
+        "margin-left",
         "padding-top",
         "padding-left",
         "border-top-width",
+        "border-left-width",
         "border-top-left-radius",
         "height",
         "width",
@@ -60,7 +69,14 @@ LENGTH_PROPS = frozenset(
     }
 )
 KEYWORD_PROPS = frozenset(
-    {"border-top-style", "display", "box-sizing", "list-style-type", "text-decoration-line"}
+    {
+        "border-top-style",
+        "border-left-style",
+        "display",
+        "box-sizing",
+        "list-style-type",
+        "text-decoration-line",
+    }
 )
 PROPERTIES = COLOR_PROPS | LENGTH_PROPS | KEYWORD_PROPS | {"font-family", "font-weight", "opacity"}
 MAX_FILE_BYTES = 256 * 1024
@@ -92,6 +108,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "ol2": "Danach im Chat",
         "link": "Mehr in der Hilfe",
         "link_hover": "Zur Übersicht",
+        "quote": "Aufforderungen zum Handeln kommen auch in den Ruhezeiten an.",
+        "quote_nested": "Das gilt nur für Aufgaben mit Frist.",
         "legend": "Kontaktdaten",
         "text": "Name",
         "email": "Mail-Adresse",
@@ -136,6 +154,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "ol2": "Then in the chat",
         "link": "More in the help",
         "link_hover": "To the overview",
+        "quote": "Requests to act reach you in quiet hours too.",
+        "quote_nested": "This applies only to tasks with a due date.",
         "legend": "Contact details",
         "text": "Name",
         "email": "Mail address",

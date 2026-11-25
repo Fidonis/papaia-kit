@@ -73,7 +73,7 @@ interface FetchCall {
   init: { method: string; body: URLSearchParams; credentials: string; redirect: string };
 }
 
-function browser(options: { lang: string; theme: string | null; cookie?: string }) {
+function browser(options: { lang: string; theme: string | null; cookie?: string; systemDark?: boolean }) {
   const root = new Node();
   root.setAttribute("lang", options.lang);
   if (options.theme) root.setAttribute("data-theme", options.theme);
@@ -117,6 +117,13 @@ function browser(options: { lang: string; theme: string | null; cookie?: string 
       }
     },
     URLSearchParams,
+    ...(options.systemDark === undefined
+      ? {}
+      : {
+          matchMedia(query: string) {
+            return { matches: query === "(prefers-color-scheme: dark)" && options.systemDark === true };
+          },
+        }),
     fetch(url: string, init: FetchCall["init"]) {
       calls.push({ url, init });
       return answer();
@@ -244,6 +251,36 @@ test("system removes data-theme", () => {
   b.fire("pageshow");
   assert.equal(b.root.getAttribute("data-theme"), null);
   assert.equal(b.form.button.value, "dark");
+});
+
+test("system while the system setting is dark: the switch offers the light mode", () => {
+  const b = browser({ lang: "de", theme: "light", cookie: "pk_ui=light.de.e1", systemDark: true });
+  b.document.cookie = "pk_ui=system.de.e2";
+  b.fire("visibilitychange");
+  assert.equal(b.root.getAttribute("data-theme"), null);
+  assert.equal(b.form.button.value, "light");
+  assert.equal(b.form.button.label.textContent, texts("de")["appearance_light"]);
+  assert.equal(b.form.button.icon.getAttribute("href"), "/_kit/0.1.0/icons/sprite.svg#pk-icon-sun");
+});
+
+test("system while the system setting is light: the switch offers the dark mode", () => {
+  const b = browser({ lang: "en", theme: "dark", cookie: "pk_ui=dark.en.e1", systemDark: false });
+  b.document.cookie = "pk_ui=system.en.e2";
+  b.fire("pageshow");
+  assert.equal(b.form.button.value, "dark");
+  assert.equal(b.form.button.label.textContent, texts("en")["appearance_dark"]);
+});
+
+test("a rejected write while following a dark system setting restores the light offer", async () => {
+  const b = browser({ lang: "de", theme: null, systemDark: true });
+  b.form.button.setAttribute("value", "light");
+  b.answer(() => Promise.resolve({ ok: false, type: "basic", status: 403 }));
+  b.submit();
+  assert.equal(b.root.getAttribute("data-theme"), "light");
+  await settle();
+  assert.equal(b.root.getAttribute("data-theme"), null);
+  assert.equal(b.form.button.value, "light");
+  assert.equal(b.form.button.label.textContent, texts("de")["appearance_light"]);
 });
 
 test("a malformed pk_ui cookie is ignored", () => {

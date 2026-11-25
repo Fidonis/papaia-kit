@@ -24,6 +24,9 @@ default_props:
   - width
   - accent-color
   - text-underline-offset
+  - margin-left
+  - padding-left
+  - border-left-style
 elements:
   # --- content rhythm ------------------------------------------------------------
   - name: heading-2
@@ -109,6 +112,30 @@ elements:
     expect:
       color: var(--pk-color-secondary)
       text-decoration-thickness: 2px
+  # A quote is indented at the inline start with a start border; a nested quote
+  # indents once more (its own border and padding inside the outer one).
+  - name: blockquote
+    state: rest
+    not_default: [margin-left, padding-left, border-left-style]
+    expect:
+      color: var(--pk-color-text)
+      margin-top: 1rem
+      margin-bottom: "0"
+      margin-left: "0"
+      padding-left: var(--pk-space-4)
+      border-left-style: solid
+      border-left-width: var(--pk-space-1)
+      border-left-color: var(--pk-color-border)
+  - name: blockquote-nested
+    state: rest
+    not_default: [margin-left, padding-left, border-left-style]
+    expect:
+      margin-top: 1rem
+      margin-left: "0"
+      padding-left: var(--pk-space-4)
+      border-left-style: solid
+      border-left-width: var(--pk-space-1)
+      border-left-color: var(--pk-color-border)
   # --- groups and labels -----------------------------------------------------------
   - name: fieldset
     state: rest

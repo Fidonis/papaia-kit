@@ -398,6 +398,45 @@ def test_dark_theme_offers_the_light_mode() -> None:
     assert (button.attrs["value"], button.text()) == ("light", "Light mode")
 
 
+# The switch names the action: the appearance it turns on, never the one that shows.
+# The server knows the shown appearance only from a stored choice; for "system" it
+# renders the light case and shell.js corrects label, symbol and value from
+# prefers-color-scheme (browser test js/test-browser/shell.browser.ts).
+@pytest.mark.parametrize(
+    ("theme", "lang", "value", "label", "icon"),
+    [
+        ("light", "de", "dark", "Dunkler Modus", "moon"),
+        ("dark", "de", "light", "Heller Modus", "sun"),
+        ("system", "de", "dark", "Dunkler Modus", "moon"),
+        ("light", "en", "dark", "Dark mode", "moon"),
+        ("dark", "en", "light", "Light mode", "sun"),
+        ("system", "en", "dark", "Dark mode", "moon"),
+    ],
+)
+def test_appearance_switch_names_the_appearance_it_turns_on(
+    theme: str, lang: str, value: str, label: str, icon: str
+) -> None:
+    document = _input("rs-anna-de-light")
+    document["theme"], document["locale"] = theme, lang
+    button = _dom(document).find(zone("footer")).find(attr("name", "appearance"))
+    assert (button.attrs["value"], button.text()) == (value, label)
+    use = button.find(tag("use"))
+    assert str(use.attrs["href"]).endswith(f"#pk-icon-{icon}")
+    # Accessible name is the visible label: no aria-label, no aria-pressed state.
+    assert "aria-label" not in button.attrs
+    assert "aria-pressed" not in button.attrs
+    texts = shell_texts(lang)
+    assert button.attrs["data-pk-label-dark"] == texts["appearance_dark"]
+    assert button.attrs["data-pk-label-light"] == texts["appearance_light"]
+
+
+def test_appearance_labels_name_the_action() -> None:
+    assert shell_texts("de")["appearance_dark"] == "Dunkler Modus"
+    assert shell_texts("de")["appearance_light"] == "Heller Modus"
+    assert shell_texts("en")["appearance_dark"] == "Dark mode"
+    assert shell_texts("en")["appearance_light"] == "Light mode"
+
+
 # --- page header, notice, toasts ------------------------------------------------------------
 
 
@@ -406,6 +445,7 @@ def test_page_header_has_menu_button_back_link_title_and_one_primary_action() ->
     assert header.tag == "header"
     menu = header.find(attr("class", "pk-menu-button"))
     assert (menu.attrs["href"], menu.attrs["aria-controls"]) == ("#pk-sidebar", "pk-sidebar")
+    assert menu.text() == "Menü"
     crumb = header.find(attr("class", "pk-breadcrumb"))
     assert crumb.attrs["aria-label"] == "Brotkrume"
     back = crumb.find(tag("a"))
@@ -417,6 +457,22 @@ def test_page_header_has_menu_button_back_link_title_and_one_primary_action() ->
     primary = header.find_all(attr("data-pk-variant", "primary"))
     assert len(primary) == 1
     assert primary[0].attrs["href"] == "/tasks/new"
+
+
+@pytest.mark.parametrize(("lang", "label"), [("de", "Menü"), ("en", "Menu")])
+def test_menu_button_reads_menu_and_shows_the_menu_symbol(lang: str, label: str) -> None:
+    document = _input("rs-anna-de-light")
+    document["locale"] = lang
+    assert shell_texts(lang)["menu_button"] == label
+    menu = _dom(document).find(zone("page-header")).find(attr("class", "pk-menu-button"))
+    assert menu.text() == label
+    assert "aria-label" not in menu.attrs
+    (symbol,) = menu.find_all(tag("svg"))
+    assert (symbol.attrs["aria-hidden"], symbol.attrs["focusable"]) == ("true", "false")
+    href = str(symbol.find(tag("use")).attrs["href"])
+    assert href == f"/_kit/{__version__}/icons/sprite.svg#pk-icon-menu"
+    sprite = (ui_dist_dir() / "icons" / "sprite.svg").read_text(encoding="utf-8")
+    assert 'id="pk-icon-menu"' in sprite
 
 
 def test_notice_zone_only_with_platform_notices() -> None:

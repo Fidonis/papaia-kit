@@ -12,7 +12,3 @@ format: papaia.kit-versions/1
 releases:
   - version: 0.1.0
     visual: false
-  - version: 0.1.1
-    visual: false
-  - version: 0.1.2
-    visual: false

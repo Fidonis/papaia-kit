@@ -264,6 +264,7 @@ def test_contract_names_every_element_of_the_ticket() -> None:
     required |= {"list-ordered", "list-item", "link", "fieldset", "legend", "label"}
     required |= {f"input-{t}" for t in BASE_INPUT_TYPES}
     required |= {"select", "textarea", "checkbox", "radio", "button-link", "button-native"}
+    required |= {"blockquote", "blockquote-nested"}
     assert required <= names
     assert BASE_INPUT_TYPES == (
         "text",

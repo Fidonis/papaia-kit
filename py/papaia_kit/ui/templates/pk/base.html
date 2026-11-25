@@ -19,6 +19,12 @@
 <p><a href="/" data-pk-base="link-hover">{{ t.link_hover }}</a></p>
 <p><a href="/_kit/base" data-pk-visit="visited">{{ t.link }}</a></p>
 <p><a href="/_kit/base-never" data-pk-visit="fresh">{{ t.link }}</a></p>
+<blockquote data-pk-base="blockquote">
+<p>{{ t.quote }}</p>
+<blockquote data-pk-base="blockquote-nested">
+<p>{{ t.quote_nested }}</p>
+</blockquote>
+</blockquote>
 <form method="post" action="/_kit/base" novalidate>
 <fieldset data-pk-base="fieldset">
 <legend data-pk-base="legend">{{ t.legend }}</legend>

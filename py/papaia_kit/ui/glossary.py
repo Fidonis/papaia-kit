@@ -91,6 +91,8 @@ class Fixed:
     role_formats: Mapping[str, str]
     role_levels: Mapping[str, Mapping[str, str]]
     mandatory: tuple[str, ...]
+    #: Fixed labels of the shell controls (menu button, appearance switch).
+    controls: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
 # Compared by identity: a loaded glossary is a cache key of the compiled patterns.
@@ -251,6 +253,7 @@ def _fixed(ctx: _Context, raw: Mapping[str, Any], ids: frozenset[str]) -> Fixed:
         role_formats={"de": roles["format_de"], "en": roles["format_en"]},
         role_levels=_named(ctx, ("fixed", "roles", "levels"), roles["levels"]),
         mandatory=tuple(raw["mandatory"]),
+        controls=_named(ctx, ("fixed", "controls"), raw.get("controls", ())),
     )
 
 

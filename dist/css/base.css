@@ -92,6 +92,18 @@
   text-decoration-thickness: 2px;
 }
 
+/* --- quotes ------------------------------------------------------------------------ */
+
+/* A quote is indented at the inline start and marked with a start border, so it never
+ * reads like body text; a nested quote indents once more with its own border. The
+ * explicit inline margin replaces both the browser's 40px and a reset to 0. In forced
+ * colours the border takes the system text colour. */
+:where(.pk-body #pk-main, dialog.pk-dialog) blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--pk-space-4);
+  border-inline-start: var(--pk-space-1) solid var(--pk-color-border);
+}
+
 /* --- code ----------------------------------------------------------------------- */
 
 /* References and identifiers in the kit's mono font, never the browser's monospace. */

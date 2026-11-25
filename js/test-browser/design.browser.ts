@@ -115,6 +115,16 @@ const seeded: [string, (h: string) => string, string][] = [
     "narrow-text",
   ],
   [
+    "a console's own appearance switch that names the appearance already shown",
+    inMain('<p><button type="button" class="pk-btn" data-pk-variant="secondary">Heller Modus</button></p>', ""),
+    "appearance-label",
+  ],
+  [
+    "an icon-only appearance switch whose accessible name names the appearance already shown",
+    inMain('<p><button type="button" class="pk-btn" data-pk-variant="ghost" aria-label="Light mode">☀</button></p>', ""),
+    "appearance-label",
+  ],
+  [
     "a permanent outline on a section without focus",
     inMain('<section class="seed"><h2>Module</h2><p>Flow und Data.</p></section>', "#pk-main .seed{outline:2px solid currentColor;outline-offset:4px}"),
     "outline",

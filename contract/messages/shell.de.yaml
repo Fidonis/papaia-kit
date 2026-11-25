@@ -6,6 +6,13 @@
 # person), {module} (display name of a module from the catalog) and
 # {language} (name of the language the browser asked for). Both language
 # files carry exactly the same keys.
+#
+# appearance_dark and appearance_light name the action: the appearance the
+# switch turns on, never the one that shows. The switch reads appearance_dark
+# while the light appearance shows and appearance_light while the dark one
+# shows, also when the person follows the system setting (shell.js reads
+# prefers-color-scheme). menu_button labels the button that opens the
+# navigation below 1024px, next to the menu symbol.
 version: 1
 lang: de
 
@@ -28,7 +35,7 @@ texts:
   my_area: Mein Bereich
   help: Hilfe
   sign_out: Abmelden
-  menu_button: Navigation
+  menu_button: Menü
   drawer_close: Schließen
   breadcrumb: Brotkrume
   back_to: Zurück zu {module}

@@ -22,6 +22,8 @@
     "list-item": "rest",
     "link": "rest",
     "link-hover": "hover",
+    "blockquote": "rest",
+    "blockquote-nested": "rest",
     "fieldset": "rest",
     "legend": "rest",
     "label": "rest",
@@ -67,6 +69,8 @@
     "list-item": "[data-pk-base=\"list-item\"]",
     "link": "[data-pk-base=\"link\"]",
     "link-hover": "[data-pk-base=\"link-hover\"]",
+    "blockquote": "[data-pk-base=\"blockquote\"]",
+    "blockquote-nested": "[data-pk-base=\"blockquote-nested\"]",
     "fieldset": "[data-pk-base=\"fieldset\"]",
     "legend": "[data-pk-base=\"legend\"]",
     "label": "[data-pk-base=\"label\"]",
@@ -148,6 +152,16 @@
     "link-hover": [
       "color",
       "text-underline-offset"
+    ],
+    "blockquote": [
+      "margin-left",
+      "padding-left",
+      "border-left-style"
+    ],
+    "blockquote-nested": [
+      "margin-left",
+      "padding-left",
+      "border-left-style"
     ],
     "fieldset": [
       "border-top-style",
@@ -371,6 +385,24 @@
     "link-hover": {
       "color": "rgba(27,94,140,1)",
       "text-decoration-thickness": "2px"
+    },
+    "blockquote": {
+      "border-left-color": "rgba(224,229,234,1)",
+      "border-left-style": "solid",
+      "border-left-width": "4px",
+      "color": "rgba(11,14,18,1)",
+      "margin-bottom": "0px",
+      "margin-left": "0px",
+      "margin-top": "16px",
+      "padding-left": "16px"
+    },
+    "blockquote-nested": {
+      "border-left-color": "rgba(224,229,234,1)",
+      "border-left-style": "solid",
+      "border-left-width": "4px",
+      "margin-left": "0px",
+      "margin-top": "16px",
+      "padding-left": "16px"
     },
     "fieldset": {
       "border-top-style": "none",

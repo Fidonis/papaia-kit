@@ -7,35 +7,7 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
-## [0.1.2] - 2026-11-25
-
-Patch release with new names in the register; markup and variables are unchanged.
-
-### Contract
-
-- The naming register carries the core chat relay (core ADR 0029): the
-  audience and the client `papaia-chat-relay` (owner `papaia`, client with
-  token exchange) and its exchange scope `aud-papaia-chat-relay`, built by
-  `exchange_scope`. The relay is the second named exception to the rule that a
-  client with token exchange is never an audience, next to the chain holder
-  `papaia-data`. The register names them and grants nothing
-  (`contract/names.md`).
-
-## [0.1.1] - 2026-11-24
-
-Patch release with a new repository check option; markup and variables are unchanged.
-
-### Checks
-
-- `papaia-kit repo commits` reads an optional start boundary from
-  `commit-boundary.toml` at the repository root (or `--boundary <file>`): one
-  commit by full SHA with a required reason. That commit and its ancestors are
-  not checked, every later commit is; the boundary must be an ancestor of the
-  end of the checked range, and the check prints one line naming it and its
-  reason. Without the file the check is unchanged (README, "Start boundary of
-  the commit check").
-
-## [0.1.0] - 2026-11-23
+## [0.1.0] - 2026-11-25
 
 First public release of the kit, published under the MIT license
 (`LICENSE`; bundled fonts and symbols keep their own licenses, listed in
@@ -70,6 +42,13 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   each write, send, delete, model call, flow step and delivery, fails closed
   and writes one `denied` audit row with `PK-HALT-001` for a refused write;
   shared vectors in `contract/vectors/halt.json` (`contract/halt.md`).
+- The naming register carries the core chat relay (core ADR 0029): the
+  audience and the client `papaia-chat-relay` (owner `papaia`, client with
+  token exchange) and its exchange scope `aud-papaia-chat-relay`, built by
+  `exchange_scope`. The relay is the second named exception to the rule that a
+  client with token exchange is never an audience, next to the chain holder
+  `papaia-data`. The register names them and grants nothing
+  (`contract/names.md`).
 - Personal-area contract version 2, task items (Meine Aufgaben), page list
   and addresses (`papaia_kit.ui.address`), preferences (language, appearance,
   time zone) and the shared date, time and number formats.
@@ -86,6 +65,13 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   license policy (`papaia-kit licenses check|render`, project license MIT in
   `policy/license-policy.toml`), the glossary and word check (`pk-words`)
   over catalog, templates, help, mails and message files.
+- `papaia-kit repo commits` reads an optional start boundary from
+  `commit-boundary.toml` at the repository root (or `--boundary <file>`): one
+  commit by full SHA with a required reason. That commit and its ancestors are
+  not checked, every later commit is; the boundary must be an ancestor of the
+  end of the checked range, and the check prints one line naming it and its
+  reason. Without the file the check is unchanged (README, "Start boundary of
+  the commit check").
 - Kit versions of a suite: compatibility matrix `contract/versions.yaml` and
   `pk-check bom` (also `papaia-kit bom check`) for `papaia.kit-bom/1` and the
   `kit` field of `papaia.suite-bom/1`; `renders_ui: false` marks modules
@@ -94,7 +80,9 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
 - UI conformance with `pk-conform` and `pk-audit` (npm package `@papaia/kit`):
   shell landmarks, specimen expected values, reference images and the design
   checks of `pk-conform --design` (fonts, spacing grid, target distance, one
-  primary action, line length, no horizontal scroll at 320 px, axe).
+  primary action, line length, no horizontal scroll at 320 px, axe, and
+  `appearance-label`: an appearance switch, of the shell or of a console, whose
+  label names the appearance that already shows is a finding).
 
 ### Design layer
 
@@ -131,6 +119,22 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   is escaped and fixed texts come from `contract/messages`.
 - Reference pages: the specimen page `/_kit/specimen` and the composed pages
   `contract/examples/pages/{overview,settings,list,state,data}.{de,en}.html`.
+
+### UI
+
+- Quotes: the base layer indents a `blockquote` in the content area and in
+  dialogs at the inline start with a start border (`--pk-space-4`,
+  `--pk-space-1`, `--pk-color-border`); a nested quote indents once more. The
+  specimen page shows a quote.
+- Appearance switch: the label names the action, the appearance the switch
+  turns on: "Dunkler Modus"/"Dark mode" while the light appearance shows,
+  "Heller Modus"/"Light mode" while the dark one shows. The server renders it
+  from a stored choice; when the person follows the system setting, `shell.js`
+  sets label, symbol and value from `prefers-color-scheme` on load and on
+  every change (`theme-sync.js` follows the same rule). Without the script the
+  server label stays and the form still posts.
+- Menu button: the button that opens the navigation below 1024 px reads
+  "Menü"/"Menu" next to the menu symbol of the kit sprite.
 
 ### Release
 

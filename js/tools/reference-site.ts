@@ -61,6 +61,17 @@ export function renderComposed(kitDir: string, page: string, lang: "de" | "en"):
   return run.stdout;
 }
 
+/** The shell document of one papaia.shell-input/1 file (papaia-kit shell render). */
+export function renderShellInput(kitDir: string, inputFile: string): string {
+  const run = spawnSync("uv", ["run", "--locked", "papaia-kit", "shell", "render", "--input", inputFile], {
+    cwd: kitDir,
+    encoding: "utf-8",
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (run.status !== 0) throw new Error(`papaia-kit shell render failed: ${run.stderr}`);
+  return run.stdout;
+}
+
 /** Serve one specimen document (optionally changed by `transform`) and dist/ of the kit. */
 export async function startReferenceSite(
   kitDir: string,

@@ -167,6 +167,65 @@
     }
   }
 
+  /* Appearance switch (footer form POST /_kit/appearance). Its label names the action: the
+   * appearance it turns on, never the one that shows. With a stored choice (data-theme) the
+   * server renders it; while the person follows the system setting the shown appearance is
+   * prefers-color-scheme, read on load and on every change. Whatever sets data-theme later
+   * (theme-sync.js, a console) is followed too. The labels come from the button
+   * (data-pk-label-dark, data-pk-label-light); nothing is stored. Without this file the
+   * server's label stays and the form posts as before. */
+  var SCHEME_QUERY = "(prefers-color-scheme: dark)";
+
+  function shownAppearance() {
+    var theme = document.documentElement.getAttribute("data-theme");
+    if (theme === "light" || theme === "dark") {
+      return theme;
+    }
+    return window.matchMedia && window.matchMedia(SCHEME_QUERY).matches ? "dark" : "light";
+  }
+
+  function syncAppearance() {
+    var offer = shownAppearance() === "dark" ? "light" : "dark";
+    var buttons = document.querySelectorAll('form[action="/_kit/appearance"] button[name="appearance"]');
+    Array.prototype.forEach.call(buttons, function (button) {
+      var text = button.getAttribute("data-pk-label-" + offer);
+      var label = button.querySelector(".pk-label");
+      if (!text || !label) {
+        return;
+      }
+      if (button.getAttribute("value") !== offer) {
+        button.setAttribute("value", offer);
+      }
+      if (label.textContent !== text) {
+        label.textContent = text;
+      }
+      var use = button.querySelector("use");
+      var href = use && use.getAttribute("href");
+      if (href && href.indexOf("#") >= 0) {
+        var icon = href.slice(0, href.indexOf("#") + 1) + "pk-icon-" + (offer === "light" ? "sun" : "moon");
+        if (icon !== href) {
+          use.setAttribute("href", icon);
+        }
+      }
+    });
+  }
+
+  function enhanceAppearance() {
+    syncAppearance();
+    if (window.matchMedia) {
+      var query = window.matchMedia(SCHEME_QUERY);
+      if (query.addEventListener) {
+        query.addEventListener("change", syncAppearance);
+      }
+    }
+    if (window.MutationObserver) {
+      new window.MutationObserver(syncAppearance).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"]
+      });
+    }
+  }
+
   /* Height of the sticky page header for scroll padding and the toast position. */
   function trackHeader() {
     var header = document.querySelector(".pk-page-header");
@@ -248,6 +307,7 @@
       enhanceDrawer(shell);
     }
     trackHeader();
+    enhanceAppearance();
   }
 
   window.pkShell = { update: update };

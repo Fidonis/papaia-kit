@@ -429,6 +429,10 @@ entries:
     nr: 24
     restricted: false
     scope: [ui, admin, doc]
+    note: >-
+      The switch names the action, the appearance it turns on, never the one that
+      shows: "Dunkler Modus"/"Dark mode" while light shows, "Heller Modus"/"Light
+      mode" while dark shows, also when the system setting is followed.
     de:
       term: Erscheinungsbild
       variants: [Heller Modus, Dunkler Modus]
@@ -1228,6 +1232,13 @@ fixed:
       - {id: author, de: Autor, en: Author}
       - {id: reviewer, de: Prüfer, en: Reviewer}
       - {id: administrator, de: Verwalter, en: Administrator}
+  # Fixed labels of the shell controls (contract/shell/shell.md, section 7), equal
+  # to contract/messages/shell.{de,en}.yaml. The appearance labels name the action
+  # (entry 24); the menu button opens the navigation below 1024px.
+  controls:
+    - {id: menu_button, de: Menü, en: Menu}
+    - {id: appearance_dark, de: Dunkler Modus, en: Dark mode}
+    - {id: appearance_light, de: Heller Modus, en: Light mode}
   # Mandatory places of the kit (stage W2, PLT-27-A3): every module maps each
   # one to a catalog key or marks it "nicht vorhanden".
   mandatory:

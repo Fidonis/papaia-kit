@@ -28,7 +28,7 @@ Download the files of one release into `vendor/papaia-kit/<version>/` and
 check them before use:
 
 ```sh
-cd vendor/papaia-kit/0.1.2
+cd vendor/papaia-kit/0.1.0
 sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
 ```
 
@@ -37,10 +37,10 @@ Python: bind the wheel as a path source, lock it and keep `kit.lock` next to
 
 ```toml
 [project]
-dependencies = ["papaia-kit==0.1.2"]
+dependencies = ["papaia-kit==0.1.0"]
 
 [tool.uv.sources]
-papaia-kit = { path = "vendor/papaia-kit/0.1.2/papaia_kit-0.1.2-py3-none-any.whl" }
+papaia-kit = { path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" }
 ```
 
 ```sh
@@ -53,9 +53,9 @@ source distribution and the reference images:
 
 ```sh
 mkdir -p .pk/kit
-tar -xzf vendor/papaia-kit/0.1.2/papaia-kit-0.1.2.tgz -C .pk
-tar -xzf vendor/papaia-kit/0.1.2/papaia_kit-0.1.2.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.1.2/contract
-tar -xzf vendor/papaia-kit/0.1.2/papaia-kit-refimg-0.1.2.tar.gz -C .pk/kit
+tar -xzf vendor/papaia-kit/0.1.0/papaia-kit-0.1.0.tgz -C .pk
+tar -xzf vendor/papaia-kit/0.1.0/papaia_kit-0.1.0.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.1.0/contract
+tar -xzf vendor/papaia-kit/0.1.0/papaia-kit-refimg-0.1.0.tar.gz -C .pk/kit
 node .pk/package/bin/pk-conform.ts --kit-dir .pk/kit --base-url http://127.0.0.1:<port> --module me
 ```
 
@@ -238,6 +238,16 @@ Jinja2 modules import the macro instead: build the environment with
 with `pk = shell_context(shell_input)`. The page loads
 `/_kit/<version>/css/papaia-kit.css` and `/_kit/<version>/js/shell.js` from
 `dist/`; the shell works without the script.
+
+The appearance switch in the footer names the action, the appearance it turns
+on: „Dunkler Modus“ / “Dark mode” while the light appearance shows, „Heller
+Modus“ / “Light mode” while the dark one shows. The server renders it from the
+stored choice; when the person follows the system setting, `shell.js` sets
+label, symbol and value from `prefers-color-scheme` on load and on change. A
+console with its own switch follows the same rule; `pk-conform --design`
+reports a switch that names the appearance already shown (`appearance-label`).
+Below 1024 px the menu button „Menü“ / “Menu” with the menu symbol opens the
+navigation.
 
 React consoles additionally load `/_kit/<version>/js/theme-sync.js`: the footer
 button switches `data-theme` at once and writes the setting through
@@ -480,7 +490,7 @@ uv run --locked papaia-kit base expected --check         # base layer expected v
 uv run --locked papaia-kit base page --lang de           # fixture page of the base layer (contract/base.md)
 uv run --locked papaia-kit components page --lang de     # fixture page of the components: layout, section, card, tile, list, badge, dl, menu, welcome
 make test-browser                                         # self test with seeded deviations (pinned Chromium)
-make refimg TAG=v0.1.2                                    # kit release only, in the Playwright container
+make refimg TAG=v0.1.0                                    # kit release only, in the Playwright container
 ```
 
 ## Erasure journal
@@ -1440,7 +1450,7 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.1.2-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.1.0-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
@@ -1483,23 +1493,23 @@ Rules:
 MCP servers); it only lowers the visual rule, never the contract rule. A module
 without the field renders kit UI. A refusal names the modules and the version
 to move them to: the newest version among the modules that render kit UI.
-Today the matrix holds the releases 0.1.0, 0.1.1 and 0.1.2 (none is visual), so
-every module of a suite vendors one of them; any other version is refused by
-the contract rule. Exit 0 allowed, 1 refused or
+Today the matrix holds one release, 0.1.0 (not visual: the first release has
+nothing to differ from), so every module of a suite vendors 0.1.0; any other
+version is refused by the contract rule. Exit 0 allowed, 1 refused or
 malformed, 2 file not readable or larger than 1 MiB. A release cut adds its
 row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
 ### Building a release
 
 The reference images are an input of the build: after the release commit is
-tagged, run `make refimg TAG=v0.1.2` on a checkout of the tag in the pinned
+tagged, run `make refimg TAG=v0.1.0` on a checkout of the tag in the pinned
 Playwright container of each platform (`linux-amd64`, `linux-arm64`) and
 collect both platform folders in one `refimg/` folder. Then:
 
 ```sh
-make release-dry-run TAG=v0.1.2 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
-make release TAG=v0.1.2 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
-make release-verify TAG=v0.1.2 REGISTRY=/abs/path/to/registry
+make release-dry-run TAG=v0.1.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release TAG=v0.1.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release-verify TAG=v0.1.0 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not

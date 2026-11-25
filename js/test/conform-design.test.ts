@@ -8,6 +8,7 @@ import {
   MAX_MEASURE_CH,
   MIN_TARGET_GAP_PX,
   MIN_TEXT_WIDTH_PX,
+  namedAppearance,
   WIDE_PARENT_PX,
   SPACING_STEP_PX,
   type DesignSnapshot,
@@ -45,6 +46,10 @@ function good(): DesignSnapshot {
       { where: "h3.pk-tile-name", width: 110, parentWidth: 260, lines: 2 },
     ],
     outlines: [],
+    appearanceSwitches: [
+      { where: "button appearance", label: "Dunkler Modus", shown: "light" },
+      { where: "button.console-theme", label: "Light mode", shown: "dark" },
+    ],
   };
 }
 
@@ -77,6 +82,16 @@ const seeded: [string, (s: DesignSnapshot) => void, string][] = [
     "a wrapping text box of 100 px in a 900 px parent",
     (s) => { s.textBoxes.push({ where: "dd value", width: 100, parentWidth: 900, lines: 2 }); },
     "narrow-text",
+  ],
+  [
+    "an appearance switch that names the light appearance while light shows",
+    (s) => { s.appearanceSwitches.push({ where: "button.console-theme", label: "Heller Modus", shown: "light" }); },
+    "appearance-label",
+  ],
+  [
+    "a console's own switch that names the dark appearance while dark shows",
+    (s) => { s.appearanceSwitches.push({ where: "button.console-theme", label: "Dark theme", shown: "dark" }); },
+    "appearance-label",
   ],
   [
     "a permanent outline on a section that has no focus",
@@ -143,4 +158,40 @@ test("a snapshot beyond the size limit is refused", () => {
   const texts = good();
   texts.textBoxes = Array.from({ length: 5001 }, (_, i) => ({ where: `t${i}`, width: 200, parentWidth: 200, lines: 1 }));
   assert.throws(() => checkDesign(texts), /textBoxes/);
+  const switches = good();
+  switches.appearanceSwitches = Array.from({ length: 5001 }, (_, i) => ({ where: `s${i}`, label: "Dark mode", shown: "light" as const }));
+  assert.throws(() => checkDesign(switches), /appearanceSwitches/);
+});
+
+test("the appearance a switch label names: light or dark words, otherwise none", () => {
+  const cases: [string, "light" | "dark" | null][] = [
+    ["Dunkler Modus", "dark"],
+    ["Heller Modus", "light"],
+    ["Dark mode", "dark"],
+    ["Light mode", "light"],
+    ["Dunkles Design", "dark"],
+    ["Zum hellen Modus wechseln", "light"],
+    ["Switch to dark theme", "dark"],
+    ["Hell / Dunkel", null],
+    ["Highlight mode", null],
+    ["Darkroom", null],
+    ["Erscheinungsbild", null],
+    ["", null],
+  ];
+  for (const [label, want] of cases) assert.equal(namedAppearance(label), want, label);
+});
+
+test("an appearance switch with a label that names no appearance is not judged", () => {
+  const snap = good();
+  snap.appearanceSwitches.push({ where: "button.console-theme", label: "Erscheinungsbild", shown: "light" });
+  assert.deepEqual(checkDesign(snap), []);
+});
+
+test("an appearance-label finding names the place, the label and the shown appearance", () => {
+  const snap = good();
+  snap.appearanceSwitches.push({ where: "button.console-theme", label: "Heller Modus", shown: "light" });
+  const [finding] = checkDesign(snap);
+  assert.match(finding!.message, /button\.console-theme/);
+  assert.match(finding!.message, /Heller Modus/);
+  assert.match(finding!.message, /light/);
 });

@@ -11,6 +11,7 @@ export const BASE_COLOR_PROPS: ReadonlySet<string> = new Set([
   "background-color",
   "color",
   "border-top-color",
+  "border-left-color",
   "text-decoration-color",
   "accent-color",
 ]);
@@ -19,9 +20,11 @@ export const BASE_LENGTH_PROPS: ReadonlySet<string> = new Set([
   "line-height",
   "margin-top",
   "margin-bottom",
+  "margin-left",
   "padding-top",
   "padding-left",
   "border-top-width",
+  "border-left-width",
   "border-top-left-radius",
   "height",
   "width",
@@ -31,6 +34,7 @@ export const BASE_LENGTH_PROPS: ReadonlySet<string> = new Set([
 ]);
 export const BASE_KEYWORD_PROPS: ReadonlySet<string> = new Set([
   "border-top-style",
+  "border-left-style",
   "display",
   "box-sizing",
   "list-style-type",

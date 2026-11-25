@@ -249,6 +249,34 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     if (style.outlineStyle !== "none" && width > 0) outlines.push({ where: describe(el), style: style.outlineStyle, width });
   }
 
+  // Appearance switches anywhere on the page: the shell's footer button and every button or
+  // link of a console whose label names a light or dark mode, theme or design. Controls that
+  // carry their state (aria-pressed, aria-checked, a switch or checkbox role) are settings,
+  // not actions, and are left out. The shown appearance is data-theme (or a light/dark class
+  // on the root), otherwise prefers-color-scheme.
+  const MODE_WORDS = /(?<![\p{L}])(modus|mode|theme|design|darstellung|ansicht|erscheinungsbild|appearance)(?![\p{L}])/iu;
+  const rootEl = document.documentElement;
+  const theme = rootEl.getAttribute("data-theme");
+  const shownAppearance: "light" | "dark" =
+    theme === "light" || theme === "dark"
+      ? theme
+      : rootEl.classList.contains("dark")
+        ? "dark"
+        : rootEl.classList.contains("light")
+          ? "light"
+          : matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+  const appearanceSwitches: import("./design.ts").AppearanceSwitch[] = [];
+  for (const el of document.body.querySelectorAll('button, a[href], summary, [role="button"], [role="menuitem"]')) {
+    if (el.closest("template") || el.hasAttribute("aria-pressed") || el.hasAttribute("aria-checked")) continue;
+    if (["switch", "checkbox", "menuitemcheckbox", "menuitemradio", "radio"].includes(el.getAttribute("role") ?? "")) continue;
+    const label = (el.getAttribute("aria-label") ?? el.textContent ?? "").replace(/\s+/g, " ").trim();
+    const shell = el.matches('button[name="appearance"]');
+    if (!label || (!shell && !MODE_WORDS.test(label))) continue;
+    appearanceSwitches.push({ where: describe(el), label, shown: shownAppearance });
+  }
+
   return {
     kitFonts,
     texts,
@@ -258,5 +286,6 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     paragraphs,
     textBoxes,
     outlines,
+    appearanceSwitches,
   };
 }

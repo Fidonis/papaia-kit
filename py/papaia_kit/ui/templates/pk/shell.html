@@ -92,7 +92,7 @@
         </form>
         <form method="post" action="/_kit/appearance">
           {{ csrf(pk) }}
-          <button type="submit" name="appearance" value="{{ pk.footer.appearance.value }}">
+          <button type="submit" name="appearance" value="{{ pk.footer.appearance.value }}" data-pk-label-dark="{{ pk.footer.appearance.label_dark }}" data-pk-label-light="{{ pk.footer.appearance.label_light }}">
             {{ icon(pk, pk.footer.appearance.icon) }}
             <span class="pk-label">{{ pk.footer.appearance.label }}</span>
           </button>

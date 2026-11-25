@@ -169,10 +169,16 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
                 "label": texts["sidebar_expand" if collapsed else "sidebar_collapse"],
                 "icon": "sidebar-expand" if collapsed else "sidebar-collapse",
             },
+            # The switch names the action: the appearance it turns on. The server knows
+            # the shown appearance only from a stored choice and renders "system" like
+            # light; shell.js corrects label, symbol and value from prefers-color-scheme
+            # with the two labels it carries.
             "appearance": {
                 "value": "light" if dark else "dark",
                 "label": texts["appearance_light" if dark else "appearance_dark"],
                 "icon": "sun" if dark else "moon",
+                "label_dark": texts["appearance_dark"],
+                "label_light": texts["appearance_light"],
             },
         },
         "account": _account(doc, catalog, me, lang, texts),
