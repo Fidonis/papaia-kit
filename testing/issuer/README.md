@@ -53,8 +53,10 @@ start without it whenever it binds a non-loopback address, because it would
 otherwise advertise the unusable `http://0.0.0.0:8080` as `jwks_uri` and
 `token_endpoint`.
 
-CI builds the image (so the digest and hash pins are exercised) and lints the
-`Dockerfile` with hadolint (job `issuer-image`).
+CI builds the image (so the digest and hash pins are exercised), lints the
+`Dockerfile` with hadolint and checks the fixed Debian packages with
+`testing/image_packages.py` (job `issuer-image`; see [`../README.md`](../README.md),
+"Debian packages of the images").
 
 Without a container: `python testing/issuer/issuer.py --port 8080` (binds
 `127.0.0.1` and advertises that address).

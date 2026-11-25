@@ -7,6 +7,21 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Security
+
+- The three images (probe add-on, test issuer, test model) move to the current
+  digest of `python:3.12-slim` (Debian 13.8, fixed `zlib1g`
+  1:1.3.dfsg+really1.3.1-1+deb13u1, CVE-2026-85091) and install exactly
+  `libzstd1` 1.5.7+dfsg-1+deb13u1 from the Debian security archive
+  (CVE-2026-124851) until the base digest carries that fix.
+
+### Added
+
+- `testing/image_packages.py`: checks a built image against the minimum
+  versions of its fixed Debian packages; CI runs it after every image build.
+- CI job `probe-image`: hadolint, build and package check of the probe add-on
+  image.
+
 ## [0.1.0] - 2026-11-25
 
 First public release of the kit, published under the MIT license

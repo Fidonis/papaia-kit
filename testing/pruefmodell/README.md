@@ -142,6 +142,8 @@ The image pins its base image by digest and installs `pyyaml` from
 an unprivileged user and listens on `0.0.0.0:8080` and `0.0.0.0:8081` inside
 the container. Arguments after the image name replace the default
 `--script /app/scripts/sample.yaml`. `--record` needs a writable mount.
+CI builds the image, lints the `Dockerfile` with hadolint and checks the fixed
+Debian packages with `testing/image_packages.py` (job `test-model-image`).
 
 Without a container: `python testing/pruefmodell/pruefmodell.py --script
 testing/pruefmodell/scripts/sample.yaml` (binds `127.0.0.1:8080` and `:8081`).

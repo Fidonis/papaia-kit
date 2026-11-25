@@ -8,7 +8,7 @@ the reference for add-on authors. It holds synthetic test data only.
 |---|---|
 | `papaia-app.yaml` | Manifest: `exposes:` with the tool server `probe.notes` and the personal-area entry `probe.me`, and the declaration of the personal setting (`personal_settings:`, contract version 1) |
 | `docker-compose.yml` | One service `probe-mcp`, one volume `probe-data`, one network; nothing published on the host |
-| `Dockerfile` | Image of the server; build context is the repository root, dependencies pinned with hashes (`requirements.txt`) |
+| `Dockerfile` | Image of the server; build context is the repository root, dependencies pinned with hashes (`requirements.txt`); built, linted and checked for fixed Debian packages by the CI job `probe-image` |
 | `probe_mcp/` | The server (Python, standard library HTTP server plus the kit) |
 | `schemas/probe-export-1.json` | Schema of the exit export `papaia.probe-export/1` |
 | `testing/live_check.py` | Install in Docker, server suite, uninstall, residue check (`make probe-live`) |

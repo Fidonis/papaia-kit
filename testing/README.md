@@ -10,6 +10,29 @@ used at runtime.
 (`papaia-kit conformance server`) and other CI test stacks. It is never part
 of a product image; see [`issuer/README.md`](issuer/README.md).
 
+## Debian packages of the images
+
+The three images of the kit (`probe-addon/`, `issuer/`, `pruefmodell/`) build on
+`python:3.12-slim`, pinned by tag and digest. When the pinned digest still
+carries a Debian package with a HIGH or CRITICAL finding that has a fixed
+version, the final stage upgrades exactly that package to the fixed version
+from the Debian archive (apt signature checks on), with a comment naming the
+CVE; the step goes once the base digest carries the fix. No scanner exception
+is added for such a finding.
+
+`image_packages.py` checks a built image against the minimum versions
+(`MINIMUM`; currently `libzstd1` for CVE-2026-124851 and `zlib1g` for
+CVE-2026-85091). It starts the image once without network and compares with
+`dpkg --compare-versions` inside the image:
+
+```sh
+python3 -I testing/image_packages.py --image papaia-kit-test-issuer:ci [--platform linux/arm64]
+```
+
+Exit codes: 0 all at or above the minimum, 1 a package older or missing (or
+docker failed), 2 invalid arguments. CI runs it after each image build (jobs
+`issuer-image`, `test-model-image`, `probe-image`).
+
 ## Injection corpus
 
 `injection/` holds the shared corpus of injected instructions
