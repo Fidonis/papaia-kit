@@ -1040,6 +1040,12 @@ uv run --locked papaia-kit conformance server papaia-app.yaml --url http://127.0
   --calls conformance-calls.json --audit-file audit/server.jsonl --junit conformance-server.xml
 ```
 
+Every token is a person token with `sub` from `--subject` (default
+`kit-conformance-person`) and the claim `preferred_username` from `--username`
+(default: the value of `--subject`; 1 to 128 characters `[A-Za-z0-9._:@|+-]`).
+A server that maps the person to a backend user by name gets that name with
+`--username`, for example the user of its test instance.
+
 With `--record FILE --image-digest sha256:<digest>` the run is also written as
 the provider recording (request and response pairs, schema version, image
 digest, no credentials), but only when every check passed; otherwise a file

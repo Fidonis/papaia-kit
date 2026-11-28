@@ -1,10 +1,12 @@
 """Realm suite: clients with token exchange versus audiences (separation rule).
 
 A client with standard token exchange is never an audience of a resource
-server; the only exception is the chain holder ``papaia-data``, so the
-intersection of exchange clients and audiences is exactly ``{papaia-data}``
-(security 1.2, RE-01). Audiences come from ``oidc-audience-mapper`` on clients
-and client scopes and from client roles that reach a token through
+server. The named exceptions are the chain holder ``papaia-data`` and the core
+chat relay ``papaia-chat-relay`` (core ADR 0029, ``contract/names.md``), so the
+intersection of exchange clients and audiences is ``{papaia-data}``, plus
+``papaia-chat-relay`` where the core has set the relay up (security 1.2, RE-01).
+Audiences come from ``oidc-audience-mapper`` on clients and client scopes and
+from client roles that reach a token through
 ``oidc-audience-resolve-mapper``. The suite reads the realm from a realm export
 or, read-only, from the admin API, and never prints a value of the realm other
 than names of clients, client scopes, mappers, roles, policies and audiences.
@@ -47,6 +49,11 @@ REALM_CHECKS = (
 )
 
 CHAIN_HOLDER = "papaia-data"
+# The core chat relay: the chat token carries its audience and its client exchanges that
+# token for exactly one add-on audience (core ADR 0029). The second named exception to the
+# separation rule; optional, since only a core with the relay set up has it.
+CHAT_RELAY = "papaia-chat-relay"
+EXCHANGE_AUDIENCES = frozenset({CHAIN_HOLDER, CHAT_RELAY})
 CHAIN_HOLDER_ATTRIBUTE = "papaia.chain-holder"
 TOKEN_EXCHANGE_ATTRIBUTE = "standard.token.exchange.enabled"  # noqa: S105 - attribute name
 # Clients that are never an audience, with or without token exchange (security 1.2,
@@ -942,7 +949,7 @@ def _separation(realm: Realm, found: Mapping[str, Sequence[str]]) -> list[str]:
     problems = [
         f"exchange client {cid!r} is an audience: {'; '.join(found[cid])}"
         for cid in sorted(exchange & found.keys())
-        if cid != CHAIN_HOLDER
+        if cid not in EXCHANGE_AUDIENCES
     ]
     problems += [
         f"client {cid!r} holds token exchange; the module's only exchange client is "

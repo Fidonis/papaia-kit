@@ -104,6 +104,8 @@ from papaia_kit.conformance.model import (
 )
 from papaia_kit.conformance.realm import (
     CHAIN_HOLDER,
+    CHAT_RELAY,
+    EXCHANGE_AUDIENCES,
     NEVER_AUDIENCE,
     REALM_CHECKS,
     Fetch,
@@ -159,6 +161,8 @@ from papaia_kit.conformance.static import (
 __all__ = [
     "CARRIERS",
     "CHAIN_HOLDER",
+    "CHAT_RELAY",
+    "EXCHANGE_AUDIENCES",
     "DELEGATION_HOLDERS",
     "HALT_ACTIONS",
     "HANDOVER_CHECKS",

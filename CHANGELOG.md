@@ -48,7 +48,8 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   `exchange_scope`. The relay is the second named exception to the rule that a
   client with token exchange is never an audience, next to the chain holder
   `papaia-data`. The register names them and grants nothing
-  (`contract/names.md`).
+  (`contract/names.md`), and the `separation` check of the realm suite
+  accepts both exceptions.
 - The connection register is `papaia-connect`: audience and bearer-only
   client `papaia-connect`, exchange scope `aud-papaia-connect`, role
   `connect-admin` (part of `papaia-admin`), module prefix `connect` in

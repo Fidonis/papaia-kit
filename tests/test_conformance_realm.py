@@ -16,6 +16,8 @@ import pytest
 from papaia_kit.cli import main
 from papaia_kit.conformance import (
     CHAIN_HOLDER,
+    CHAT_RELAY,
+    EXCHANGE_AUDIENCES,
     REALM_CHECKS,
     RealmError,
     UrllibFetch,
@@ -110,6 +112,74 @@ def test_intersection_of_exchange_clients_and_audiences_is_the_chain_holder() ->
     assert any("audience resolve" in source for source in found["mcp-qdrant"])
     assert "flow-engine" not in found
     assert "librechat" not in exchange_clients(realm)
+
+
+def with_chat_relay() -> Export:
+    """The core chat relay as the core sets it up (core ADR 0029): the chat token carries
+    the relay's audience through a scope on ``librechat``, and the relay's client
+    exchanges for one add-on audience."""
+    document = base()
+    document["clientScopes"].append(
+        {
+            "name": "aud-papaia-chat-relay",
+            "protocol": "openid-connect",
+            "attributes": {"include.in.token.scope": "true"},
+            "protocolMappers": [
+                {
+                    "name": "audience papaia-chat-relay",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-audience-mapper",
+                    "config": {
+                        "included.client.audience": CHAT_RELAY,
+                        "access.token.claim": "true",
+                        "id.token.claim": "false",
+                    },
+                }
+            ],
+        }
+    )
+    client(document, "librechat")["defaultClientScopes"].append("aud-papaia-chat-relay")
+    relay = copy.deepcopy(client(document, "papaia-data"))
+    relay["clientId"] = CHAT_RELAY
+    relay["attributes"] = {TE: "true"}
+    relay["optionalClientScopes"] = ["aud-mcp-paperless"]
+    document["clients"].append(relay)
+    return document
+
+
+def test_the_chat_relay_is_the_second_named_exception() -> None:
+    document = with_chat_relay()
+    realm = realm_from_export(document)
+    assert exchange_clients(realm) & audiences(realm).keys() == {CHAIN_HOLDER, CHAT_RELAY}
+    assert {"papaia-data", "papaia-chat-relay"} == EXCHANGE_AUDIENCES
+    result = run(document)
+    assert result.ok, [c.failures for c in result.failed]
+
+
+def test_another_exchange_client_next_to_the_relay_still_fails() -> None:
+    document = with_chat_relay()
+    client(document, "librechat")["defaultClientScopes"].append("aud-papaia-studio-gateway")
+    document["clientScopes"].append(
+        {
+            "name": "aud-papaia-studio-gateway",
+            "protocol": "openid-connect",
+            "attributes": {"include.in.token.scope": "true"},
+            "protocolMappers": [
+                {
+                    "name": "audience papaia-studio-gateway",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-audience-mapper",
+                    "config": {
+                        "included.client.audience": "papaia-studio-gateway",
+                        "access.token.claim": "true",
+                        "id.token.claim": "false",
+                    },
+                }
+            ],
+        }
+    )
+    (message,) = failures(run(document), "separation")
+    assert "'papaia-studio-gateway'" in message
 
 
 # -- failing fixtures -------------------------------------------------------------
