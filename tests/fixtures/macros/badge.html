@@ -1,0 +1,14 @@
+{#- Calls that produce contract/patterns/examples/badge.<lang>.html, one macro per state. -#}
+{% import "pk/components.html" as pk with context %}
+{% macro tones() -%}
+<p class="pk-cluster">
+{{ pk.badge(L("Entwurf", "Draft"), tone="neutral") }}
+{{ pk.badge(L("Geplant", "Scheduled"), tone="info", symbol="info") }}
+{{ pk.badge(L("Erledigt", "Done"), tone="success", symbol="circle-check") }}
+{{ pk.badge(L("Wartet auf Bestätigung", "Awaiting confirmation"), tone="warning", symbol="warning") }}
+{{ pk.badge(L("Fehlgeschlagen", "Failed"), tone="error", symbol="circle-x") }}
+</p>
+{%- endmacro %}
+{% macro count() -%}
+<h3 id="pk-ex-count-tasks">{{ L("Meine Aufgaben", "My tasks") }} {{ pk.count(3) }}</h3>
+{%- endmacro %}

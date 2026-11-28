@@ -1,0 +1,45 @@
+# Probe add-on: one MCP server container with one named volume.
+#
+# Nothing is published on the host: the modules reach probe-mcp over the
+# add-on network that the core attaches them to. Uninstalling with
+# `docker compose down -v` removes the container, the network and the volume;
+# the add-on keeps no state anywhere else.
+services:
+  probe-mcp:
+    image: ${PROBE_MCP_IMAGE:-papaia-probe-mcp:0.1.0}
+    build:
+      # The image carries the kit from this repository, so the context is its root.
+      context: ..
+      dockerfile: probe-addon/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PROBE_ISSUER: ${PROBE_ISSUER:?set the issuer (iss) of the platform realm}
+      PROBE_JWKS_URL: ${PROBE_JWKS_URL:?set the JWKS URL of the platform realm}
+      PROBE_TRUST: ${PROBE_TRUST:-addon}
+      PROBE_AUDIT_SINK: ${PROBE_AUDIT_SINK:-ingest}
+      PROBE_EVENT_URL: ${PROBE_EVENT_URL:-}
+      PROBE_EVENT_SECRET_FILE: ${PROBE_EVENT_SECRET_FILE:-}
+    volumes:
+      - probe-data:/data
+      - ./papaia-app.yaml:/app/papaia-app.yaml:ro
+      - ${PROBE_SECURITY_DIR:-/run/papaia/security}:/run/papaia/security:ro
+    networks: [probe-net]
+    healthcheck:
+      test: ["CMD", "python", "-P", "-m", "probe_mcp", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    labels:
+      de.fidonis.module: probe
+      de.fidonis.role: mcp-server
+
+volumes:
+  probe-data:
+
+networks:
+  probe-net:
+    driver: bridge

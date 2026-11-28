@@ -1,0 +1,281 @@
+{
+  "format": "papaia.shell-input/1",
+  "module": {
+    "id": "flow",
+    "title": {
+      "de": "Flow",
+      "en": "Flow"
+    },
+    "icon": "flow"
+  },
+  "catalog": {
+    "format": "papaia.platform-services/1",
+    "generated_at": "2026-11-20T09:00:00Z",
+    "addon_api": 7,
+    "identity": {
+      "issuer": "https://auth.example.test/realms/papaia",
+      "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+      "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+    },
+    "services": [
+      {
+        "id": "chat",
+        "provider": "core:librechat",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Chat",
+          "en": "Chat"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "chat",
+            "title": {
+              "de": "Chat",
+              "en": "Chat"
+            },
+            "icon": "chat",
+            "order": 10,
+            "public_url": "https://chat.example.test/",
+            "visible_for_roles": [],
+            "opens_in": "new_tab"
+          }
+        ],
+        "content_hash": "sha256:50b0bfff49555b469c417b01486fc31388db3d88fcc31b445d72d5f294592e6c"
+      },
+      {
+        "id": "studio",
+        "provider": "papaia-studio",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Studio",
+          "en": "Studio"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "studio",
+            "title": {
+              "de": "Studio",
+              "en": "Studio"
+            },
+            "icon": "studio",
+            "order": 20,
+            "public_url": "https://studio.example.test/",
+            "visible_for_roles": [
+              "studio-member",
+              "studio-author",
+              "studio-reviewer",
+              "studio-admin"
+            ],
+            "opens_in": "same_tab"
+          }
+        ],
+        "content_hash": "sha256:0fcba8be13ce6f4859543eab39d2cb1b0f8d9a8a85a55759aff32bc69def99f2"
+      },
+      {
+        "id": "data",
+        "provider": "papaia-data",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Data",
+          "en": "Data"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "data",
+            "title": {
+              "de": "Data",
+              "en": "Data"
+            },
+            "icon": "data",
+            "order": 30,
+            "public_url": "https://data.example.test/",
+            "visible_for_roles": [
+              "data-member",
+              "data-author",
+              "data-reviewer",
+              "data-admin"
+            ],
+            "opens_in": "same_tab"
+          }
+        ],
+        "content_hash": "sha256:1676c62009677ae16f810c232f2e430e4d5466fde0986fd4ce671f636cfb0e38"
+      },
+      {
+        "id": "flow",
+        "provider": "papaia-flow",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Flow",
+          "en": "Flow"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "flow",
+            "title": {
+              "de": "Flow",
+              "en": "Flow"
+            },
+            "icon": "flow",
+            "order": 40,
+            "public_url": "https://flow.example.test/",
+            "visible_for_roles": [
+              "flow-member",
+              "flow-author",
+              "flow-reviewer",
+              "flow-admin"
+            ],
+            "opens_in": "same_tab"
+          }
+        ],
+        "content_hash": "sha256:825813ea76f63ffe6467efd0f39b017a258e42c1a1e98bc3f5165f616403a3af"
+      },
+      {
+        "id": "assistant",
+        "provider": "papaia-assistant",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Assistant",
+          "en": "Assistant"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "assistant",
+            "title": {
+              "de": "Assistant",
+              "en": "Assistant"
+            },
+            "icon": "assistant",
+            "order": 50,
+            "public_url": "https://assistant.example.test/",
+            "visible_for_roles": [
+              "assist-member",
+              "assist-admin"
+            ],
+            "opens_in": "same_tab"
+          }
+        ],
+        "content_hash": "sha256:3cd975189c8a6ce40a6768cac3aff025820b03b5cb5cf1f1ffd96f2f481b7441"
+      },
+      {
+        "id": "manager",
+        "provider": "papaia-manager",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Manager",
+          "en": "Manager"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "manager",
+            "title": {
+              "de": "Manager",
+              "en": "Manager"
+            },
+            "icon": "manager",
+            "order": 90,
+            "public_url": "https://manager.example.test/",
+            "visible_for_roles": [
+              "papaia-admin",
+              "papaia-operator",
+              "papaia-auditor"
+            ],
+            "opens_in": "same_tab"
+          }
+        ],
+        "content_hash": "sha256:cd1682049b1351b26b6a574b79cf9191b02edabc18b42d557817c0337b5a26d9"
+      }
+    ],
+    "models": [],
+    "branding": {
+      "name": "Musterfirma",
+      "suffix": "Testinstallation",
+      "logo_sha256": "b5f666abb822cbc4e68ee26010009e304d7a6b8796760edfd7ab9b17fc3a6891",
+      "contact": {
+        "name": "IT-Service Musterfirma",
+        "mail": "it-service@musterfirma.example"
+      }
+    }
+  },
+  "person": {
+    "display_name": "Anna Beispiel",
+    "roles": [
+      "studio-member",
+      "studio-author",
+      "data-member",
+      "flow-member",
+      "flow-author",
+      "assist-member",
+      "papaia-auditor",
+      "user"
+    ]
+  },
+  "locale": "de",
+  "theme": "light",
+  "sidebar": "pinned",
+  "csrf_token": "csrf-reference-input-0001",
+  "page": {
+    "title": "Meine Aufgaben",
+    "back": {
+      "module": "studio",
+      "href": "https://studio.example.test/tasks"
+    },
+    "primary_action": {
+      "label": "Aufgabe anlegen",
+      "href": "/tasks/new"
+    }
+  },
+  "nav": {
+    "current": "/tasks",
+    "groups": [
+      {
+        "label": "Arbeiten",
+        "items": [
+          {
+            "label": "Meine Aufgaben",
+            "href": "/tasks"
+          },
+          {
+            "label": "Abläufe",
+            "href": "/workflows"
+          }
+        ]
+      }
+    ]
+  }
+}

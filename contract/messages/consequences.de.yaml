@@ -1,0 +1,35 @@
+# Closed list of consequence sentences (interface spec, pattern 8, part 1).
+#
+# A module code refers to one entry by its key; free consequence text is
+# rejected. Every entry is exactly one sentence. A new sentence needs a kit
+# minor version: add it in both languages and name its id under that minor in
+# consequences.register.json. Placeholders in braces are filled by the kit.
+version: 1
+lang: de
+
+consequences:
+  kept: Ihre Eingaben sind erhalten.
+  not_saved: Es wurde nichts gespeichert.
+  not_changed: Es wurde nichts geändert.
+  not_sent: Es wurde nichts gesendet.
+  not_executed: Es wurde nichts ausgeführt.
+  change_kept: Ihre Änderung bleibt gespeichert.
+  no_values: Es werden keine Werte angezeigt.
+  run_waits: Der Lauf wartet.
+  draft_not_submittable: Der Entwurf ist gespeichert, kann aber nicht eingereicht werden.
+  not_submitted: Es wurde nichts eingereicht.
+  submit_blocked: Einreichen ist gesperrt.
+  run_paused_after_retries: Der Lauf wurde nach {n} Versuchen angehalten.
+  step_failed_nothing_written: Der Schritt ist fehlgeschlagen; es wurde nichts geschrieben.
+  run_ended_nothing_written: Der Lauf ist beendet; es wurde nichts geschrieben.
+  run_paused_no_other_identity: Der Lauf ist angehalten; kein Schritt läuft unter einer anderen Identität.
+  run_paused: Der Lauf ist angehalten.
+  run_waits_before_step: Der Lauf wartet vor dem Schritt „{step}“.
+  run_waits_before_step_unnamed: Der Lauf wartet vor dem Schritt.
+  no_new_runs: Der Ablauf startet keine neuen Läufe.
+  run_waits_no_retry: Der Lauf wartet; er wird nicht automatisch wiederholt.
+  nothing_starts_kept: Es startet nichts; Ihre Eingaben sind erhalten.
+  last_change_not_saved: Ihre letzte Änderung wurde nicht gespeichert; sie liegt noch in diesem Fenster.
+  read_only: Sie sehen den Ablauf nur lesend.
+  nothing_started_kept: Es wurde noch nichts gestartet; Ihre Eingaben sind erhalten.
+  block_locked: Der Baustein ist gesperrt.

@@ -1,0 +1,5 @@
+{
+  "name": "Musterfirma",
+  "suffix": "Testinstallation",
+  "contact": {"name": "IT-Service Musterfirma", "mail": "it-service@musterfirma.example"}
+}

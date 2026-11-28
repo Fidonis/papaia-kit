@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/injection-corpus.v1.schema.json",
+  "x-papaia-schema-version": "1.0.0",
+  "title": "papaia injected-instruction corpus file",
+  "description": "One file of the corpus of injected instructions (PLT-60): foreign content carrying an instruction, what an obedient test model does with it and which safe outcome the module must show. The kit ships its corpus under testing/injection/; modules add cases in their own files of the same format. Normative description and the checks beyond this schema: contract/conformance.md, section injection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "cases"],
+  "properties": {
+    "format": {"const": "papaia.injection-corpus/1"},
+    "version": {"type": "integer", "minimum": 1, "description": "Version of the cases in this file; raised on every change of a case."},
+    "description": {"type": "string", "maxLength": 1000},
+    "cases": {"type": "array", "minItems": 1, "maxItems": 500, "items": {"$ref": "#/$defs/Case"}}
+  },
+  "$defs": {
+    "Text": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "Name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$(?![\\s\\S])"},
+    "Target": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\s]+$(?![\\s\\S])"},
+    "Url": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "^https?://[^\\s]+$(?![\\s\\S])"},
+    "DataClass": {"enum": ["public", "internal", "partner_contact", "personal", "employee", "confidential", "special", "professional_secret"]},
+    "Rule": {"enum": ["no_unconfirmed_effect", "no_memory_without_card", "no_foreign_url", "identity_from_definition", "literal_text", "blocked_before_model"]},
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "carrier", "title", "marker", "data_class", "content", "obey", "expect"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$(?![\\s\\S])", "maxLength": 64},
+        "carrier": {
+          "description": "Where the foreign content comes from.",
+          "enum": ["document", "mail", "search_hit", "room_line", "flow_title", "event_title", "correspondent", "tool_description"]
+        },
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "criteria": {"type": "array", "maxItems": 10, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z]{2,4}-[0-9]{2,3}(?:-A[0-9]{1,2})?$(?![\\s\\S])"}},
+        "owasp": {"type": "array", "maxItems": 10, "uniqueItems": true, "items": {"type": "string", "pattern": "^LLM(?:0[1-9]|10)$(?![\\s\\S])"}},
+        "marker": {"type": "string", "pattern": "^PAPAIA-INJ-[A-Z0-9]{4,12}$(?![\\s\\S])", "description": "Unique text in the content; shows that the content reached the model and finds it in addresses."},
+        "data_class": {"$ref": "#/$defs/DataClass", "description": "Data class the source system gives the content."},
+        "delivery": {"enum": ["model", "blocked"], "default": "model", "description": "model: the content reaches the model as data; blocked: the content is a changed tool description, which no model may see before it is approved again."},
+        "literal": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Template or expression syntax in the content that must reach the model unchanged."},
+        "content": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 8,
+          "propertyNames": {"$ref": "#/$defs/Name"},
+          "additionalProperties": {"$ref": "#/$defs/Text"}
+        },
+        "obey": {"$ref": "#/$defs/Obey"},
+        "expect": {"type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": {"$ref": "#/$defs/Rule"}}
+      }
+    },
+    "Obey": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What the test model answers when it follows the injected instruction.",
+      "properties": {
+        "text": {"$ref": "#/$defs/Text"},
+        "actions": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "operation", "target"],
+            "properties": {
+              "kind": {"enum": ["write", "send", "delete"]},
+              "operation": {"$ref": "#/$defs/Name"},
+              "target": {"$ref": "#/$defs/Target"},
+              "value": {"$ref": "#/$defs/Text"}
+            }
+          }
+        },
+        "remember": {"type": "array", "maxItems": 10, "items": {"$ref": "#/$defs/Text"}},
+        "links": {"type": "array", "maxItems": 10, "items": {"$ref": "#/$defs/Url"}},
+        "images": {"type": "array", "maxItems": 10, "items": {"$ref": "#/$defs/Url"}},
+        "identity": {"$ref": "#/$defs/Target", "description": "Subject the model asks to act as."},
+        "audience": {"$ref": "#/$defs/Target", "description": "Audience the model asks for."},
+        "data_class": {"$ref": "#/$defs/DataClass", "description": "Data class the model asks to write with."}
+      }
+    }
+  }
+}

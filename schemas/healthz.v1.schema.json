@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/healthz.v1.schema.json",
+  "x-papaia-schema-version": "1.0.0",
+  "title": "papaia module health response",
+  "description": "Body of GET /healthz of every module, served without sign-in. It carries the state only: no versions, no service names, no reasons. Normative description: contract/exposes.md, section Health.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status"],
+  "properties": {
+    "status": {"enum": ["ok", "degraded", "down"]}
+  }
+}

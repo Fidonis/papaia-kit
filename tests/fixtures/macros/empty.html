@@ -1,0 +1,5 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.empty(L("Hier erscheinen Ihre Berichte, sobald Sie einen anlegen.", "Your reports appear here as soon as you create one."),
+            action={"label": L("Bericht anlegen", "Create report"), "href": "new"}) }}
+{%- endmacro %}

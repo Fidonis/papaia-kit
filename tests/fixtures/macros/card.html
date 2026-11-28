@@ -1,0 +1,22 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{% call pk.card(L("Vertrieb", "Sales"), "pk-ex-card-sales",
+                action={"label": L("Gruppe öffnen", "Open group"), "href": "/groups/sales"},
+                foot=L("12 Mitglieder · Leitung: Anna Berger", "12 members · Lead: Anna Berger")) -%}
+<p>{{ L("Angebote und Kundenkontakte der Region Süd.", "Offers and customer contacts of the southern region.") }}</p>
+{%- endcall %}
+{%- endmacro %}
+{% macro linked() -%}
+{% set foot %}{{ L("Gemerkt am", "Remembered on") }} {{ pk.datetime("2026-03-07T14:05:00+01:00", kind="log", time_zone="Europe/Berlin") }}{% endset %}
+{% call pk.card(L("Ansprechpartner Firma Huber", "Contact at Huber Ltd"), "pk-ex-card-memory", href="/memory/42", foot=foot) -%}
+<p>{{ L("Herr Huber bevorzugt Termine am Vormittag.", "Mr Huber prefers appointments in the morning.") }}</p>
+{%- endcall %}
+{%- endmacro %}
+{% macro unavailable() -%}
+{{ pk.card("Paperless", "pk-ex-card-paperless", unavailable=true) }}
+{%- endmacro %}
+{% macro highlight() -%}
+{% set foot %}{{ L("Fällig", "Due") }} {{ pk.datetime("2026-03-07T14:05:00+01:00", kind="due", time_zone="Europe/Berlin") }}{% endset %}
+{{ pk.card(L("Rechnung Y prüfen", "Check invoice Y"), "pk-ex-card-reminder", highlight=true,
+           action={"label": L("Erledigt", "Done")}, foot=foot) }}
+{%- endmacro %}

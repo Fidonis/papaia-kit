@@ -1,0 +1,589 @@
+/*
+ * Shell of every module (contract/shell/shell.md, interface spec 2.1-2.3).
+ * Values only through var(--pk-*) from tokens.css; the breakpoint 1024px is
+ * written out because custom properties do not work in media queries.
+ */
+
+.pk-body {
+  margin: 0;
+  background: var(--pk-color-surface-page);
+  color: var(--pk-color-text);
+  font-family: var(--pk-font-body);
+  font-size: var(--pk-text-base);
+  line-height: var(--pk-text-base-line-height);
+}
+
+.pk-body :focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: var(--pk-focus-ring-offset);
+  border-radius: var(--pk-focus-ring-radius);
+}
+
+.pk-icon {
+  width: var(--pk-space-5);
+  height: var(--pk-space-5);
+  flex: none;
+}
+
+/* Break instead of cutting off (UXB-P06): hyphenate first (lang of the page), break
+ * anywhere only where no hyphenation point fits. */
+.pk-brand-text,
+.pk-label,
+.pk-page-heading,
+.pk-breadcrumb {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.pk-skip {
+  position: absolute;
+  top: var(--pk-space-2);
+  left: var(--pk-space-2);
+  z-index: 100;
+  padding: var(--pk-space-2) var(--pk-space-4);
+  background: var(--pk-color-surface-raised);
+  color: var(--pk-color-secondary);
+  border-radius: var(--pk-radius-btn);
+  transform: translateY(-200%);
+}
+
+.pk-skip:focus {
+  transform: none;
+}
+
+/* --- frame ------------------------------------------------------------------- */
+
+.pk-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.pk-sidebar {
+  display: none;
+  flex-direction: column;
+  width: var(--pk-sidebar-w);
+  box-sizing: border-box;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--pk-color-surface-raised);
+  border-right: 1px solid var(--pk-color-border);
+}
+
+.pk-content {
+  min-width: 0;
+}
+
+/* --- brand --------------------------------------------------------------------- */
+
+.pk-brand {
+  padding: var(--pk-space-5);
+  border-bottom: 1px solid var(--pk-color-border);
+}
+
+.pk-brand a {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  color: var(--pk-color-text);
+  text-decoration: none;
+}
+
+.pk-brand-logo {
+  height: var(--pk-space-8);
+  width: auto;
+}
+
+.pk-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pk-brand-name {
+  font-family: var(--pk-font-brand);
+  font-weight: 800;
+  font-size: var(--pk-text-base);
+}
+
+.pk-brand-suffix {
+  font-size: var(--pk-text-xs);
+  line-height: var(--pk-text-xs-line-height);
+  color: var(--pk-color-text-muted);
+}
+
+/* --- switcher and rows ------------------------------------------------------------ */
+
+.pk-switcher {
+  padding: var(--pk-space-2) var(--pk-space-3);
+  border-bottom: 1px solid var(--pk-color-border);
+}
+
+.pk-switcher > summary,
+div.pk-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  box-sizing: border-box;
+  width: 14.5rem;
+  min-height: var(--pk-space-10);
+  padding: var(--pk-space-2-5) var(--pk-space-3);
+  border-radius: var(--pk-radius-btn);
+  font-weight: 600;
+}
+
+.pk-switcher > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.pk-switcher > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pk-switcher > summary:hover {
+  background: var(--pk-color-border);
+}
+
+.pk-switcher [data-pk-chevron] {
+  margin-left: auto;
+  transition: transform var(--pk-duration-base);
+}
+
+.pk-switcher[open] [data-pk-chevron] {
+  transform: rotate(180deg);
+}
+
+.pk-switcher ul,
+.pk-nav ul,
+.pk-account ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pk-switcher ul,
+.pk-nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-0-5);
+}
+
+.pk-switcher ul {
+  padding-top: var(--pk-space-1);
+}
+
+.pk-switcher a,
+.pk-nav a,
+.pk-footer button,
+.pk-account a,
+.pk-account summary {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--pk-space-2-5) var(--pk-space-3);
+  border: 0;
+  border-radius: var(--pk-radius-btn);
+  background: none;
+  color: var(--pk-color-text);
+  font: inherit;
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pk-switcher a:hover,
+.pk-nav a:hover,
+.pk-footer button:hover,
+.pk-account a:hover,
+.pk-account summary:hover {
+  background: var(--pk-color-border);
+}
+
+.pk-switcher a[aria-current="page"],
+.pk-nav a[aria-current="page"] {
+  background: var(--pk-color-nav-active-bg);
+  color: var(--pk-color-secondary);
+  font-weight: 600;
+}
+
+.pk-switcher [data-pk-current-mark] {
+  margin-left: auto;
+}
+
+/* --- nav ------------------------------------------------------------------------- */
+
+.pk-nav {
+  flex: 1 0 auto;
+  padding: var(--pk-space-4) var(--pk-space-3);
+}
+
+.pk-nav a .pk-icon {
+  margin-left: auto;
+}
+
+.pk-nav-group {
+  margin: var(--pk-space-4) 0 var(--pk-space-1);
+  padding: 0 var(--pk-space-3);
+  font-size: var(--pk-text-xs);
+  line-height: var(--pk-text-xs-line-height);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--pk-color-text-muted);
+}
+
+/* --- footer and account menu ---------------------------------------------------------- */
+
+.pk-footer {
+  padding: var(--pk-space-3);
+  border-top: 1px solid var(--pk-color-border);
+}
+
+.pk-footer form {
+  margin: 0;
+}
+
+.pk-account {
+  position: relative;
+}
+
+.pk-account summary {
+  list-style: none;
+}
+
+.pk-account summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The menu opens upwards, above the footer. */
+.pk-account > ul {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  padding: var(--pk-space-1);
+  background: var(--pk-color-surface-raised);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  box-shadow: var(--pk-shadow-peek);
+}
+
+.pk-language > ul {
+  padding-left: var(--pk-space-4);
+}
+
+.pk-account button[aria-current="true"] {
+  font-weight: 600;
+  color: var(--pk-color-secondary);
+}
+
+.pk-drawer-close {
+  display: none;
+}
+
+/* --- page header, notice, main, toasts ---------------------------------------------- */
+
+.pk-page-header {
+  padding: var(--pk-space-4);
+  background: var(--pk-color-surface-raised);
+  border-bottom: 1px solid var(--pk-color-border);
+}
+
+.pk-page-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--pk-space-4);
+  max-width: var(--pk-content-max);
+}
+
+/* Where the heading would get less than 15rem next to the menu button, it moves
+ * onto its own row instead of breaking its words. */
+.pk-page-heading {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.pk-page-header h1 {
+  margin: 0;
+  font-family: var(--pk-font-brand);
+  font-weight: 700;
+  font-size: var(--pk-text-2xl);
+  line-height: var(--pk-text-2xl-line-height);
+}
+
+.pk-menu-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pk-space-2);
+  padding: var(--pk-space-2);
+  border-radius: var(--pk-radius-btn);
+  color: var(--pk-color-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The menu button is not one of the breaking elements of UXB-P06: one line. */
+.pk-menu-button .pk-label {
+  hyphens: manual;
+  overflow-wrap: normal;
+}
+
+.pk-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pk-space-2);
+  margin: 0 0 var(--pk-space-1);
+  padding: 0;
+  list-style: none;
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-breadcrumb a {
+  color: var(--pk-color-secondary);
+}
+
+.pk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pk-space-2);
+}
+
+.pk-actions:empty {
+  display: none;
+}
+
+.pk-btn[data-pk-variant="primary"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--pk-space-10);
+  box-sizing: border-box;
+  padding: var(--pk-space-2) var(--pk-space-4);
+  border-radius: var(--pk-radius-btn);
+  background: var(--pk-color-primary);
+  color: var(--pk-color-on-primary);
+  font-size: var(--pk-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pk-notice {
+  padding: var(--pk-space-4);
+}
+
+/* Same look as the inline alert .pk-alert (patterns): symbol in the state colour,
+ * tinted surface, accent bar at the start. */
+.pk-notice p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pk-space-3);
+  margin: 0;
+  padding: var(--pk-space-3) var(--pk-space-4);
+  border: 1px solid var(--pk-color-border);
+  border-inline-start-width: var(--pk-space-1);
+  border-radius: var(--pk-radius-box);
+  color: var(--pk-color-text);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+}
+
+.pk-notice p + p {
+  margin-block-start: var(--pk-space-2);
+}
+
+.pk-notice [data-pk-level="info"] {
+  background: var(--pk-color-info-subtle);
+  border-color: var(--pk-color-info);
+}
+
+.pk-notice [data-pk-level="warning"] {
+  background: var(--pk-color-warning-subtle);
+  border-color: var(--pk-color-warning);
+}
+
+.pk-notice [data-pk-level="info"] .pk-icon {
+  color: var(--pk-color-info);
+}
+
+.pk-notice [data-pk-level="warning"] .pk-icon {
+  color: var(--pk-color-warning);
+}
+
+#pk-main {
+  box-sizing: border-box;
+  max-width: var(--pk-content-max);
+  padding: var(--pk-space-4);
+}
+
+#pk-main:focus {
+  outline: none;
+}
+
+#pk-toasts {
+  position: fixed;
+  right: var(--pk-space-4);
+  bottom: var(--pk-space-4);
+  left: var(--pk-space-4);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+  pointer-events: none;
+}
+
+#pk-toasts > * {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+}
+
+#pk-toasts > * > * {
+  pointer-events: auto;
+}
+
+/* --- below 1024px: drawer ---------------------------------------------------------- */
+
+@media (max-width: 1023.98px) {
+  /* Without script the menu button is a link to #pk-sidebar (UXB-P19). */
+  #pk-sidebar:target,
+  .pk-shell[data-pk-drawer="open"] .pk-sidebar {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    box-shadow: var(--pk-shadow-peek);
+  }
+
+  #pk-sidebar:target .pk-drawer-close,
+  .pk-shell[data-pk-drawer="open"] .pk-drawer-close {
+    display: block;
+    margin: var(--pk-space-3);
+    color: var(--pk-color-secondary);
+  }
+}
+
+/* --- from 1024px: pinned sidebar or rail -------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .pk-shell {
+    grid-template-columns: var(--pk-sidebar-w) minmax(0, 1fr);
+    transition: grid-template-columns var(--pk-duration-base);
+  }
+
+  /* The sidebar is sticky and as tall as the viewport; the first column carries its surface
+   * and border down to the end of the page, also where the page is longer than the screen. */
+  .pk-shell::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+    background: var(--pk-color-surface-raised);
+    border-right: 1px solid var(--pk-color-border);
+  }
+
+  .pk-sidebar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pk-content {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .pk-menu-button {
+    display: none;
+  }
+
+  .pk-page-header {
+    padding: var(--pk-space-5) var(--pk-space-8);
+  }
+
+  .pk-notice {
+    padding: var(--pk-space-6) var(--pk-space-8) 0;
+  }
+
+  #pk-main {
+    padding: var(--pk-space-6) var(--pk-space-8);
+  }
+
+  #pk-toasts {
+    left: auto;
+    bottom: auto;
+    top: calc(var(--pk-page-header-height, var(--pk-space-24)) + var(--pk-space-4));
+    width: 28rem;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] {
+    grid-template-columns: var(--pk-sidebar-rail) minmax(0, 1fr);
+  }
+
+  /* The rail keeps every accessible name; labels are hidden only visually. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar {
+    width: var(--pk-sidebar-rail);
+    overflow-x: hidden;
+    z-index: 40;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-label,
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-brand-text,
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav-group {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) > *,
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) summary {
+    width: auto;
+  }
+
+  /* Hover and keyboard focus open the rail as an overlay. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:is(:hover, :focus-within) {
+    width: var(--pk-sidebar-w);
+    box-shadow: var(--pk-shadow-peek);
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-switcher[open] > ul {
+    position: absolute;
+    left: var(--pk-sidebar-rail);
+    min-width: 14.5rem;
+    background: var(--pk-color-surface-raised);
+    border-radius: var(--pk-radius-box);
+    box-shadow: var(--pk-shadow-peek);
+  }
+}
+
+/* The page header sticks only when there is room for it (UXB-P07). */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .pk-page-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  html:has(.pk-page-header) {
+    scroll-padding-top: var(--pk-page-header-height, var(--pk-space-24));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-body *,
+  .pk-body *::before,
+  .pk-body *::after {
+    transition-duration: 0.01s !important;
+    animation-duration: 0.01s !important;
+  }
+}

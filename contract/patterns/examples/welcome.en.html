@@ -1,0 +1,48 @@
+<!-- Welcome (interface spec 2.6, 3.5): card with progress, title, text, "Next" and "Skip" -->
+<!-- as forms posting to the module; the three steps of the landing page. -->
+<section data-pk-example="step_1">
+  <section class="pk-welcome" aria-labelledby="pk-ex-welcome-1" data-pk-welcome-step="1">
+    <p class="pk-welcome-progress">Welcome · Step 1 of 3</p>
+    <h2 id="pk-ex-welcome-1">These are your modules</h2>
+    <p>Each tile opens a module. The switcher is at the top left of every page.</p>
+    <div class="pk-welcome-actions">
+      <form method="post" action="/welcome/next"><input type="hidden" name="pk_csrf" value=""><input type="hidden" name="step" value="1"><button type="submit" class="pk-btn" data-pk-variant="primary">Next</button></form>
+      <form method="post" action="/welcome/skip"><input type="hidden" name="pk_csrf" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost">Skip</button></form>
+    </div>
+  </section>
+</section>
+<section data-pk-example="step_2">
+  <section class="pk-welcome" aria-labelledby="pk-ex-welcome-2" data-pk-welcome-step="2">
+    <p class="pk-welcome-progress">Welcome · Step 2 of 3</p>
+    <h2 id="pk-ex-welcome-2">Here you find your tasks</h2>
+    <p>Tasks from Flow, Data and Studio are in one list, sorted by due date.</p>
+    <div class="pk-welcome-actions">
+      <form method="post" action="/welcome/next"><input type="hidden" name="pk_csrf" value=""><input type="hidden" name="step" value="2"><button type="submit" class="pk-btn" data-pk-variant="primary">Next</button></form>
+      <form method="post" action="/welcome/skip"><input type="hidden" name="pk_csrf" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost">Skip</button></form>
+    </div>
+  </section>
+</section>
+<section data-pk-example="step_3">
+  <section class="pk-welcome" aria-labelledby="pk-ex-welcome-3" data-pk-welcome-step="3">
+    <p class="pk-welcome-progress">Welcome · Step 3 of 3</p>
+    <h2 id="pk-ex-welcome-3">Here you set language and notifications</h2>
+    <p>The settings are in the account menu at the bottom left.</p>
+    <div class="pk-welcome-actions">
+      <form method="post" action="/welcome/next"><input type="hidden" name="pk_csrf" value=""><input type="hidden" name="step" value="3"><button type="submit" class="pk-btn" data-pk-variant="primary">Next</button></form>
+      <form method="post" action="/welcome/skip"><input type="hidden" name="pk_csrf" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost">Skip</button></form>
+    </div>
+  </section>
+</section>
+<!-- The block of the current step carries data-pk-welcome-target: the head of a section with the secondary bar at its heading; a focus ring on keyboard focus only, no permanent outline. -->
+<section data-pk-example="target">
+  <section aria-labelledby="pk-ex-welcome-target" data-pk-welcome-target tabindex="-1">
+    <div class="pk-section-head">
+      <h2 id="pk-ex-welcome-target">Modules</h2>
+    </div>
+    <p>Flow, Studio, Data and Assistant.</p>
+  </section>
+</section>
+<!-- Help page: start the welcome again. -->
+<section data-pk-example="restart">
+  <form method="post" action="/help/welcome"><input type="hidden" name="pk_csrf" value=""><button type="submit" class="pk-btn" data-pk-variant="secondary">Show the welcome again</button></form>
+</section>

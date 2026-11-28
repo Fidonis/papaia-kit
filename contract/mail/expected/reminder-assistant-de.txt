@@ -1,0 +1,9 @@
+Aus Assistant
+
+Rechnung Y prüfen
+
+Öffnen: https://assistant.example.test/reminders/7f3c
+
+Musterfirma
+Sie erhalten diese Mail aus Assistant, weil Sie Benachrichtigungen per Mail erhalten.
+Benachrichtigungen in Mein Bereich ändern: https://me.example.test/notifications

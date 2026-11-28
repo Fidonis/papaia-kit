@@ -1,0 +1,4 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.toasts([{"tone": "success"}]) }}
+{%- endmacro %}

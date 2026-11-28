@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/task-item.v1.schema.json",
+  "x-papaia-schema-version": "1.0.0",
+  "title": "papaia task item",
+  "description": "One entry of the list 'Meine Aufgaben' (papaia.task-item/1): which module owns the task, its id there, its title, when it is due and where to open it. An item carries no content beyond the title: no run input, no form data, no step output and no way to decide. The root is one item; #/$defs/list is the body of GET /api/v1/me/tasks, #/$defs/summary the body of GET /api/v1/me/tasks/summary. Normative description: contract/tasks.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "source", "kind", "title", "href", "due_at"],
+  "properties": {
+    "format": {"const": "papaia.task-item/1"},
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,200}$(?!\\n)",
+      "description": "Stable within the source, for example flow:run:42:run_approval."
+    },
+    "source": {"$ref": "#/$defs/Source"},
+    "kind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$(?!\\n)",
+      "description": "Kind of task within the source, for example run_approval or release_slot."
+    },
+    "title": {"$ref": "#/$defs/Text"},
+    "subject": {
+      "oneOf": [{"$ref": "#/$defs/Label"}, {"type": "null"}],
+      "description": "Name of the object the task belongs to (workflow, app, key figure); a name, never content."
+    },
+    "folder": {
+      "oneOf": [{"$ref": "#/$defs/Label"}, {"type": "null"}],
+      "description": "Folder or area of the object inside the source."
+    },
+    "href": {
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^/(?!/)[A-Za-z0-9._~%/-]*(\\?[A-Za-z0-9._~%=&-]*)?$(?!\\n)",
+      "description": "Target address: a path in the user interface of the source, relative to its public address. Never a URL and never protocol-relative."
+    },
+    "open_in": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module", "target", "id"],
+      "description": "User interface target of another module that opens the task (oberflaeche 2.5), for example a Studio app.",
+      "properties": {
+        "module": {"$ref": "#/$defs/Source"},
+        "target": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$(?!\\n)"},
+        "id": {"$ref": "#/$defs/RefValue"}
+      }
+    },
+    "app_ref": {
+      "oneOf": [{"$ref": "#/$defs/RefValue"}, {"type": "null"}],
+      "description": "Studio app that serves as form or approval step."
+    },
+    "created_at": {"oneOf": [{"$ref": "#/$defs/Timestamp"}, {"type": "null"}]},
+    "due_at": {"oneOf": [{"$ref": "#/$defs/Timestamp"}, {"type": "null"}]},
+    "risk_level": {"oneOf": [{"enum": ["G", "T", "H", "K"]}, {"type": "null"}]},
+    "ref": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,31}$(?!\\n)"},
+      "additionalProperties": {
+        "oneOf": [{"$ref": "#/$defs/RefValue"}, {"type": "integer", "minimum": 0}]
+      },
+      "description": "Ids the source needs to find the object again; ids only, never content."
+    },
+    "decide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "max_age_s", "one_click"],
+      "description": "Where the task is decided and how fresh the sign-in must be. A task is never decided from the list.",
+      "properties": {
+        "where": {"$ref": "#/$defs/Source"},
+        "max_age_s": {"type": "integer", "minimum": 0, "maximum": 86400},
+        "one_click": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "Source": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$(?!\\n)",
+      "description": "Module that owns the task: flow, data or studio."
+    },
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["de", "en"],
+      "properties": {
+        "de": {"$ref": "#/$defs/Line"},
+        "en": {"$ref": "#/$defs/Line"}
+      }
+    },
+    "Line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)",
+      "description": "One line of text without control characters."
+    },
+    "Label": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$(?!\\n)"
+    },
+    "RefValue": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$(?!\\n)"
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$(?!\\n)",
+      "description": "RFC 3339 with an explicit offset."
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "tasks"],
+      "description": "Body of GET /api/v1/me/tasks: the open tasks of the calling person in this source.",
+      "properties": {
+        "format": {"const": "papaia.task-item/1"},
+        "tasks": {"type": "array", "maxItems": 2000, "items": {"$ref": "#"}}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["open", "overdue", "revision"],
+      "description": "Body of GET /api/v1/me/tasks/summary: the counts of the calling person in this source. revision changes whenever the list changes.",
+      "properties": {
+        "open": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "overdue": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "revision": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$(?!\\n)"}
+      }
+    }
+  }
+}

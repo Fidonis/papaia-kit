@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "papaia.probe-export/1",
+  "description": "Exit export of the probe add-on: the notes and the setting of one person.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "module", "generated_at", "notes", "settings"],
+  "properties": {
+    "format": {"const": "papaia.probe-export/1"},
+    "module": {"type": "string", "pattern": "^probe(-[a-z][a-z0-9]{1,15})?$"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["note_id", "text"],
+        "properties": {
+          "note_id": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
+          "text": {"type": "string", "maxLength": 2000}
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["announce_deletions"],
+      "properties": {"announce_deletions": {"type": "boolean"}}
+    }
+  }
+}

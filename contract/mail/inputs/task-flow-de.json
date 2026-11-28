@@ -1,0 +1,9 @@
+{
+  "lang": "de",
+  "kind": "task",
+  "title": "Urlaubsantrag Cem",
+  "module": "Flow",
+  "installation": "Musterfirma",
+  "object_url": "https://flow.example.test/tasks/41",
+  "notifications_url": "https://me.example.test/notifications"
+}

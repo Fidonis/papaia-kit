@@ -1,0 +1,107 @@
+{#- Composed reference pages (contract/specimen.md, section "Composed reference pages"): what a
+    real page of a module looks like, built only from the macros of pk/components.html with
+    synthetic data. Rendered with pk_lang and pk_csrf in the context
+    (papaia_kit.ui.composed.composed_body); t holds the texts, d the data of one language. -#}
+{%- import "pk/components.html" as pk with context -%}
+
+{%- macro overview(t, d) -%}
+{% call pk.section(t.modules, "ov-modules", description=t.modules_text) %}
+{{ pk.tiles(d.tiles) }}
+{% endcall %}
+{% call pk.section(t.tasks, "ov-tasks", count=d.tasks | length, action={"label": t.all_tasks, "href": "/tasks"}) %}
+{% call pk.list(t.tasks) %}
+{% for task in d.tasks %}
+{% set due %}{{ t.due }} {{ pk.datetime(task.due, "due", d.time_zone) }}{% endset %}
+{{ pk.list_row(task.title, href=task.href, symbol="clock", meta=due) }}
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% call pk.section(t.groups, "ov-groups") %}
+{% call pk.grid() %}
+{% for group in d.groups %}
+{% call pk.card(group.name, "ov-group-" ~ loop.index, href=group.href) %}
+{{ pk.dl([(t.members, group.members), (t.open_tasks, group.open)]) }}
+{% endcall %}
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{%- endmacro -%}
+
+{%- macro settings(t, d) -%}
+{{ pk.error_summary([{"id": "set-mail", "label": t.mail}]) }}
+{% call pk.form(action="/settings") %}
+<fieldset>
+<legend>{{ t.notify }}</legend>
+{{ pk.field("email", "mail", t.mail, id="set-mail", value=d.mail, error=t.mail_error, required=true, autocomplete="email") }}
+{{ pk.field("checkbox_group", "channels", t.channels, id="set-channels", options=d.channels, value=["mail"], hint=t.channels_hint) }}
+</fieldset>
+<fieldset>
+<legend>{{ t.display }}</legend>
+{{ pk.field("radio_group", "theme", t.theme, id="set-theme", options=d.themes, value="system") }}
+{{ pk.field("select", "lang", t.lang, id="set-lang", options=d.languages, value=d.lang) }}
+</fieldset>
+<fieldset data-pk-order>
+<legend>{{ t.order }}</legend>
+<p id="set-order-hint">{{ t.order_hint }}</p>
+{% call pk.list(t.order) %}
+{% for item in d.order %}
+{% set moves %}
+{%- if not loop.first %}{{ pk.button(t.up ~ ": " ~ item.name, icon_only=true, symbol="arrow-up", type="submit", name="up", value=item.id) }}{% endif %}
+{%- if not loop.first and not loop.last %} {% endif %}
+{%- if not loop.last %}{{ pk.button(t.down ~ ": " ~ item.name, icon_only=true, symbol="arrow-down", type="submit", name="down", value=item.id) }}{% endif %}
+{%- endset %}
+{{ pk.list_row(loop.index ~ ". " ~ item.name, symbol=item.symbol, trail=moves) }}
+{% endfor %}
+{% endcall %}
+</fieldset>
+{{ pk.form_actions(t.save, cancel_href="/") }}
+{% endcall %}
+{%- endmacro -%}
+
+{%- macro list(t, d) -%}
+{{ pk.lead(t.invoices_text) }}
+{% call pk.table(t.invoices, columns=[{"label": t.number}, {"label": t.supplier}, {"label": t.due_on}, {"label": t.amount, "numeric": true}], actions=true, pager={"label": t.pages, "first": 1, "last": d.invoices | length, "total": d.total, "next": "/invoices?page=2"}) %}
+{% for row in d.invoices %}
+<tr>
+<td><a href="/invoices/{{ row.id }}">{{ row.id }}</a></td>
+<td>{{ row.supplier }}</td>
+<td>{{ pk.datetime(row.due, "due", d.time_zone) }}</td>
+<td class="pk-num">{{ pk.number(row.amount, decimals=2) }}</td>
+<td>{{ pk.menu([{"label": t.open, "href": "/invoices/" ~ row.id}, {"label": t.delete, "href": "/invoices/" ~ row.id ~ "/delete", "post": true, "destructive": true}], label=t.actions_for ~ " " ~ row.id) }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{%- endmacro -%}
+
+{%- macro state(t, d) -%}
+{{ pk.state_page("not_found", d.reference, heading=false) }}
+{% call pk.section(t.recent, "st-recent") %}
+{{ pk.empty(t.recent_empty, action={"label": t.to_overview, "href": "/"}, symbol="clock") }}
+{% endcall %}
+{%- endmacro -%}
+
+{%- macro data(t, d) -%}
+{{ pk.lead(t.data_text) }}
+{% call pk.cluster() %}
+{{ pk.button(t.export_all, variant="primary", href="/data/export", symbol="download") }}
+{% endcall %}
+{% call pk.section(t.data_modules, "dt-modules") %}
+{% call pk.grid() %}
+{% for module in d.data_modules %}
+{% call pk.card(module.name, "dt-" ~ module.id, action={"label": t.correct, "href": "/data/" ~ module.id}) %}
+{% call pk.stack(gap="lg") %}
+{% for category in module.categories %}
+{% call pk.stack(gap="sm") %}
+<h4>{{ category.title }}</h4>
+{{ pk.dl([(t.count, category.count), (t.purpose, category.purpose), (t.retention, category.retention), (t.deletion, category.deletion)]) }}
+{% endcall %}
+{% endfor %}
+{% endcall %}
+{% endcall %}
+{% endfor %}
+{% call pk.card(d.data_unreachable, "dt-docs", unavailable=true) %}
+<p>{{ t.incomplete }}</p>
+{% endcall %}
+{% endcall %}
+{% endcall %}
+{%- endmacro -%}

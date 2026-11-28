@@ -1,0 +1,10 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.section(L("Erinnerungen", "Reminders"), "pk-ex-section-reminders", count=3,
+              action={"label": L("Erinnerung anlegen", "Add reminder"), "href": "/reminders/new"}) }}
+{%- endmacro %}
+{% macro described() -%}
+{{ pk.section(L("Gruppen", "Groups"), "pk-ex-section-groups",
+              description=L("Gruppen, in denen Sie Mitglied sind. Mitglieder verwaltet die Leitung der Gruppe.",
+                            "Groups you are a member of. The lead of a group manages its members.")) }}
+{%- endmacro %}

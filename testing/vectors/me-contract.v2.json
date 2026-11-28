@@ -1,0 +1,292 @@
+{
+  "schema": "me-contract.v2.schema.json",
+  "description": "Test vectors for the personal-area contract version 2 (contract/me-contract.md). 'declarations': a valid base declaration and changes to it ('set' maps a JSON Pointer to a new value, a pointer one past the end of a list appends; 'unset' removes pointers); every valid vector must pass, every invalid one must be rejected with an error at 'error_at' (JSON Pointer into the declaration); 'consumer' names what the personal area does with it. 'runtime': a declared field, a runtime entry for it and whether the personal area keeps it ('keep') or drops it because it widens the declaration ('drop'). 'exchanges': requests to the module API below the base path /api/me and the module's answers, in order; 'covers' names the rule, 'def' the schema definition of a body.",
+  "declarations": {
+    "base": {
+      "api": 2,
+      "module": "papaia-probe",
+      "title": {"de": "Probe", "en": "Probe"},
+      "exposes": "probe.me",
+      "data": {
+        "summary": "/api/me/data/summary",
+        "export": "/api/me/data/export",
+        "activity": "/api/me/data/activity",
+        "erasure": "self",
+        "categories": [
+          {"id": "memory", "erasure": "self", "erasure_endpoint": "/api/me/data/memory/erase"},
+          {"id": "messages", "erasure": "request", "erasure_endpoint": "/api/me/data/messages/erasure-request"},
+          {"id": "usage", "erasure": "none"}
+        ]
+      },
+      "groups": [
+        {
+          "id": "notifications",
+          "title": {"de": "Benachrichtigungen", "en": "Notifications"},
+          "data_class": "personal",
+          "settings": [
+            {"key": "mute", "type": "boolean", "default": false, "title": {"de": "Stumm", "en": "Mute"}},
+            {
+              "key": "digest",
+              "type": "choice",
+              "default": "off",
+              "options": [
+                {"value": "off", "title": {"de": "Einzeln", "en": "One by one"}},
+                {"value": "daily", "title": {"de": "Täglich", "en": "Daily"}}
+              ],
+              "title": {"de": "Zusammenfassung", "en": "Digest"}
+            },
+            {"key": "channels", "type": "multi_choice", "options": "runtime", "default": [], "title": {"de": "Kanäle", "en": "Channels"}},
+            {
+              "key": "order",
+              "type": "ordered_multi_choice",
+              "options": [
+                {"value": "mail", "title": {"de": "E-Mail", "en": "Mail"}},
+                {"value": "chat", "title": {"de": "Chat", "en": "Chat"}}
+              ],
+              "default": ["mail", "chat"],
+              "title": {"de": "Reihenfolge", "en": "Order"}
+            },
+            {"key": "level", "type": "integer", "min": 0, "max": 5, "default": 2, "title": {"de": "Stufe", "en": "Level"}},
+            {"key": "signature", "type": "text", "max_length": 80, "pattern": "^[^@]*$", "title": {"de": "Signatur", "en": "Signature"}},
+            {"key": "quiet", "type": "time_range", "default": {"start": "22:00", "end": "07:00"}, "title": {"de": "Ruhezeit", "en": "Quiet hours"}},
+            {"key": "pause_until", "type": "date", "max_days": 90, "title": {"de": "Pause bis", "en": "Pause until"}}
+          ]
+        },
+        {
+          "id": "reminders",
+          "kind": "collection",
+          "role": "reminders",
+          "title": {"de": "Erinnerungen", "en": "Reminders"},
+          "data_class": "personal",
+          "item": {
+            "fields": [
+              {"key": "text", "type": "multiline_text", "max_length": 500, "content": true, "title": {"de": "Text", "en": "Text"}},
+              {"key": "due", "type": "datetime", "max_days": 366, "title": {"de": "Fällig", "en": "Due"}},
+              {"key": "repeat", "type": "recurrence", "default": {"form": "none"}, "title": {"de": "Wiederholung", "en": "Repeat"}},
+              {"key": "notify", "type": "person", "title": {"de": "Auch benachrichtigen", "en": "Also notify"}}
+            ]
+          },
+          "operations": ["create", "update", "delete"]
+        },
+        {
+          "id": "memory",
+          "kind": "collection",
+          "role": "memory",
+          "title": {"de": "Gedächtnis", "en": "Memory"},
+          "data_class": "personal",
+          "item": {
+            "fields": [
+              {"key": "text", "type": "multiline_text", "max_length": 2000, "content": true, "title": {"de": "Eintrag", "en": "Entry"}},
+              {"key": "origin", "type": "provenance", "editable": false, "title": {"de": "Herkunft", "en": "Origin"}}
+            ]
+          },
+          "operations": ["create", "update", "delete"],
+          "delete_all": true,
+          "empty_hint": {"de": "Noch nichts gemerkt.", "en": "Nothing remembered yet."}
+        }
+      ]
+    },
+    "valid": [
+      {"name": "without_activity", "unset": ["/data/activity"]},
+      {"name": "highest_data_class", "set": {"/groups/2/data_class": "professional_secret"}},
+      {"name": "sensitive_group", "set": {"/groups/0/sensitive": true}},
+      {"name": "reachability_role_on_settings", "set": {"/groups/0/role": "reachability"}},
+      {"name": "recurrence_forms_subset", "set": {"/groups/1/item/fields/2/forms": ["none", "weekly"]}},
+      {"name": "weekly_default", "set": {"/groups/1/item/fields/2/default": {"form": "weekly", "weekdays": ["mo", "th"]}}},
+      {"name": "monthly_default", "set": {"/groups/1/item/fields/2/default": {"form": "monthly", "month_day": 15}}},
+      {"name": "read_only_text", "set": {"/groups/0/settings/5/editable": false}},
+      {"name": "all_five_operations", "set": {"/groups/1/operations": ["create", "update", "delete", "end", "renew"]}},
+      {
+        "name": "request_only_module",
+        "set": {
+          "/data/erasure": "request",
+          "/data/categories": [
+            {"id": "messages", "erasure": "request", "erasure_endpoint": "/api/me/data/messages/erasure-request"},
+            {"id": "usage", "erasure": "none"}
+          ]
+        }
+      },
+      {"name": "module_without_deletion", "set": {"/data/erasure": "none", "/data/categories": [{"id": "usage", "erasure": "none"}]}},
+      {"name": "multiline_text_at_its_limit", "set": {"/groups/2/item/fields/0/max_length": 4000}}
+    ],
+    "invalid": [
+      {"name": "generation_1_belongs_to_the_v1_schema", "set": {"/api": 1}, "error_at": "/api", "consumer": "v1_schema"},
+      {"name": "generation_3_is_newer_than_the_consumer", "set": {"/api": 3}, "error_at": "/api", "consumer": "read_only"},
+      {"name": "unknown_field_type", "set": {"/groups/0/settings/0/type": "color"}, "error_at": "/groups/0/settings/0/type", "consumer": "render_refuses"},
+      {"name": "v1_endpoint_is_not_part_of_v2", "set": {"/endpoint": {"service": "probe", "port": 8080, "base_path": "/api/me", "audience": "papaia-probe"}}, "error_at": "/", "consumer": "render_refuses"},
+      {"name": "exposes_missing", "unset": ["/exposes"], "error_at": "/", "consumer": "render_refuses"},
+      {"name": "five_level_name_outside_the_scale", "set": {"/groups/0/data_class": "secret"}, "error_at": "/groups/0/data_class", "consumer": "render_refuses"},
+      {"name": "unknown_operation", "set": {"/groups/1/operations/0": "archive"}, "error_at": "/groups/1/operations/0", "consumer": "render_refuses"},
+      {"name": "delete_all_without_delete", "set": {"/groups/2/operations": ["create", "update"]}, "error_at": "/groups/2/operations", "consumer": "render_refuses"},
+      {"name": "reminders_without_recurrence", "unset": ["/groups/1/item/fields/2"], "error_at": "/groups/1/item/fields", "consumer": "render_refuses"},
+      {"name": "reminders_without_create", "set": {"/groups/1/operations": ["update", "delete"]}, "error_at": "/groups/1/operations", "consumer": "render_refuses"},
+      {"name": "memory_role_on_settings", "set": {"/groups/0/role": "memory"}, "error_at": "/groups/0/role", "consumer": "render_refuses"},
+      {"name": "language_role_on_collection", "set": {"/groups/2/role": "language"}, "error_at": "/groups/2/role", "consumer": "render_refuses"},
+      {"name": "editable_provenance", "set": {"/groups/2/item/fields/1/editable": true}, "error_at": "/groups/2/item/fields/1/editable", "consumer": "render_refuses"},
+      {"name": "provenance_without_editable", "unset": ["/groups/2/item/fields/1/editable"], "error_at": "/groups/2/item/fields/1", "consumer": "render_refuses"},
+      {"name": "multiline_text_beyond_4000", "set": {"/groups/2/item/fields/0/max_length": 4001}, "error_at": "/groups/2/item/fields/0/max_length", "consumer": "render_refuses"},
+      {"name": "multiline_text_without_max_length", "unset": ["/groups/2/item/fields/0/max_length"], "error_at": "/groups/2/item/fields/0", "consumer": "render_refuses"},
+      {"name": "options_on_a_boolean", "set": {"/groups/0/settings/0/options": "runtime"}, "error_at": "/groups/0/settings/0", "consumer": "render_refuses"},
+      {"name": "default_on_a_datetime", "set": {"/groups/1/item/fields/1/default": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}}, "error_at": "/groups/1/item/fields/1", "consumer": "render_refuses"},
+      {"name": "weekly_without_weekdays", "set": {"/groups/1/item/fields/2/default": {"form": "weekly"}}, "error_at": "/groups/1/item/fields/2/default", "consumer": "render_refuses"},
+      {"name": "daily_with_month_day", "set": {"/groups/1/item/fields/2/default": {"form": "daily", "month_day": 3}}, "error_at": "/groups/1/item/fields/2/default", "consumer": "render_refuses"},
+      {"name": "unknown_recurrence_form", "set": {"/groups/1/item/fields/2/forms": ["yearly"]}, "error_at": "/groups/1/item/fields/2/forms/0", "consumer": "render_refuses"},
+      {"name": "self_category_without_endpoint", "unset": ["/data/categories/0/erasure_endpoint"], "error_at": "/data/categories/0", "consumer": "render_refuses"},
+      {"name": "none_category_with_endpoint", "set": {"/data/categories/2/erasure_endpoint": "/api/me/data/usage/erase"}, "error_at": "/data/categories/2", "consumer": "render_refuses"},
+      {"name": "request_module_with_a_self_category", "set": {"/data/erasure": "request"}, "error_at": "/data/categories/0/erasure", "consumer": "render_refuses"},
+      {"name": "self_module_without_categories", "unset": ["/data/categories"], "error_at": "/data", "consumer": "render_refuses"},
+      {"name": "endpoint_with_dot_segment", "set": {"/data/categories/0/erasure_endpoint": "/api/../erase"}, "error_at": "/data/categories/0/erasure_endpoint", "consumer": "render_refuses"},
+      {"name": "link_in_a_title", "set": {"/groups/0/title/de": "Siehe https://example.org"}, "error_at": "/groups/0/title/de", "consumer": "render_refuses"},
+      {"name": "module_name_with_trailing_newline", "set": {"/module": "papaia-probe\n"}, "error_at": "/module", "consumer": "render_refuses"},
+      {"name": "empty_hint_too_long", "set": {"/groups/2/empty_hint/de": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "error_at": "/groups/2/empty_hint/de", "consumer": "render_refuses"},
+      {"name": "unknown_group_key", "set": {"/groups/0/color": "red"}, "error_at": "/groups/0", "consumer": "render_refuses"}
+    ]
+  },
+  "runtime": [
+    {"name": "integer_bounds_within", "field": {"key": "level", "type": "integer", "min": 0, "max": 5, "title": {"en": "Level"}}, "entry": "bounds", "value": {"min": 1, "max": 3}, "expect": "keep"},
+    {"name": "integer_bounds_beyond", "field": {"key": "level", "type": "integer", "min": 0, "max": 5, "title": {"en": "Level"}}, "entry": "bounds", "value": {"min": 0, "max": 9}, "expect": "drop"},
+    {"name": "text_length_shorter", "field": {"key": "signature", "type": "text", "max_length": 80, "title": {"en": "Signature"}}, "entry": "bounds", "value": {"max_length": 40}, "expect": "keep"},
+    {"name": "text_length_longer", "field": {"key": "signature", "type": "text", "max_length": 80, "title": {"en": "Signature"}}, "entry": "bounds", "value": {"max_length": 200}, "expect": "drop"},
+    {"name": "multiline_length_longer", "field": {"key": "text", "type": "multiline_text", "max_length": 2000, "title": {"en": "Entry"}}, "entry": "bounds", "value": {"max_length": 4000}, "expect": "drop"},
+    {"name": "date_days_shorter", "field": {"key": "pause_until", "type": "date", "max_days": 90, "title": {"en": "Pause until"}}, "entry": "bounds", "value": {"max_days": 30}, "expect": "keep"},
+    {"name": "datetime_days_longer", "field": {"key": "due", "type": "datetime", "max_days": 366, "title": {"en": "Due"}}, "entry": "bounds", "value": {"max_days": 400}, "expect": "drop"},
+    {"name": "choice_subset", "field": {"key": "digest", "type": "choice", "options": [{"value": "off", "title": {"en": "One by one"}}, {"value": "daily", "title": {"en": "Daily"}}], "title": {"en": "Digest"}}, "entry": "options", "value": [{"value": "off"}], "expect": "keep"},
+    {"name": "choice_new_value", "field": {"key": "digest", "type": "choice", "options": [{"value": "off", "title": {"en": "One by one"}}, {"value": "daily", "title": {"en": "Daily"}}], "title": {"en": "Digest"}}, "entry": "options", "value": [{"value": "hourly"}], "expect": "drop"},
+    {"name": "choice_value_in_another_type", "field": {"key": "level", "type": "choice", "options": [{"value": 1, "title": {"en": "One"}}, {"value": 2, "title": {"en": "Two"}}], "title": {"en": "Level"}}, "entry": "options", "value": [{"value": true}], "expect": "drop"},
+    {"name": "choice_duplicate_value", "field": {"key": "digest", "type": "choice", "options": [{"value": "off", "title": {"en": "One by one"}}], "title": {"en": "Digest"}}, "entry": "options", "value": [{"value": "off"}, {"value": "off"}], "expect": "drop"},
+    {"name": "boolean_fixed", "field": {"key": "mute", "type": "boolean", "title": {"en": "Mute"}}, "entry": "options", "value": [{"value": true}], "expect": "keep"},
+    {"name": "runtime_options_with_titles", "field": {"key": "channels", "type": "multi_choice", "options": "runtime", "title": {"en": "Channels"}}, "entry": "options", "value": [{"value": "mail", "title": {"de": "E-Mail", "en": "Mail"}}], "expect": "keep"},
+    {"name": "runtime_options_without_title", "field": {"key": "channels", "type": "multi_choice", "options": "runtime", "title": {"en": "Channels"}}, "entry": "options", "value": [{"value": "mail"}], "expect": "drop"}
+  ],
+  "exchanges": [
+    {
+      "name": "replace_without_if_match",
+      "covers": "precondition_required",
+      "steps": [
+        {
+          "request": {"method": "PUT", "path": "/api/me/notifications", "headers": {"Idempotency-Key": "\"1f0e2d3c-4b5a-4968-8776-a5b4c3d2e1f0\""}, "def": "settings_write", "body": {"mute": true, "digest": "off", "channels": [], "order": ["mail", "chat"], "level": 2, "signature": "", "quiet": {"start": "22:00", "end": "07:00"}, "pause_until": null}},
+          "response": {"status": 428, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 428, "code": "precondition_required"}}
+        }
+      ]
+    },
+    {
+      "name": "delete_all_without_if_match",
+      "covers": "precondition_required",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/memory/delete_all", "headers": {"Idempotency-Key": "\"2a1b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d\""}},
+          "response": {"status": 428, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 428, "code": "precondition_required"}}
+        }
+      ]
+    },
+    {
+      "name": "replace_with_an_old_etag",
+      "covers": "stale",
+      "steps": [
+        {
+          "request": {"method": "GET", "path": "/api/me", "headers": {}},
+          "response": {"status": 200, "headers": {"Cache-Control": "no-store"}, "def": "read_response", "body": {"contract": 2, "groups": {"notifications": {"etag": "\"n-3\"", "values": {"mute": false, "digest": "daily", "channels": ["mail"], "order": ["mail", "chat"], "level": 2, "signature": "", "quiet": {"start": "22:00", "end": "07:00"}, "pause_until": null}}, "reminders": {"etag": "\"r-1\"", "count": 0}, "memory": {"etag": "\"m-12\"", "count": 4}}}}
+        },
+        {
+          "request": {"method": "PUT", "path": "/api/me/notifications", "headers": {"If-Match": "\"n-2\"", "Idempotency-Key": "\"3b2c4d5e-6f70-4b8c-9dae-1f203b4c5d6e\""}, "def": "settings_write", "body": {"mute": true, "digest": "off", "channels": [], "order": ["mail", "chat"], "level": 2, "signature": "", "quiet": {"start": "22:00", "end": "07:00"}, "pause_until": null}},
+          "response": {"status": 412, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 412, "code": "stale", "etag": "\"n-3\""}}
+        },
+        {
+          "request": {"method": "GET", "path": "/api/me", "headers": {}},
+          "response": {"status": 200, "headers": {"Cache-Control": "no-store"}, "def": "read_response", "body": {"contract": 2, "groups": {"notifications": {"etag": "\"n-3\"", "values": {"mute": false, "digest": "daily", "channels": ["mail"], "order": ["mail", "chat"], "level": 2, "signature": "", "quiet": {"start": "22:00", "end": "07:00"}, "pause_until": null}}, "reminders": {"etag": "\"r-1\"", "count": 0}, "memory": {"etag": "\"m-12\"", "count": 4}}}}
+        }
+      ]
+    },
+    {
+      "name": "create_reminder_twice_with_one_key",
+      "covers": "idempotent_repeat",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/reminders/items", "headers": {"Idempotency-Key": "\"4c3d5e6f-7081-4c9d-8ebf-2031c4d5e6f7\""}, "def": "item_write", "body": {"text": "Zahnarzt anrufen", "due": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}, "repeat": {"form": "none"}}},
+          "response": {"status": 201, "headers": {"Cache-Control": "no-store", "Location": "/api/me/reminders/items/rem-9"}, "def": "item_write_result", "body": {"operation_id": "op-7c42", "undo_token": "u8e1Rn3yS5qM0tW2", "item": {"id": "rem-9", "etag": "\"rem-9-1\"", "state": "active", "fields": {"text": "Zahnarzt anrufen", "due": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}, "repeat": {"form": "none"}, "notify": null}, "operations": ["update", "delete"]}}}
+        },
+        {
+          "request": {"method": "POST", "path": "/api/me/reminders/items", "headers": {"Idempotency-Key": "\"4c3d5e6f-7081-4c9d-8ebf-2031c4d5e6f7\""}, "def": "item_write", "body": {"text": "Zahnarzt anrufen", "due": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}, "repeat": {"form": "none"}}},
+          "response": {"status": 201, "headers": {"Cache-Control": "no-store", "Location": "/api/me/reminders/items/rem-9"}, "def": "item_write_result", "body": {"operation_id": "op-7c42", "undo_token": "u8e1Rn3yS5qM0tW2", "item": {"id": "rem-9", "etag": "\"rem-9-1\"", "state": "active", "fields": {"text": "Zahnarzt anrufen", "due": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}, "repeat": {"form": "none"}, "notify": null}, "operations": ["update", "delete"]}}}
+        },
+        {
+          "request": {"method": "POST", "path": "/api/me/reminders/items", "headers": {"Idempotency-Key": "\"4c3d5e6f-7081-4c9d-8ebf-2031c4d5e6f7\""}, "def": "item_write", "body": {"text": "Zahnarzt absagen", "due": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}, "repeat": {"form": "none"}}},
+          "response": {"status": 409, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 409, "code": "conflict"}}
+        }
+      ]
+    },
+    {
+      "name": "delete_all_memory_twice_with_one_key",
+      "covers": "deletion_receipt",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/memory/delete_all", "headers": {"If-Match": "\"m-12\"", "Idempotency-Key": "\"5d4e6f70-8192-4dae-9fc0-3142d5e6f708\""}},
+          "response": {"status": 200, "headers": {"Cache-Control": "no-store"}, "def": "delete_result", "body": {"operation_id": "op-7c43", "receipt_id": "rcpt-2b91", "deleted": 4}}
+        },
+        {
+          "request": {"method": "POST", "path": "/api/me/memory/delete_all", "headers": {"If-Match": "\"m-12\"", "Idempotency-Key": "\"5d4e6f70-8192-4dae-9fc0-3142d5e6f708\""}},
+          "response": {"status": 200, "headers": {"Cache-Control": "no-store"}, "def": "delete_result", "body": {"operation_id": "op-7c43", "receipt_id": "rcpt-2b91", "deleted": 4}}
+        }
+      ]
+    },
+    {
+      "name": "erase_category_twice_with_one_key",
+      "covers": "deletion_receipt",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/data/memory/erase", "headers": {"Idempotency-Key": "\"6e5f7081-92a3-4ebf-80d1-4253e6f70819\""}, "def": "erasure_request", "body": {}},
+          "response": {"status": 200, "headers": {"Cache-Control": "no-store"}, "def": "erasure_receipt", "body": {"receipt_id": "rcpt-5e02", "operation_id": "op-9a10", "mode": "self", "state": "done", "deleted": 4}}
+        },
+        {
+          "request": {"method": "POST", "path": "/api/me/data/memory/erase", "headers": {"Idempotency-Key": "\"6e5f7081-92a3-4ebf-80d1-4253e6f70819\""}, "def": "erasure_request", "body": {}},
+          "response": {"status": 200, "headers": {"Cache-Control": "no-store"}, "def": "erasure_receipt", "body": {"receipt_id": "rcpt-5e02", "operation_id": "op-9a10", "mode": "self", "state": "done", "deleted": 4}}
+        }
+      ]
+    },
+    {
+      "name": "erasure_request_twice_with_one_key",
+      "covers": "deletion_receipt",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/data/messages/erasure-request", "headers": {"Idempotency-Key": "\"7f608192-a3b4-4fc0-91e2-5364f708192a\""}, "def": "erasure_request", "body": {"kind": "erasure"}},
+          "response": {"status": 202, "headers": {"Cache-Control": "no-store"}, "def": "erasure_receipt", "body": {"receipt_id": "req-5e03", "operation_id": "op-9a11", "mode": "request", "state": "registered"}}
+        },
+        {
+          "request": {"method": "POST", "path": "/api/me/data/messages/erasure-request", "headers": {"Idempotency-Key": "\"7f608192-a3b4-4fc0-91e2-5364f708192a\""}, "def": "erasure_request", "body": {"kind": "erasure"}},
+          "response": {"status": 202, "headers": {"Cache-Control": "no-store"}, "def": "erasure_receipt", "body": {"receipt_id": "req-5e03", "operation_id": "op-9a11", "mode": "request", "state": "registered"}}
+        }
+      ]
+    },
+    {
+      "name": "delete_all_without_fresh_sign_in",
+      "covers": "step_up_required",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/memory/delete_all", "headers": {"If-Match": "\"m-12\"", "Idempotency-Key": "\"80719203-b4c5-40d1-a2f3-6475081923ab\""}},
+          "response": {"status": 403, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 403, "code": "step_up_required", "max_age": 300}}
+        }
+      ]
+    },
+    {
+      "name": "create_without_idempotency_key",
+      "covers": "idempotency_key_required",
+      "missing_key": true,
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/reminders/items", "headers": {}, "def": "item_write", "body": {"text": "Zahnarzt anrufen", "due": {"at": "2026-12-01T09:00", "tz": "Europe/Berlin"}, "repeat": {"form": "none"}}},
+          "response": {"status": 400, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 400, "code": "malformed_request"}}
+        }
+      ]
+    },
+    {
+      "name": "undo_after_its_window",
+      "covers": "undo_expired",
+      "steps": [
+        {
+          "request": {"method": "POST", "path": "/api/me/undo", "headers": {"Idempotency-Key": "\"91820314-c5d6-41e2-b304-7586192a3bc4\""}, "def": "undo_request", "body": {"undo_token": "u8e1Rn3yS5qM0tW2"}},
+          "response": {"status": 409, "headers": {"Cache-Control": "no-store", "Content-Type": "application/problem+json"}, "body": {"status": 409, "code": "undo_expired"}}
+        }
+      ]
+    }
+  ]
+}

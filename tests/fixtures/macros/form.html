@@ -1,0 +1,16 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{% call pk.form() %}
+{{ pk.field("text", "title", L("Titel", "Title"), required=true) }}
+{{ pk.form_actions(L("Speichern", "Save"), cancel_href="..") }}
+{% endcall %}
+{%- endmacro %}
+{% macro error() -%}
+{% call pk.form() %}
+{{ pk.error_summary([{"id": "title", "label": L("Titel", "Title")}]) }}
+{{ pk.field("text", "title", L("Titel", "Title"), required=true, error=L("Geben Sie einen Titel ein.", "Enter a title.")) }}
+{% endcall %}
+{%- endmacro %}
+{% macro discard() -%}
+{{ pk.discard_dialog() }}
+{%- endmacro %}

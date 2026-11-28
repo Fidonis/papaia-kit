@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.papaia.dev/inventory.v1.schema.json",
+  "title": "papaia.inventory/1",
+  "description": "Inventory of work objects built in the modules (apps, workflows, metrics, dashboards, event rules and event reminders). Served by every module at GET /internal/inventory and merged by the manager on every request. Carries no content: no rows, no conditions, no reminder text. Items are sorted by id; checksum is sha256 over the canonical JSON of the document without the checksum field (see contract/inventory.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "generated_on", "sources", "items", "checksum"],
+  "properties": {
+    "format": {"const": "papaia.inventory/1"},
+    "generated_on": {"$ref": "#/$defs/day"},
+    "sources": {
+      "description": "One entry per module asked. A module that does not answer is listed as 'nicht erreichbar' instead of being left out.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["module", "status"],
+        "properties": {
+          "module": {"$ref": "#/$defs/module"},
+          "status": {"enum": ["erreichbar", "nicht erreichbar"]}
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {"$ref": "#/$defs/item"}
+    },
+    "checksum": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$(?!\\n)"}
+  },
+  "$defs": {
+    "module": {"enum": ["studio", "flow", "data", "assist"]},
+    "data_class": {
+      "description": "Platform data class scale; equal to the ids of data-classes.json, least sensitive first.",
+      "enum": [
+        "public",
+        "internal",
+        "partner_contact",
+        "personal",
+        "employee",
+        "confidential",
+        "special",
+        "professional_secret"
+      ]
+    },
+    "day": {
+      "description": "Calendar day without time of day (UTC).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$(?!\\n)"
+    },
+    "sub": {
+      "description": "Subject identifier of a person; never a name or an address.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[\\x21-\\x7e]+$(?!\\n)"
+    },
+    "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$(?!\\n)"},
+    "operation": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,127}$(?!\\n)"},
+    "effect": {"enum": ["read", "write", "send", "delete", "check"]},
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "module",
+        "state",
+        "owner_sub",
+        "catalog_entries",
+        "max_data_class",
+        "service_accounts",
+        "created_at",
+        "flags"
+      ],
+      "properties": {
+        "id": {
+          "description": "<module>:<kind>:<object id>.",
+          "type": "string",
+          "pattern": "^(studio|flow|data|assist):(app|workflow|metric|dashboard|event_rule|event_reminder):[A-Za-z0-9._~-]{1,128}$(?!\\n)"
+        },
+        "kind": {"enum": ["app", "workflow", "metric", "dashboard", "event_rule", "event_reminder"]},
+        "module": {"$ref": "#/$defs/module"},
+        "purpose": {
+          "description": "Purpose of an assistant entry, taken from the declared delegation purposes (fixed vocabulary, never free text).",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,30}\\.[a-z][a-z0-9-]{0,30}$(?!\\n)"
+        },
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "version": {"type": "string", "pattern": "^[A-Za-z0-9._+-]{1,64}$(?!\\n)"},
+        "state": {
+          "enum": ["entwurf", "privat", "geprüft", "freigegeben", "aktiv", "angehalten", "stillgelegt"]
+        },
+        "owner_sub": {"$ref": "#/$defs/sub"},
+        "deputy_sub": {"$ref": "#/$defs/sub"},
+        "approver_sub": {"$ref": "#/$defs/sub"},
+        "approved_at": {"$ref": "#/$defs/day"},
+        "shared_with": {
+          "description": "Who may use the object: group names and the number of individually added persons.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["groups", "persons"],
+          "properties": {
+            "groups": {
+              "type": "array",
+              "maxItems": 256,
+              "uniqueItems": true,
+              "items": {"$ref": "#/$defs/name"}
+            },
+            "persons": {"type": "integer", "minimum": 0, "maximum": 1000000}
+          }
+        },
+        "catalog_entries": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["catalog_id", "operations", "effect"],
+            "properties": {
+              "catalog_id": {"$ref": "#/$defs/name"},
+              "operations": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "uniqueItems": true,
+                "items": {"$ref": "#/$defs/operation"}
+              },
+              "effect": {
+                "description": "Widest declared effect (V-03) among the operations used, in the order delete, send, write, check, read.",
+                "$ref": "#/$defs/effect"
+              }
+            }
+          }
+        },
+        "max_data_class": {"$ref": "#/$defs/data_class"},
+        "service_accounts": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "audience"],
+            "properties": {
+              "name": {"$ref": "#/$defs/name"},
+              "audience": {"$ref": "#/$defs/name"}
+            }
+          }
+        },
+        "created_at": {"$ref": "#/$defs/day"},
+        "last_used_at": {
+          "description": "Day of the last use; for assistant entries the day of the last trigger.",
+          "$ref": "#/$defs/day"
+        },
+        "confirmed_at": {"$ref": "#/$defs/day"},
+        "flags": {
+          "type": "array",
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "owner_inactive",
+              "deputy_missing",
+              "unused_180d",
+              "confirmation_due",
+              "class_above_role"
+            ]
+          }
+        }
+      },
+      "dependentRequired": {
+        "approver_sub": ["approved_at"],
+        "approved_at": ["approver_sub"]
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"enum": ["event_rule", "event_reminder"]}}, "required": ["kind"]},
+          "then": {
+            "description": "Assistant entries are personal: purpose and owner, no title, no version, no sharing.",
+            "required": ["purpose"],
+            "properties": {
+              "module": {"const": "assist"},
+              "title": false,
+              "version": false,
+              "shared_with": false
+            }
+          },
+          "else": {
+            "required": ["title", "version", "shared_with"],
+            "properties": {"purpose": false}
+          }
+        },
+        {
+          "if": {"properties": {"kind": {"const": "app"}}, "required": ["kind"]},
+          "then": {"properties": {"module": {"const": "studio"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "workflow"}}, "required": ["kind"]},
+          "then": {"properties": {"module": {"const": "flow"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "metric"}}, "required": ["kind"]},
+          "then": {"properties": {"module": {"const": "data"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "dashboard"}}, "required": ["kind"]},
+          "then": {"properties": {"module": {"enum": ["studio", "data"]}}}
+        },
+        {"$ref": "#/$defs/id_matches_module"},
+        {"$ref": "#/$defs/id_matches_kind"}
+      ]
+    },
+    "id_matches_module": {
+      "description": "The id starts with the module.",
+      "allOf": [
+        {"if": {"properties": {"module": {"const": "studio"}}, "required": ["module"]}, "then": {"properties": {"id": {"pattern": "^studio:"}}}},
+        {"if": {"properties": {"module": {"const": "flow"}}, "required": ["module"]}, "then": {"properties": {"id": {"pattern": "^flow:"}}}},
+        {"if": {"properties": {"module": {"const": "data"}}, "required": ["module"]}, "then": {"properties": {"id": {"pattern": "^data:"}}}},
+        {"if": {"properties": {"module": {"const": "assist"}}, "required": ["module"]}, "then": {"properties": {"id": {"pattern": "^assist:"}}}}
+      ]
+    },
+    "id_matches_kind": {
+      "description": "The second part of the id is the kind.",
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "app"}}, "required": ["kind"]}, "then": {"properties": {"id": {"pattern": "^[a-z]+:app:"}}}},
+        {"if": {"properties": {"kind": {"const": "workflow"}}, "required": ["kind"]}, "then": {"properties": {"id": {"pattern": "^[a-z]+:workflow:"}}}},
+        {"if": {"properties": {"kind": {"const": "metric"}}, "required": ["kind"]}, "then": {"properties": {"id": {"pattern": "^[a-z]+:metric:"}}}},
+        {"if": {"properties": {"kind": {"const": "dashboard"}}, "required": ["kind"]}, "then": {"properties": {"id": {"pattern": "^[a-z]+:dashboard:"}}}},
+        {"if": {"properties": {"kind": {"const": "event_rule"}}, "required": ["kind"]}, "then": {"properties": {"id": {"pattern": "^[a-z]+:event_rule:"}}}},
+        {"if": {"properties": {"kind": {"const": "event_reminder"}}, "required": ["kind"]}, "then": {"properties": {"id": {"pattern": "^[a-z]+:event_reminder:"}}}}
+      ]
+    }
+  }
+}

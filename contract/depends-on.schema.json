@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia.invalid/contract/depends-on.schema.json",
+  "title": "papaia.depends-on/1",
+  "description": "Places where a function depends on another module (interface spec 2.4, contract/depends-on.yaml). Unknown fields are rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "not_set_up", "places"],
+  "properties": {
+    "format": {"const": "papaia.depends-on/1"},
+    "not_set_up": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["de", "en"],
+      "properties": {
+        "de": {"type": "string", "pattern": "\\{module\\}", "maxLength": 200},
+        "en": {"type": "string", "pattern": "\\{module\\}", "maxLength": 200}
+      }
+    },
+    "places": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["module", "place", "path", "needs"],
+        "properties": {
+          "module": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$(?!\\n)"},
+          "place": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$(?!\\n)"},
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^/(([A-Za-z0-9._~-]|\\{[a-z][a-z0-9_]{0,39}\\})+(/([A-Za-z0-9._~-]|\\{[a-z][a-z0-9_]{0,39}\\})+)*)?$(?!\\n)"
+          },
+          "needs": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$(?!\\n)"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+# Known false positives of the secret scan, one fingerprint per line.
+# The base64 text of the denied vendor key-prefix pattern in the word check
+# (a regular expression, not a key), as committed under its earlier name.
+24f5a9a9a8c5014b75158657000a0d50ae753ed3:py/papaia_kit/repo/__init__.py:generic-api-key:22
+6b90b914a7e590e9898a7950eca6df25abfac3b8:py/papaia_kit/repo/__init__.py:generic-api-key:23
+
+# Example idempotency keys and undo tokens in the contract text.
+74c62d659673146a37d2c0f5804f902cce89ada4:contract/me-contract.md:generic-api-key:223
+74c62d659673146a37d2c0f5804f902cce89ada4:contract/me-contract.md:generic-api-key:238
+74c62d659673146a37d2c0f5804f902cce89ada4:contract/me-contract.md:generic-api-key:276
+74c62d659673146a37d2c0f5804f902cce89ada4:contract/me-contract.md:generic-api-key:299
+74c62d659673146a37d2c0f5804f902cce89ada4:contract/me-contract.md:generic-api-key:304
+74c62d659673146a37d2c0f5804f902cce89ada4:contract/me-contract.md:generic-api-key:369
+
+# An unsigned token-shaped value the audit vectors must reject.
+7a37cf194e8fcff23a4b8325e2849ee9de94fb9d:testing/vectors/audit.v1.json:generic-api-key:497
+
+# Example undo tokens in the contract test vectors.
+74c62d659673146a37d2c0f5804f902cce89ada4:testing/vectors/me-contract.v2.json:generic-api-key:206
+74c62d659673146a37d2c0f5804f902cce89ada4:testing/vectors/me-contract.v2.json:generic-api-key:210
+74c62d659673146a37d2c0f5804f902cce89ada4:testing/vectors/me-contract.v2.json:generic-api-key:286
+
+# Module context assertions signed with the test keys published in the same vector file.
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:28
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:43
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:50
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:57
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:64
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:113
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:120
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:127
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:134
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:141
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:148
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:155
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:162
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:169
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:176
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:183
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:190
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:197
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:204
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:211
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:218
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:225
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:232
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:239
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:246
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:253
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:260
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:267
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:274
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:281
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:288
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:295
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:302
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:309
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:316
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:323
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:330
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:337
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:344
+e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:jwt:351
+
+# A token-shaped value the recording check must reject.
+02d53efed13e974200ebe11cc326512edde5dfbb:tests/test_conformance_recording.py:generic-api-key:114
+
+# An example correlation id in the error envelope tests.
+5cd2e5ef8e0dd61f68c4afd1a61669d1457fb26c:tests/test_errors.py:generic-api-key:271
+
+# Keyword arguments token=lambda: TOKEN in the preference tests (a test constant, not a key).
+9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:244
+9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:249
+9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:262
+9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:271
+9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:286

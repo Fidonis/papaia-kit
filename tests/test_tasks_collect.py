@@ -1,0 +1,596 @@
+"""``papaia_kit.tasks.collect``: one list, one count from Flow, Data and Studio (PLT-81, RE-71)."""
+
+from __future__ import annotations
+
+import http.server
+import json
+import logging
+import threading
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+import pytest
+
+from papaia_kit.catalog import Catalog, content_hash, parse_services
+from papaia_kit.exchange import ClientSecret, ExchangeClient, ExchangeError
+from papaia_kit.tasks import (
+    FORMAT,
+    MAX_BODY,
+    SOURCES,
+    SUMMARY_PATH,
+    TASKS_PATH,
+    Collected,
+    LocalSource,
+    UrllibGetTransport,
+    collect,
+    hint_line,
+)
+from tests.exchange_issuer import TOKEN_ENDPOINT, ClientSpec, IssuerDouble, read_jwt
+
+ANNA = "3f6c1a52-0d1e-4a8b-9f53-6f1d8a2b7c10"
+BEN = "9b2e7c41-5a3d-4c6f-8e21-0a9d4f6b3e72"
+ME = "papaia-me"
+ME_SECRET = "me-test-secret"  # test double credential, not a secret
+ADDRESSES = {
+    "flow": "http://flow-module-relay:8080",
+    "papaia-data": "http://papaia-data:8000/",
+    "papaia-studio": "http://papaia-studio-gateway:8000",
+}
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1_800_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _item(source: str, number: int, due: str | None, created: str | None = None) -> dict[str, Any]:
+    return {
+        "format": FORMAT,
+        "id": f"{source}:task:{number}",
+        "source": source,
+        "kind": "review",
+        "title": {"de": f"Aufgabe {source} {number}", "en": f"Task {source} {number}"},
+        "href": f"/tasks/{number}",
+        "created_at": created,
+        "due_at": due,
+    }
+
+
+@dataclass
+class Call:
+    url: str
+    headers: dict[str, str]
+    timeout: float
+
+
+@dataclass
+class FakeModules:
+    """The task routes of the three modules; answers per person read from the bearer token."""
+
+    tasks: dict[tuple[str, str], list[dict[str, Any]]] = field(default_factory=dict)
+    down: set[str] = field(default_factory=set)
+    broken: dict[str, tuple[int, bytes]] = field(default_factory=dict)
+    calls: list[Call] = field(default_factory=list)
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def get(self, url: str, headers: Mapping[str, str], timeout: float) -> tuple[int, bytes]:
+        call = Call(url, dict(headers), timeout)
+        with self.lock:
+            self.calls.append(call)
+        claims = read_jwt(headers["Authorization"].removeprefix("Bearer "))
+        audience = str(claims["aud"])
+        base = ADDRESSES[audience].rstrip("/")
+        if audience in self.down:
+            raise OSError("connection refused")
+        if audience in self.broken:
+            return self.broken[audience]
+        mine = self.tasks.get((audience, str(claims["sub"])), [])
+        if url == base + TASKS_PATH:
+            return 200, json.dumps({"format": FORMAT, "tasks": mine}).encode()
+        if url == base + SUMMARY_PATH:
+            overdue = sum(1 for t in mine if t["due_at"] and t["due_at"] < "2026-11-21")
+            body = {"open": len(mine), "overdue": overdue, "revision": f"r{len(mine)}"}
+            return 200, json.dumps(body).encode()
+        return 404, b'{"error": "not found"}'
+
+
+def _entry(entry_id: str, audience: str, state: str | None = None) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "id": entry_id,
+        "provider": "core:standard",
+        "version": "1.0.0",
+        "kind": "rest",
+        "title": {"de": entry_id, "en": entry_id},
+        "identity": ["person"],
+        "trust": "platform",
+        "address": ADDRESSES[audience],
+        "audience": audience,
+        "azp": [ME],
+    }
+    if state is not None:
+        entry["state"] = state
+    entry["content_hash"] = content_hash(entry)
+    return entry
+
+
+def _catalog(*entries: dict[str, Any]) -> Catalog:
+    document = {
+        "format": "papaia.platform-services/1",
+        "generated_at": "2026-11-21T09:00:00Z",
+        "addon_api": 7,
+        "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": TOKEN_ENDPOINT,
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs",
+        },
+        "services": list(entries),
+        "models": [],
+    }
+    return parse_services(json.dumps(document).encode())
+
+
+FULL = (
+    _entry("flow.tasks", "flow"),
+    _entry("data.api", "papaia-data"),
+    _entry("studio.api", "papaia-studio"),
+)
+
+
+@pytest.fixture
+def clock() -> Clock:
+    return Clock()
+
+
+@pytest.fixture
+def issuer(clock: Clock) -> IssuerDouble:
+    double = IssuerDouble(clock=clock)
+    double.clients = {
+        ME: ClientSpec(
+            secret=ME_SECRET,
+            scopes=frozenset({"aud-flow", "aud-papaia-data", "aud-papaia-studio"}),
+        )
+    }
+    return double
+
+
+@pytest.fixture
+def exchange(issuer: IssuerDouble, clock: Clock) -> ExchangeClient:
+    return ExchangeClient(
+        token_endpoint=TOKEN_ENDPOINT,
+        client_id=ME,
+        auth=ClientSecret(ME_SECRET),
+        transport=issuer,
+        clock=clock,
+    )
+
+
+@pytest.fixture
+def modules() -> FakeModules:
+    fake = FakeModules()
+    fake.tasks[("flow", ANNA)] = [
+        _item("flow", 1, "2026-11-25T10:00:00Z"),
+        _item("flow", 2, None, "2026-11-19T08:00:00Z"),
+    ]
+    fake.tasks[("papaia-data", ANNA)] = [_item("data", 1, "2026-11-22T09:00:00+01:00")]
+    fake.tasks[("papaia-studio", ANNA)] = [
+        _item("studio", 1, "2026-11-20T12:00:00Z"),
+        _item("studio", 2, None, "2026-11-20T08:00:00Z"),
+    ]
+    fake.tasks[("flow", BEN)] = [_item("flow", 9, None)]
+    return fake
+
+
+def _token(issuer: IssuerDouble, sub: str) -> str:
+    return issuer.session_token(sub, ME, "account")
+
+
+def _collect(
+    issuer: IssuerDouble,
+    exchange: ExchangeClient,
+    modules: FakeModules,
+    sub: str = ANNA,
+    catalog: Catalog | None = None,
+    **kwargs: Any,
+) -> Collected:
+    return collect(
+        _token(issuer, sub),
+        catalog=catalog if catalog is not None else _catalog(*FULL),
+        exchange=exchange,
+        http=modules,
+        **kwargs,
+    )
+
+
+def test_merges_sorts_by_due_date_and_counts(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    result = _collect(issuer, exchange, modules)
+    assert [t["id"] for t in result.tasks] == [
+        "studio:task:1",  # due 20 Nov
+        "data:task:1",  # due 22 Nov 08:00 UTC
+        "flow:task:1",  # due 25 Nov
+        "studio:task:2",  # no due date, created 20 Nov (newest first)
+        "flow:task:2",  # no due date, created 19 Nov
+    ]
+    assert result.count == 5
+    assert result.overdue == 1
+    assert result.unavailable == ()
+    assert result.hints() == ()
+    assert dict(result.revisions) == {"flow": "r2", "data": "r1", "studio": "r2"}
+    assert [t["source"] for t in result.tasks] == ["studio", "data", "flow", "studio", "flow"]
+
+
+def test_one_source_down_gives_the_hint_line_and_counts_the_rest(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    modules.down.add("flow")
+    result = _collect(issuer, exchange, modules)
+    assert [t["source"] for t in result.tasks] == ["studio", "data", "studio"]
+    assert result.count == 3
+    assert [s.name for s in result.unavailable] == ["flow"]
+    assert result.hints() == (
+        "Flow ist gerade nicht erreichbar. Aufgaben aus Flow sind gerade nicht abrufbar.",
+    )
+    assert result.hints("en") == (
+        "Flow is not reachable right now. Tasks from Flow cannot be retrieved right now.",
+    )
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        (500, b'{"error": "boom"}'),
+        (503, b""),
+        (302, b""),
+        (403, b'{"type": "forbidden_or_not_found"}'),
+        (200, b"<html>proxy error</html>"),
+        (200, json.dumps({"format": FORMAT, "tasks": [{"id": "x"}]}).encode()),
+    ],
+    ids=["500", "503", "redirect", "403", "not-json", "not-an-item"],
+)
+def test_a_failing_or_malformed_source_counts_as_unavailable(
+    issuer: IssuerDouble,
+    exchange: ExchangeClient,
+    modules: FakeModules,
+    answer: tuple[int, bytes],
+) -> None:
+    modules.broken["papaia-data"] = answer
+    result = _collect(issuer, exchange, modules)
+    assert [s.name for s in result.unavailable] == ["data"]
+    assert result.hints() == (
+        "Data ist gerade nicht erreichbar. Aufgaben aus Data sind gerade nicht abrufbar.",
+    )
+    assert result.count == 4
+    assert all(t["source"] != "data" for t in result.tasks)
+
+
+@pytest.mark.parametrize("field", ["due_at", "created_at"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2026-02-30T10:00:00Z",
+        "2026-13-01T10:00:00Z",
+        "2026-01-01T25:00:00Z",
+        "2026-01-01T10:00:00+99:00",
+    ],
+)
+def test_an_invalid_timestamp_makes_only_that_source_unavailable(
+    issuer: IssuerDouble,
+    exchange: ExchangeClient,
+    modules: FakeModules,
+    field: str,
+    value: str,
+) -> None:
+    bad = _item("flow", 9, "2026-11-23T00:00:00Z", "2026-11-19T00:00:00Z")
+    bad[field] = value
+    modules.tasks[("flow", ANNA)] = [*modules.tasks[("flow", ANNA)], bad]
+    result = _collect(issuer, exchange, modules)
+    assert [s.name for s in result.unavailable] == ["flow"]
+    assert result.hints() == (
+        "Flow ist gerade nicht erreichbar. Aufgaben aus Flow sind gerade nicht abrufbar.",
+    )
+    assert [t["id"] for t in result.tasks] == [
+        "studio:task:1",
+        "data:task:1",
+        "studio:task:2",
+    ]
+    assert result.count == 3
+    assert "flow" not in result.revisions
+
+
+def test_an_invalid_timestamp_in_the_own_module_gives_its_hint(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    local = LocalSource(
+        name="studio",
+        tasks=lambda: {"format": FORMAT, "tasks": [_item("studio", 5, "2026-02-30T00:00:00Z")]},
+        summary=lambda: {"open": 1, "overdue": 0, "revision": "local-1"},
+    )
+    result = _collect(issuer, exchange, modules, local=local)
+    assert [s.name for s in result.unavailable] == ["studio"]
+    assert {t["source"] for t in result.tasks} == {"flow", "data"}
+    assert result.count == 3
+
+
+def test_items_claiming_another_source_are_refused(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    # Studio must not be able to place items that look like Flow's.
+    modules.tasks[("papaia-studio", ANNA)] = [_item("flow", 77, None)]
+    result = _collect(issuer, exchange, modules)
+    assert [s.name for s in result.unavailable] == ["studio"]
+    assert "flow:task:77" not in [t["id"] for t in result.tasks]
+
+
+def test_a_stopped_source_gets_the_hint_and_no_call(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    catalog = _catalog(_entry("flow.tasks", "flow", state="stopped"), *FULL[1:])
+    result = _collect(issuer, exchange, modules, catalog=catalog)
+    assert [s.name for s in result.unavailable] == ["flow"]
+    assert not any(c.url.startswith(ADDRESSES["flow"]) for c in modules.calls)
+    assert all(r.form["audience"] != "flow" for r in issuer.requests)
+
+
+def test_a_source_missing_from_the_catalog_is_neither_called_nor_hinted(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    result = _collect(issuer, exchange, modules, catalog=_catalog(*FULL[1:]))
+    assert result.unavailable == ()
+    assert result.hints() == ()
+    assert result.count == 3
+    assert not any(c.url.startswith(ADDRESSES["flow"]) for c in modules.calls)
+
+
+def test_only_the_two_task_routes_are_called(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    _collect(issuer, exchange, modules)
+    allowed = {
+        ADDRESSES[a].rstrip("/") + path for a in ADDRESSES for path in (TASKS_PATH, SUMMARY_PATH)
+    }
+    assert {c.url for c in modules.calls} == allowed
+    assert len(modules.calls) == 6
+    assert TASKS_PATH == "/api/v1/me/tasks"
+    assert SUMMARY_PATH == "/api/v1/me/tasks/summary"
+
+
+def test_each_call_carries_one_audience_and_the_correlation_id(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    _collect(issuer, exchange, modules, correlation_id="corr-4711")
+    for call in modules.calls:
+        claims = read_jwt(call.headers["Authorization"].removeprefix("Bearer "))
+        assert call.url.startswith(ADDRESSES[str(claims["aud"])].rstrip("/"))
+        assert call.headers["X-Papaia-Correlation-Id"] == "corr-4711"
+        assert 0 < call.timeout <= 10
+    assert {r.form["scope"] for r in issuer.requests} == {
+        "aud-flow",
+        "aud-papaia-data",
+        "aud-papaia-studio",
+    }
+
+
+def test_token_of_one_person_never_reaches_a_call_for_another(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    # Anna and Ben collect at the same time through one exchange client; every
+    # call made for a person must carry that person's token.
+    tokens = {ANNA: _token(issuer, ANNA), BEN: _token(issuer, BEN)}
+    results: dict[str, Collected] = {}
+    errors: list[BaseException] = []
+    catalog = _catalog(*FULL)
+
+    def run(sub: str) -> None:
+        try:
+            for _ in range(5):
+                results[sub] = collect(
+                    tokens[sub], catalog=catalog, exchange=exchange, http=_PersonCheck(modules, sub)
+                )
+        except BaseException as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+
+    threads = [threading.Thread(target=run, args=(sub,)) for sub in (ANNA, BEN, ANNA, BEN)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == []
+    assert results[ANNA].count == 5
+    assert [t["id"] for t in results[BEN].tasks] == ["flow:task:9"]
+    assert results[BEN].count == 1
+    subs = {str(read_jwt(c.headers["Authorization"][7:])["sub"]) for c in modules.calls}
+    assert subs == {ANNA, BEN}
+
+
+@dataclass
+class _PersonCheck:
+    """Fails the call when its bearer token belongs to another person than ``sub``."""
+
+    inner: FakeModules
+    sub: str
+
+    def get(self, url: str, headers: Mapping[str, str], timeout: float) -> tuple[int, bytes]:
+        claims = read_jwt(headers["Authorization"].removeprefix("Bearer "))
+        if claims["sub"] != self.sub:
+            raise AssertionError("token of another person")
+        return self.inner.get(url, headers, timeout)
+
+
+def test_nothing_is_cached_between_calls(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    first = _collect(issuer, exchange, modules)
+    modules.tasks[("flow", ANNA)] = []
+    second = _collect(issuer, exchange, modules)
+    assert first.count == 5
+    assert second.count == 3
+    assert len(modules.calls) == 12
+
+
+def test_the_own_module_is_read_locally(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    own = [_item("studio", 5, "2026-11-23T00:00:00Z")]
+    local = LocalSource(
+        name="studio",
+        tasks=lambda: {"format": FORMAT, "tasks": own},
+        summary=lambda: {"open": 1, "overdue": 0, "revision": "local-1"},
+    )
+    result = _collect(issuer, exchange, modules, local=local)
+    assert not any(c.url.startswith(ADDRESSES["papaia-studio"]) for c in modules.calls)
+    assert all(r.form["audience"] != "papaia-studio" for r in issuer.requests)
+    assert [t["id"] for t in result.tasks if t["source"] == "studio"] == ["studio:task:5"]
+    assert result.count == 4
+    assert result.revisions["studio"] == "local-1"
+
+
+def test_a_failing_own_module_gets_the_hint_as_well(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    def fail() -> object:
+        raise RuntimeError("database down")
+
+    local = LocalSource(name="studio", tasks=fail, summary=fail)
+    result = _collect(issuer, exchange, modules, local=local)
+    assert [s.name for s in result.unavailable] == ["studio"]
+    assert result.count == 3
+
+
+def test_an_ended_session_is_raised_not_hinted(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    issuer.revoked.add(ANNA)
+    with pytest.raises(ExchangeError) as caught:
+        _collect(issuer, exchange, modules)
+    assert caught.value.error_class == "identity_revoked"
+    assert modules.calls == []
+
+
+def test_an_unreachable_issuer_makes_every_source_unavailable(
+    issuer: IssuerDouble, modules: FakeModules
+) -> None:
+    token = _token(issuer, ANNA)
+    issuer_down = ExchangeClient(
+        token_endpoint=TOKEN_ENDPOINT,
+        client_id=ME,
+        auth=ClientSecret(ME_SECRET),
+        transport=_Refusing(),
+    )
+    result = collect(token, catalog=_catalog(*FULL), exchange=issuer_down, http=modules)
+    assert [s.name for s in result.unavailable] == ["flow", "data", "studio"]
+    assert result.count == 0
+    assert modules.calls == []
+
+
+class _Refusing:
+    def post_form(
+        self, url: str, form: Mapping[str, str], headers: Mapping[str, str], timeout: float
+    ) -> tuple[int, bytes]:
+        raise OSError("issuer down")
+
+
+def test_logs_carry_neither_tokens_nor_titles(
+    issuer: IssuerDouble,
+    exchange: ExchangeClient,
+    modules: FakeModules,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    modules.broken["papaia-data"] = (500, b'{"detail": "Gehalt Erika"}')
+    caplog.set_level(logging.DEBUG)
+    token = _token(issuer, ANNA)
+    collect(token, catalog=_catalog(*FULL), exchange=exchange, http=modules)
+    text = caplog.text
+    assert token not in text
+    assert "Bearer" not in text
+    assert "Aufgabe" not in text
+    assert "Gehalt" not in text
+    assert "data" in text  # the failing source is named
+
+
+def test_result_is_read_only(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    result = _collect(issuer, exchange, modules)
+    with pytest.raises(TypeError):
+        result.tasks[0]["title"] = "x"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        result.tasks[0]["title"]["de"] = "x"
+
+
+def test_default_sources_and_hint_texts() -> None:
+    assert [(s.name, s.label, s.audience) for s in SOURCES] == [
+        ("flow", "Flow", "flow"),
+        ("data", "Data", "papaia-data"),
+        ("studio", "Studio", "papaia-studio"),
+    ]
+    assert hint_line("Studio") == (
+        "Studio ist gerade nicht erreichbar. Aufgaben aus Studio sind gerade nicht abrufbar."
+    )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"timeout": 0},
+        {"timeout": 61},
+        {"timeout": True},
+        {"local": "studio"},
+        {"local": LocalSource(name="other", tasks=dict, summary=dict)},
+    ],
+)
+def test_arguments_are_checked(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules, kwargs: dict[str, Any]
+) -> None:
+    with pytest.raises((TypeError, ValueError)):
+        _collect(issuer, exchange, modules, **kwargs)
+    assert modules.calls == []
+
+
+def test_subject_token_must_be_a_string(exchange: ExchangeClient, modules: FakeModules) -> None:
+    with pytest.raises(TypeError):
+        collect(None, catalog=_catalog(*FULL), exchange=exchange, http=modules)  # type: ignore[arg-type]
+
+
+class _TaskRoutes(http.server.BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802 - name given by the base class
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:1/elsewhere")
+            self.end_headers()
+            return
+        body = b"x" * (MAX_BODY + 1) if self.path == "/large" else b'{"ok": true}'
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - base signature
+        del format, args
+
+
+@pytest.fixture
+def task_server() -> Iterator[str]:
+    server = http.server.HTTPServer(("127.0.0.1", 0), _TaskRoutes)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_default_transport_gets_follows_no_redirect_and_bounds_the_body(task_server: str) -> None:
+    transport = UrllibGetTransport()
+    assert transport.get(task_server + "/api/v1/me/tasks", {}, 5) == (200, b'{"ok": true}')
+    status, _ = transport.get(task_server + "/redirect", {}, 5)
+    assert status == 302
+    with pytest.raises(OSError, match="larger"):
+        transport.get(task_server + "/large", {}, 5)
+    with pytest.raises(OSError):
+        transport.get("file:///etc/passwd", {}, 5)

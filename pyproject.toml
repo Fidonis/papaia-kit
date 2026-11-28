@@ -1,0 +1,126 @@
+# papaia-kit: shared contract package of the papaia platform.
+#
+# The Python package lives in py/papaia_kit. Schemas and the license policy
+# live at the repository root so that every language binding reads the same
+# files; the wheel carries copies under papaia_kit/_data (schemas, policy,
+# contract, test vectors, injection corpus).
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "papaia-kit"
+dynamic = ["version"]
+description = "Shared contract package of the papaia platform: schemas, readers, writers and conformance checks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
+requires-python = ">=3.12"
+authors = [{ name = "Fidonis GmbH" }]
+# Runtime dependencies take a range so that consumers can apply security
+# patches; uv.lock pins the exact version with hashes for this repository.
+# cryptography has no upper bound: its major versions follow each other
+# quickly, the kit only uses the RSA and EC public key types (authz), and a
+# cap forced every consumer to override it to get patched releases.
+dependencies = [
+    "cryptography>=46.0.7",
+    "pyjwt>=2.15.1,<3",
+    "pyyaml>=6.0.3,<7",
+    "jsonschema>=4.26.0,<5",
+    "referencing>=0.37.0,<1",
+    "jinja2>=3.1.6,<4",
+]
+
+[project.scripts]
+papaia-kit = "papaia_kit.cli:main"
+pk-words = "papaia_kit.cli:words_main"
+pk-check = "papaia_kit.cli:check_main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+    "mypy==2.4.1",
+    "yamllint==1.38.0",
+    "types-pyyaml==6.0.12.20261030",
+    "types-jsonschema==4.26.0.20261006",
+]
+
+[tool.hatch.version]
+path = "py/papaia_kit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["py/papaia_kit"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "papaia_kit/_data/schemas"
+"policy" = "papaia_kit/_data/policy"
+"contract" = "papaia_kit/_data/contract"
+"glossary" = "papaia_kit/_data/glossary"
+"testing/vectors" = "papaia_kit/_data/vectors"
+"testing/injection" = "papaia_kit/_data/injection"
+"tokens" = "papaia_kit/_data/tokens"
+"dist" = "papaia_kit/_data/dist"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "py/",
+    "schemas/",
+    "policy/",
+    "contract/",
+    "glossary/",
+    "testing/vectors/",
+    "testing/injection/",
+    "tokens/",
+    "dist/",
+    "tools/",
+    "ui/",
+    "LICENSE",
+    "README.md",
+    "THIRD_PARTY_LICENSES.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The probe add-on is not part of the wheel; its tests import it from its directory.
+pythonpath = ["probe-addon"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+# Seeded violations of the static suite are inputs, not code of the kit.
+extend-exclude = ["js", "tests/fixtures/static"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "RET", "SIM", "S", "PL"]
+ignore = ["PLR0913"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["papaia_kit", "probe_mcp", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106", "S603", "S607", "PLR2004"]
+# The release build runs git and uv by name with argument lists (no shell).
+"release/*.py" = ["S603", "S607"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["py", "tests", "testing/issuer", "testing/pruefmodell", "testing/image_packages.py", "release", "tools", "probe-addon"]
+mypy_path = "py:probe-addon"
+explicit_package_bases = true
+exclude = ["^tests/fixtures/static/"]
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+[tool.uv]
+# The version is read from py/papaia_kit/__init__.py at build time. uv caches the
+# editable build, so it must rebuild when that file changes; otherwise a runner with
+# a warm cache keeps the metadata of an older version.
+cache-keys = [{ file = "pyproject.toml" }, { file = "py/papaia_kit/__init__.py" }]

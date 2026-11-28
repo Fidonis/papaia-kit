@@ -1,0 +1,359 @@
+# Elements of the base fixture page (contract/base.md) and the computed styles
+# read from each. Every element carries data-pk-base="<name>" unless it names
+# its own selector. `expect`: a kit variable var(--pk-*) (resolved per theme from
+# tokens/papaia.tokens.json) or a literal; `papaia-kit base expected` turns them
+# into contract/base-expected.<theme>.json. `not_default`: properties whose value
+# must differ from the same page without the kit stylesheet (no browser default).
+format: papaia.base/1
+viewports:
+  desktop: {width: 1280, height: 800}
+  narrow: {width: 390, height: 844}
+default_props:
+  - font-family
+  - color
+  - background-color
+  - border-top-style
+  - border-top-width
+  - font-size
+  - font-weight
+  - margin-top
+  - max-width
+  - display
+  - padding-top
+  - height
+  - width
+  - accent-color
+  - text-underline-offset
+  - margin-left
+  - padding-left
+  - border-left-style
+elements:
+  # --- content rhythm ------------------------------------------------------------
+  - name: heading-2
+    state: rest
+    not_default: [font-family, color, margin-top]
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-brand)
+      font-size: var(--pk-text-xl)
+      font-weight: "700"
+      line-height: var(--pk-text-xl-line-height)
+      margin-top: 2rem
+      margin-bottom: "0"
+  - name: heading-3
+    state: rest
+    not_default: [font-family, color, margin-top]
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-brand)
+      font-size: var(--pk-text-lg)
+      font-weight: "600"
+      line-height: var(--pk-text-lg-line-height)
+      margin-top: 2rem
+      margin-bottom: "0"
+  - name: heading-4
+    state: rest
+    not_default: [font-family, color, margin-top]
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-brand)
+      font-size: var(--pk-text-base)
+      font-weight: "600"
+      line-height: var(--pk-text-base-line-height)
+      margin-top: 2rem
+  - name: paragraph-after-heading
+    state: rest
+    not_default: [font-family, color, margin-top]
+    expect:
+      margin-top: 0.75rem
+  - name: paragraph
+    state: rest
+    not_default: [font-family, color, max-width]
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-base)
+      line-height: var(--pk-text-base-line-height)
+      margin-top: 1rem
+      margin-bottom: "0"
+  - name: list-unordered
+    state: rest
+    not_default: [font-family, color, max-width]
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      margin-top: 1rem
+      margin-bottom: "0"
+      padding-left: 1.5rem
+      list-style-type: disc
+  - name: list-ordered
+    state: rest
+    not_default: [font-family, color, max-width]
+    expect:
+      margin-top: 0.75rem
+      padding-left: 1.5rem
+      list-style-type: decimal
+  - name: list-item
+    state: rest
+    not_default: [font-family, margin-top]
+    expect:
+      margin-top: var(--pk-space-1)
+  - name: link
+    state: rest
+    not_default: [color, text-underline-offset]
+    expect:
+      color: var(--pk-color-secondary)
+      text-decoration-color: var(--pk-color-secondary)
+      text-decoration-line: underline
+      text-underline-offset: 3.2px
+  - name: link-hover
+    state: hover
+    not_default: [color, text-underline-offset]
+    expect:
+      color: var(--pk-color-secondary)
+      text-decoration-thickness: 2px
+  # A quote is indented at the inline start with a start border; a nested quote
+  # indents once more (its own border and padding inside the outer one).
+  - name: blockquote
+    state: rest
+    not_default: [margin-left, padding-left, border-left-style]
+    expect:
+      color: var(--pk-color-text)
+      margin-top: 1rem
+      margin-bottom: "0"
+      margin-left: "0"
+      padding-left: var(--pk-space-4)
+      border-left-style: solid
+      border-left-width: var(--pk-space-1)
+      border-left-color: var(--pk-color-border)
+  - name: blockquote-nested
+    state: rest
+    not_default: [margin-left, padding-left, border-left-style]
+    expect:
+      margin-top: 1rem
+      margin-left: "0"
+      padding-left: var(--pk-space-4)
+      border-left-style: solid
+      border-left-width: var(--pk-space-1)
+      border-left-color: var(--pk-color-border)
+  # --- groups and labels -----------------------------------------------------------
+  - name: fieldset
+    state: rest
+    not_default: [border-top-style, padding-top]
+    expect:
+      border-top-style: none
+      padding-top: "0"
+      padding-left: "0"
+  - name: legend
+    state: rest
+    not_default: [font-size, font-weight, font-family]
+    expect:
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-sm)
+      font-weight: "600"
+      line-height: var(--pk-text-sm-line-height)
+      padding-left: "0"
+      margin-bottom: 0.75rem
+  - name: label
+    state: rest
+    not_default: [display, font-family, font-weight]
+    expect:
+      display: block
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      font-weight: "500"
+      margin-bottom: var(--pk-space-1)
+  - name: label-choice
+    state: rest
+    not_default: [font-family, color]
+    expect:
+      display: inline
+      font-weight: "400"
+  # --- form controls -----------------------------------------------------------------
+  - name: input-text
+    state: rest
+    not_default: &control-default [font-family, border-top-style, border-top-width, height]
+    expect: &control
+      box-sizing: border-box
+      height: 2.5rem
+      max-width: var(--pk-field-max)
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-3)
+      border-top-width: 1px
+      border-top-style: solid
+      border-top-color: var(--pk-color-border)
+      border-top-left-radius: var(--pk-radius-btn)
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-base)
+  - name: input-email
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-search
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-number
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-date
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-time
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-url
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-password
+    state: rest
+    not_default: *control-default
+    expect: *control
+  - name: input-hover
+    state: hover
+    not_default: *control-default
+    expect:
+      border-top-color: var(--pk-color-text-muted)
+  - name: input-invalid
+    state: rest
+    not_default: *control-default
+    expect:
+      border-top-color: var(--pk-color-error)
+  - name: input-disabled
+    state: disabled
+    not_default: *control-default
+    expect:
+      background-color: var(--pk-color-disabled-bg)
+      color: var(--pk-color-disabled-fg)
+  - name: select
+    state: rest
+    not_default: [font-family, height, padding-top]
+    expect: *control
+  - name: textarea
+    state: rest
+    not_default: [font-family, padding-top]
+    expect:
+      box-sizing: border-box
+      max-width: var(--pk-field-max-wide)
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-3)
+      border-top-width: 1px
+      border-top-style: solid
+      border-top-color: var(--pk-color-border)
+      border-top-left-radius: var(--pk-radius-btn)
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-base)
+  - name: checkbox
+    state: rest
+    not_default: [width, accent-color]
+    expect: &choice
+      width: 1.125rem
+      height: 1.125rem
+      accent-color: var(--pk-color-primary)
+  - name: radio
+    state: rest
+    not_default: [width, accent-color]
+    expect: *choice
+  # --- buttons -----------------------------------------------------------------------------
+  - name: button-link
+    state: rest
+    not_default: [font-family, background-color, height]
+    expect: &button
+      box-sizing: border-box
+      height: 2.5rem
+      font-family: var(--pk-font-body)
+      font-size: var(--pk-text-sm)
+      font-weight: "600"
+      line-height: var(--pk-text-sm-line-height)
+      padding-top: var(--pk-space-2)
+      padding-left: var(--pk-space-4)
+      background-color: var(--pk-color-primary)
+      color: var(--pk-color-on-primary)
+      opacity: "1"
+  - name: button-native
+    state: rest
+    not_default: [font-family, background-color]
+    expect:
+      <<: *button
+      background-color: var(--pk-color-surface-raised)
+      color: var(--pk-color-text)
+  - name: button-primary-hover
+    state: hover
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-primary-hover)
+      color: var(--pk-color-on-primary)
+  - name: button-primary-active
+    state: active
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-primary-active)
+      color: var(--pk-color-on-primary)
+  - name: button-secondary-hover
+    state: hover
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-surface-hover)
+      border-top-color: var(--pk-color-text-muted)
+      color: var(--pk-color-text)
+  - name: button-secondary-active
+    state: active
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-border)
+      color: var(--pk-color-text)
+  - name: button-danger-hover
+    state: hover
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-error-hover)
+      color: var(--pk-color-on-error)
+  - name: button-danger-active
+    state: active
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-error-hover)
+      color: var(--pk-color-on-error)
+  - name: button-ghost-hover
+    state: hover
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-surface-hover)
+      color: var(--pk-color-secondary)
+  - name: button-ghost-active
+    state: active
+    not_default: [font-family, background-color]
+    expect:
+      background-color: var(--pk-color-border)
+      color: var(--pk-color-secondary)
+  - name: button-primary-disabled
+    state: disabled
+    not_default: &disabled-default [font-family, background-color]
+    expect: &disabled
+      background-color: var(--pk-color-disabled-bg)
+      color: var(--pk-color-disabled-fg)
+      opacity: "1"
+  - name: button-secondary-disabled
+    state: disabled
+    not_default: *disabled-default
+    expect: *disabled
+  - name: button-danger-disabled
+    state: disabled
+    not_default: *disabled-default
+    expect: *disabled
+  - name: button-ghost-disabled
+    state: disabled
+    not_default: [font-family, color]
+    expect:
+      background-color: transparent
+      color: var(--pk-color-disabled-fg)
+      opacity: "1"

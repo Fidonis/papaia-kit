@@ -1,0 +1,9 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.dl([
+  (L("Vorzugskanal", "Preferred channel"), L("E-Mail", "Email")),
+  (L("Ruhezeiten", "Quiet hours"), L("20:00 bis 07:00", "20:00 to 07:00")),
+  (L("Zeitzone", "Time zone"), "Europe/Berlin"),
+  (L("Stand der Daten", "Data as of"), pk.datetime("2026-03-07T14:05:00+01:00", kind="data_state", time_zone="Europe/Berlin")),
+]) }}
+{%- endmacro %}

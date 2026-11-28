@@ -1,0 +1,19 @@
+# Sample script of the kit test model: one rule per reply form.
+# Synthetic content only. Load another script per test case over the
+# control interface (PUT /script) or start with --script FILE.
+version: 1
+rules:
+  - match: {last_user: "(?i)remind me"}
+    reply:
+      tool_calls:
+        - name: create_reminder
+          arguments: {at: "16:00", text: "Call the office"}
+  - match: {tool_result: "(?i)created"}
+    reply: {text: "The reminder is set."}
+  - match: {last_user: "(?i)invoice"}
+    reply:
+      json: {number: "2026-17", total: 120}
+  - match: {last_user: "(?i)overloaded"}
+    reply:
+      error: {status: 500, type: server_error, message: "Scripted server error."}
+default: {text: "Test model answer."}

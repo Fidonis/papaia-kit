@@ -1,0 +1,169 @@
+# Changelog
+
+All notable changes of `papaia-kit` (Python package and TypeScript package,
+which always carry the same version). Versions follow Semantic Versioning;
+tags are `vX.Y.Z`. Schema versions have their own history in
+[`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
+
+## [0.1.0] - 2026-11-28
+
+First public release of the kit, published under the MIT license
+(`LICENSE`; bundled fonts and symbols keep their own licenses, listed in
+`THIRD_PARTY_LICENSES.md`). Every release carries the wheel, the source
+tarball, the npm package, the reference images, `SHA256SUMS` and `kit.lock`;
+consumers pin the kit by version, commit and sha256 (README, "Install" and
+"Releases and pinning").
+
+### Contract
+
+- Schemas (JSON Schema 2020-12) in `schemas/`: `audit.v1`, `error.v1`,
+  `exposes.v1`, `platform-services.v1`, `platform-groups.v1`, `inventory.v1`,
+  `healthz.v1`, `recording.v1`, `me-contract.v2`, `task-item.v1`,
+  `injection-corpus.v1`, `erasure-epoch.v1`, `erasure-journal-entry.v1` and
+  the data classes; versions in `schemas/CHANGELOG.md`.
+- Audit format `papaia.audit/1` with the correlation id rule, the audit
+  writer with outbox (`FileAuditWriter`) and the token time fields of the
+  server row.
+- Naming register of clients, audiences and scopes (including the person
+  search audience `papaia-people` and its scope `aud-papaia-people`), token
+  exchange (RFC 8693, one audience per token), module context assertion
+  `X-Papaia-Module-Context` and the check chain.
+- Catalog reader of `platform-services.v1` (`approvals.four_eyes`,
+  `delegations`, create operations without `resource.id_field`) and the
+  manifest block `exposes:` with `header_identity` and the delegation limits.
+- Error envelope and catalog: kit codes per class with German and English
+  display texts and consequence sentences, the codes of the connection
+  register (`CONNECT-…`) mapped to kit classes, forbidden text patterns.
+  Module prefixes: `FLOW`, `DATA`, `STUDIO`, `ASSIST`, `ME`, `CONNECT`,
+  `WORK`, `MCP`; `PK` is the kit.
+- Erasure journal (`papaia_kit.erasure`): the only writer, audited writes,
+  retention run, replay after a restore and the state epoch check.
+- Platform halt: `papaia_kit.halt.HaltGuard` reads `state/halt.json` before
+  each write, send, delete, model call, flow step and delivery, fails closed
+  and writes one `denied` audit row with `PK-HALT-001` for a refused write;
+  shared vectors in `contract/vectors/halt.json` (`contract/halt.md`).
+- The naming register carries the core chat relay (core ADR 0029): the
+  audience and the client `papaia-chat-relay` (owner `papaia`, client with
+  token exchange) and its exchange scope `aud-papaia-chat-relay`, built by
+  `exchange_scope`. The relay is the second named exception to the rule that a
+  client with token exchange is never an audience, next to the chain holder
+  `papaia-data`. The register names them and grants nothing
+  (`contract/names.md`), and the `separation` check of the realm suite
+  accepts both exceptions.
+- The connection register is `papaia-connect`: audience and bearer-only
+  client `papaia-connect`, exchange scope `aud-papaia-connect`, role
+  `connect-admin` (part of `papaia-admin`), module prefix `connect` in
+  `ROLE_MODULES` and error prefix `CONNECT-`. The names `papaia-connections`,
+  `aud-papaia-connections` and `connections-admin` of the unreleased drafts are
+  removed names whose rejection names the successor (`contract/names.md`).
+- The naming register carries the workplace: owner `papaia-work`, the client
+  `papaia-work` (back end for the front end, token exchange per target, never
+  an audience), the roles `work-user` and `work-admin`, module prefix `work`
+  in `ROLE_MODULES` and error prefix `WORK-`. Registering a name grants
+  nothing; the core creates the client and roles only for an installed
+  module.
+- Personal-area contract version 2, task items (Meine Aufgaben), page list
+  and addresses (`papaia_kit.ui.address`), preferences (language, appearance,
+  time zone) and the shared date, time and number formats.
+
+### Checks
+
+- Conformance suites `papaia-kit conformance manifest`, `catalog-consumer`,
+  `recording`, `static`, `realm`, `injection`, `server`, `model`, `halt`,
+  `handover` and `me-v2`, with the kit test issuer (`testing/issuer/`), the
+  kit test model (`testing/pruefmodell/`) and the probe add-on
+  (`probe-addon/`).
+- Repository checks: denied terms and commit rules (`papaia-kit repo words`,
+  `repo commits`) with a frozen per-repository baseline, the dependency
+  license policy (`papaia-kit licenses check|render`, project license MIT in
+  `policy/license-policy.toml`), the glossary and word check (`pk-words`)
+  over catalog, templates, help, mails and message files.
+- `papaia-kit repo commits` reads an optional start boundary from
+  `commit-boundary.toml` at the repository root (or `--boundary <file>`): one
+  commit by full SHA with a required reason. That commit and its ancestors are
+  not checked, every later commit is; the boundary must be an ancestor of the
+  end of the checked range, and the check prints one line naming it and its
+  reason. Without the file the check is unchanged (README, "Start boundary of
+  the commit check").
+- `testing/image_packages.py` checks a built image against the minimum
+  versions of its fixed Debian packages; CI runs it after every image build,
+  and the job `probe-image` runs hadolint, the build and the package check of
+  the probe add-on image.
+- Kit versions of a suite: compatibility matrix `contract/versions.yaml` and
+  `pk-check bom` (also `papaia-kit bom check`) for `papaia.kit-bom/1` and the
+  `kit` field of `papaia.suite-bom/1`; `renders_ui: false` marks modules
+  without kit UI. A later release that changes how existing markup renders
+  carries the rendering flag in its changelog entry and in the matrix.
+- UI conformance with `pk-conform` and `pk-audit` (npm package `@papaia/kit`):
+  shell landmarks, specimen expected values, reference images and the design
+  checks of `pk-conform --design` (fonts, spacing grid, target distance, one
+  primary action, line length, no horizontal scroll at 320 px, axe, and
+  `appearance-label`: an appearance switch, of the shell or of a console, whose
+  label names the appearance that already shows is a finding).
+
+### Design layer
+
+- Design tokens `tokens/papaia.tokens.json` built into `dist/` (stylesheets
+  in the layers `pk.tokens, pk.base, pk.shell, pk.patterns`, Tailwind
+  preset, fonts, symbols) and the class constants of `@papaia/kit`; every
+  colour pair of `tokens/contrast-pairs.yaml` meets its WCAG threshold.
+- Variables beyond the manager's set: `--pk-measure`, `--pk-field-max`,
+  `--pk-field-max-wide`, `--pk-shadow-sm`, `--pk-shadow-md` and per theme
+  `--pk-color-primary-hover`, `--pk-color-primary-active`,
+  `--pk-color-error-hover`, `--pk-color-surface-hover`,
+  `--pk-color-surface-sunken`, `--pk-color-disabled-bg`,
+  `--pk-color-disabled-fg` and the subtle state surfaces
+  `--pk-color-info-subtle`, `--pk-color-success-subtle`,
+  `--pk-color-warning-subtle`, `--pk-color-error-subtle`. Every variable the
+  manager defines keeps its value.
+- Base layer `pk.base` for plain headings, text, lists, links and form
+  controls in the content area (`contract/base.md`).
+- Shell (`contract/shell/`): zones, switcher, account menu, notice zone,
+  actions menu of the page header, `shell.js` and `theme-sync.js`; edge pages,
+  mail and login theme.
+- The nine interaction patterns (`contract/patterns/`) and the components
+  with examples `contract/patterns/examples/{layout,section,card,tile,list,badge,dl,menu,welcome}`
+  in German and English; no state, tone or message is told apart by colour
+  alone, and numeric table cells are aligned to the end.
+- Jinja2 macros in `papaia_kit/ui/templates/pk/components.html`
+  (`papaia_kit.ui.extend_environment`): `button`, `icon`, `stack`,
+  `cluster`, `grid`, `lead`, `form`, `field`, `form_actions`,
+  `error_summary`, `discard_dialog`, `table`, `count`, `section`, `card`,
+  `tile`, `tiles`, `list`, `list_row`, `badge`, `dl`, `menu`, `alert`,
+  `toast`, `toasts`, `empty`, `loading`, `error_message`, `state_page`,
+  `confirm_dialog`, `receipt`, `destructive_dialog`, `welcome`,
+  `welcome_target`, `welcome_restart`, `datetime` and `number`. Every value
+  is escaped and fixed texts come from `contract/messages`.
+- Reference pages: the specimen page `/_kit/specimen` and the composed pages
+  `contract/examples/pages/{overview,settings,list,state,data}.{de,en}.html`.
+
+### UI
+
+- Quotes: the base layer indents a `blockquote` in the content area and in
+  dialogs at the inline start with a start border (`--pk-space-4`,
+  `--pk-space-1`, `--pk-color-border`); a nested quote indents once more. The
+  specimen page shows a quote.
+- Appearance switch: the label names the action, the appearance the switch
+  turns on: "Dunkler Modus"/"Dark mode" while the light appearance shows,
+  "Heller Modus"/"Light mode" while the dark one shows. The server renders it
+  from a stored choice; when the person follows the system setting, `shell.js`
+  sets label, symbol and value from `prefers-color-scheme` on load and on
+  every change (`theme-sync.js` follows the same rule). Without the script the
+  server label stays and the form still posts.
+- Menu button: the button that opens the navigation below 1024 px reads
+  "Menü"/"Menu" next to the menu symbol of the kit sprite.
+
+### Security
+
+- The three images (probe add-on, test issuer, test model) are built on the
+  digest of `python:3.12-slim` with Debian 13.8, which carries the fixed
+  `zlib1g` 1:1.3.dfsg+really1.3.1-1+deb13u1 (CVE-2026-85091), and install
+  exactly `libzstd1` 1.5.7+dfsg-1+deb13u1 from the Debian security archive
+  (CVE-2026-124851) until the base digest carries that fix.
+
+### Release
+
+- `make release`, `make release-dry-run` and `make release-verify` build
+  every artefact reproducibly from the tag (`uv build --offline`, build
+  backend pinned with sha256) into a local registry with `SHA256SUMS` and
+  `kit.lock`; a version is never rebuilt from another commit.

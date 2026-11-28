@@ -1,0 +1,58 @@
+{
+  "format": "papaia.shell-input/1",
+  "module": {
+    "id": "flow",
+    "title": {
+      "de": "Flow",
+      "en": "Flow"
+    },
+    "icon": "flow"
+  },
+  "catalog": null,
+  "branding": {
+    "name": "Musterfirma",
+    "suffix": "Testinstallation"
+  },
+  "person": {
+    "display_name": "Anna Beispiel",
+    "roles": [
+      "studio-member",
+      "studio-author",
+      "data-member",
+      "flow-member",
+      "flow-author",
+      "assist-member",
+      "papaia-auditor",
+      "user"
+    ]
+  },
+  "locale": "de",
+  "theme": "light",
+  "sidebar": "pinned",
+  "csrf_token": "csrf-reference-input-0001",
+  "page": {
+    "title": "Meine Aufgaben",
+    "primary_action": {
+      "label": "Aufgabe anlegen",
+      "href": "/tasks/new"
+    }
+  },
+  "nav": {
+    "current": "/tasks",
+    "groups": [
+      {
+        "label": "Arbeiten",
+        "items": [
+          {
+            "label": "Meine Aufgaben",
+            "href": "/tasks"
+          },
+          {
+            "label": "Abläufe",
+            "href": "/workflows"
+          }
+        ]
+      }
+    ]
+  }
+}

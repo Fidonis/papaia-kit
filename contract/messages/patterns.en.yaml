@@ -1,0 +1,52 @@
+# Fixed texts of the nine patterns (interface spec 3.5, PLT-76, PLT-72).
+#
+# Placeholders in braces are filled by the module with values the person may
+# see anyway: {from}, {to}, {total} (row numbers), {integration}, {object},
+# {name} (display names), {time} (pattern 9 text), {id} (correlation id),
+# {period} (restore period), {count} (number of objects or open entries), {affected} (number
+# or names of the people, groups, workflows or dashboards affected).
+# Sentences of pattern 8 come from codes.en.yaml and consequences.en.yaml.
+version: 1
+lang: en
+
+texts:
+  table_range: "{from}–{to} of {total}"
+  table_previous: Previous page
+  table_next: Next page
+  row_actions: More actions
+  required: (required)
+  error_summary: Check the marked details.
+  cancel: Cancel
+  discard_title: Discard changes?
+  discard_text: Your changes on this page will be lost.
+  discard: Discard
+  keep_editing: Keep editing
+  saved: Saved.
+  confirm_title: "Write to {integration}?"
+  confirm_integration: Integration
+  confirm_function: Function
+  confirm_object: Object
+  confirm_button: Carry out
+  receipt: "Carried out on {time}. Reference: {id}"
+  delete: Delete
+  destructive_title: "Delete “{object}”?"
+  destructive_final: "“{object}” will be deleted permanently."
+  destructive_restorable: "“{object}” will be deleted and can be restored for {period}."
+  destructive_many: "{count} entries will be deleted permanently."
+  type_name: "Type “{name}” to confirm."
+  affects_others: "Affected: {affected}."
+  undo: Undo
+  undone: Undone.
+  loading: Loading …
+  loading_slow: This is taking longer than usual.
+  loading_failed: The data could not be loaded.
+  retry: Try again
+  copy_reference: Copy reference
+  close: Close
+  # Module tile (components, KIT-048): label before the example and the hint of a link that
+  # opens a new tab.
+  tile_example: "Example:"
+  new_tab: (opens in new tab)
+  # Count (components, KIT-050): the hidden words after the number of a .pk-count.
+  count_open: "{count} open"
+  close_message: Close message

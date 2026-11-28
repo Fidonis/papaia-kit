@@ -1,0 +1,28 @@
+<!-- Pattern 4: write into an integration. Nothing is written without confirmation. -->
+<section data-pk-example="dialog">
+  <dialog class="pk-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-details" open>
+    <h2 id="confirm-title">In Paperless schreiben?</h2>
+    <dl id="confirm-details" class="pk-confirm">
+      <dt>Anbindung</dt><dd data-pk-confirm="integration">Paperless</dd>
+      <dt>Funktion</dt><dd data-pk-confirm="function">Dokument ablegen</dd>
+      <dt>Objekt</dt><dd data-pk-confirm="object">Rechnung 1001</dd>
+    </dl>
+    <form method="post" class="pk-dialog-actions"><input type="hidden" name="pk_csrf" value="">
+      <button type="submit" class="pk-btn" data-pk-variant="primary">Ausführen</button>
+      <button type="button" class="pk-btn" data-pk-variant="secondary" autofocus>Abbrechen</button>
+    </form>
+  </dialog>
+</section>
+<!-- Receipt after the write; the reference is found in the audit. -->
+<section data-pk-example="receipt">
+  <div role="status" data-pk-receipt>Ausgeführt am <time datetime="2026-03-07T14:05:00+01:00">07.03.2026, 14:05</time>. Kennung: <code>c7a1e2</code></div>
+</section>
+<!-- Reversible write: the undo offer stands 15 s and while pointer or focus is inside. -->
+<section data-pk-example="undo">
+  <div class="pk-toast" role="status" data-pk-tone="success" data-pk-undo-ms="15000">
+    <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="circle-check"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-check"></use></svg>
+    <p class="pk-message-text">Dokument ablegen: Rechnung 1001</p>
+    <form method="post"><input type="hidden" name="pk_csrf" value=""><input type="hidden" name="undo_token" value=""><button type="submit" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm">Rückgängig</button></form>
+    <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-dismiss aria-label="Meldung schließen"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="close"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-close"></use></svg></button>
+  </div>
+</section>

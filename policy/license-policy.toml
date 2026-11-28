@@ -1,0 +1,72 @@
+# License policy for every papaia repository (one policy, versioned with the kit).
+#
+# Read by `papaia-kit licenses check`. A package passes when its license
+# expression, normalised to SPDX identifiers, is allowed in the scope it is
+# used in. For OR the best alternative counts, for AND the worst part.
+# Identifiers that appear in no class are "unknown".
+#
+# Decisions per scope:
+#   allow                      passes
+#   allow_with_*               passes only with an entry in the repository's
+#                              license-exceptions.toml (reason, ADR, expiry,
+#                              approval); see README, "License policy"
+#   deny (and every class not listed in the scope) fails, exceptions included
+
+version = 1
+
+# License of the papaia repositories themselves (SPDX identifier, permissive).
+# The standalone delivery of Flow is decided separately.
+[project]
+license = "MIT"
+
+[classes]
+permissive = [
+    "MIT", "MIT-0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "ISC", "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception", "PSF-2.0", "Python-2.0", "PostgreSQL", "Zlib",
+    "Unlicense", "CC0-1.0", "UPL-1.0", "BlueOak-1.0.0", "MIT-CMU", "HPND",
+]
+fonts = ["OFL-1.1"]
+attribution = ["CC-BY-4.0"]
+weak = [
+    "MPL-2.0", "EPL-2.0", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only",
+    "LGPL-3.0-or-later", "CDDL-1.0",
+]
+strong = ["GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later"]
+network = ["AGPL-3.0-only", "AGPL-3.0-or-later"]
+restricted = [
+    "SSPL-1.0", "BUSL-1.1", "Elastic-2.0", "LicenseRef-RSAL-2.0", "LicenseRef-n8n-SUL",
+    "LicenseRef-Commons-Clause", "CC-BY-NC-4.0", "CC-BY-ND-4.0", "LicenseRef-Llama-3.1",
+]
+proprietary = ["LicenseRef-Proprietary"]
+
+# Linked into papaia code or contained in a papaia image.
+[scope.runtime]
+allow = ["permissive", "fonts", "attribution"]
+allow_with_exception = ["weak"]
+deny = ["strong", "network", "restricted", "proprietary", "unknown"]
+
+# Build tool, never part of an artefact. Build and test tools may carry any
+# free license, fonts and attribution licenses included (caniuse-lite, CC-BY-4.0).
+[scope.build]
+allow = ["permissive", "fonts", "attribution", "weak", "strong", "network"]
+deny = ["restricted", "proprietary", "unknown"]
+
+# Test and development stack, never part of an artefact.
+[scope.test]
+allow = ["permissive", "fonts", "attribution", "weak", "strong", "network"]
+allow_with_exception = ["restricted", "proprietary"]
+deny = ["unknown"]
+
+# Third-party service running separately (own container, network protocols
+# only) and shipped with the product.
+[scope.service]
+allow = ["permissive", "weak"]
+allow_with_obligations = ["strong", "network"]
+allow_with_owner_approval = ["restricted"]
+deny = ["proprietary", "unknown"]
+
+# Additional rule for the standalone delivery of Flow.
+[standalone.flow]
+service_allow = ["permissive"]
+runtime_allow = ["permissive", "fonts", "attribution"]
+runtime_allow_with_exception = ["weak"]

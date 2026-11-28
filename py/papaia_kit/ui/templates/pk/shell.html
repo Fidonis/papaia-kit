@@ -1,0 +1,197 @@
+{#- Shell markup contract (contract/shell/shell.md). Context from papaia_kit.ui.shell.shell_context(). -#}
+{% macro icon(pk, name, mark=None) -%}
+<svg class="pk-icon" aria-hidden="true" focusable="false"{% if mark %} {{ mark }}=""{% endif %}><use href="{{ pk.sprite }}#pk-icon-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro csrf(pk) -%}
+<input type="hidden" name="pk_csrf" value="{{ pk.csrf }}">
+{%- endmacro %}
+
+{% macro shell(pk) -%}
+<!doctype html>
+<html lang="{{ pk.lang }}"{% if pk.theme %} data-theme="{{ pk.theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="papaia-kit" content="{{ pk.kit_version }}">
+  <title>{{ pk.title }}</title>
+  <link rel="stylesheet" href="{{ pk.css }}">
+  <script src="{{ pk.js }}" defer></script>
+</head>
+<body class="pk-body">
+  <a class="pk-skip" href="#pk-main">{{ pk.texts.skip }}</a>
+  <div class="pk-shell" data-pk-sidebar="{{ pk.sidebar }}">
+    <aside id="pk-sidebar" class="pk-sidebar">
+      <div class="pk-brand" data-pk-zone="brand">
+        <a href="{{ pk.brand.href }}" aria-label="{{ pk.brand.label }}">
+          {% if pk.brand.logo %}
+          <img class="pk-brand-logo" src="{{ pk.brand.logo }}" alt="">
+          {% endif %}
+          <span class="pk-brand-text">
+            <span class="pk-brand-name">{{ pk.brand.name }}</span>
+            {% if pk.brand.suffix %}
+            <span class="pk-brand-suffix">{{ pk.brand.suffix }}</span>
+            {% endif %}
+          </span>
+        </a>
+      </div>
+      {% if pk.switcher %}
+      <details class="pk-switcher" data-pk-zone="switcher">
+        <summary aria-label="{{ pk.switcher.label }}">
+          {{ icon(pk, pk.module.icon) }}
+          <span class="pk-label">{{ pk.module.title }}</span>
+          {{ icon(pk, "chevron-down", "data-pk-chevron") }}
+        </summary>
+        <ul>
+          {% for entry in pk.switcher.entries %}
+          <li>
+            <a href="{{ entry.href }}"{% if entry.current %} aria-current="page"{% endif %}{% if entry.new_tab %} target="_blank" rel="noopener"{% endif %}>
+              {{ icon(pk, entry.icon) }}
+              <span class="pk-label">{{ entry.title }}{% if entry.new_tab %} {{ pk.texts.new_tab }}{% endif %}</span>
+              {% if entry.current %}
+              {{ icon(pk, "check", "data-pk-current-mark") }}
+              {% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% else %}
+      <div class="pk-switcher" data-pk-zone="switcher">
+        {{ icon(pk, pk.module.icon) }}
+        <span class="pk-label">{{ pk.module.title }}</span>
+      </div>
+      {% endif %}
+      <nav class="pk-nav" data-pk-zone="nav" aria-label="{{ pk.module.title }}">
+        <ul>
+          <li><a href="{{ pk.nav.overview.href }}"{% if pk.nav.overview.current %} aria-current="page"{% endif %}><span class="pk-label">{{ pk.nav.overview.label }}</span></a></li>
+        </ul>
+        {% for group in pk.nav.groups %}
+        <h2 id="{{ group.id }}" class="pk-nav-group">{{ group.label }}</h2>
+        <ul aria-labelledby="{{ group.id }}">
+          {% for item in group.rows %}
+          <li>
+            <a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>
+              <span class="pk-label">{{ item.label }}{% if item.suffix %} <span class="pk-in-module">{{ item.suffix }}</span>{% endif %}</span>
+              {% if item.icon %}
+              {{ icon(pk, item.icon) }}
+              {% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </nav>
+      <div class="pk-footer" data-pk-zone="footer">
+        <form method="post" action="/_kit/sidebar">
+          {{ csrf(pk) }}
+          <button type="submit" name="sidebar" value="{{ pk.footer.sidebar.value }}" aria-controls="pk-sidebar">
+            {{ icon(pk, pk.footer.sidebar.icon) }}
+            <span class="pk-label">{{ pk.footer.sidebar.label }}</span>
+          </button>
+        </form>
+        <form method="post" action="/_kit/appearance">
+          {{ csrf(pk) }}
+          <button type="submit" name="appearance" value="{{ pk.footer.appearance.value }}" data-pk-label-dark="{{ pk.footer.appearance.label_dark }}" data-pk-label-light="{{ pk.footer.appearance.label_light }}">
+            {{ icon(pk, pk.footer.appearance.icon) }}
+            <span class="pk-label">{{ pk.footer.appearance.label }}</span>
+          </button>
+        </form>
+        <details class="pk-account">
+          <summary aria-label="{{ pk.account.label }}">
+            <span class="pk-label">{{ pk.account.label }}</span>
+          </summary>
+          <ul>
+            <li>
+              <details class="pk-language">
+                <summary>
+                  {{ icon(pk, "language") }}
+                  <span class="pk-label">{{ pk.texts.language }}</span>
+                </summary>
+                <ul>
+                  {% for option in pk.account.options %}
+                  <li>
+                    <form method="post" action="/_kit/language">
+                      {{ csrf(pk) }}
+                      <button type="submit" name="language" value="{{ option.value }}"{% if option.current %} aria-current="true"{% endif %}>{{ option.label }}</button>
+                    </form>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </details>
+            </li>
+            {% if pk.account.my_area %}
+            <li><a href="{{ pk.account.my_area }}">{{ pk.texts.my_area }}</a></li>
+            {% endif %}
+            <li><a href="/help">{{ pk.texts.help }}</a></li>
+            <li>
+              <form method="post" action="/auth/logout">
+                {{ csrf(pk) }}
+                <button type="submit">{{ pk.texts.sign_out }}</button>
+              </form>
+            </li>
+          </ul>
+        </details>
+      </div>
+      <a class="pk-drawer-close" href="#pk-main">{{ pk.texts.drawer_close }}</a>
+    </aside>
+    <div class="pk-content">
+      <header class="pk-page-header" data-pk-zone="page-header">
+        <div class="pk-page-header-inner">
+          <a class="pk-menu-button" href="#pk-sidebar" aria-controls="pk-sidebar">
+            {{ icon(pk, "menu") }}
+            <span class="pk-label">{{ pk.texts.menu_button }}</span>
+          </a>
+          <div class="pk-page-heading">
+            {% if pk.header.crumbs %}
+            <nav class="pk-breadcrumb" aria-label="{{ pk.texts.breadcrumb }}">
+              <ol>
+                {% for crumb in pk.header.crumbs %}
+                <li>{% if crumb.href %}<a href="{{ crumb.href }}">{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}</li>
+                {% endfor %}
+              </ol>
+            </nav>
+            {% endif %}
+            <h1>{{ pk.header.h1 }}</h1>
+          </div>
+          <div class="pk-actions">
+            {% if pk.header.primary %}
+            <a class="pk-btn" data-pk-variant="primary" href="{{ pk.header.primary.href }}">{{ pk.header.primary.label }}</a>
+            {% endif %}
+            {% if pk.header.more %}
+            <details class="pk-menu">
+              <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="{{ pk.header.more_label }}">{{ icon(pk, 'ellipsis') }}</summary>
+              <ul class="pk-menu-panel">
+                {% for item in pk.header.more %}
+                {% if item.post %}
+                <li><form method="post" action="{{ item.href }}">{{ csrf(pk) }}<button type="submit" class="pk-menu-item"{% if item.destructive %} data-pk-destructive{% endif %}>{{ item.label }}</button></form></li>
+                {% else %}
+                <li><a class="pk-menu-item" href="{{ item.href }}"{% if item.destructive %} data-pk-destructive{% endif %}>{{ item.label }}</a></li>
+                {% endif %}
+                {% endfor %}
+              </ul>
+            </details>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+      {% if pk.notices %}
+      <div class="pk-notice" data-pk-zone="notice" role="status">
+        {% for notice in pk.notices %}
+        <p data-pk-level="{{ notice.level }}">
+          {{ icon(pk, notice.level) }}
+          <span>{{ notice.text }}</span>
+        </p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <main id="pk-main" tabindex="-1">{{ caller() }}</main>
+      <div id="pk-toasts">
+        <div role="status"></div>
+        <div role="alert"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+{% endmacro %}

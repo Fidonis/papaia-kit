@@ -1,0 +1,46 @@
+# Patterns that must not appear in text shown to people (interface spec W5).
+#
+# Applied to pattern 8 parts 1 and 2, titles, button labels and every other
+# visible text (`kinds`). Part 3 ("Kennung: ...") is exempt because it carries
+# the module code and the correlation id on purpose.
+#
+# `regex` uses Python syntax; `ignore_case` defaults to false. Names of
+# clients and scopes from the naming register join this list once the
+# register ships with the kit.
+version: 1
+
+patterns:
+  - id: module_code
+    description: module or error code outside part 3
+    kinds: [message, text, button]
+    regex: '[A-Z]{3,}-\d|\b(?:PK|FLOW|DATA|STUDIO|ASSIST|ME|CONNECT|WORK|MCP)-[A-Z0-9]'
+  - id: status_code
+    description: HTTP status code shown on its own
+    kinds: [message, text, button]
+    regex: '(?<![\w.,])[45]\d\d(?![\w,]|[.,]\d)'
+  - id: identifier
+    description: identifier or key name with underscore or dot
+    kinds: [message, text, button]
+    regex: '\b[A-Za-z][A-Za-z0-9]*(?:[_.][A-Za-z0-9]+)+\b|\b_[A-Za-z0-9]'
+  - id: technical_word
+    description: technical words without meaning for the person
+    kinds: [message, text, button]
+    regex: '\b(?:null|undefined|nil|nan|\w*exception|\w*errors?|\w*tokens?|scopes?|bearer)\b'
+    ignore_case: true
+  - id: stack_trace
+    description: stack trace lines
+    kinds: [message, text, button]
+    regex: 'traceback|\bat\s+\S+\s+\(\S+:\d+(?::\d+)?\)|file "[^"]*", line \d+'
+    ignore_case: true
+  - id: markup
+    description: brackets of placeholders, structured data or markup
+    kinds: [message, text, button]
+    regex: '[{}\[\]<>]|\w=\S'
+  - id: opaque_value
+    description: long opaque value such as an id, hash or credential
+    kinds: [message, text, button]
+    regex: '(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{20,}|\beyJ[A-Za-z0-9_-]{4,}'
+  - id: path
+    description: file path or URL
+    kinds: [message, text, button]
+    regex: '(?i:\bhttps?://)|(?:^|\s)/[A-Za-z0-9_.-]+'

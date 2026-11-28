@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia.invalid/contract/pages.schema.json",
+  "title": "papaia.pages-part/1 and papaia.pages/1",
+  "description": "Page list (interface spec 3.9). A module keeps its part as ui/pages.yaml (papaia.pages-part/1); the page list contract/pages.yaml of a run (papaia.pages/1) is the union of the parts, built by papaia_kit.ui.pages. Unknown fields are rejected.",
+  "oneOf": [{"$ref": "#/$defs/Part"}, {"$ref": "#/$defs/Union"}],
+  "$defs": {
+    "Module": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$(?!\\n)"},
+    "Key": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}(\\.[a-z][a-z0-9_]{0,39}){0,5}$(?!\\n)", "description": "Message key of the module or the kit; never the text itself."},
+    "PathPattern": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^/(([A-Za-z0-9._~-]|\\{[a-z][a-z0-9_]{0,39}\\})+(/([A-Za-z0-9._~-]|\\{[a-z][a-z0-9_]{0,39}\\})+)*)?$(?!\\n)",
+      "description": "Own path of the module with {placeholder} segments; never a URL or a query."
+    },
+    "Kind": {"enum": ["tabelle", "liste", "formular", "zerstörend", "bau-editor", "zustand"]},
+    "SignOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "date"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "^\\S(.*\\S)?$(?!\\n)"},
+        "date": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$(?!\\n)"}
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module", "title_key", "kinds", "needs_neighbours", "person"],
+      "properties": {
+        "module": {"$ref": "#/$defs/Module"},
+        "path": {"$ref": "#/$defs/PathPattern"},
+        "state": {"enum": ["no_access"], "description": "State page rendered in the shell at any path (interface spec 2.4)."},
+        "target": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$(?!\\n)"},
+        "title_key": {"$ref": "#/$defs/Key"},
+        "nav_group": {"$ref": "#/$defs/Key"},
+        "primary_action_key": {"$ref": "#/$defs/Key"},
+        "kinds": {"type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": {"$ref": "#/$defs/Kind"}},
+        "needs_neighbours": {"type": "boolean"},
+        "person": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$(?!\\n)", "description": "Test person who sees the page (interface spec 8)."}
+      },
+      "oneOf": [
+        {"required": ["path"], "not": {"required": ["state"]}},
+        {"required": ["state"], "not": {"required": ["path"]}}
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "action", "path"],
+      "properties": {
+        "step": {"type": "integer", "minimum": 1, "maximum": 50},
+        "action": {"type": "string", "minLength": 1, "maxLength": 200},
+        "path": {"$ref": "#/$defs/PathPattern"}
+      }
+    },
+    "Leitweg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "steps"],
+      "properties": {
+        "name": {"$ref": "#/$defs/Key"},
+        "steps": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"$ref": "#/$defs/Step"}}
+      }
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "module", "signed_off_by", "pages", "leitweg"],
+      "properties": {
+        "format": {"const": "papaia.pages-part/1"},
+        "module": {"$ref": "#/$defs/Module"},
+        "signed_off_by": {"$ref": "#/$defs/SignOff"},
+        "pages": {"type": "array", "minItems": 1, "maxItems": 500, "items": {"$ref": "#/$defs/Row"}},
+        "leitweg": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"$ref": "#/$defs/Leitweg"}}
+      }
+    },
+    "Union": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "modules", "pages"],
+      "properties": {
+        "format": {"const": "papaia.pages/1"},
+        "modules": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["module", "signed_off_by", "leitweg"],
+            "properties": {
+              "module": {"$ref": "#/$defs/Module"},
+              "signed_off_by": {"$ref": "#/$defs/SignOff"},
+              "leitweg": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"$ref": "#/$defs/Leitweg"}}
+            }
+          }
+        },
+        "pages": {"type": "array", "maxItems": 32000, "items": {"$ref": "#/$defs/Row"}}
+      }
+    }
+  }
+}

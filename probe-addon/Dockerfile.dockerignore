@@ -1,0 +1,11 @@
+# Build context of probe-addon/Dockerfile is the repository root; send only what the image needs.
+*
+!py/papaia_kit
+!schemas
+!contract
+!policy
+!testing/vectors
+!probe-addon/probe_mcp
+!probe-addon/requirements.txt
+!probe-addon/papaia-app.yaml
+**/__pycache__

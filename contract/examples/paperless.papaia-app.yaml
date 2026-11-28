@@ -1,0 +1,210 @@
+# Example: section exposes: of the Paperless add-on (document archive and its
+# MCP server). Illustrative only; the add-on repository owns its manifest.
+name: paperless
+version: 2.0.0
+exposes:
+  - id: paperless.documents
+    kind: mcp
+    title: {de: "Dokumentenarchiv", en: "Document archive"}
+    description:
+      de: "Dokumente suchen, lesen, ablegen und mit Notizen versehen, mit den Rechten der Person."
+      en: "Search, read, file and annotate documents with the rights of the person."
+    address: {service: paperless-mcp, port: 8000, scheme: http, path: /mcp}
+    audience: mcp-paperless
+    identity: [person, service]
+    standard_operations: [describe_access, check_access]
+    operations:
+      - name: search_documents
+        version: 1
+        title: {de: "Dokumente suchen", en: "Search documents"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [query]
+          properties:
+            query: {type: string, maxLength: 500}
+            page_size: {type: integer, minimum: 1, maximum: 100}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+        timeout: 30s
+      - name: get_document
+        version: 1
+        title: {de: "Dokument lesen", en: "Read document"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: integer, minimum: 1}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+      - name: upload_document
+        version: 1
+        title: {de: "Dokument ablegen", en: "File document"}
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [title, content_base64]
+          properties:
+            title: {type: string, maxLength: 128}
+            content_base64: {type: string, contentEncoding: base64}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: document}
+        rights_check: server
+        role_hint: "Ablegen in einem Bereich mit Schreibrecht"
+      - name: update_document
+        version: 1
+        title: {de: "Dokument ändern", en: "Update document"}
+        via: tools
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: integer, minimum: 1}
+            title: {type: string, maxLength: 128}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: document, id_field: document_id}
+        rights_check: server
+      - name: delete_document
+        version: 1
+        title: {de: "Dokument löschen", en: "Delete document"}
+        via: tools
+        effect: delete
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: integer, minimum: 1}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: document, id_field: document_id}
+        rights_check: server_and_check_access
+      - name: add_note
+        version: 1
+        title: {de: "Notiz anfügen", en: "Add note"}
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id, note]
+          properties:
+            document_id: {type: integer, minimum: 1}
+            note: {type: string, maxLength: 2000}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: document, id_field: document_id}
+        rights_check: server
+      - name: describe_access
+        version: 1
+        title: {de: "Eigene Rechte anzeigen", en: "Describe own access"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: check_access
+        version: 1
+        title: {de: "Rechte prüfen", en: "Check access"}
+        via: tools
+        effect: check
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [resources, right]
+          properties:
+            resources: {type: array, maxItems: 100}
+            right: {enum: [read, write, delete]}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: document, id_field: resources}
+        rights_check: server
+    events:
+      - name: paperless.document.added
+        version: 1
+        title: {de: "Dokument abgelegt", en: "Document filed"}
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: integer}
+        data_class_max: internal
+
+  - id: paperless.web
+    kind: ui
+    title: {de: "Dokumentenarchiv", en: "Document archive"}
+    identity: [person]
+    # The web interface signs a person in from the header the edge sets.
+    header_identity: true
+    ui:
+      - id: paperless
+        title: {de: "Dokumente", en: "Documents"}
+        summary: {de: "Dokumente ablegen, finden und teilen", en: "File, find and share documents"}
+        example: {de: "Rechnung vom März ablegen", en: "File the invoice from March"}
+        icon: documents
+        order: 50
+        host_key: paperless
+        path: /
+        visible_for_roles: [paperless-member, paperless-admin]
+        targets:
+          document: {pattern: "/documents/{document_id}/details"}
+        admin_url: /admin/
+        opens_in: new_tab
+    roles:
+      - name: paperless-member
+        title: {de: "Archiv nutzen", en: "Use the archive"}
+      - name: paperless-admin
+        title: {de: "Archiv verwalten", en: "Manage the archive"}
+    requires:
+      addon_api: [12]
+    volumes:
+      - name: paperless-db
+        backup: include
+      - name: paperless-media
+        backup: include
+      - name: paperless-index
+        backup: exclude
+        reason: {de: "Suchindex wird nach der Wiederherstellung neu aufgebaut", en: "Search index is rebuilt after a restore"}
+    export:
+      exit: {format: papaia.paperless-export/1, schema: schemas/paperless-export-1.json}
+    storage:
+      personal_data: true
+      retention: {until: deleted_by_person}
+      categories:
+        - id: documents
+          title: {de: "Dokumente", en: "Documents"}
+          purpose: {de: "Ablage und Suche von Dokumenten", en: "Filing and searching documents"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. b und f DSGVO", en: "Art. 6(1)(b) and (f) GDPR"}
+          retention: {until: deleted_by_person}
+          data_class: confidential
+          erasure: person_erase
+        - id: notes
+          title: {de: "Notizen", en: "Notes"}
+          purpose: {de: "Anmerkungen zu Dokumenten", en: "Annotations on documents"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. f DSGVO", en: "Art. 6(1)(f) GDPR"}
+          retention: {until: deleted_by_person}
+          data_class: personal
+          erasure: person_erase

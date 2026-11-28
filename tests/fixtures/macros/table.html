@@ -1,0 +1,16 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{% call pk.table(L("Rechnungen, waagerecht rollbar", "Invoices, scrolls horizontally"), columns=[
+  {"label": "Name", "sort": "ascending", "sort_label": L("Nach Name sortieren", "Sort by name")},
+  {"label": L("Eingang", "Received"), "sort": "none", "sort_label": L("Nach Eingang sortieren", "Sort by received")},
+  {"label": L("Betrag", "Amount"), "numeric": true},
+], actions=true) -%}
+<tr><td>{{ L("Rechnung 1001", "Invoice 1001") }}</td><td>{{ pk.datetime("2026-03-07T14:05:00+01:00", kind="log", time_zone="Europe/Berlin") }}</td><td class="pk-num">{{ pk.number("1234567.5") }}</td><td><a href="#r1">{{ L("Öffnen", "Open") }}</a></td></tr>
+{%- endcall %}
+{%- endmacro %}
+{% macro paged() -%}
+{% call pk.table(L("Rechnungen, waagerecht rollbar", "Invoices, scrolls horizontally"),
+                 pager={"label": L("Seiten", "Pages"), "first": 1, "last": 50, "total": 120, "next": "?page=2"}) -%}
+<tr><td>{{ L("Rechnung 1001", "Invoice 1001") }}</td></tr>
+{%- endcall %}
+{%- endmacro %}

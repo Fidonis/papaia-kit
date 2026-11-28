@@ -1,0 +1,8 @@
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {"name": "fixture"},
+    "node_modules/net-copyleft": {"version": "1.0.0", "license": "AGPL-3.0-only"}
+  }
+}

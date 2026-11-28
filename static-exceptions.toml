@@ -1,0 +1,109 @@
+# Exceptions of this repository from `papaia-kit conformance static`.
+#
+# One entry per place: rule, file (relative to the repository root), the
+# function or class the finding is in (`within`, dotted, or `<module>`), the
+# subject the suite reports (the called function, `aud-`, `query` or the model
+# name) and, when that place holds more than one finding, their `count`
+# (default 1). A new finding in another function, or one more finding in the
+# same function, is not covered. `input` says where the excepted call takes
+# its input from: `fixed` (literals and the repository's own configuration)
+# or `operator-config` (configuration of the installation). A value a person,
+# an event or a model can feed is never an exception. An expired entry no
+# longer applies; an entry that matches no finding, or fewer findings than its
+# count, fails the suite.
+#
+# Entries whose approved_by still says "countersignature pending" are
+# temporary: they hold until the joint acceptance, which requires the
+# security officer's countersignature for every entry.
+#
+#   [[exception]]
+#   rule = "code-exec"           # code-exec | query-build | scope-build | model-name
+#   path = "<file>"
+#   within = "<Class.function or <module>>"
+#   subject = "<reported subject>"
+#   input = "fixed"              # fixed | operator-config
+#   reason = "<why the place is needed and why no runtime input reaches it>"
+#   expires = 2027-05-20
+#   approved_by = "<role that countersigned>"
+
+version = 1
+
+[[exception]]
+rule = "scope-build"
+path = "py/papaia_kit/names/rules.py"
+within = "<module>"
+subject = "aud-"
+input = "fixed"
+reason = "The naming register defines the scope prefix AUD_PREFIX once; every builder below uses this constant."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "scope-build"
+path = "py/papaia_kit/names/rules.py"
+within = "exchange_scope"
+subject = "aud-"
+input = "fixed"
+reason = "exchange_scope() is the one builder every module calls; it validates the audience against the naming rules before it adds the prefix."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "scope-build"
+path = "py/papaia_kit/names/rules.py"
+within = "_scope_successor"
+subject = "aud-"
+input = "fixed"
+reason = "Names the successor scope in a naming error; the successor comes from the fixed register and is validated as an audience first."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "scope-build"
+path = "py/papaia_kit/conformance/static_patterns.py"
+within = "<module>"
+subject = "aud-"
+input = "fixed"
+reason = "The static suite imports the prefix only to compare scanned text with it; it builds no scope."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "code-exec"
+path = "py/papaia_kit/repo/__init__.py"
+within = "_git"
+subject = "subprocess.run"
+input = "fixed"
+reason = "CI-only repository check: runs git without a shell; the revision range is checked by valid_range() before the call."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "code-exec"
+path = "py/papaia_kit/licenses/sources.py"
+within = "_export_names"
+subject = "subprocess.run"
+input = "fixed"
+reason = "CI-only license check: runs uv export without a shell with fixed options; only the project path comes from the command line of the CI job."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "code-exec"
+path = "py/papaia_kit/conformance/catalog_consumer.py"
+within = "_CommandSession.__init__"
+subject = "subprocess.Popen"
+input = "fixed"
+reason = "CI-only conformance driver: the command is the module's own CI configuration, run without a shell; catalog vectors are data and never executed."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "code-exec"
+path = "py/papaia_kit/conformance/injection.py"
+within = "InjectionCommandDriver._start"
+subject = "subprocess.Popen"
+input = "fixed"
+reason = "CI-only injection suite driver: the command is the module's own CI configuration, run without a shell; corpus cases are data sent on stdin and never executed."
+expires = 2027-05-20
+approved_by = "kit maintainers (security officer countersignature pending)"

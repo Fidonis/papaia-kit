@@ -1,0 +1,34 @@
+<!-- Pattern 8: error message in three parts, in this order. -->
+<section data-pk-example="default">
+  <div class="pk-error" role="alert">
+    <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="circle-x"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-circle-x"></use></svg>
+    <p data-pk-part="what">Die Auswertung konnte nicht an Studio übergeben werden. <span data-pk-part="consequence">Ihre Eingaben sind erhalten.</span></p>
+    <p data-pk-part="todo">Versuchen Sie es in einigen Minuten erneut.</p>
+    <p data-pk-part="id">Kennung: <code>c7a1e2</code> <button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="copy"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-copy"></use></svg>Kennung kopieren</button></p>
+  </div>
+</section>
+<!-- Hint line in the flow of the page (inline alert); the notice zone of the shell looks the same. -->
+<section data-pk-example="unavailable">
+  <div class="pk-alert" role="status" data-pk-tone="warning">
+    <svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="warning"><use href="/_kit/{kit}/icons/sprite.svg#pk-icon-warning"></use></svg>
+    <p class="pk-message-text">Flow ist gerade nicht erreichbar.</p>
+  </div>
+</section>
+<!-- State page "no access" inside the frame (HTTP 403). -->
+<section data-pk-example="no_access">
+  <div class="pk-state-page">
+    <h1>Kein Zugang</h1>
+    <p>Sie haben keinen Zugang zu Flow.</p>
+    <p>Zugang erhalten Sie über IT-Service.</p>
+    <p data-pk-part="id">Kennung: <code>c7a1e2</code></p>
+  </div>
+</section>
+<!-- State page "not found or not permitted" inside the frame (HTTP 404), no title or content of the object. -->
+<section data-pk-example="not_found">
+  <div class="pk-state-page">
+    <h1>Nicht gefunden oder nicht erlaubt</h1>
+    <p>Diese Seite gibt es nicht, oder Sie dürfen sie nicht sehen.</p>
+    <p>Prüfen Sie den Verweis oder fragen Sie die Person, die ihn geschickt hat.</p>
+    <p data-pk-part="id">Kennung: <code>c7a1e2</code></p>
+  </div>
+</section>

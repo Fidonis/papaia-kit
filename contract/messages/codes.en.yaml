@@ -1,0 +1,112 @@
+# Display texts per module code (interface spec, pattern 8).
+#
+# what         part 1, one sentence: what happened
+# consequence  optional key from consequences.en.yaml, appended to part 1
+#              where the person entered or triggered something
+# todo         part 2, exactly one action
+#
+# Part 3 is "<reference_label>: <correlation id>" and is built by the kit.
+# Placeholders in braces: {contact} (contact point from the branding, default
+# below) and {role} (role shown in the interface; default: the reviewer role of
+# the code's module from review_roles, else role_default). Only these two may
+# appear in what and todo, so a known code always renders; {n} and {step}
+# belong to consequence sentences. Values come from configuration or from
+# names the person may see anyway, never from the content of a source.
+version: 1
+lang: en
+reference_label: Reference
+contact_default: your contact person
+role_default: Reviewer
+review_roles:
+  STUDIO: Studio Reviewer
+  FLOW: Flow Reviewer
+  DATA: Data Reviewer
+
+titles:
+  unauthenticated: Not signed in
+  forbidden_or_not_found: Not found or not permitted
+  invalid_input: Details do not fit
+  conflict: Changed in the meantime
+  rate_limited: Too many requests
+  upstream_unavailable: Service not reachable
+  identity_revoked: Access blocked
+  class_exceeded: Too confidential for this destination
+  contract_mismatch: Versions do not match
+  budget_exceeded: Quota used up
+  internal_error: Unexpected problem
+
+codes:
+  PK-AUTH-001:
+    what: You are no longer signed in.
+    consequence: not_executed
+    todo: Sign in again.
+  PK-ACCESS-001:
+    what: The content does not exist or is not shared with you.
+    todo: Ask {contact} if you need access.
+  PK-INPUT-001:
+    what: The details are incomplete or do not fit.
+    consequence: not_saved
+    todo: Check your details and send them again.
+  PK-CONFLICT-001:
+    what: Someone else changed the content in the meantime.
+    consequence: not_saved
+    todo: Reload the page.
+  PK-RATE-001:
+    what: Too many requests arrived in a short time.
+    consequence: not_executed
+    todo: Try again in one minute.
+  PK-UPSTREAM-001:
+    what: A service involved is not reachable right now.
+    consequence: not_executed
+    todo: Try again in a few minutes.
+  PK-IDENTITY-001:
+    what: Your access is blocked.
+    consequence: not_executed
+    todo: Ask {contact}.
+  PK-CLASS-001:
+    what: This data is too confidential for this destination.
+    consequence: not_sent
+    todo: Choose a destination that is cleared for this data.
+  PK-CONTRACT-001:
+    what: The versions of the modules involved do not match.
+    consequence: not_executed
+    todo: Ask {contact}.
+  PK-BUDGET-001:
+    what: The quota for this period is used up.
+    consequence: not_executed
+    todo: Ask {contact}.
+  PK-CONTEXT-001:
+    what: The call did not come through an app of the platform.
+    consequence: not_executed
+    todo: Open the function in the platform and try again.
+  PK-HALT-001:
+    what: The platform is stopped by an emergency halt.
+    consequence: not_executed
+    todo: Ask {contact}.
+  PK-INTERNAL-001:
+    what: Something went wrong unexpectedly.
+    todo: Try again later.
+  PK-REVIEW-SELF:
+    what: You cannot review your own version.
+    consequence: not_changed
+    todo: Ask a second person with the role {role} to review it.
+  CONNECT-CONSENT-MISSING:
+    what: Your delegation for this connection is missing.
+    consequence: not_executed
+    todo: Grant the delegation in My area.
+  CONNECT-FOUR-EYES:
+    what: You cannot approve your own proposal.
+    consequence: not_changed
+    todo: Ask a second authorised person to approve it.
+  CONNECT-TARGET-NOT-APPROVED:
+    what: The target is not or no longer approved for you.
+    consequence: not_executed
+    todo: Ask {contact} if you need the target.
+  CONNECT-TOO-LARGE:
+    what: The details are too large.
+    consequence: not_saved
+    todo: Shorten your details and send them again.
+  CONNECT-SERVICE-HELD:
+    what: The service is on hold because it fetched an unusual number of credentials.
+    consequence: not_executed
+    todo: Ask {contact}.

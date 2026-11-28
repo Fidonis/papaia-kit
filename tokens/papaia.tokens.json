@@ -1,0 +1,1558 @@
+{
+  "$description": "Design tokens of the papaia platform (Design Tokens Format Module 2025.10). Values are those of the manager themes fidonis-light and fidonis-dark. Generated files in dist/ come from this file only (tools/build.py).",
+  "light": {
+    "color": {
+      "$type": "color",
+      "primary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.039216,
+            0.184314,
+            0.301961
+          ],
+          "alpha": 1,
+          "hex": "#0a2f4d"
+        },
+        "$description": "The one filled action of a page."
+      },
+      "on-primary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        },
+        "$description": "Text on primary."
+      },
+      "secondary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.105882,
+            0.368627,
+            0.54902
+          ],
+          "alpha": 1,
+          "hex": "#1b5e8c"
+        },
+        "$description": "Navigation, links, focus."
+      },
+      "on-secondary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        },
+        "$description": "Text on secondary."
+      },
+      "accent": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.784314,
+            0.592157,
+            0.164706
+          ],
+          "alpha": 1,
+          "hex": "#c8972a"
+        },
+        "$description": "Only 'update available' and the brand mark."
+      },
+      "on-accent": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.027451,
+            0.027451,
+            0.039216
+          ],
+          "alpha": 1,
+          "hex": "#07070a"
+        },
+        "$description": "Text on accent."
+      },
+      "neutral": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.164706,
+            0.164706,
+            0.207843
+          ],
+          "alpha": 1,
+          "hex": "#2a2a35"
+        }
+      },
+      "on-neutral": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        }
+      },
+      "surface-raised": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        },
+        "$description": "daisyUI base-100: cards, dialogs, header, sidebar."
+      },
+      "surface-page": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.952941,
+            0.960784,
+            0.968627
+          ],
+          "alpha": 1,
+          "hex": "#f3f5f7"
+        },
+        "$description": "daisyUI base-200: page ground of <body>."
+      },
+      "border": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.878431,
+            0.898039,
+            0.917647
+          ],
+          "alpha": 1,
+          "hex": "#e0e5ea"
+        },
+        "$description": "daisyUI base-300: border and hover."
+      },
+      "text": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.043137,
+            0.054902,
+            0.070588
+          ],
+          "alpha": 1,
+          "hex": "#0b0e12"
+        },
+        "$description": "daisyUI base-content: text."
+      },
+      "text-muted": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.356863,
+            0.392157,
+            0.439216
+          ],
+          "alpha": 1,
+          "hex": "#5b6470"
+        },
+        "$description": "Brand suffix and navigation group headings; replaces opacity on text."
+      },
+      "nav-active-bg": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.866667,
+            0.905882,
+            0.933333
+          ],
+          "alpha": 1,
+          "hex": "#dde7ee"
+        },
+        "$description": "Active navigation row and current module in the switcher."
+      },
+      "info": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.105882,
+            0.435294,
+            0.619608
+          ],
+          "alpha": 1,
+          "hex": "#1b6f9e"
+        },
+        "$description": "State only."
+      },
+      "on-info": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        }
+      },
+      "success": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.05098,
+            0.447059,
+            0.305882
+          ],
+          "alpha": 1,
+          "hex": "#0d724e"
+        },
+        "$description": "State only."
+      },
+      "on-success": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        }
+      },
+      "warning": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.541176,
+            0.376471,
+            0.078431
+          ],
+          "alpha": 1,
+          "hex": "#8a6014"
+        },
+        "$description": "State only."
+      },
+      "on-warning": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        }
+      },
+      "error": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.772549,
+            0.235294,
+            0.235294
+          ],
+          "alpha": 1,
+          "hex": "#c53c3c"
+        },
+        "$description": "State and dangerous button."
+      },
+      "on-error": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        }
+      }
+    },
+    "chart": {
+      "$type": "color",
+      "$description": "Chart series; 'other' collects the rest.",
+      "0": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.164706,
+            0.470588,
+            0.839216
+          ],
+          "alpha": 1,
+          "hex": "#2a78d6"
+        }
+      },
+      "1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.921569,
+            0.407843,
+            0.203922
+          ],
+          "alpha": 1,
+          "hex": "#eb6834"
+        }
+      },
+      "2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.105882,
+            0.686275,
+            0.478431
+          ],
+          "alpha": 1,
+          "hex": "#1baf7a"
+        }
+      },
+      "3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.929412,
+            0.631373,
+            0.0
+          ],
+          "alpha": 1,
+          "hex": "#eda100"
+        }
+      },
+      "4": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.909804,
+            0.482353,
+            0.643137
+          ],
+          "alpha": 1,
+          "hex": "#e87ba4"
+        }
+      },
+      "5": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.513725,
+            0.0
+          ],
+          "alpha": 1,
+          "hex": "#008300"
+        }
+      },
+      "6": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.384314,
+            0.313725,
+            0.839216
+          ],
+          "alpha": 1,
+          "hex": "#6250d6"
+        }
+      },
+      "other": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.541176,
+            0.560784,
+            0.596078
+          ],
+          "alpha": 1,
+          "hex": "#8a8f98"
+        }
+      }
+    },
+    "focus": {
+      "ring": {
+        "$root": {
+          "$type": "border",
+          "$description": "Focus outline; the colour is the secondary role of the same theme.",
+          "$value": {
+            "color": "{light.color.secondary}",
+            "width": {
+              "value": 2,
+              "unit": "px"
+            },
+            "style": "solid"
+          }
+        }
+      }
+    },
+    "shadow": {
+      "peek": {
+        "$type": "shadow",
+        "$description": "Sidebar peek over the content.",
+        "$value": [
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.35,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 0,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 2,
+              "unit": "rem"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        ]
+      },
+      "sm": {
+        "$type": "shadow",
+        "$description": "Lifted card or tile on hover.",
+        "$value": [
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.06,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 1,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 2,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.1,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 1,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 3,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        ]
+      },
+      "md": {
+        "$type": "shadow",
+        "$description": "Menus, popovers and raised messages (toast) above the content.",
+        "$value": [
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.06,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 2,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 4,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.1,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 4,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 12,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dark": {
+    "color": {
+      "$type": "color",
+      "primary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.168627,
+            0.435294,
+            0.658824
+          ],
+          "alpha": 1,
+          "hex": "#2b6fa8"
+        },
+        "$description": "The one filled action of a page."
+      },
+      "on-primary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1,
+          "hex": "#ffffff"
+        },
+        "$description": "Text on primary."
+      },
+      "secondary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.294118,
+            0.647059,
+            0.866667
+          ],
+          "alpha": 1,
+          "hex": "#4ba5dd"
+        },
+        "$description": "Navigation, links, focus."
+      },
+      "on-secondary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.031373,
+            0.086275,
+            0.121569
+          ],
+          "alpha": 1,
+          "hex": "#08161f"
+        },
+        "$description": "Text on secondary."
+      },
+      "accent": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.819608,
+            0.639216,
+            0.235294
+          ],
+          "alpha": 1,
+          "hex": "#d1a33c"
+        },
+        "$description": "Only 'update available' and the brand mark."
+      },
+      "on-accent": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.082353,
+            0.062745,
+            0.031373
+          ],
+          "alpha": 1,
+          "hex": "#151008"
+        },
+        "$description": "Text on accent."
+      },
+      "neutral": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.184314,
+            0.207843,
+            0.235294
+          ],
+          "alpha": 1,
+          "hex": "#2f353c"
+        }
+      },
+      "on-neutral": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.768627,
+            0.8,
+            0.831373
+          ],
+          "alpha": 1,
+          "hex": "#c4ccd4"
+        }
+      },
+      "surface-raised": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.090196,
+            0.098039,
+            0.109804
+          ],
+          "alpha": 1,
+          "hex": "#17191c"
+        },
+        "$description": "daisyUI base-100: cards, dialogs, header, sidebar."
+      },
+      "surface-page": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.062745,
+            0.070588,
+            0.078431
+          ],
+          "alpha": 1,
+          "hex": "#101214"
+        },
+        "$description": "daisyUI base-200: page ground of <body>."
+      },
+      "border": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.152941,
+            0.172549,
+            0.196078
+          ],
+          "alpha": 1,
+          "hex": "#272c32"
+        },
+        "$description": "daisyUI base-300: border and hover."
+      },
+      "text": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.933333,
+            0.945098,
+            0.956863
+          ],
+          "alpha": 1,
+          "hex": "#eef1f4"
+        },
+        "$description": "daisyUI base-content: text."
+      },
+      "text-muted": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.639216,
+            0.678431,
+            0.721569
+          ],
+          "alpha": 1,
+          "hex": "#a3adb8"
+        },
+        "$description": "Brand suffix and navigation group headings; replaces opacity on text."
+      },
+      "nav-active-bg": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.121569,
+            0.180392,
+            0.223529
+          ],
+          "alpha": 1,
+          "hex": "#1f2e39"
+        },
+        "$description": "Active navigation row and current module in the switcher."
+      },
+      "info": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.294118,
+            0.647059,
+            0.866667
+          ],
+          "alpha": 1,
+          "hex": "#4ba5dd"
+        },
+        "$description": "State only."
+      },
+      "on-info": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.031373,
+            0.086275,
+            0.121569
+          ],
+          "alpha": 1,
+          "hex": "#08161f"
+        }
+      },
+      "success": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.27451,
+            0.788235,
+            0.541176
+          ],
+          "alpha": 1,
+          "hex": "#46c98a"
+        },
+        "$description": "State only."
+      },
+      "on-success": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.023529,
+            0.082353,
+            0.054902
+          ],
+          "alpha": 1,
+          "hex": "#06150e"
+        }
+      },
+      "warning": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.878431,
+            0.65098,
+            0.227451
+          ],
+          "alpha": 1,
+          "hex": "#e0a63a"
+        },
+        "$description": "State only."
+      },
+      "on-warning": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.101961,
+            0.070588,
+            0.023529
+          ],
+          "alpha": 1,
+          "hex": "#1a1206"
+        }
+      },
+      "error": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.937255,
+            0.415686,
+            0.415686
+          ],
+          "alpha": 1,
+          "hex": "#ef6a6a"
+        },
+        "$description": "State and dangerous button."
+      },
+      "on-error": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.109804,
+            0.031373,
+            0.031373
+          ],
+          "alpha": 1,
+          "hex": "#1c0808"
+        }
+      }
+    },
+    "chart": {
+      "$type": "color",
+      "$description": "Chart series; 'other' collects the rest.",
+      "0": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.223529,
+            0.529412,
+            0.898039
+          ],
+          "alpha": 1,
+          "hex": "#3987e5"
+        }
+      },
+      "1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.85098,
+            0.34902,
+            0.14902
+          ],
+          "alpha": 1,
+          "hex": "#d95926"
+        }
+      },
+      "2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.098039,
+            0.619608,
+            0.439216
+          ],
+          "alpha": 1,
+          "hex": "#199e70"
+        }
+      },
+      "3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.788235,
+            0.521569,
+            0.0
+          ],
+          "alpha": 1,
+          "hex": "#c98500"
+        }
+      },
+      "4": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.835294,
+            0.317647,
+            0.505882
+          ],
+          "alpha": 1,
+          "hex": "#d55181"
+        }
+      },
+      "5": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.513725,
+            0.0
+          ],
+          "alpha": 1,
+          "hex": "#008300"
+        }
+      },
+      "6": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.564706,
+            0.521569,
+            0.913725
+          ],
+          "alpha": 1,
+          "hex": "#9085e9"
+        }
+      },
+      "other": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.482353,
+            0.505882,
+            0.545098
+          ],
+          "alpha": 1,
+          "hex": "#7b818b"
+        }
+      }
+    },
+    "focus": {
+      "ring": {
+        "$root": {
+          "$type": "border",
+          "$description": "Focus outline; the colour is the secondary role of the same theme.",
+          "$value": {
+            "color": "{dark.color.secondary}",
+            "width": {
+              "value": 2,
+              "unit": "px"
+            },
+            "style": "solid"
+          }
+        }
+      }
+    },
+    "shadow": {
+      "peek": {
+        "$type": "shadow",
+        "$description": "Sidebar peek over the content.",
+        "$value": [
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "alpha": 0.1,
+              "hex": "#ffffff"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 0,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 0,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 1,
+              "unit": "px"
+            }
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.6,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 0,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 2,
+              "unit": "rem"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        ]
+      },
+      "sm": {
+        "$type": "shadow",
+        "$description": "Lifted card or tile on hover.",
+        "$value": [
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.4,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 1,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 2,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.5,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 1,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 3,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        ]
+      },
+      "md": {
+        "$type": "shadow",
+        "$description": "Menus, popovers and raised messages (toast) above the content.",
+        "$value": [
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.4,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 2,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 4,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          {
+            "color": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "alpha": 0.5,
+              "hex": "#000000"
+            },
+            "offsetX": {
+              "value": 0,
+              "unit": "px"
+            },
+            "offsetY": {
+              "value": 4,
+              "unit": "px"
+            },
+            "blur": {
+              "value": 12,
+              "unit": "px"
+            },
+            "spread": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "box": {
+      "$value": {
+        "value": 0.75,
+        "unit": "rem"
+      },
+      "$description": "Cards, dialogs."
+    },
+    "btn": {
+      "$value": {
+        "value": 0.5,
+        "unit": "rem"
+      },
+      "$description": "Buttons, fields, navigation rows."
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "brand": {
+      "$value": [
+        "Manrope",
+        "sans-serif"
+      ],
+      "$description": "Headings and brand.",
+      "$extensions": {
+        "de.fidonis.papaia-kit": {
+          "faces": [
+            {
+              "weight": 500,
+              "style": "normal",
+              "file": "manrope-latin-500-normal.woff2",
+              "sha256": "43974f76e756e6e5c6bb6e260c493c87eee0be51fc860be66c7b61da5a14046d"
+            },
+            {
+              "weight": 700,
+              "style": "normal",
+              "file": "manrope-latin-700-normal.woff2",
+              "sha256": "a97cf33c625a19ecd47ffb685ff3d140fee83b441c4297ccfed3d300e79757a7"
+            },
+            {
+              "weight": 800,
+              "style": "normal",
+              "file": "manrope-latin-800-normal.woff2",
+              "sha256": "2c93dbed269346e87b7b3c2e1edae26678743afb6abd60a3d8e6734b3b4e5a6a"
+            }
+          ]
+        }
+      }
+    },
+    "body": {
+      "$value": [
+        "IBM Plex Sans",
+        "sans-serif"
+      ],
+      "$description": "Body text.",
+      "$extensions": {
+        "de.fidonis.papaia-kit": {
+          "faces": [
+            {
+              "weight": 400,
+              "style": "normal",
+              "file": "ibm-plex-sans-latin-400-normal.woff2",
+              "sha256": "db71f8a28ad8501544fb4e7668e3c6d0b731760b6f20de3525ebaeba597f1922"
+            },
+            {
+              "weight": 500,
+              "style": "normal",
+              "file": "ibm-plex-sans-latin-500-normal.woff2",
+              "sha256": "5ef914e59b0047a261844d96acabb60c34d3acab6b85ea24198726ce4781fd37"
+            },
+            {
+              "weight": 600,
+              "style": "normal",
+              "file": "ibm-plex-sans-latin-600-normal.woff2",
+              "sha256": "31535a91ce3f6b8ed3ddedadab1e49957e2220263a640df1a3f14f6fdfe15eb6"
+            }
+          ]
+        }
+      }
+    },
+    "mono": {
+      "$value": [
+        "IBM Plex Mono",
+        "monospace"
+      ],
+      "$description": "Identifiers and code.",
+      "$extensions": {
+        "de.fidonis.papaia-kit": {
+          "faces": [
+            {
+              "weight": 400,
+              "style": "normal",
+              "file": "ibm-plex-mono-latin-400-normal.woff2",
+              "sha256": "3c5a451f9ec27a354b0c2bcca636c6ec17a651281aabf29f8427e210a1d31e85"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "text": {
+    "$type": "dimension",
+    "xs": {
+      "$root": {
+        "$value": {
+          "value": 0.75,
+          "unit": "rem"
+        }
+      },
+      "line-height": {
+        "$value": {
+          "value": 1,
+          "unit": "rem"
+        }
+      }
+    },
+    "sm": {
+      "$root": {
+        "$value": {
+          "value": 0.875,
+          "unit": "rem"
+        }
+      },
+      "line-height": {
+        "$value": {
+          "value": 1.25,
+          "unit": "rem"
+        }
+      }
+    },
+    "base": {
+      "$root": {
+        "$value": {
+          "value": 1,
+          "unit": "rem"
+        }
+      },
+      "line-height": {
+        "$value": {
+          "value": 1.5,
+          "unit": "rem"
+        }
+      }
+    },
+    "lg": {
+      "$root": {
+        "$value": {
+          "value": 1.125,
+          "unit": "rem"
+        }
+      },
+      "line-height": {
+        "$value": {
+          "value": 1.75,
+          "unit": "rem"
+        }
+      }
+    },
+    "xl": {
+      "$root": {
+        "$value": {
+          "value": 1.25,
+          "unit": "rem"
+        }
+      },
+      "line-height": {
+        "$value": {
+          "value": 1.75,
+          "unit": "rem"
+        }
+      }
+    },
+    "2xl": {
+      "$root": {
+        "$value": {
+          "value": 1.5,
+          "unit": "rem"
+        }
+      },
+      "line-height": {
+        "$value": {
+          "value": 2,
+          "unit": "rem"
+        }
+      }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "$description": "Tailwind spacing scale, 0.25rem per step; '2-5' is step 2.5.",
+    "0": {
+      "$value": {
+        "value": 0,
+        "unit": "rem"
+      }
+    },
+    "0-5": {
+      "$value": {
+        "value": 0.125,
+        "unit": "rem"
+      }
+    },
+    "1": {
+      "$value": {
+        "value": 0.25,
+        "unit": "rem"
+      }
+    },
+    "1-5": {
+      "$value": {
+        "value": 0.375,
+        "unit": "rem"
+      }
+    },
+    "2": {
+      "$value": {
+        "value": 0.5,
+        "unit": "rem"
+      }
+    },
+    "2-5": {
+      "$value": {
+        "value": 0.625,
+        "unit": "rem"
+      }
+    },
+    "3": {
+      "$value": {
+        "value": 0.75,
+        "unit": "rem"
+      }
+    },
+    "3-5": {
+      "$value": {
+        "value": 0.875,
+        "unit": "rem"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 1,
+        "unit": "rem"
+      }
+    },
+    "5": {
+      "$value": {
+        "value": 1.25,
+        "unit": "rem"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      }
+    },
+    "7": {
+      "$value": {
+        "value": 1.75,
+        "unit": "rem"
+      }
+    },
+    "8": {
+      "$value": {
+        "value": 2,
+        "unit": "rem"
+      }
+    },
+    "9": {
+      "$value": {
+        "value": 2.25,
+        "unit": "rem"
+      }
+    },
+    "10": {
+      "$value": {
+        "value": 2.5,
+        "unit": "rem"
+      }
+    },
+    "11": {
+      "$value": {
+        "value": 2.75,
+        "unit": "rem"
+      }
+    },
+    "12": {
+      "$value": {
+        "value": 3,
+        "unit": "rem"
+      }
+    },
+    "14": {
+      "$value": {
+        "value": 3.5,
+        "unit": "rem"
+      }
+    },
+    "16": {
+      "$value": {
+        "value": 4,
+        "unit": "rem"
+      }
+    },
+    "20": {
+      "$value": {
+        "value": 5,
+        "unit": "rem"
+      }
+    },
+    "24": {
+      "$value": {
+        "value": 6,
+        "unit": "rem"
+      }
+    }
+  },
+  "sidebar": {
+    "$type": "dimension",
+    "w": {
+      "$value": {
+        "value": 16,
+        "unit": "rem"
+      }
+    },
+    "rail": {
+      "$value": {
+        "value": 4,
+        "unit": "rem"
+      }
+    }
+  },
+  "content": {
+    "$type": "dimension",
+    "max": {
+      "$value": {
+        "value": 1680,
+        "unit": "px"
+      }
+    }
+  },
+  "measure": {
+    "$type": "dimension",
+    "$description": "Line length of running text (paragraphs and lists in the content area).",
+    "$root": {
+      "$value": {
+        "value": 72,
+        "unit": "ch"
+      }
+    }
+  },
+  "field": {
+    "$type": "dimension",
+    "$description": "Widest form control in the content area; full width below 640px.",
+    "max": {
+      "$value": {
+        "value": 32,
+        "unit": "rem"
+      }
+    },
+    "max-wide": {
+      "$value": {
+        "value": 40,
+        "unit": "rem"
+      },
+      "$description": "Widest multi-line text field."
+    }
+  },
+  "breakpoint": {
+    "$type": "dimension",
+    "drawer": {
+      "$value": {
+        "value": 1024,
+        "unit": "px"
+      },
+      "$description": "Written out as a literal in media queries; custom properties do not work there."
+    }
+  },
+  "focus": {
+    "$type": "dimension",
+    "ring": {
+      "offset": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      },
+      "radius": {
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "duration": {
+    "$type": "duration",
+    "base": {
+      "$value": {
+        "value": 0.2,
+        "unit": "s"
+      }
+    }
+  }
+}

@@ -1,0 +1,1258 @@
+# Binding German/English glossary of the papaia platform (PLT-27).
+#
+# Schema: glossary.schema.json (JSON Schema 2020-12). Rules for every pattern
+# in `replaces`, `allow_in_sentence` and `fixed.address.forbidden_de`:
+#
+# - Python syntax of the standard library module `re` on `str`; `\w` covers
+#   letters, digits and the underscore of every script.
+# - Word boundary as (?<!\w)...(?!\w) (or (?<![\w-])...(?![\w-]) where a hyphen
+#   must not count as a boundary). No `\b`, no `\p{...}`: the schema rejects
+#   both, because JavaScript reads `\b` as ASCII only and `re` has no `\p`.
+# - Upper and lower case are the same; `(?-i:...)` makes a part exact.
+# - `compound` (default `head`): `head` also reports a hit at the end of a
+#   compound ("Datenbankverbindungen"), `any` at every position
+#   ("Notabschaltungsseite").
+# - `allow_in_sentence` spans pass in running text (kinds `text`, `message`).
+#
+# A word that is a glossary term in another meaning ("Freigabe", "Konto",
+# "Katalog", "Chat", "Dashboard", "Job", ...) is never in `replaces`: such
+# entries are `restricted` and the word check limits them to keys that the
+# module maps to the entry (stage W3). Technical identifiers are not texts and
+# are not checked. The list grows only with a kit minor version.
+version: 1
+
+entries:
+  - id: modul
+    nr: 1
+    restricted: true
+    scope: [ui, admin, doc]
+    note: '"Modul" for selectable core parts in the manager is replaced by "Kernfunktion".'
+    de:
+      term: Modul
+      plural: Module
+      definition: Einer der fünf Bereiche Studio, Data, Flow, Assistant und Mein Bereich.
+      replaces: []
+    en:
+      term: Module
+      plural: Modules
+      definition: One of the five areas Studio, Data, Flow, Assistant and My area.
+      replaces: []
+
+  - id: add_on
+    nr: 2
+    restricted: false
+    scope: [ui, admin, doc]
+    note: Modules are never shown to people as an add-on.
+    de:
+      term: Add-on
+      plural: Add-ons
+      definition: Aus einem Add-on-Katalog installierbare Erweiterung, die kein Modul ist.
+      replaces:
+        - '(?<!\w)Plugins?(?!\w)'
+        - '(?<!\w)Erweiterung(en)?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Erweiterung(en)?(?!\w)']
+    en:
+      term: Add-on
+      plural: Add-ons
+      definition: Extension installed from an add-on catalog that is not a module.
+      replaces:
+        - '(?<!\w)Plugins?(?!\w)'
+        - '(?<!\w)Extensions?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Extensions?(?!\w)']
+
+  - id: kernfunktion
+    nr: 3
+    restricted: false
+    scope: [ui, admin, doc]
+    note: Replaces the manager tab "Module" (ticket draft for the manager).
+    de:
+      term: Kernfunktion
+      plural: Kernfunktionen
+      definition: Wählbarer Bestandteil des Kerns (lokales Modell, Websuche, RAG, Voice, Mail, KI-Landkarte).
+      replaces: []
+    en:
+      term: Core feature
+      plural: Core features
+      definition: Selectable part of the core (local model, web search, RAG, voice, mail, AI Map).
+      replaces: []
+
+  - id: add_on_katalog
+    nr: 4
+    restricted: true
+    scope: [ui, admin, doc]
+    note: '"Katalog" without a qualifier only in keys mapped to this entry.'
+    de:
+      term: Add-on-Katalog
+      plural: Add-on-Kataloge
+      definition: Bezugsquelle für Add-ons im Manager.
+      replaces: []
+      restricted_words: [Katalog, Kataloge]
+    en:
+      term: Add-on catalog
+      plural: Add-on catalogs
+      definition: Source of add-ons in the manager.
+      replaces: []
+      restricted_words: [Catalog, Catalogs]
+
+  - id: anbindung
+    nr: 5
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Verbindung" for an integration is limited by entry 7; "Quelle" stays allowed as a role word in a sentence.'
+    de:
+      term: Anbindung
+      plural: Anbindungen
+      definition: Ein über den Katalog angebundenes System, wie es alle Module sehen.
+      replaces:
+        - '(?<!\w)(Verfügbare\s+)?Quellen?(?!\w)'
+        - '(?<!\w)Werkzeugserver(n|s)?(?!\w)'
+        - '(?<!\w)Konnektor(en|s)?(?!\w)'
+        - '(?<!\w)Katalogeintr(a|ä)g(e|en|s)?(?!\w)'
+      compound: any
+      allow_in_sentence: ['(?<!\w)Quellen?(?!\w)']
+    en:
+      term: Integration
+      plural: Integrations
+      definition: A system connected through the catalog, as every module sees it.
+      replaces:
+        - '(?<!\w)(Available\s+)?Sources?(?!\w)'
+        - '(?<!\w)Tool\s*servers?(?!\w)'
+        - '(?<!\w)Connectors?(?!\w)'
+        - '(?<!\w)Catalog\s+entr(y|ies)(?!\w)'
+      allow_in_sentence: ['(?<!\w)Sources?(?!\w)']
+
+  - id: funktion
+    nr: 6
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Funktion
+      plural: Funktionen
+      definition: Eine Operation einer Anbindung.
+      replaces:
+        - '(?<!\w)Werkzeug(e|en)?(?!\w)'
+        - '(?<!\w)Tools?(?!\w)'
+    en:
+      term: Function
+      plural: Functions
+      definition: An operation of an integration.
+      replaces:
+        - '(?<!\w)Tools?(?!\w)'
+
+  - id: verbindung
+    nr: 7
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Not for vector databases in the manager and not for integrations.
+    de:
+      term: Verbindung
+      plural: Verbindungen
+      definition: Gespeicherter Zugang einer Person oder Gruppe zu einem System außerhalb der Plattform.
+      replaces: []
+    en:
+      term: Connection
+      plural: Connections
+      definition: Stored access of a person or group to a system outside the platform.
+      replaces: []
+
+  - id: zugangskonto
+    nr: 8
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Konto" for a linked account is limited by entry 28.'
+    de:
+      term: Zugangskonto
+      plural: Zugangskonten
+      definition: Das Konto einer Person an einem fremden System innerhalb einer Verbindung.
+      replaces: []
+    en:
+      term: Linked account
+      plural: Linked accounts
+      definition: The account of a person at an external system within a connection.
+      replaces: []
+
+  - id: vollmacht
+    nr: 9
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Freigabe" for a delegation is limited by entry 35.'
+    de:
+      term: Vollmacht
+      plural: Vollmachten
+      definition: Erlaubnis einer Person, dass ein Modul in ihrem Namen handelt.
+      replaces:
+        - '(?<!\w)Mandat(e|en|s)?(?!\w)'
+    en:
+      term: Delegation
+      plural: Delegations
+      definition: Permission of a person that a module acts on the person's behalf.
+      replaces:
+        - '(?<!\w)Mandates?(?!\w)'
+
+  - id: vertretung
+    nr: 10
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Vertretung
+      plural: Vertretungen
+      definition: Eine andere Person handelt an Stelle der Person (Flow).
+      replaces:
+        - '(?<!\w)Stellvertretung(en)?(?!\w)'
+        - '(?<!\w)Delegation(en)?(?!\w)'
+    en:
+      term: Substitute
+      plural: Substitutes
+      definition: Another person acts in place of the person (Flow).
+      replaces: []
+
+  - id: dienstkonto
+    nr: 11
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Dienstkonto
+      plural: Dienstkonten
+      definition: Benannte Identität ohne Person.
+      replaces:
+        - '(?<!\w)Service-?Accounts?(?!\w)'
+        - '(?<!\w)technische(r|n)?\s+Benutzer(n)?(?!\w)'
+    en:
+      term: Service account
+      plural: Service accounts
+      definition: Named identity without a person.
+      replaces:
+        - '(?<!\w)Technical\s+users?(?!\w)'
+
+  - id: benutzer
+    nr: 12
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Person" and "Anwender" stay words of their own; as the object name on administration pages the term is "Benutzer".'
+    de:
+      term: Benutzer
+      definition: Konto einer Person in der Verwaltung.
+      replaces:
+        - '(?<!\w)(?<!be)Nutzer(n|in|innen)?(?!\w)'
+    en:
+      term: User
+      plural: Users
+      definition: Account of a person in the administration.
+      replaces: []
+
+  - id: rolle
+    nr: 13
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Rolle
+      plural: Rollen
+      definition: Zugewiesenes Recht.
+      replaces:
+        - '(?<!\w)Berechtigungsgruppe(n)?(?!\w)'
+    en:
+      term: Role
+      plural: Roles
+      definition: Assigned right.
+      replaces:
+        - '(?<!\w)Permission\s+groups?(?!\w)'
+
+  - id: rollenstufe
+    nr: 14
+    restricted: false
+    scope: [ui, admin, doc]
+    note: 'Shown as "<Modul>-<Stufe>" / "<Module> <Level>" (fixed.roles); the qualification levels of Studio stay as a suffix in brackets.'
+    de:
+      term: Anwender
+      variants: [Autor, Prüfer, Verwalter]
+      definition: Die vier Rollenstufen, in jedem Modul gleich benannt, mit Modulname davor.
+      replaces:
+        - '(?<!\w)Freigeber(in|innen|n)?(?!\w)'
+        - '(?<!\w)Admins?(?!\w)'
+    en:
+      term: Member
+      variants: [Author, Reviewer, Administrator]
+      definition: The four role levels, named alike in every module, with the module name in front.
+      replaces:
+        - '(?<!\w)Approvers?(?!\w)'
+        - '(?<!\w)Admins?(?!\w)'
+
+  - id: datenklasse
+    nr: 15
+    restricted: false
+    scope: [ui, admin, doc]
+    note: No other names for the levels of the shared scale.
+    de:
+      term: Datenklasse
+      plural: Datenklassen
+      definition: Stufe der gemeinsamen Skala.
+      replaces: []
+    en:
+      term: Data class
+      plural: Data classes
+      definition: Level of the shared scale.
+      replaces: []
+
+  - id: dienst
+    nr: 16
+    restricted: false
+    scope: [admin, doc]
+    note: Not used for a module in user interfaces.
+    de:
+      term: Dienst
+      plural: Dienste
+      definition: Laufender Bestandteil in der Betriebssicht des Managers.
+      replaces: []
+    en:
+      term: Service
+      plural: Services
+      definition: Running part in the operations view of the manager.
+      replaces: []
+
+  - id: ki_landkarte
+    nr: 17
+    restricted: false
+    scope: [ui, admin, doc]
+    note: The identifier knowledge-map stays.
+    de:
+      term: KI-Landkarte
+      plural: KI-Landkarten
+      definition: Verzeichnis der Wissensquellen.
+      replaces:
+        - '(?<!\w)Wissenslandkarte(n)?(?!\w)'
+        - '(?<!\w)Knowledge\s*maps?(?!\w)'
+    en:
+      term: AI Map
+      plural: AI Maps
+      definition: Directory of the knowledge sources.
+      replaces:
+        - '(?<!\w)Knowledge\s*maps?(?!\w)'
+
+  - id: vektordatenbank
+    nr: 18
+    restricted: false
+    scope: [admin, doc]
+    note: Replaces "Verbindungen" on the manager page (ticket draft for the manager).
+    de:
+      term: Vektordatenbank
+      plural: Vektordatenbanken
+      definition: Speicher des RAG-Systems im Manager.
+      replaces: []
+    en:
+      term: Vector database
+      plural: Vector databases
+      definition: Store of the RAG system in the manager.
+      replaces: []
+
+  - id: uebersicht
+    nr: 19
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Dashboard" as a start page is limited by entry 53.'
+    de:
+      term: Übersicht
+      plural: Übersichten
+      definition: Startseite eines Moduls und des Managers.
+      replaces:
+        - '(?<!\w)Home(?!\w)'
+    en:
+      term: Overview
+      plural: Overviews
+      definition: Start page of a module and of the manager.
+      replaces:
+        - '(?<!\w)Home(?!\w)'
+
+  - id: mein_bereich
+    nr: 20
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Mein Bereich
+      definition: Der persönliche Bereich (Me).
+      replaces:
+        - '(?<!\w)Meine\s+Einstellungen(?!\w)'
+        - '(?<!\w)Persönliche(n)?\s+Einstellungen(?!\w)'
+    en:
+      term: My area
+      definition: The personal area (Me).
+      replaces:
+        - '(?<!\w)My\s+settings(?!\w)'
+        - '(?<!\w)Personal\s+settings(?!\w)'
+        - '(?<!\w)Personal\s+area(?!\w)'
+
+  - id: verwaltung
+    nr: 21
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Verwaltung
+      definition: Navigationsgruppe für die Fachverwaltung eines Moduls.
+      replaces:
+        - '(?<!\w)Administration(?!\w)'
+        - '(?<!\w)Admin(?!\w)'
+    en:
+      term: Administration
+      definition: Navigation group for the administration of a module.
+      replaces:
+        - '(?<!\w)Admin(?!\w)'
+
+  - id: einstellungen
+    nr: 22
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Personal settings live in My area.
+    de:
+      term: Einstellungen
+      definition: Einstellungen der Installation oder eines Moduls, in der Verwaltung.
+      replaces: []
+    en:
+      term: Settings
+      definition: Settings of the installation or of a module, in the administration.
+      replaces: []
+
+  - id: sprache
+    nr: 23
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Sprache
+      plural: Sprachen
+      definition: Sprache der Oberfläche.
+      replaces: []
+    en:
+      term: Language
+      plural: Languages
+      definition: Language of the interface.
+      replaces: []
+
+  - id: erscheinungsbild
+    nr: 24
+    restricted: false
+    scope: [ui, admin, doc]
+    note: >-
+      The switch names the action, the appearance it turns on, never the one that
+      shows: "Dunkler Modus"/"Dark mode" while light shows, "Heller Modus"/"Light
+      mode" while dark shows, also when the system setting is followed.
+    de:
+      term: Erscheinungsbild
+      variants: [Heller Modus, Dunkler Modus]
+      definition: Wahl zwischen hellem und dunklem Modus.
+      replaces:
+        - '(?<!\w)Themes?(?!\w)'
+        - '(?<!\w)Farbschema(s|ta)?(?!\w)'
+    en:
+      term: Appearance
+      variants: [Light mode, Dark mode]
+      definition: Choice between light and dark mode.
+      replaces:
+        - '(?<!\w)Themes?(?!\w)'
+        - '(?<!\w)Colou?r\s+schemes?(?!\w)'
+
+  - id: hilfe
+    nr: 25
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Hilfe
+      definition: Anwenderhilfe des Moduls.
+      replaces:
+        - '(?<!\w)Doku(?!\w)'
+        - '(?<!\w)Handbuch(s|es)?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Handbuch(s|es)?(?!\w)']
+    en:
+      term: Help
+      definition: User help of the module.
+      replaces: []
+
+  - id: anmelden
+    nr: 26
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Anmelden
+      definition: Anmelden an der Plattform.
+      replaces:
+        - '(?<!\w)Einloggen(?!\w)'
+        - '(?<!\w)Log-?\s*in(?!\w)'
+    en:
+      term: Sign in
+      definition: Signing in to the platform.
+      replaces:
+        - '(?<!\w)Log-?\s*in(?!\w)'
+
+  - id: abmelden
+    nr: 27
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Abmelden
+      definition: Abmelden von der Plattform.
+      replaces:
+        - '(?<!\w)Ausloggen(?!\w)'
+        - '(?<!\w)Log-?\s*out(?!\w)'
+    en:
+      term: Sign out
+      definition: Signing out of the platform.
+      replaces:
+        - '(?<!\w)Log-?\s*out(?!\w)'
+
+  - id: konto
+    nr: 28
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Not for linked accounts (entry 8).
+    de:
+      term: Konto
+      plural: Konten
+      definition: Das Anmeldekonto der Person an der Plattform.
+      replaces: []
+    en:
+      term: Account
+      plural: Accounts
+      definition: The sign-in account of the person at the platform.
+      replaces: []
+
+  - id: benachrichtigung
+    nr: 29
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Benachrichtigung
+      plural: Benachrichtigungen
+      definition: Zugestellte Nachricht; Gruppe in Mein Bereich.
+      replaces:
+        - '(?<!\w)Erreichbarkeit(?!\w)'
+        - '(?<!\w)Kanalvorliebe(n)?(?!\w)'
+    en:
+      term: Notification
+      plural: Notifications
+      definition: Delivered message; group in My area.
+      replaces:
+        - '(?<!\w)Reachability(?!\w)'
+
+  - id: benachrichtigungskanal
+    nr: 30
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Vorzugskanal
+      variants: [Ausweichkanal, Ruhezeiten]
+      definition: Teile der Benachrichtigungen.
+      replaces:
+        - '(?<!\w)bevorzugte(r|n)?\s+Kanal(s)?(?!\w)'
+    en:
+      term: Preferred channel
+      variants: [Fallback channel, Quiet hours]
+      definition: Parts of the notifications.
+      replaces: []
+
+  - id: aufgabe
+    nr: 31
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Aufgabe
+      plural: Aufgaben
+      variants: [Meine Aufgaben]
+      definition: Was eine Person entscheiden oder ausfüllen muss; die Liste davon.
+      replaces:
+        - '(?<!\w)Posteingang(s)?(?!\w)'
+        - '(?<!\w)Aufgabeneingang(s)?(?!\w)'
+        - '(?<!\w)Inbox(?!\w)'
+        - '(?<!\w)Was\s+braucht\s+mich(?!\w)'
+    en:
+      term: Task
+      plural: Tasks
+      variants: [My tasks]
+      definition: What a person has to decide or fill in; the list of these.
+      replaces:
+        - '(?<!\w)Inbox(?!\w)'
+
+  - id: audit_log
+    nr: 32
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Audit-Log
+      plural: Audit-Logs
+      definition: Protokoll schreibender Vorgänge in der Verwaltung.
+      replaces:
+        - '(?<!\w)Prüfpfad(e|es)?(?!\w)'
+        - '(?<!\w)Prüfspur(en)?(?!\w)'
+        - '(?<!\w)Audit(?![\w-])'
+        - '(?<!\w)Protokoll(e|s)?(?!\w)'
+    en:
+      term: Audit log
+      plural: Audit logs
+      definition: Record of writing operations in the administration.
+      replaces:
+        - '(?<!\w)Audit\s+trails?(?!\w)'
+        - '(?<!\w)Audit(?!\s+logs?(?!\w))(?![\w-])'
+
+  - id: aktivitaet
+    nr: 33
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Protokoll" is replaced through entry 32.'
+    de:
+      term: Aktivität
+      plural: Aktivitäten
+      definition: Was im Namen der Person geschah (Mein Bereich).
+      replaces:
+        - '(?<!\w)letzte(n)?\s+Aktionen(?!\w)'
+    en:
+      term: Activity
+      plural: Activities
+      definition: What happened on the person's behalf (My area).
+      replaces:
+        - '(?<!\w)Recent\s+actions(?!\w)'
+
+  - id: not_aus
+    nr: 34
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Not-Aus
+      definition: Sofortiges Anhalten eines Moduls oder einer Anbindung.
+      replaces:
+        - '(?<!\w)Notabschaltung(en)?(?!\w)'
+        - '(?<!\w)Kill-?\s*Switch(es)?(?!\w)'
+      compound: any
+    en:
+      term: Emergency stop
+      plural: Emergency stops
+      definition: Immediate halt of a module or an integration.
+      replaces:
+        - '(?<!\w)Kill-?\s*switch(es)?(?!\w)'
+
+  - id: freigabe
+    nr: 35
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Not for sharing, enabling or a delegation.
+    de:
+      term: Freigabe
+      plural: Freigaben
+      definition: Entscheidung einer berechtigten zweiten Person.
+      replaces: []
+    en:
+      term: Approval
+      plural: Approvals
+      definition: Decision of an authorised second person.
+      replaces: []
+
+  - id: teilen
+    nr: 36
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Teilen
+      variants: [Teilen zurücknehmen]
+      definition: Zugriff für Personen oder Gruppen geben.
+      replaces:
+        - '(?<!\w)Freigeben\s+für(?!\w)'
+        - '(?<!\w)Freigabe\s+zurück(nehmen|ziehen)(?!\w)'
+    en:
+      term: Share
+      definition: Give people or groups access.
+      replaces: []
+
+  - id: freischalten
+    nr: 37
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Freischalten
+      variants: [Freischaltung]
+      definition: Die Verwaltung macht eine Anbindung oder Funktion in einem Modul nutzbar.
+      replaces:
+        - '(?<!\w)Zulassung(en)?(?!\w)'
+        - '(?<!\w)Freigabe\s+von\s+Katalogeinträgen(?!\w)'
+    en:
+      term: Enable
+      definition: The administration makes an integration or function usable in a module.
+      replaces: []
+
+  - id: aktivieren
+    nr: 38
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Aktivieren
+      definition: Eine freigegebene Version in Betrieb nehmen.
+      replaces:
+        - '(?<!\w)Veröffentlichen(?!\w)'
+        - '(?<!\w)Live\s+schalten(?!\w)'
+    en:
+      term: Activate
+      definition: Put an approved version into operation.
+      replaces:
+        - '(?<!\w)Go\s+live(?!\w)'
+
+  - id: pruefen
+    nr: 39
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Not the navigation group for runs.
+    de:
+      term: Prüfen
+      variants: [Prüfung]
+      definition: Fachliche Prüfung vor einer Freigabe; Navigationsgruppe für Prüf- und Freigabeaufgaben.
+      replaces: []
+    en:
+      term: Review
+      definition: Review before an approval; navigation group for review and approval tasks.
+      replaces: []
+
+  - id: entwurf
+    nr: 40
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Entwurf
+      plural: Entwürfe
+      definition: Noch nicht eingereichter Stand.
+      replaces: []
+    en:
+      term: Draft
+      plural: Drafts
+      definition: State not yet submitted.
+      replaces: []
+
+  - id: version
+    nr: 41
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Version
+      plural: Versionen
+      definition: Festgehaltener Stand; die Liste davon.
+      replaces:
+        - '(?<!\w)Historie(?!\w)'
+        - '(?<!\w)Verlauf(s)?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Historie(?!\w)', '(?<!\w)Verlauf(s)?(?!\w)']
+    en:
+      term: Version
+      plural: Versions
+      definition: Recorded state; the list of these.
+      replaces:
+        - '(?<!\w)History(?!\w)'
+      allow_in_sentence: ['(?<!\w)History(?!\w)']
+
+  - id: vorlage
+    nr: 42
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Vorlage
+      plural: Vorlagen
+      definition: Ausgangspunkt für App oder Ablauf.
+      replaces: []
+    en:
+      term: Template
+      plural: Templates
+      definition: Starting point for an app or a workflow.
+      replaces: []
+
+  - id: baustein
+    nr: 43
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Outside its own editor only as "App-Baustein" or "Ablauf-Baustein".
+    de:
+      term: Baustein
+      plural: Bausteine
+      variants: [App-Baustein, Ablauf-Baustein]
+      definition: Teil, aus dem im Editor gebaut wird.
+      replaces:
+        - '(?<!\w)Blocks?(?!\w)'
+        - '(?<!\w)Blöcke(n)?(?!\w)'
+        - '(?<!\w)Komponente(n)?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Komponente(n)?(?!\w)']
+    en:
+      term: Building block
+      plural: Building blocks
+      variants: [App building block, Workflow building block]
+      definition: Part that is built with in the editor.
+      replaces:
+        - '(?<!\w)(?<!building\s)Blocks?(?!\w)'
+        - '(?<!\w)Components?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Components?(?!\w)']
+
+  - id: chat
+    nr: 44
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Not the navigation entry of Assistant for a conversation (entry 46).
+    de:
+      term: Chat
+      plural: Chats
+      definition: Die Chat-Oberfläche der Plattform, nicht das Gespräch in Assistant.
+      replaces: []
+    en:
+      term: Chat
+      plural: Chats
+      definition: The chat interface of the platform, not the conversation in Assistant.
+      replaces: []
+
+  - id: assistenz
+    nr: 45
+    restricted: false
+    scope: [ui, admin, doc]
+    note: Display name "Assistant" in both languages (E-14); the call name of an assistant is configurable.
+    de:
+      term: Assistant
+      plural: Assistants
+      definition: Das Modul Assistant und seine Assistants; der Rufname ist einstellbar.
+      replaces:
+        - '(?<!\w)Assistenz(en)?(?!\w)'
+        - '(?<!\w)Assistent(en|in|innen)?(?!\w)'
+        - '(?<!\w)(?-i:Assist)(?!\w)'
+    en:
+      term: Assistant
+      plural: Assistants
+      definition: The module Assistant and its assistants; the call name is configurable.
+      replaces:
+        - '(?<!\w)(?-i:Assist)(?!\w)'
+
+  - id: gespraech
+    nr: 46
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Chat" in Assistant is limited by entry 44.'
+    de:
+      term: Gespräch
+      plural: Gespräche
+      definition: Unterhaltung mit Assistant.
+      replaces:
+        - '(?<!\w)Chatfenster(n)?(?!\w)'
+    en:
+      term: Conversation
+      plural: Conversations
+      definition: Talk with Assistant.
+      replaces:
+        - '(?<!\w)Chat\s+windows?(?!\w)'
+
+  - id: raum
+    nr: 47
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Raum
+      plural: Räume
+      definition: Gespräch mit mehreren Personen.
+      replaces:
+        - '(?<!\w)Gruppenchats?(?!\w)'
+    en:
+      term: Room
+      plural: Rooms
+      definition: Conversation with several people.
+      replaces:
+        - '(?<!\w)Group\s+chats?(?!\w)'
+
+  - id: gedaechtnis
+    nr: 48
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Notizen" and "Wissen" are not used for it.'
+    de:
+      term: Gedächtnis
+      definition: Was sich Assistant dauerhaft gemerkt hat.
+      replaces: []
+    en:
+      term: Memory
+      definition: What Assistant has kept permanently.
+      replaces: []
+
+  - id: erinnerung
+    nr: 49
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Erinnerung
+      plural: Erinnerungen
+      definition: Nachricht zu Zeitpunkt oder Anlass.
+      replaces:
+        - '(?<!\w)Wecker(n|s)?(?!\w)'
+    en:
+      term: Reminder
+      plural: Reminders
+      definition: Message at a point in time or on an occasion.
+      replaces: []
+
+  - id: bauhilfe
+    nr: 50
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Bauhilfe
+      definition: Hilfe beim Bauen in Studio.
+      replaces:
+        - '(?<!\w)Bau-?\s*Assistent(en)?(?!\w)'
+        - '(?<!\w)Bau-?\s*Helfer(s)?(?!\w)'
+    en:
+      term: Build helper
+      definition: Help with building in Studio.
+      replaces:
+        - '(?<!\w)Build\s+assistants?(?!\w)'
+
+  - id: app
+    nr: 51
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: App
+      plural: Apps
+      definition: In Studio gebaute Anwendung.
+      replaces:
+        - '(?<!\w)Anwendung(en)?(?!\w)'
+        - '(?<!\w)Artefakt(e|en|s)?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Anwendung(en)?(?!\w)']
+    en:
+      term: App
+      plural: Apps
+      definition: Application built in Studio.
+      replaces:
+        - '(?<!\w)Artifacts?(?!\w)'
+
+  - id: app_katalog
+    nr: 52
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Katalog" alone is limited by entry 4.'
+    de:
+      term: App-Katalog
+      plural: App-Kataloge
+      definition: Liste der für die Person freigegebenen Apps.
+      replaces: []
+    en:
+      term: App catalog
+      plural: App catalogs
+      definition: List of the apps released to the person.
+      replaces: []
+
+  - id: dashboard
+    nr: 53
+    restricted: true
+    scope: [ui, admin, doc]
+    note: Not the start page (there "Übersicht").
+    de:
+      term: Dashboard
+      plural: Dashboards
+      definition: Studio-App, die Auswertungen aus Data zeigt.
+      replaces: []
+    en:
+      term: Dashboard
+      plural: Dashboards
+      definition: Studio app that shows analyses from Data.
+      replaces: []
+
+  - id: datenweg
+    nr: 54
+    restricted: false
+    scope: [ui, admin, doc]
+    note: No workflow symbol.
+    de:
+      term: Datenweg
+      plural: Datenwege
+      definition: Weg von Daten zwischen Apps und Anbindungen (Studio-Verwaltung).
+      replaces:
+        - '(?<!\w)Datenfl(uss|üsse|usses)(?!\w)'
+    en:
+      term: Data path
+      plural: Data paths
+      definition: Path of data between apps and integrations (Studio administration).
+      replaces:
+        - '(?<!\w)Data\s+flows?(?!\w)'
+
+  - id: ablauf
+    nr: 55
+    restricted: false
+    scope: [ui, admin, doc]
+    note: The module name stays "Flow".
+    de:
+      term: Ablauf
+      plural: Abläufe
+      definition: Gegenstand von Flow.
+      replaces:
+        - '(?<!\w)Workflows?(?!\w)'
+        - '(?<!\w)Prozess(e|es|en)?(?!\w)'
+        - '(?<!\w)Automation(en)?(?!\w)'
+      allow_in_sentence: ['(?<!\w)Prozess(e|es|en)?(?!\w)']
+    en:
+      term: Workflow
+      plural: Workflows
+      definition: The subject of Flow.
+      replaces:
+        - '(?<!\w)Automations?(?!\w)'
+
+  - id: schritt
+    nr: 56
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Schritt
+      plural: Schritte
+      definition: Stelle in einem Ablauf.
+      replaces:
+        - '(?<!\w)Knoten(?!\w)'
+        - '(?<!\w)Nodes?(?!\w)'
+    en:
+      term: Step
+      plural: Steps
+      definition: Position in a workflow.
+      replaces:
+        - '(?<!\w)Nodes?(?!\w)'
+
+  - id: ausloeser
+    nr: 57
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Auslöser
+      definition: Was einen Ablauf startet.
+      replaces:
+        - '(?<!\w)Triggers?(?!\w)'
+    en:
+      term: Trigger
+      plural: Triggers
+      definition: What starts a workflow.
+      replaces: []
+
+  - id: lauf
+    nr: 58
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Job" for runs is not used; "Job" is the manager term (entry 59).'
+    de:
+      term: Lauf
+      plural: Läufe
+      definition: Eine Ausführung eines Ablaufs.
+      replaces:
+        - '(?<!\w)Ausführung(en)?(?!\w)'
+        - '(?<!\w)Executions?(?!\w)'
+    en:
+      term: Run
+      plural: Runs
+      definition: One execution of a workflow.
+      replaces:
+        - '(?<!\w)Executions?(?!\w)'
+
+  - id: job
+    nr: 59
+    restricted: false
+    scope: [admin, doc]
+    de:
+      term: Job
+      plural: Jobs
+      definition: Hintergrundvorgang des Managers.
+      replaces: []
+    en:
+      term: Job
+      plural: Jobs
+      definition: Background operation of the manager.
+      replaces: []
+
+  - id: formular
+    nr: 60
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Formular
+      plural: Formulare
+      definition: Eingabemaske als Auslöser oder Schritt.
+      replaces: []
+    en:
+      term: Form
+      plural: Forms
+      definition: Input form as a trigger or a step.
+      replaces: []
+
+  - id: datensatz
+    nr: 61
+    restricted: false
+    scope: [ui, admin, doc]
+    note: Studio keeps "Datensicht" for its own object.
+    de:
+      term: Datensatz
+      plural: Datensätze
+      definition: Benannte, versionierte Sicht auf Daten in Data.
+      replaces: []
+    en:
+      term: Dataset
+      plural: Datasets
+      definition: Named, versioned view of data in Data.
+      replaces: []
+
+  - id: kennzahl
+    nr: 62
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Kennzahl
+      plural: Kennzahlen
+      definition: Benannte, versionierte Rechenvorschrift.
+      replaces:
+        - '(?<!\w)KPIs?(?!\w)'
+        - '(?<!\w)Metrik(en)?(?!\w)'
+    en:
+      term: Metric
+      plural: Metrics
+      definition: Named, versioned calculation rule.
+      replaces:
+        - '(?<!\w)KPIs?(?!\w)'
+
+  - id: kennzahlenkatalog
+    nr: 63
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Katalog" alone is limited by entry 4.'
+    de:
+      term: Kennzahlenkatalog
+      plural: Kennzahlenkataloge
+      definition: Liste der Datensätze und Kennzahlen in Data.
+      replaces: []
+    en:
+      term: Metric catalog
+      plural: Metric catalogs
+      definition: List of the datasets and metrics in Data.
+      replaces: []
+
+  - id: auswertung
+    nr: 64
+    restricted: false
+    scope: [ui, admin, doc]
+    note: '"Bericht" and "Abfrage" are not used for it.'
+    de:
+      term: Auswertung
+      plural: Auswertungen
+      definition: Kennzahl mit Dimension und Filter, bestätigt und übergebbar.
+      replaces: []
+    en:
+      term: Analysis
+      plural: Analyses
+      definition: Metric with dimension and filter, confirmed and ready to hand over.
+      replaces: []
+
+  - id: nachweis
+    nr: 65
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Nachweis
+      plural: Nachweise
+      definition: „So wurde gerechnet“ zu einer Zahl.
+      replaces:
+        - '(?<!\w)Lineage(?!\w)'
+        - '(?<!\w)Herkunft(?!\w)'
+      allow_in_sentence: ['(?<!\w)Herkunft(?!\w)']
+    en:
+      term: Evidence
+      definition: '"How this was calculated" for a number.'
+      replaces:
+        - '(?<!\w)Lineage(?!\w)'
+        - '(?<!\w)Provenance(?!\w)'
+
+  - id: modell
+    nr: 66
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Modell
+      plural: Modelle
+      definition: Sprachmodell hinter der Modellschnittstelle.
+      replaces:
+        - '(?<!\w)Sprachmodell(e|en|s)?(?!\w)'
+        - '(?<!\w)LLMs?(?!\w)'
+    en:
+      term: Model
+      plural: Models
+      definition: Language model behind the model interface.
+      replaces:
+        - '(?<!\w)LLMs?(?!\w)'
+
+  - id: upgrade
+    nr: 67
+    restricted: false
+    scope: [ui, admin, doc]
+    de:
+      term: Upgrade
+      plural: Upgrades
+      definition: Wechsel auf ein neues Release.
+      replaces:
+        - '(?<!\w)Updates?(?!\w)'
+    en:
+      term: Upgrade
+      plural: Upgrades
+      definition: Change to a new release.
+      replaces:
+        - '(?<!\w)Updates?(?!\w)'
+
+  - id: backup
+    nr: 68
+    restricted: false
+    scope: [ui, admin, doc]
+    note: No second spelling in interfaces.
+    de:
+      term: Backup
+      plural: Backups
+      variants: [Restore]
+      definition: Sichern und Zurückspielen.
+      replaces:
+        - '(?<!\w)Back-ups?(?!\w)'
+        - '(?<!\w)Sicherungskopien?(?!\w)'
+    en:
+      term: Backup
+      plural: Backups
+      variants: [Restore]
+      definition: Saving and restoring.
+      replaces:
+        - '(?<!\w)Back-ups?(?!\w)'
+
+fixed:
+  # Form of address in fixed texts (E-13); model answers are not fixed texts.
+  address:
+    de: Sie
+    forbidden_de: '(?<!\w)(du|dich|dir|dein(e[mnrs]?)?|euch|euer|eure[mnrs]?)(?!\w)'
+  # Display names of the modules in the switcher, My area, mails and help (E-14).
+  modules:
+    - {id: chat, de: Chat, en: Chat}
+    - {id: studio, de: Studio, en: Studio}
+    - {id: data, de: Data, en: Data}
+    - {id: flow, de: Flow, en: Flow}
+    - {id: assist, de: Assistant, en: Assistant}
+    - {id: me, de: Mein Bereich, en: My area}
+    - {id: manager, de: Manager, en: Manager}
+  # Role display "<module>-<level>" / "<module> <level>" (E-12, entry 14).
+  roles:
+    format_de: '{module}-{level}'
+    format_en: '{module} {level}'
+    levels:
+      - {id: member, de: Anwender, en: Member}
+      - {id: author, de: Autor, en: Author}
+      - {id: reviewer, de: Prüfer, en: Reviewer}
+      - {id: administrator, de: Verwalter, en: Administrator}
+  # Fixed labels of the shell controls (contract/shell/shell.md, section 7), equal
+  # to contract/messages/shell.{de,en}.yaml. The appearance labels name the action
+  # (entry 24); the menu button opens the navigation below 1024px.
+  controls:
+    - {id: menu_button, de: Menü, en: Menu}
+    - {id: appearance_dark, de: Dunkler Modus, en: Dark mode}
+    - {id: appearance_light, de: Heller Modus, en: Light mode}
+  # Mandatory places of the kit (stage W2, PLT-27-A3): every module maps each
+  # one to a catalog key or marks it "nicht vorhanden".
+  mandatory:
+    - module_title
+    - mein_bereich
+    - sprache
+    - erscheinungsbild
+    - hilfe
+    - abmelden
+    - uebersicht
+    - verwaltung
+    - einstellungen
+    - aufgabe
+    - audit_log
+    - not_aus
+    - anbindung
+    - benachrichtigung

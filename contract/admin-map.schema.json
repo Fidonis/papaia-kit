@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia.invalid/contract/admin-map.schema.json",
+  "title": "papaia.admin-map/1",
+  "description": "Map of the administration places (interface spec 7, contract/admin-map.yaml). Unknown fields are rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "redirect_status", "group", "entries", "review", "redirects", "tasks"],
+  "$defs": {
+    "Id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$(?!\\n)"},
+    "Module": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$(?!\\n)"},
+    "Path": {"type": "string", "maxLength": 200, "pattern": "^/([A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*)?$(?!\\n)"},
+    "Target": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}:[a-z][a-z0-9_]{0,39}$(?!\\n)", "description": "<module>:<target> from the catalog."},
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["de", "en"],
+      "properties": {
+        "de": {"type": "string", "minLength": 1, "maxLength": 80},
+        "en": {"type": "string", "minLength": 1, "maxLength": 80}
+      }
+    }
+  },
+  "properties": {
+    "format": {"const": "papaia.admin-map/1"},
+    "redirect_status": {"const": 308},
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {"title": {"$ref": "#/$defs/Text"}}
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": {"$ref": "#/$defs/Id"},
+          "title": {"$ref": "#/$defs/Text"},
+          "path": {"$ref": "#/$defs/Path"},
+          "target": {"$ref": "#/$defs/Target"},
+          "filter": {"const": "module"},
+          "modules": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Module"}},
+          "optional": {"type": "boolean"}
+        },
+        "oneOf": [
+          {"required": ["path"], "not": {"anyOf": [{"required": ["target"]}, {"required": ["filter"]}]}},
+          {"required": ["target"], "not": {"required": ["path"]}}
+        ]
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "path"],
+      "properties": {"title": {"$ref": "#/$defs/Text"}, "path": {"$ref": "#/$defs/Path"}}
+    },
+    "redirects": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from"],
+        "properties": {
+          "from": {"$ref": "#/$defs/Path"},
+          "to": {"$ref": "#/$defs/Path"},
+          "to_target": {"$ref": "#/$defs/Target"}
+        },
+        "oneOf": [{"required": ["to"]}, {"required": ["to_target"]}]
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "place", "path", "role"],
+        "properties": {
+          "id": {"$ref": "#/$defs/Id"},
+          "place": {"enum": ["manager", "me", "module"]},
+          "module": {"$ref": "#/$defs/Module", "description": "Only for a domain administration page of one module."},
+          "path": {"anyOf": [{"$ref": "#/$defs/Path"}, {"const": "admin_url"}]},
+          "role": {"type": "string", "pattern": "^([a-z][a-z0-9_-]{0,62}|module:(admin|reviewer)|person)$(?!\\n)"}
+        }
+      }
+    }
+  }
+}

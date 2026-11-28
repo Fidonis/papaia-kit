@@ -1,0 +1,93 @@
+{
+  "format": "papaia.vectors.visible-modules/1",
+  "description": "Shared vectors for visible_modules(catalog, roles) and link_state(catalog, id, roles). visible: switcher ids in display order. link: open, locked, hidden or absent.",
+  "catalog": {
+    "format": "papaia.platform-services/1",
+    "generated_at": "2026-11-20T09:00:00Z",
+    "addon_api": 7,
+    "identity": {
+      "issuer": "https://auth.example.org/realms/papaia",
+      "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+      "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+    },
+    "services": [
+      {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+      {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+      {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+      {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+      {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+      {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+      {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+      {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+      {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+    ],
+    "models": []
+  },
+  "visible": [
+    {
+      "name": "no roles: only surfaces without a role list",
+      "roles": [],
+      "expect": ["chat", "knowledge-map", "me"]
+    },
+    {
+      "name": "auditor with every module role sees six modules plus the knowledge map; data is stopped",
+      "roles": ["studio-author", "data-member", "flow-member", "assist-member", "papaia-auditor"],
+      "expect": ["chat", "studio", "flow", "assistant", "knowledge-map", "me", "manager"]
+    },
+    {
+      "name": "person without manager roles",
+      "roles": ["studio-member", "data-member", "flow-member", "assist-member"],
+      "expect": ["chat", "studio", "flow", "assistant", "knowledge-map", "me"]
+    },
+    {
+      "name": "one matching role is enough",
+      "roles": ["flow-reviewer"],
+      "expect": ["chat", "flow", "knowledge-map", "me"]
+    },
+    {
+      "name": "unknown roles add nothing",
+      "roles": ["flow", "FLOW-MEMBER", "other-role"],
+      "expect": ["chat", "knowledge-map", "me"]
+    },
+    {
+      "name": "stopped module is not listed even with its role",
+      "roles": ["data-member"],
+      "expect": ["chat", "knowledge-map", "me"]
+    },
+    {"name": "equal order sorts by id", "roles": [], "expect": ["chat", "knowledge-map", "me"]}
+  ],
+  "links": [
+    {
+      "name": "running module with role: open link",
+      "surface": "flow",
+      "roles": ["flow-member"],
+      "expect": "open"
+    },
+    {
+      "name": "stopped entry yields locked link",
+      "surface": "data",
+      "roles": ["data-member"],
+      "expect": "locked"
+    },
+    {
+      "name": "stopped entry without the role: no link",
+      "surface": "data",
+      "roles": ["flow-member"],
+      "expect": "hidden"
+    },
+    {
+      "name": "running module without the role: no link",
+      "surface": "studio",
+      "roles": ["flow-member"],
+      "expect": "hidden"
+    },
+    {"name": "empty role list: open for everyone", "surface": "me", "roles": [], "expect": "open"},
+    {"name": "not installed: absent", "surface": "crm", "roles": ["flow-member"], "expect": "absent"},
+    {
+      "name": "entry without a surface is not a module link",
+      "surface": "paperless.documents",
+      "roles": [],
+      "expect": "absent"
+    }
+  ]
+}

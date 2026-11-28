@@ -1,0 +1,461 @@
+{
+  "format": "papaia.vectors.catalog-reader/1",
+  "description": "Shared vectors for the catalog reader. Steps run in order against one file path; file.json is written as JSON, file.text as UTF-8 text, file null removes the file. After each step the reader is refreshed. expect.valid: the reader reports no failure after this step (ReaderStatus.ok: the file was accepted, or it is absent and no valid version was read before); expect.absent: optional, default false: the file is absent and no valid version was read before (stand-alone); expect.serving: generated_at of the catalog in use (null: none); expect.changes: entry ids added, changed (content_hash) and removed by this step; expect.visible: optional switcher ids for the given roles; expect.links: optional link states.",
+  "steps": [
+    {
+      "name": "missing file before the first read: stand-alone, nothing to serve",
+      "file": null,
+      "expect": {"valid": true, "absent": true, "serving": null, "changes": {"added": [], "changed": [], "removed": []}}
+    },
+    {
+      "name": "first valid file: every entry is added (offered)",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:00:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": true,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {
+          "added": [
+            "assistant",
+            "chat",
+            "data",
+            "flow",
+            "knowledge-map",
+            "manager",
+            "me",
+            "paperless.documents",
+            "studio"
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "visible": {"roles": ["flow-member"], "expect": ["chat", "flow", "knowledge-map", "me"]}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (not JSON)",
+      "file": {"text": "{\"format\": \"papaia.platform-services/1\","},
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (unknown field)",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:01:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e", "extra_field": "x"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (content_hash does not match)",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:02:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "9.9.9", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (duplicate entry id)",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:03:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"},
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (delegation idle_days greater than max_days)",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:03:10Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "delegations": {"idle_days": 200, "max_days": 100},
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (delegation lifetime above 7 / 30 days in kritis)",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:03:20Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "security_profile": "kritis",
+          "approvals": {"four_eyes": "on"},
+          "delegations": {"idle_days": 30, "max_days": 180},
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (duplicate member name)",
+      "file": {
+        "text": "{\"format\": \"papaia.platform-services/1\", \"format\": \"papaia.platform-services/1\"}"
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (lone surrogate)",
+      "file": {
+        "text": "{\"format\": \"papaia.platform-services/1\", \"generated_at\": \"2026-11-20T09:01:00Z\", \"addon_api\": 7, \"identity\": {\"issuer\": \"https://auth.example.org/realms/papaia\", \"token_endpoint_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/token\", \"jwks_uri_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/certs\"}, \"services\": [{\"id\": \"paperless.documents\", \"provider\": \"paperless\", \"version\": \"1.0.0\", \"kind\": \"mcp\", \"trust\": \"addon\", \"title\": {\"de\": \"Pro\\ud800be\", \"en\": \"Probe\"}, \"address\": \"http://papaia-probe:8000/mcp\", \"audience\": \"mcp-probe\", \"identity\": [\"person\"], \"operations\": [{\"name\": \"echo\", \"version\": 1, \"title\": {\"de\": \"Echo\", \"en\": \"Echo\"}, \"via\": \"tools\", \"effect\": \"read\", \"retry\": \"safe\", \"input_schema\": {\"type\": \"object\"}, \"output_schema\": {\"type\": \"object\"}, \"data_class_max\": \"internal\", \"rights_check\": \"server\"}], \"content_hash\": \"sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9\"}], \"models\": []}"
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (number out of range)",
+      "file": {
+        "text": "{\"format\": \"papaia.platform-services/1\", \"generated_at\": \"2026-11-20T09:01:00Z\", \"addon_api\": 7, \"identity\": {\"issuer\": \"https://auth.example.org/realms/papaia\", \"token_endpoint_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/token\", \"jwks_uri_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/certs\"}, \"services\": [{\"id\": \"paperless.documents\", \"provider\": \"paperless\", \"version\": \"1.0.0\", \"kind\": \"mcp\", \"trust\": \"addon\", \"title\": {\"de\": \"Probe\", \"en\": \"Probe\"}, \"address\": \"http://papaia-probe:8000/mcp\", \"audience\": \"mcp-probe\", \"identity\": [\"person\"], \"operations\": [{\"name\": \"echo\", \"version\": 1, \"title\": {\"de\": \"Echo\", \"en\": \"Echo\"}, \"via\": \"tools\", \"effect\": \"read\", \"retry\": \"safe\", \"input_schema\": {\"type\": \"object\", \"maximum\": 1e400}, \"output_schema\": {\"type\": \"object\"}, \"data_class_max\": \"internal\", \"rights_check\": \"server\"}], \"content_hash\": \"sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9\"}], \"models\": []}"
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (integer above 2^53)",
+      "file": {
+        "text": "{\"format\": \"papaia.platform-services/1\", \"generated_at\": \"2026-11-20T09:01:00Z\", \"addon_api\": 7, \"identity\": {\"issuer\": \"https://auth.example.org/realms/papaia\", \"token_endpoint_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/token\", \"jwks_uri_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/certs\"}, \"services\": [{\"id\": \"paperless.documents\", \"provider\": \"paperless\", \"version\": \"1.0.0\", \"kind\": \"mcp\", \"trust\": \"addon\", \"title\": {\"de\": \"Probe\", \"en\": \"Probe\"}, \"address\": \"http://papaia-probe:8000/mcp\", \"audience\": \"mcp-probe\", \"identity\": [\"person\"], \"operations\": [{\"name\": \"echo\", \"version\": 1, \"title\": {\"de\": \"Echo\", \"en\": \"Echo\"}, \"via\": \"tools\", \"effect\": \"read\", \"retry\": \"safe\", \"input_schema\": {\"type\": \"object\", \"maximum\": 9007199254740993}, \"output_schema\": {\"type\": \"object\"}, \"data_class_max\": \"internal\", \"rights_check\": \"server\"}], \"content_hash\": \"sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9\"}], \"models\": []}"
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "invalid file keeps last good copy (nesting too deep)",
+      "file": {
+        "text": "{\"format\": \"papaia.platform-services/1\", \"generated_at\": \"2026-11-20T09:01:00Z\", \"addon_api\": 7, \"identity\": {\"issuer\": \"https://auth.example.org/realms/papaia\", \"token_endpoint_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/token\", \"jwks_uri_internal\": \"http://keycloak:8080/realms/papaia/protocol/openid-connect/certs\"}, \"services\": [{\"id\": \"paperless.documents\", \"provider\": \"paperless\", \"version\": \"1.0.0\", \"kind\": \"mcp\", \"trust\": \"addon\", \"title\": {\"de\": \"Probe\", \"en\": \"Probe\"}, \"address\": \"http://papaia-probe:8000/mcp\", \"audience\": \"mcp-probe\", \"identity\": [\"person\"], \"operations\": [{\"name\": \"echo\", \"version\": 1, \"title\": {\"de\": \"Echo\", \"en\": \"Echo\"}, \"via\": \"tools\", \"effect\": \"read\", \"retry\": \"safe\", \"input_schema\": {\"type\": \"object\", \"maximum\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}, \"output_schema\": {\"type\": \"object\"}, \"data_class_max\": \"internal\", \"rights_check\": \"server\"}], \"content_hash\": \"sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9\"}], \"models\": []}"
+      },
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:00:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "new entry appears",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:05:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"},
+            {"id": "probe.echo", "provider": "papaia-probe", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:b16e91f529f08b301fb3d55a9e2fcc9aacc1fd27e5715d75a26031306f77ad3b"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": true,
+        "serving": "2026-11-20T09:05:00Z",
+        "changes": {"added": ["probe.echo"], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "changed entry reports a new content_hash",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:06:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"},
+            {"id": "probe.echo", "provider": "papaia-probe", "version": "1.1.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:0e84477d615104d99c81a6a3d2c5297d2ee256daf6812584cc92faaec0fb9155"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": true,
+        "serving": "2026-11-20T09:06:00Z",
+        "changes": {"added": [], "changed": ["probe.echo"], "removed": []}
+      }
+    },
+    {
+      "name": "stopped entry yields locked link and leaves the switcher",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:07:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:1fd1b6e759bc59bcd49729712b18cf4489ac0471305d7a3d51ce97c45ed128bb"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"},
+            {"id": "probe.echo", "provider": "papaia-probe", "version": "1.1.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:0e84477d615104d99c81a6a3d2c5297d2ee256daf6812584cc92faaec0fb9155"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": true,
+        "serving": "2026-11-20T09:07:00Z",
+        "changes": {"added": [], "changed": ["flow"], "removed": []},
+        "visible": {"roles": ["flow-member"], "expect": ["chat", "knowledge-map", "me"]},
+        "links": [{"surface": "flow", "roles": ["flow-member"], "expect": "locked"}]
+      }
+    },
+    {
+      "name": "vanished entry is removed",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:08:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:1fd1b6e759bc59bcd49729712b18cf4489ac0471305d7a3d51ce97c45ed128bb"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": true,
+        "serving": "2026-11-20T09:08:00Z",
+        "changes": {"added": [], "changed": [], "removed": ["probe.echo"]}
+      }
+    },
+    {
+      "name": "file removed keeps last good copy",
+      "file": null,
+      "expect": {
+        "valid": false,
+        "serving": "2026-11-20T09:08:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    },
+    {
+      "name": "valid again after an error",
+      "file": {
+        "json": {
+          "format": "papaia.platform-services/1",
+          "generated_at": "2026-11-20T09:08:00Z",
+          "addon_api": 7,
+          "identity": {
+            "issuer": "https://auth.example.org/realms/papaia",
+            "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+            "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+          },
+          "services": [
+            {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+            {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
+            {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
+            {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:1fd1b6e759bc59bcd49729712b18cf4489ac0471305d7a3d51ce97c45ed128bb"},
+            {"id": "assistant", "provider": "papaia-assistant", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Assistant", "en": "Assistant"}, "identity": ["person"], "ui": [{"id": "assistant", "title": {"de": "Assistant", "en": "Assistant"}, "icon": "assistant", "order": 50, "public_url": "https://assistant.example.org/", "visible_for_roles": ["assist-member", "assist-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:ee81bc9c56fcf9c5eae376b570c094020087a48db987e91da858a41e82ddb607"},
+            {"id": "me", "provider": "core:me", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Mein Bereich", "en": "My area"}, "identity": ["person"], "ui": [{"id": "me", "title": {"de": "Mein Bereich", "en": "My area"}, "icon": "me", "order": 60, "public_url": "https://me.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:543da8c03e4be876a4da1e2af952be0c512b52dffd464f5f455b5e471613134b"},
+            {"id": "knowledge-map", "provider": "core:knowledge-map", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "identity": ["person"], "ui": [{"id": "knowledge-map", "title": {"de": "Wissenslandkarte", "en": "Knowledge map"}, "icon": "knowledge-map", "order": 60, "public_url": "https://knowledge-map.example.org/", "visible_for_roles": [], "opens_in": "same_tab"}], "content_hash": "sha256:6cb083f4d4b7cec63b6f30fd3d74ebf38cb681448cb77868f9fc2c338940c62a"},
+            {"id": "manager", "provider": "core:manager", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Manager", "en": "Manager"}, "identity": ["person"], "ui": [{"id": "manager", "title": {"de": "Manager", "en": "Manager"}, "icon": "manager", "order": 90, "public_url": "https://manager.example.org/", "visible_for_roles": ["papaia-admin", "papaia-operator", "papaia-auditor"], "opens_in": "same_tab"}], "content_hash": "sha256:c4a1b2d13d80d033a205cb25ead66c40ce66b82cbb97baf452517de4e1a6077a"},
+            {"id": "paperless.documents", "provider": "paperless", "version": "1.0.0", "kind": "mcp", "trust": "addon", "title": {"de": "Probe", "en": "Probe"}, "address": "http://papaia-probe:8000/mcp", "audience": "mcp-probe", "identity": ["person"], "operations": [{"name": "echo", "version": 1, "title": {"de": "Echo", "en": "Echo"}, "via": "tools", "effect": "read", "retry": "safe", "input_schema": {"type": "object"}, "output_schema": {"type": "object"}, "data_class_max": "internal", "rights_check": "server"}], "content_hash": "sha256:c883fe6e000e47afdfa37fb3a715311efbf6952915c99723deb510e05f60e6e9"}
+          ],
+          "models": []
+        }
+      },
+      "expect": {
+        "valid": true,
+        "serving": "2026-11-20T09:08:00Z",
+        "changes": {"added": [], "changed": [], "removed": []}
+      }
+    }
+  ]
+}

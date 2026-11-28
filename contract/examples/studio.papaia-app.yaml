@@ -1,0 +1,110 @@
+# Example: section exposes: of the Studio add-on. Illustrative only; the Studio
+# repository owns its manifest.
+name: papaia-studio
+version: 1.0.0
+exposes:
+  - id: studio.apps
+    kind: ui
+    title: {de: "Studio", en: "Studio"}
+    identity: [person]
+    ui:
+      - id: studio
+        title: {de: "Studio", en: "Studio"}
+        summary: {de: "Eigene Apps bauen und mit Kollegen teilen", en: "Build your own apps and share them"}
+        example: {de: "Urlaubsantrag als kleine App", en: "Leave request as a small app"}
+        icon: studio
+        order: 10
+        host_key: studio
+        path: /
+        visible_for_roles: [studio-member, studio-author, studio-admin]
+        targets:
+          app: {pattern: "/apps/{app_id}"}
+          review: {pattern: "/reviews/{review_id}", after_done: /reviews}
+        admin_url: /admin
+        opens_in: same_tab
+    roles:
+      - name: studio-member
+        title: {de: "Apps nutzen", en: "Use apps"}
+      - name: studio-author
+        title: {de: "Apps bauen", en: "Build apps"}
+      - name: studio-admin
+        title: {de: "Studio verwalten", en: "Manage Studio"}
+    requires:
+      addon_api: [12]
+      addons:
+        - {id: papaia-data, optional: true}
+    volumes:
+      - name: studio-db
+        backup: include
+      - name: studio-bundles
+        backup: include
+    export:
+      exit: {format: papaia.studio-export/1, schema: schemas/studio-export-1.json}
+    storage:
+      personal_data: true
+      retention: {until: account_deleted}
+      categories:
+        - id: apps
+          title: {de: "Eigene Apps", en: "Own apps"}
+          purpose: {de: "Bau und Betrieb der Apps", en: "Building and running apps"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. b DSGVO", en: "Art. 6(1)(b) GDPR"}
+          retention: {until: account_deleted}
+          data_class: internal
+          erasure: person_erase
+        - id: app_rows
+          title: {de: "Einträge in Apps", en: "Entries in apps"}
+          purpose: {de: "Daten, die Personen in Apps erfassen", en: "Data that persons enter in apps"}
+          legal_basis: {de: "Art. 6 Abs. 1 lit. b DSGVO", en: "Art. 6(1)(b) GDPR"}
+          retention: {until: deleted_by_person}
+          data_class: confidential
+          erasure: me_api
+    service_accounts:
+      - id: svc-studio-notify
+        purpose: {de: "Benachrichtigungsvorliebe lesen", en: "Read notification preference"}
+        owner_sub: ${PAPAIA_PLATFORM_OPERATIONS_SUB}
+        deputy_sub: ${PAPAIA_PLATFORM_OPERATIONS_DEPUTY_SUB}
+        roles: [prefs-read]
+        audiences: [papaia-prefs]
+        effects: [read]
+        credential: private_key_jwt
+    models:
+      needs:
+        - alias: papaia-chat
+          features: [chat, tools, stream]
+          min_context: 32768
+          max_class: confidential
+
+  - id: studio.handover
+    kind: rest
+    title: {de: "Studio-Übergabe", en: "Studio handover"}
+    description:
+      de: "Nennt, welche Apps einen Datensatz aus Data verwenden."
+      en: "Lists which apps use a data set from Data."
+    address: {service: studio-gateway, port: 8080, scheme: http, path: /}
+    audience: papaia-studio
+    identity: [person]
+    operations:
+      - name: list_usages
+        version: 1
+        title: {de: "Verwendungen auflisten", en: "List usages"}
+        via: rest
+        method: GET
+        path: /api/v1/usages
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [dataset_id]
+          properties:
+            dataset_id: {type: string, maxLength: 64}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+
+  - id: studio.me
+    kind: me
+    title: {de: "Studio in Mein Bereich", en: "Studio in my area"}
+    address: {service: studio-gateway, port: 8080, scheme: http, path: /api/me}
+    audience: papaia-studio-me
+    identity: [person]

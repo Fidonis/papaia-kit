@@ -1,0 +1,82 @@
+# Example: section exposes: of the probe add-on (small MCP server with read,
+# delete, an event and the standard operations). It is the manifest the
+# conformance suite tests itself with; the probe add-on in probe-addon/ follows it.
+name: probe
+version: 0.1.0
+exposes:
+  - id: probe.notes
+    kind: mcp
+    title: {de: "Probe-Notizen", en: "Probe notes"}
+    address: {service: probe-mcp, port: 8000, path: /mcp}
+    audience: mcp-probe-notes
+    identity: [person]
+    standard_operations: [describe_access, check_access]
+    operations:
+      - name: read_note
+        version: 1
+        title: {de: "Notiz lesen", en: "Read note"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id]
+          properties:
+            note_id: {type: string, maxLength: 64, pattern: "^[a-z0-9-]{1,64}$"}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: delete_note
+        version: 1
+        title: {de: "Notiz löschen", en: "Delete note"}
+        via: tools
+        effect: delete
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [note_id]
+          properties:
+            note_id: {type: string, maxLength: 64}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: note, id_field: note_id}
+        rights_check: server
+      - name: describe_access
+        version: 1
+        title: {de: "Eigene Rechte anzeigen", en: "Describe own access"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: check_access
+        version: 1
+        title: {de: "Rechte prüfen", en: "Check access"}
+        via: tools
+        effect: check
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [resources, right]
+          properties:
+            resources: {type: array, maxItems: 100}
+            right: {enum: [read, write, delete]}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: note, id_field: resources}
+        rights_check: server
+    events:
+      - name: probe.note.deleted
+        version: 1
+        title: {de: "Notiz gelöscht", en: "Note deleted"}
+        payload_schema:
+          type: object
+          additionalProperties: false
+          properties:
+            note_id: {type: string}
+        data_class_max: internal

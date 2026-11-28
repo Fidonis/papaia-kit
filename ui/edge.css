@@ -1,0 +1,82 @@
+/*
+ * Edge pages: proxy pages 404 and 503 and the page after signing out
+ * (interface spec 2.3, 2.4). Embedded in each page after the token values;
+ * values only through var(--pk-*). No frame, no data.
+ */
+
+.pk-body {
+  margin: 0;
+  background: var(--pk-color-surface-page);
+  color: var(--pk-color-text);
+  font-family: var(--pk-font-body);
+  font-size: var(--pk-text-base);
+  line-height: var(--pk-text-base-line-height);
+}
+
+.pk-edge {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pk-space-4);
+  box-sizing: border-box;
+}
+
+.pk-edge-card {
+  width: 100%;
+  max-width: 32rem;
+  box-sizing: border-box;
+  padding: var(--pk-space-8);
+  background: var(--pk-color-surface-raised);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  overflow-wrap: anywhere;
+}
+
+.pk-edge-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-3);
+  margin: 0 0 var(--pk-space-6);
+  font-family: var(--pk-font-brand);
+  font-weight: 800;
+}
+
+.pk-edge-logo {
+  height: var(--pk-space-8);
+  width: auto;
+}
+
+.pk-edge-title {
+  margin: 0 0 var(--pk-space-4);
+  font-family: var(--pk-font-brand);
+  font-size: var(--pk-text-xl);
+  line-height: var(--pk-text-xl-line-height);
+  font-weight: 700;
+}
+
+.pk-edge-card p {
+  margin: 0 0 var(--pk-space-3);
+}
+
+.pk-edge-action {
+  margin-top: var(--pk-space-6);
+}
+
+.pk-link {
+  color: var(--pk-color-secondary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.pk-link:focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: var(--pk-focus-ring-offset);
+  border-radius: var(--pk-focus-ring-radius);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pk-link {
+    transition: color var(--pk-duration-base);
+  }
+}

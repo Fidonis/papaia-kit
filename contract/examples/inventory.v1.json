@@ -1,0 +1,81 @@
+{
+  "format": "papaia.inventory/1",
+  "generated_on": "2026-11-20",
+  "sources": [
+    {"module": "assist", "status": "erreichbar"},
+    {"module": "data", "status": "nicht erreichbar"},
+    {"module": "flow", "status": "erreichbar"},
+    {"module": "studio", "status": "erreichbar"}
+  ],
+  "items": [
+    {
+      "id": "assist:event_reminder:7f3c2a",
+      "kind": "event_reminder",
+      "module": "assist",
+      "purpose": "assist.event",
+      "state": "aktiv",
+      "owner_sub": "5b0e8f0a-2c51-4d7e-9a43-1f6c2d8e9b10",
+      "catalog_entries": [
+        {"catalog_id": "paperless", "operations": ["search_documents"], "effect": "read"}
+      ],
+      "max_data_class": "personal",
+      "service_accounts": [],
+      "created_at": "2026-11-02",
+      "last_used_at": "2026-11-19",
+      "flags": []
+    },
+    {
+      "id": "assist:event_rule:a91d04",
+      "kind": "event_rule",
+      "module": "assist",
+      "purpose": "assist.tools",
+      "state": "aktiv",
+      "owner_sub": "5b0e8f0a-2c51-4d7e-9a43-1f6c2d8e9b10",
+      "catalog_entries": [
+        {"catalog_id": "mail", "operations": ["send_message"], "effect": "send"}
+      ],
+      "max_data_class": "partner_contact",
+      "service_accounts": [{"name": "svc-assist-notify", "audience": "papaia-prefs"}],
+      "created_at": "2026-10-11",
+      "flags": ["unused_180d"]
+    },
+    {
+      "id": "flow:workflow:invoice-intake",
+      "kind": "workflow",
+      "module": "flow",
+      "title": "Eingangsrechnungen ablegen",
+      "version": "4",
+      "state": "aktiv",
+      "owner_sub": "5b0e8f0a-2c51-4d7e-9a43-1f6c2d8e9b10",
+      "deputy_sub": "c2d4f6a8-0b1c-4e3d-8f7a-6b5c4d3e2f10",
+      "approver_sub": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+      "approved_at": "2026-09-30",
+      "shared_with": {"groups": ["buchhaltung"], "persons": 0},
+      "catalog_entries": [
+        {"catalog_id": "paperless", "operations": ["get_document", "update_document"], "effect": "write"}
+      ],
+      "max_data_class": "confidential",
+      "service_accounts": [{"name": "svc-flow-paperless", "audience": "mcp-paperless"}],
+      "created_at": "2026-03-14",
+      "last_used_at": "2026-11-20",
+      "confirmed_at": "2026-03-20",
+      "flags": []
+    },
+    {
+      "id": "studio:app:holiday-planner",
+      "kind": "app",
+      "module": "studio",
+      "title": "Urlaubsplanung",
+      "version": "2",
+      "state": "privat",
+      "owner_sub": "c2d4f6a8-0b1c-4e3d-8f7a-6b5c4d3e2f10",
+      "shared_with": {"groups": [], "persons": 0},
+      "catalog_entries": [],
+      "max_data_class": "employee",
+      "service_accounts": [],
+      "created_at": "2026-11-01",
+      "flags": ["deputy_missing"]
+    }
+  ],
+  "checksum": "sha256:1ce7fc173c985b26c4d7dbb9f11b1c94811d9e3612698915e8e507fc5463172c"
+}

@@ -1,0 +1,417 @@
+# The nine patterns (interface spec 3.5, PLT-76) as data: the states each one
+# has, the elements a state must contain and the fixed texts it shows.
+#
+# Example markup per pattern and language: examples/<id>.<lang>.html, one
+# <section data-pk-example="<state>"> per state. `require` lists elements by
+# tag and attributes (a value of null means "attribute present"); `texts`
+# lists keys of contract/messages/patterns.<lang>.yaml (or states.<lang>.yaml
+# with the prefix "states.") that appear in the state's visible text, with
+# placeholders standing for any value; `shows` is the exact visible text of
+# the state per language. README.md is the prose description.
+version: 1
+
+timing:
+  # RE-73, D-08: one value in all modules, equal to the validity of undo_token.
+  undo_window_s: 15
+  loading_indicator_delay_ms: 300
+  loading_slow_after_s: 10
+  loading_abort_after_s: 30
+  toast_success_min_s: 6
+
+# No state is told apart by colour alone (oberflaeche 5, PLT-75-A5): every
+# message block shows a symbol (<svg class="pk-icon" aria-hidden="true"> with
+# <use href="…#pk-icon-<symbol>">) and a text. A toned block carries
+# data-pk-tone and the symbol of its tone first; a fixed block its own symbol
+# (null: any symbol, the kit's examples use inbox). papaia_kit.ui.patterns
+# checks every example and any module markup against these rules.
+symbols:
+  tones: {info: info, success: circle-check, warning: warning, error: circle-x}
+  toned: [pk-toast, pk-alert]
+  fixed: {pk-error: circle-x, pk-loading: loader, pk-empty: null}
+
+patterns:
+  - number: 1
+    id: table
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {class: pk-table-scroll, tabindex: "0", aria-label: null}}
+          - {tag: table}
+          - {tag: th, attrs: {scope: col, aria-sort: ascending}}
+          - {tag: button, attrs: {type: button}}
+        texts: [row_actions]
+      paged:
+        require:
+          - {tag: table}
+          - {tag: nav, attrs: {aria-label: null}}
+          - {tag: p, attrs: {data-pk-range: null}}
+        texts: [table_range, table_previous, table_next]
+  - number: 2
+    id: form
+    states:
+      default:
+        require:
+          - {tag: label, attrs: {for: null}}
+          - {tag: input, attrs: {required: null, aria-required: "true"}}
+          - {tag: button, attrs: {class: pk-btn, data-pk-variant: primary}}
+        texts: [required, cancel]
+      error:
+        require:
+          - {tag: div, attrs: {role: alert, tabindex: "-1"}}
+          - {tag: input, attrs: {aria-invalid: "true", aria-describedby: null}}
+          - {tag: p, attrs: {class: pk-field-error}}
+        texts: [error_summary]
+      discard:
+        require:
+          - {tag: dialog, attrs: {aria-labelledby: null}}
+          - {tag: button, attrs: {autofocus: null}}
+        texts: [discard_title, discard_text, discard, keep_editing]
+  - number: 3
+    id: saved
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {role: status}}
+          - {tag: div, attrs: {class: pk-toast, data-pk-tone: success}}
+          - {tag: button, attrs: {type: button, data-pk-dismiss: null, aria-label: null}}
+        texts: [saved]
+  - number: 4
+    id: confirm
+    states:
+      dialog:
+        require:
+          - {tag: dialog, attrs: {aria-labelledby: null, aria-describedby: null}}
+          - {tag: dd, attrs: {data-pk-confirm: integration}}
+          - {tag: dd, attrs: {data-pk-confirm: function}}
+          - {tag: dd, attrs: {data-pk-confirm: object}}
+        texts: [confirm_title, confirm_integration, confirm_function, confirm_object, confirm_button, cancel]
+      receipt:
+        require:
+          - {tag: div, attrs: {role: status, data-pk-receipt: null}}
+          - {tag: time, attrs: {datetime: null}}
+        texts: [receipt]
+      undo:
+        require:
+          - {tag: div, attrs: {role: status, data-pk-undo-ms: "15000"}}
+          - {tag: button, attrs: {type: submit}}
+        texts: [undo]
+  - number: 5
+    id: destructive
+    states:
+      final:
+        require:
+          - {tag: dialog, attrs: {aria-labelledby: null, aria-describedby: null}}
+          - {tag: button, attrs: {autofocus: null}}
+          - {tag: button, attrs: {data-pk-variant: danger}}
+        texts: [destructive_title, destructive_final, cancel, delete]
+      restorable:
+        require:
+          - {tag: dialog}
+          - {tag: button, attrs: {autofocus: null}}
+        texts: [destructive_restorable, cancel, delete]
+      many:
+        require:
+          - {tag: dialog}
+          - {tag: input, attrs: {required: null}}
+          - {tag: button, attrs: {autofocus: null}}
+        texts: [destructive_many, type_name, affects_others]
+      undo:
+        require:
+          - {tag: div, attrs: {role: status, data-pk-undo-ms: "15000"}}
+          - {tag: button, attrs: {type: submit}}
+        texts: [undone, undo]
+  - number: 6
+    id: empty
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {class: pk-empty, data-pk-state: empty}}
+        texts: []
+  - number: 7
+    id: loading
+    states:
+      loading:
+        require:
+          - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
+        texts: [loading]
+      slow:
+        require:
+          - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
+        texts: [loading_slow]
+      skeleton:
+        require:
+          - {tag: div, attrs: {data-pk-state: loading, aria-busy: "true"}}
+          - {tag: span, attrs: {class: pk-skeleton, aria-hidden: "true"}}
+        texts: [loading]
+      failed:
+        require:
+          - {tag: div, attrs: {class: pk-error, role: alert}}
+          - {tag: span, attrs: {data-pk-part: consequence}}
+          - {tag: button, attrs: {type: button}}
+        texts: [loading_failed, retry]
+  - number: 8
+    id: error
+    states:
+      default:
+        require:
+          - {tag: div, attrs: {class: pk-error, role: alert}}
+          - {tag: p, attrs: {data-pk-part: what}}
+          - {tag: span, attrs: {data-pk-part: consequence}}
+          - {tag: p, attrs: {data-pk-part: todo}}
+          - {tag: p, attrs: {data-pk-part: id}}
+        texts: [copy_reference]
+      unavailable:
+        require:
+          - {tag: div, attrs: {class: pk-alert, role: status, data-pk-tone: warning}}
+        texts: [states.stopped.text]
+      no_access:
+        require:
+          - {tag: h1}
+          - {tag: p, attrs: {data-pk-part: id}}
+        texts: [states.no_access.title, states.no_access.text, states.no_access.todo]
+      not_found:
+        require:
+          - {tag: h1}
+          - {tag: p, attrs: {data-pk-part: id}}
+        texts: [states.not_found.title, states.not_found.text, states.not_found.todo]
+  - number: 9
+    id: datetime
+    states:
+      with_weekday:
+        require:
+          - {tag: span, attrs: {data-pk-weekday: null}}
+          - {tag: time, attrs: {datetime: "2026-03-07T14:05:00+01:00"}}
+        texts: []
+        shows: {de: "Sa., 07.03.2026, 14:05", en: "Sat 7 Mar 2026, 14:05"}
+      without_weekday:
+        require:
+          - {tag: time, attrs: {datetime: "2026-03-07T14:05:00+01:00"}}
+        texts: []
+        shows: {de: "07.03.2026, 14:05", en: "7 Mar 2026, 14:05"}
+      number:
+        require:
+          - {tag: data, attrs: {value: "1234567.5"}}
+        texts: []
+        shows: {de: "1.234.567,5", en: "1,234,567.5"}
+
+# Components (KIT-048, KIT-050): building blocks that are not one of the nine numbered
+# patterns, in the same form (states, mandatory elements, fixed texts) and with
+# examples/<id>.<lang>.html. README.md, sections "Component: <id>", describes
+# them. Symbols are <svg class="pk-icon" aria-hidden="true"
+# data-pk-symbol="<name>">; a state is never told by colour alone.
+components:
+  - id: layout
+    states:
+      stack:
+        require:
+          - {tag: div, attrs: {class: pk-stack, data-pk-gap: null}}
+        texts: []
+      cluster:
+        require:
+          - {tag: div, attrs: {class: pk-cluster}}
+        texts: []
+      grid:
+        require:
+          - {tag: div, attrs: {class: pk-grid, data-pk-min: null}}
+          - {tag: article, attrs: {class: pk-card}}
+        texts: []
+      lead:
+        require:
+          - {tag: p, attrs: {class: pk-lead}}
+        texts: []
+  - id: section
+    states:
+      default:
+        require:
+          - {tag: section, attrs: {aria-labelledby: null}}
+          - {tag: div, attrs: {class: pk-section-head}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: span, attrs: {class: pk-section-count}}
+          - {tag: data, attrs: {value: null}}
+          - {tag: a, attrs: {class: pk-btn, href: null}}
+        texts: []
+      described:
+        require:
+          - {tag: section, attrs: {aria-labelledby: null}}
+          - {tag: div, attrs: {class: pk-section-head}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: p, attrs: {class: pk-section-description}}
+        texts: []
+  - id: card
+    states:
+      default:
+        require:
+          - {tag: article, attrs: {class: pk-card, aria-labelledby: null}}
+          - {tag: div, attrs: {class: pk-card-head}}
+          - {tag: h3, attrs: {id: null}}
+          - {tag: div, attrs: {class: pk-card-body}}
+          - {tag: p, attrs: {class: pk-card-foot}}
+        texts: []
+      linked:
+        require:
+          - {tag: article, attrs: {class: pk-card, data-pk-linked: null}}
+          - {tag: a, attrs: {class: pk-card-link, href: null}}
+        texts: []
+      unavailable:
+        require:
+          - {tag: article, attrs: {class: pk-card, data-pk-state: unavailable}}
+          - {tag: p, attrs: {class: pk-card-status}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: warning}}
+        texts: [states.stopped.text]
+      highlight:
+        require:
+          - {tag: article, attrs: {class: pk-card, data-pk-highlight: null, tabindex: "-1"}}
+        texts: []
+  - id: tile
+    states:
+      open:
+        require:
+          - {tag: ul, attrs: {class: pk-tiles}}
+          - {tag: li, attrs: {class: pk-tile, data-pk-state: open}}
+          - {tag: span, attrs: {class: pk-tile-symbol}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: null}}
+          - {tag: h3, attrs: {class: pk-tile-name}}
+          - {tag: a, attrs: {class: pk-tile-link, href: null}}
+          - {tag: p, attrs: {class: pk-tile-purpose}}
+          - {tag: p, attrs: {class: pk-tile-example}}
+          - {tag: span, attrs: {data-pk-label: example}}
+          - {tag: svg, attrs: {data-pk-symbol: go}}
+          - {tag: a, attrs: {class: pk-tile-link, target: _blank, rel: noopener noreferrer}}
+          - {tag: span, attrs: {class: pk-tile-hint}}
+          - {tag: svg, attrs: {data-pk-symbol: external-link}}
+        texts: [tile_example, new_tab]
+      no_access:
+        require:
+          - {tag: li, attrs: {class: pk-tile, data-pk-state: no_access}}
+          - {tag: h3, attrs: {class: pk-tile-name}}
+          - {tag: p, attrs: {class: pk-tile-status}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: lock}}
+        texts: [states.no_access.title, states.no_access.todo]
+      stopped:
+        require:
+          - {tag: li, attrs: {class: pk-tile, data-pk-state: stopped}}
+          - {tag: h3, attrs: {class: pk-tile-name}}
+          - {tag: p, attrs: {class: pk-tile-status}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: warning}}
+        texts: [states.stopped.text]
+  - id: list
+    states:
+      linked:
+        require:
+          - {tag: ul, attrs: {class: pk-list, data-pk-density: comfortable, aria-label: null}}
+          - {tag: li, attrs: {class: pk-list-row, data-pk-linked: null}}
+          - {tag: span, attrs: {class: pk-list-symbol}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: null}}
+          - {tag: p, attrs: {class: pk-list-primary}}
+          - {tag: a, attrs: {class: pk-list-link, href: null}}
+          - {tag: p, attrs: {class: pk-list-meta}}
+          - {tag: span, attrs: {data-pk-weekday: null}}
+          - {tag: time, attrs: {datetime: null}}
+          - {tag: span, attrs: {class: pk-list-trail}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: null}}
+        texts: []
+      action:
+        require:
+          - {tag: ul, attrs: {class: pk-list, aria-label: null}}
+          - {tag: li, attrs: {class: pk-list-row}}
+          - {tag: p, attrs: {class: pk-list-primary}}
+          - {tag: p, attrs: {class: pk-list-meta}}
+          - {tag: span, attrs: {class: pk-list-trail}}
+          - {tag: a, attrs: {class: pk-btn, href: null}}
+        texts: []
+      compact:
+        require:
+          - {tag: ul, attrs: {class: pk-list, data-pk-density: compact}}
+          - {tag: li, attrs: {class: pk-list-row, data-pk-linked: null}}
+          - {tag: a, attrs: {class: pk-list-link, href: null}}
+        texts: []
+  - id: badge
+    states:
+      tones:
+        require:
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: neutral}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: info}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: success}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: warning}}
+          - {tag: span, attrs: {class: pk-badge, data-pk-tone: error}}
+        texts: []
+      count:
+        require:
+          - {tag: span, attrs: {class: pk-count}}
+          - {tag: data, attrs: {value: null}}
+          - {tag: span, attrs: {class: pk-sr-only}}
+        texts: [count_open]
+  - id: dl
+    states:
+      default:
+        require:
+          - {tag: dl, attrs: {class: pk-dl}}
+          - {tag: dt}
+          - {tag: dd}
+        texts: []
+  - id: menu
+    states:
+      default:
+        require:
+          - {tag: details, attrs: {class: pk-menu}}
+          - {tag: summary, attrs: {class: pk-btn, data-pk-variant: ghost, aria-label: null}}
+          - {tag: svg, attrs: {class: pk-icon, aria-hidden: "true", data-pk-symbol: ellipsis}}
+          - {tag: ul, attrs: {class: pk-menu-panel}}
+          - {tag: a, attrs: {class: pk-menu-item, href: null}}
+          - {tag: form, attrs: {method: post}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, class: pk-menu-item}}
+          - {tag: button, attrs: {class: pk-menu-item, data-pk-destructive: null}}
+        texts: []
+      header:
+        require:
+          - {tag: div, attrs: {class: pk-actions}}
+          - {tag: a, attrs: {class: pk-btn, data-pk-variant: primary, href: null}}
+          - {tag: details, attrs: {class: pk-menu}}
+          - {tag: summary, attrs: {class: pk-btn, aria-label: null}}
+        texts: []
+  - id: welcome
+    states:
+      step_1:
+        require:
+          - {tag: section, attrs: {class: pk-welcome, aria-labelledby: null, data-pk-welcome-step: "1"}}
+          - {tag: p, attrs: {class: pk-welcome-progress}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: form, attrs: {method: post, action: /welcome/next}}
+          - {tag: form, attrs: {method: post, action: /welcome/skip}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: ghost}}
+        texts: [welcome.label, welcome.progress, welcome.landing.modules, welcome.next, welcome.skip]
+      step_2:
+        require:
+          - {tag: section, attrs: {class: pk-welcome, aria-labelledby: null, data-pk-welcome-step: "2"}}
+          - {tag: p, attrs: {class: pk-welcome-progress}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: form, attrs: {method: post, action: /welcome/next}}
+          - {tag: form, attrs: {method: post, action: /welcome/skip}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: ghost}}
+        texts: [welcome.label, welcome.progress, welcome.landing.tasks, welcome.next, welcome.skip]
+      step_3:
+        require:
+          - {tag: section, attrs: {class: pk-welcome, aria-labelledby: null, data-pk-welcome-step: "3"}}
+          - {tag: p, attrs: {class: pk-welcome-progress}}
+          - {tag: h2, attrs: {id: null}}
+          - {tag: form, attrs: {method: post, action: /welcome/next}}
+          - {tag: form, attrs: {method: post, action: /welcome/skip}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: ghost}}
+        texts: [welcome.label, welcome.progress, welcome.landing.settings, welcome.next, welcome.skip]
+      target:
+        require:
+          - {tag: section, attrs: {data-pk-welcome-target: null, tabindex: "-1"}}
+        texts: []
+      restart:
+        require:
+          - {tag: form, attrs: {method: post}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: button, attrs: {type: submit, class: pk-btn}}
+        texts: [welcome.restart]

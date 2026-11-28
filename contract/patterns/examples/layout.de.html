@@ -1,0 +1,33 @@
+<!-- Layout primitives: stack, cluster, grid, lead. Spacing and columns come from the classes, never from own values. -->
+<section data-pk-example="stack">
+  <div class="pk-stack" data-pk-gap="md">
+    <p>Erinnerungen erscheinen hier in der Reihenfolge ihrer Fälligkeit.</p>
+    <p>Erledigte Erinnerungen stehen 30 Tage im Verlauf.</p>
+  </div>
+</section>
+<section data-pk-example="cluster">
+  <div class="pk-cluster">
+    <a class="pk-btn" data-pk-variant="secondary" href="/reminders?filter=today">Heute</a>
+    <a class="pk-btn" data-pk-variant="ghost" href="/reminders?filter=week">Diese Woche</a>
+    <a class="pk-btn" data-pk-variant="ghost" href="/reminders?filter=all">Alle</a>
+  </div>
+</section>
+<section data-pk-example="grid">
+  <div class="pk-grid" data-pk-min="md">
+    <article class="pk-card" aria-labelledby="pk-ex-layout-grid-1">
+      <div class="pk-card-head"><h3 id="pk-ex-layout-grid-1">Vertrieb</h3></div>
+      <div class="pk-card-body"><p>12 Mitglieder, 3 geteilte Apps.</p></div>
+    </article>
+    <article class="pk-card" aria-labelledby="pk-ex-layout-grid-2">
+      <div class="pk-card-head"><h3 id="pk-ex-layout-grid-2">Einkauf</h3></div>
+      <div class="pk-card-body"><p>5 Mitglieder, 1 geteilter Ablauf.</p></div>
+    </article>
+    <article class="pk-card" aria-labelledby="pk-ex-layout-grid-3">
+      <div class="pk-card-head"><h3 id="pk-ex-layout-grid-3">Buchhaltung</h3></div>
+      <div class="pk-card-body"><p>4 Mitglieder, 2 geteilte Dashboards.</p></div>
+    </article>
+  </div>
+</section>
+<section data-pk-example="lead">
+  <p class="pk-lead">Hier stellen Sie ein, worüber Sie benachrichtigt werden und auf welchem Weg.</p>
+</section>

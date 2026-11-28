@@ -1,0 +1,35 @@
+# Closed list of consequence sentences (interface spec, pattern 8, part 1).
+#
+# A module code refers to one entry by its key; free consequence text is
+# rejected. Every entry is exactly one sentence. A new sentence needs a kit
+# minor version: add it in both languages and name its id under that minor in
+# consequences.register.json. Placeholders in braces are filled by the kit.
+version: 1
+lang: en
+
+consequences:
+  kept: Your entries are kept.
+  not_saved: Nothing was saved.
+  not_changed: Nothing was changed.
+  not_sent: Nothing was sent.
+  not_executed: Nothing was carried out.
+  change_kept: Your change remains saved.
+  no_values: No values are shown.
+  run_waits: The run is waiting.
+  draft_not_submittable: The draft is saved but cannot be submitted.
+  not_submitted: Nothing was submitted.
+  submit_blocked: Submitting is blocked.
+  run_paused_after_retries: The run was paused after {n} attempts.
+  step_failed_nothing_written: The step failed; nothing was written.
+  run_ended_nothing_written: The run has ended; nothing was written.
+  run_paused_no_other_identity: The run is paused; no step runs under another identity.
+  run_paused: The run is paused.
+  run_waits_before_step: The run is waiting before the step “{step}”.
+  run_waits_before_step_unnamed: The run is waiting before the step.
+  no_new_runs: The workflow starts no new runs.
+  run_waits_no_retry: The run is waiting; it will not be retried automatically.
+  nothing_starts_kept: Nothing starts; your entries are kept.
+  last_change_not_saved: Your last change was not saved; it is still in this window.
+  read_only: You can only view the workflow.
+  nothing_started_kept: Nothing has been started yet; your entries are kept.
+  block_locked: The building block is locked.

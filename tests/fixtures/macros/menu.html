@@ -1,0 +1,12 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.menu([
+  {"label": L("Als CSV exportieren", "Export as CSV"), "href": "/tasks/export"},
+  {"label": L("Alle als gelesen markieren", "Mark all as read"), "href": "/tasks/read", "post": true},
+  {"label": L("Erledigte löschen", "Delete completed"), "href": "/tasks/done/delete", "post": true, "destructive": true},
+]) }}
+{%- endmacro %}
+{% macro header() -%}
+{{ pk.menu([{"label": L("Als CSV exportieren", "Export as CSV"), "href": "/tasks/export"}],
+           primary={"label": L("Aufgabe anlegen", "New task"), "href": "/tasks/new"}) }}
+{%- endmacro %}
