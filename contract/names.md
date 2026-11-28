@@ -14,7 +14,7 @@ names from here instead of spelling them on their own.
 | Audience of a module or core service | `papaia-<module>[-<surface>]` | `papaia-studio`, `papaia-studio-me`, `papaia-prefs`, `papaia-audit` |
 | Exchange scope | `aud-<audience>`, built only by `exchange_scope` | `aud-mcp-paperless`, `aud-papaia-data`, `aud-flow` |
 | Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
-| Module role | `<module>-<role>`; `<module>` is one of `studio`, `data`, `flow`, `assist`, `me`, `manager`, `connections`, `prefs` (`ROLE_MODULES`) | `flow-admin`, `data-reviewer`, `prefs-read` |
+| Module role | `<module>-<role>`; `<module>` is one of `studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`, `prefs`, `work` (`ROLE_MODULES`) | `flow-admin`, `data-reviewer`, `prefs-read` |
 | Platform role | `papaia-<role>` | `papaia-auditor`, `papaia-confirm` |
 | Service account | `svc-<module>-<purpose>` | `svc-flow-events`, `svc-studio-notify` |
 | Core service, core network | `papaia-<name>` | `papaia-replay`, `papaia-docker-gate-net` |
@@ -75,6 +75,9 @@ scope.
 | `papaia-flow-console` | `flow-console` |
 | `svc-<module>-prefs` | `svc-<module>-notify` |
 | scope `flow` | `aud-flow` |
+| `papaia-connections` | `papaia-connect` |
+| `aud-papaia-connections` | `aud-papaia-connect` |
+| `connections-admin` | `connect-admin` |
 
 Validation rejects a removed name with an `InvalidName` error whose
 `successor` attribute and message name the replacement. The hint always names a

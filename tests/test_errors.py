@@ -202,7 +202,7 @@ def test_every_mapped_code_belongs_to_exactly_one_class_and_has_texts() -> None:
 
 
 @pytest.mark.parametrize(
-    "code", ["FLOW-NOPE-999", "DATA-UNKNOWN", "CONNECTIONS-X-1", "MCP-NEW-CODE-7"]
+    "code", ["FLOW-NOPE-999", "DATA-UNKNOWN", "CONNECT-X-1", "WORK-CHAT-1", "MCP-NEW-CODE-7"]
 )
 def test_unknown_module_code_maps_to_the_generic_class(code: str) -> None:
     assert class_for_code(code) is ErrorClass.INTERNAL_ERROR
@@ -219,7 +219,17 @@ def test_unknown_module_code_maps_to_the_generic_class(code: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "code", ["", "drop table", "flow-step-1", "X" * 80, "FOO-BAR-1", "FLOW-", "FLOW-a\nb"]
+    "code",
+    [
+        "",
+        "drop table",
+        "flow-step-1",
+        "X" * 80,
+        "FOO-BAR-1",
+        "FLOW-",
+        "FLOW-a\nb",
+        "CONNECTIONS-X-1",
+    ],
 )
 def test_malformed_code_is_replaced_by_the_generic_code(code: str) -> None:
     assert class_for_code(code) is ErrorClass.INTERNAL_ERROR

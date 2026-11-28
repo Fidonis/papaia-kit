@@ -326,7 +326,7 @@ def test_unknown_pk_check_command_is_a_usage_error() -> None:
 # --- modules without kit UI (renders_ui) ------------------------------------------
 #
 # The visual rule protects modules that render the kit frame; a module without
-# kit UI (core tools, connections, MCP servers) only needs the contract rule:
+# kit UI (core tools, connect, MCP servers) only needs the contract rule:
 # a version the matrix knows, with the major version of the suite.
 
 _UI, _NO_UI = True, False
@@ -342,11 +342,11 @@ def _flagged(*rows: tuple[str, str, bool | None]) -> dict[str, Any]:
     return {"format": BOM_FORMAT, "modules": modules}
 
 
-# A suite of a later kit: core and connections stay on 1.0.0, the UI modules
+# A suite of a later kit: core and connect stay on 1.0.0, the UI modules
 # move to 1.2.1, across the visual releases 1.1.0 and 1.2.0.
 _LATER_SUITE = (
     ("papaia", "1.0.0", _NO_UI),
-    ("papaia-connections", "1.0.0", _NO_UI),
+    ("papaia-connect", "1.0.0", _NO_UI),
     ("papaia-manager", "1.2.1", _UI),
     ("papaia-me", "1.2.1", _UI),
     ("papaia-flow", "1.2.1", _UI),
@@ -372,13 +372,13 @@ def test_ui_module_before_a_visual_release_is_refused_naming_module_and_target()
     (problem,) = check_bom(load_bom(_bytes(_flagged(*rows))), _SMALL)
     assert "1.1.0 is visual" in problem
     assert "move papaia-me to kit 1.2.1" in problem
-    assert "papaia-connections" not in problem
+    assert "papaia-connect" not in problem
 
 
 def test_module_without_the_flag_counts_as_rendering_ui() -> None:
-    rows = (("papaia-connections", "1.0.0", None), ("papaia-me", "1.2.1", _UI))
+    rows = (("papaia-connect", "1.0.0", None), ("papaia-me", "1.2.1", _UI))
     (problem,) = check_bom(load_bom(_bytes(_flagged(*rows))), _SMALL)
-    assert "move papaia-connections to kit 1.2.1" in problem
+    assert "move papaia-connect to kit 1.2.1" in problem
 
 
 def test_two_tuples_count_as_rendering_ui() -> None:
@@ -401,7 +401,7 @@ def test_the_flag_does_not_lower_the_contract_check(
 
 
 def test_only_non_ui_modules_skip_the_visual_rule_between_each_other() -> None:
-    entries = [("core", "1.0.0", False), ("connections", "1.1.1", False)]
+    entries = [("core", "1.0.0", False), ("connect", "1.1.1", False)]
     assert check_bom(entries, _SMALL) == []
 
 

@@ -19,7 +19,8 @@ OWNERS = frozenset(
         "papaia-assist",
         "papaia-me",
         "papaia-manager",
-        "papaia-connections",
+        "papaia-connect",
+        "papaia-work",
         "papaia-knowledge-map",
         "paperless-mcp-rbac",
         "qdrant-mcp-rbac",
@@ -36,7 +37,7 @@ SA, SV, NW = Kind.SERVICE_ACCOUNT, Kind.SERVICE, Kind.NETWORK
 _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("flow", "papaia-flow", "Flow API (existing name)"),
     ("assist-api", "papaia-assist", "assistant interface and module API (existing name)"),
-    ("papaia-connections", "papaia-connections", "connection register"),
+    ("papaia-connect", "papaia-connect", "connection register"),
     ("papaia-data", "papaia-data", "Data API; chain holder, signs nobody in"),
     ("papaia-studio", "papaia-studio", "Studio gateway: handover and usages"),
     ("papaia-studio-assist", "papaia-studio", "Studio channel for the assistant"),
@@ -74,6 +75,12 @@ _CLIENTS: tuple[tuple[str, str, str, bool], ...] = (
     ("assist-api", "papaia-assist", "assistant interface and module API (existing)", False),
     ("assist-gate", "papaia-assist", "assistant gate, only token holder (existing)", True),
     ("papaia-manager", "papaia-manager", "Manager", True),
+    (
+        "papaia-work",
+        "papaia-work",
+        "workplace (BFF); exchanges per target; never an audience",
+        True,
+    ),
     ("librechat", "papaia", "chat (existing name)", False),
     (
         "papaia-chat-relay",
@@ -107,6 +114,9 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
         for level in levels
     ),
     ("prefs-read", "papaia-me", "read notification preferences of others (service accounts)"),
+    ("connect-admin", "papaia-connect", "administer the connection register; part of papaia-admin"),
+    ("work-user", "papaia-work", "sign in to the workplace"),
+    ("work-admin", "papaia-work", "administer the workplace's tools; part of papaia-admin"),
     ("user", "papaia", "sign-in (existing name)"),
     ("papaia-admin", "papaia", "platform administration, composite of the module admins"),
     ("papaia-auditor", "papaia", "read the audit log; not part of papaia-admin"),
@@ -165,7 +175,7 @@ BASE: tuple[Entry, ...] = _base()
 # Module prefixes of module roles ``<module>-<role>``; platform roles use
 # ``papaia-<role>``.
 ROLE_MODULES = frozenset(
-    {"studio", "data", "flow", "assist", "me", "manager", "connections", "prefs"}
+    {"studio", "data", "flow", "assist", "me", "manager", "connect", "prefs", "work"}
 )
 
 # Objects Keycloak creates in every realm. They are listed so that the realm
@@ -224,4 +234,11 @@ REMOVED: tuple[Removed, ...] = (
     Removed("svc-assist-prefs", "svc-assist-notify", "service accounts read notifications"),
     Removed("svc-flow-prefs", "svc-flow-notify", "service accounts read notifications"),
     Removed("flow", "aud-flow", "scopes carry the aud- prefix", frozenset({Kind.SCOPE})),
+    Removed("papaia-connections", "papaia-connect", "the connection register is papaia-connect"),
+    Removed(
+        "aud-papaia-connections",
+        "aud-papaia-connect",
+        "the connection register is papaia-connect",
+    ),
+    Removed("connections-admin", "connect-admin", "the connection register is papaia-connect"),
 )

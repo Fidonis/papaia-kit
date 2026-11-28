@@ -17,7 +17,7 @@ when its changelog entry marks a change of how existing markup renders.
   ``lowest < r <= highest`` is ``visual``.
 
 An entry renders kit UI unless it says ``renders_ui: false`` (core tools,
-connections, MCP servers): a missing flag never relaxes a check.
+connect, MCP servers): a missing flag never relaxes a check.
 
 Two inputs carry the versions:
 

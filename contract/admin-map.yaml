@@ -39,7 +39,7 @@ review:
 redirects:
   - {from: /admin/halt, to: /admin/emergency-stop}
   - {from: /admin/stop, to: /admin/emergency-stop}
-  - {from: /admin/connections, to: /admin/integrations}
+  - {from: /admin/connect, to: /admin/integrations}
   - {from: /admin/audit, to_target: manager:audit}
   - {from: /review, to: /reviews}
 

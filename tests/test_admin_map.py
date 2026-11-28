@@ -84,7 +84,7 @@ def test_audit_log_row_points_to_the_manager() -> None:
     [
         ("/admin/halt", "https://flow.example.org/admin/emergency-stop"),
         ("/admin/stop", "https://flow.example.org/admin/emergency-stop"),
-        ("/admin/connections", "https://flow.example.org/admin/integrations"),
+        ("/admin/connect", "https://flow.example.org/admin/integrations"),
         ("/admin/audit", "https://manager.example.org/audit?module=flow"),
         ("/review", "https://flow.example.org/reviews"),
         ("/admin/settings", None),

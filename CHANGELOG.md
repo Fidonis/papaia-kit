@@ -5,24 +5,7 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
-## [Unreleased]
-
-### Security
-
-- The three images (probe add-on, test issuer, test model) move to the current
-  digest of `python:3.12-slim` (Debian 13.8, fixed `zlib1g`
-  1:1.3.dfsg+really1.3.1-1+deb13u1, CVE-2026-85091) and install exactly
-  `libzstd1` 1.5.7+dfsg-1+deb13u1 from the Debian security archive
-  (CVE-2026-124851) until the base digest carries that fix.
-
-### Added
-
-- `testing/image_packages.py`: checks a built image against the minimum
-  versions of its fixed Debian packages; CI runs it after every image build.
-- CI job `probe-image`: hadolint, build and package check of the probe add-on
-  image.
-
-## [0.1.0] - 2026-11-25
+## [0.1.0] - 2026-11-28
 
 First public release of the kit, published under the MIT license
 (`LICENSE`; bundled fonts and symbols keep their own licenses, listed in
@@ -50,7 +33,9 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   manifest block `exposes:` with `header_identity` and the delegation limits.
 - Error envelope and catalog: kit codes per class with German and English
   display texts and consequence sentences, the codes of the connection
-  register (`CONNECTIONS-…`) mapped to kit classes, forbidden text patterns.
+  register (`CONNECT-…`) mapped to kit classes, forbidden text patterns.
+  Module prefixes: `FLOW`, `DATA`, `STUDIO`, `ASSIST`, `ME`, `CONNECT`,
+  `WORK`, `MCP`; `PK` is the kit.
 - Erasure journal (`papaia_kit.erasure`): the only writer, audited writes,
   retention run, replay after a restore and the state epoch check.
 - Platform halt: `papaia_kit.halt.HaltGuard` reads `state/halt.json` before
@@ -64,6 +49,18 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   client with token exchange is never an audience, next to the chain holder
   `papaia-data`. The register names them and grants nothing
   (`contract/names.md`).
+- The connection register is `papaia-connect`: audience and bearer-only
+  client `papaia-connect`, exchange scope `aud-papaia-connect`, role
+  `connect-admin` (part of `papaia-admin`), module prefix `connect` in
+  `ROLE_MODULES` and error prefix `CONNECT-`. The names `papaia-connections`,
+  `aud-papaia-connections` and `connections-admin` of the unreleased drafts are
+  removed names whose rejection names the successor (`contract/names.md`).
+- The naming register carries the workplace: owner `papaia-work`, the client
+  `papaia-work` (back end for the front end, token exchange per target, never
+  an audience), the roles `work-user` and `work-admin`, module prefix `work`
+  in `ROLE_MODULES` and error prefix `WORK-`. Registering a name grants
+  nothing; the core creates the client and roles only for an installed
+  module.
 - Personal-area contract version 2, task items (Meine Aufgaben), page list
   and addresses (`papaia_kit.ui.address`), preferences (language, appearance,
   time zone) and the shared date, time and number formats.
@@ -87,6 +84,10 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   end of the checked range, and the check prints one line naming it and its
   reason. Without the file the check is unchanged (README, "Start boundary of
   the commit check").
+- `testing/image_packages.py` checks a built image against the minimum
+  versions of its fixed Debian packages; CI runs it after every image build,
+  and the job `probe-image` runs hadolint, the build and the package check of
+  the probe add-on image.
 - Kit versions of a suite: compatibility matrix `contract/versions.yaml` and
   `pk-check bom` (also `papaia-kit bom check`) for `papaia.kit-bom/1` and the
   `kit` field of `papaia.suite-bom/1`; `renders_ui: false` marks modules
@@ -150,6 +151,14 @@ consumers pin the kit by version, commit and sha256 (README, "Install" and
   server label stays and the form still posts.
 - Menu button: the button that opens the navigation below 1024 px reads
   "Menü"/"Menu" next to the menu symbol of the kit sprite.
+
+### Security
+
+- The three images (probe add-on, test issuer, test model) are built on the
+  digest of `python:3.12-slim` with Debian 13.8, which carries the fixed
+  `zlib1g` 1:1.3.dfsg+really1.3.1-1+deb13u1 (CVE-2026-85091), and install
+  exactly `libzstd1` 1.5.7+dfsg-1+deb13u1 from the Debian security archive
+  (CVE-2026-124851) until the base digest carries that fix.
 
 ### Release
 

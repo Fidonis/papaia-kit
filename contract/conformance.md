@@ -86,8 +86,8 @@ The check `names` fails when:
   characters); a core profile (`--core-profile`) carries `name`;
 - the module prefix (`name` without a leading `papaia-`) starts with a reserved
   namespace (`papaia`, `svc`, `mcp`, `aud`), or with the prefix of a platform
-  module (`studio`, `data`, `flow`, `assist`, `me`, `manager`, `connections`,
-  `prefs`) while `name` is not exactly `papaia-<module>`; so `papaia`, `studio`
+  module (`studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`,
+  `prefs`, `work`) while `name` is not exactly `papaia-<module>`; so `papaia`, `studio`
   and `flow-extra` are rejected, `papaia-studio` and `paperless` are accepted;
 - an audience, a role (`roles[]`, `ui[].visible_for_roles`,
   `service_accounts[].roles`), a service account or one of its audiences does

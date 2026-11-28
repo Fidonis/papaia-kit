@@ -1331,14 +1331,14 @@ the body of an `application/problem+json` response (RFC 9457) or the
 | `internal_error` | 500; generic class of every unknown code | no |
 
 Module codes (`<MODULE>-<AREA>-<NR>`, modules `FLOW`, `DATA`, `STUDIO`,
-`ASSIST`, `ME`, `CONNECTIONS`, `MCP`; `PK` is the kit) map to exactly one class
+`ASSIST`, `ME`, `CONNECT`, `WORK`, `MCP`; `PK` is the kit) map to exactly one class
 in `contract/errors.yaml`. A well-formed code that is not listed keeps its name
 and gets the class and texts of `PK-INTERNAL-001`; a malformed code is replaced
 by `PK-INTERNAL-001`.
 
 The connection register's codes are listed with their class:
 
-| Class | `CONNECTIONS-…` codes |
+| Class | `CONNECT-…` codes |
 |---|---|
 | `unauthenticated` | `UNAUTHENTICATED` |
 | `forbidden_or_not_found` | `FORBIDDEN`, `NOT-ALLOWED`, `NOT-FOUND` (the text of `PK-ACCESS-001`, so a refusal reads like a missing account or target); `CONSENT-MISSING`, `FOUR-EYES`, `TARGET-NOT-APPROVED` (own hint) |
@@ -1489,7 +1489,7 @@ Rules:
 - modules that render kit UI (visual rule): no `visual` release after the
   lower and up to the higher of two versions.
 
-`renders_ui: false` marks a module without kit UI (core tools, connections,
+`renders_ui: false` marks a module without kit UI (core tools, connect,
 MCP servers); it only lowers the visual rule, never the contract rule. A module
 without the field renders kit UI. A refusal names the modules and the version
 to move them to: the newest version among the modules that render kit UI.

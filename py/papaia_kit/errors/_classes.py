@@ -11,7 +11,7 @@ TYPE_BASE = "https://schemas.papaia.dev/errors/"
 # Code whose class and texts apply to every unknown or malformed code.
 GENERIC_CODE = "PK-INTERNAL-001"
 
-MODULE_PREFIXES = ("PK", "FLOW", "DATA", "STUDIO", "ASSIST", "ME", "CONNECTIONS", "MCP")
+MODULE_PREFIXES = ("PK", "FLOW", "DATA", "STUDIO", "ASSIST", "ME", "CONNECT", "WORK", "MCP")
 
 # <MODULE>-<AREA>-<NR>; some modules use more or fewer word segments.
 CODE_PATTERN = r"(?:" + "|".join(MODULE_PREFIXES) + r")(?:-[A-Z0-9]{1,24}){1,5}"

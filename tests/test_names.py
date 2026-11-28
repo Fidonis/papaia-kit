@@ -13,6 +13,7 @@ from papaia_kit.names import (
     OWNERS,
     REGISTER,
     REMOVED,
+    ROLE_MODULES,
     Entry,
     InvalidClaims,
     InvalidName,
@@ -34,7 +35,7 @@ from papaia_kit.names import (
 SPEC_AUDIENCES = (
     "flow",
     "assist-api",
-    "papaia-connections",
+    "papaia-connect",
     "papaia-data",
     "papaia-studio",
     "papaia-studio-assist",
@@ -124,6 +125,10 @@ REMOVED_CASES = (
     ("svc-studio-prefs", Kind.SERVICE_ACCOUNT, "svc-studio-notify"),
     ("svc-assist-prefs", Kind.CLIENT, "svc-assist-notify"),
     ("flow", Kind.SCOPE, "aud-flow"),
+    ("papaia-connections", Kind.AUDIENCE, "papaia-connect"),
+    ("papaia-connections", Kind.CLIENT, "papaia-connect"),
+    ("aud-papaia-connections", Kind.SCOPE, "aud-papaia-connect"),
+    ("connections-admin", Kind.ROLE, "connect-admin"),
 )
 
 
@@ -289,6 +294,40 @@ def test_other_removed_names_have_no_transition() -> None:
     assert transitional("mcp-wiki", Kind.AUDIENCE, stage=0) is None
 
 
+def _owner(name: str, kind: Kind) -> str:
+    entry = lookup(name, kind)
+    assert entry is not None, (name, kind)
+    return entry.owner
+
+
+def test_the_connection_register_is_papaia_connect() -> None:
+    assert _owner("papaia-connect", Kind.AUDIENCE) == "papaia-connect"
+    assert _owner("papaia-connect", Kind.CLIENT) == "papaia-connect"
+    assert exchange_scope("papaia-connect") == "aud-papaia-connect"
+    assert _owner("connect-admin", Kind.ROLE) == "papaia-connect"
+    assert "connect" in ROLE_MODULES
+    assert "connections" not in ROLE_MODULES
+    assert "papaia-connect" in OWNERS
+    assert "papaia-connections" not in OWNERS
+    assert transitional("papaia-connections", Kind.AUDIENCE, stage=0) is None
+
+
+def test_the_workplace_is_registered() -> None:
+    # papaia-work: a BFF that exchanges the person's token per target and is never an audience; its
+    # roles follow <module>-<role> with the module `work`.
+    client = lookup("papaia-work", Kind.CLIENT)
+    assert client is not None
+    assert (client.owner, client.token_exchange) == ("papaia-work", True)
+    assert lookup("papaia-work", Kind.AUDIENCE) is None
+    with pytest.raises(InvalidName):
+        exchange_scope("papaia-work")
+    for role in ("work-user", "work-admin"):
+        assert _owner(role, Kind.ROLE) == "papaia-work"
+        assert validate(role, Kind.ROLE) == role
+    assert "work" in ROLE_MODULES
+    assert "papaia-work" in OWNERS
+
+
 def test_removed_list_names_each_successor() -> None:
     for removed in REMOVED:
         assert removed.successor
@@ -427,7 +466,7 @@ def test_exchange_scope_accepts_a_rule_conformant_add_on_audience() -> None:
 
 @pytest.mark.parametrize(
     ("audience", "succ"),
-    [("wiki-mcp", "mcp-wiki"), ("data", "papaia-data")],
+    [("wiki-mcp", "mcp-wiki"), ("data", "papaia-data"), ("papaia-connections", "papaia-connect")],
 )
 def test_exchange_scope_rejects_removed_audience(audience: str, succ: str) -> None:
     with pytest.raises(InvalidName) as exc:

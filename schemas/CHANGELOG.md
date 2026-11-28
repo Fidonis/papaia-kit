@@ -168,6 +168,9 @@ ships every version below.
 
 ## error.v1 1.0.0 (kit 0.1.0)
 
+- Module prefixes of `code`: `PK`, `FLOW`, `DATA`, `STUDIO`, `ASSIST`, `ME`,
+  `CONNECT`, `WORK`, `MCP`. The connection register's prefix is `CONNECT`
+  (the unreleased drafts said `CONNECTIONS`); `WORK` is the workplace.
 - The schema now carries `x-papaia-schema-version`; earlier states of the
   file had none and were never released.
 - `correlation_id` follows the one correlation id rule of the kit

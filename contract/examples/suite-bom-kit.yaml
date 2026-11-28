@@ -19,7 +19,7 @@ repos:
   - name: papaia-kit
     role: kit
     version: 0.1.0
-  - name: papaia-connections
+  - name: papaia-connect
     role: module
     kit:
       version: 0.1.0

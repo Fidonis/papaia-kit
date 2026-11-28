@@ -82,7 +82,7 @@ identical for all modules:
 | group Prüfen | `/reviews` |
 
 My area and the manager have no group "Verwaltung". Old paths answer `308`:
-`/admin/halt` and `/admin/stop` to the emergency stop, `/admin/connections`
+`/admin/halt` and `/admin/stop` to the emergency stop, `/admin/connect`
 to `/admin/integrations`, `/admin/audit` to the audit log in the manager,
 `/review` to `/reviews` (`AdminMap.redirect()`). The list `tasks` names
 task, place and role; every task has exactly one place. The path

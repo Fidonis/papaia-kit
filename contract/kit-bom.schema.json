@@ -30,7 +30,7 @@
           "renders_ui": {
             "type": "boolean",
             "default": true,
-            "description": "false for a module that renders no kit UI (no shell, no kit pages or macros), for example core tools, connections or an MCP server: the visual rule does not apply to it, the matrix and major-version rule still do. A module without the field renders kit UI."
+            "description": "false for a module that renders no kit UI (no shell, no kit pages or macros), for example core tools, connect or an MCP server: the visual rule does not apply to it, the matrix and major-version rule still do. A module without the field renders kit UI."
           }
         }
       }

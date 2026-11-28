@@ -51,7 +51,7 @@
         "renders_ui": {
           "type": "boolean",
           "default": true,
-          "description": "false for a repo that renders no kit UI (core tools, connections, MCP servers): the visual rule does not apply to it, the matrix and major-version rule still do. Without the field the repo renders kit UI."
+          "description": "false for a repo that renders no kit UI (core tools, connect, MCP servers): the visual rule does not apply to it, the matrix and major-version rule still do. Without the field the repo renders kit UI."
         }
       }
     }

@@ -1,6 +1,6 @@
 """Codes of the connection register in the kit error model (PLT-07-A1).
 
-The connection register answers with its own `CONNECTIONS-*` codes. Each one
+The connection register answers with its own `CONNECT-*` codes. Each one
 it emits maps to exactly one kit class and renders a display text in both
 languages, so its clients never fall back to the generic class.
 """
@@ -35,36 +35,36 @@ F = ErrorClass.FORBIDDEN_OR_NOT_FOUND
 
 # Every code the register and its client library emit, with its class.
 REGISTRY_CODES: dict[str, ErrorClass] = {
-    "CONNECTIONS-UNAUTHENTICATED": ErrorClass.UNAUTHENTICATED,
-    "CONNECTIONS-FORBIDDEN": F,
-    "CONNECTIONS-NOT-ALLOWED": F,
-    "CONNECTIONS-NOT-FOUND": F,
-    "CONNECTIONS-CONSENT-MISSING": F,
-    "CONNECTIONS-FOUR-EYES": F,
-    "CONNECTIONS-TARGET-NOT-APPROVED": F,
-    "CONNECTIONS-INVALID": ErrorClass.INVALID_INPUT,
-    "CONNECTIONS-TOO-LARGE": ErrorClass.INVALID_INPUT,
-    "CONNECTIONS-STATE": ErrorClass.CONFLICT,
-    "CONNECTIONS-RATE": ErrorClass.RATE_LIMITED,
-    "CONNECTIONS-SERVICE-HELD": ErrorClass.BUDGET_EXCEEDED,
-    "CONNECTIONS-UNREACHABLE": ErrorClass.UPSTREAM_UNAVAILABLE,
-    "CONNECTIONS-KEYS": ErrorClass.UPSTREAM_UNAVAILABLE,
-    "CONNECTIONS-TLS": ErrorClass.UPSTREAM_UNAVAILABLE,
-    "CONNECTIONS-JOURNAL": ErrorClass.UPSTREAM_UNAVAILABLE,
-    "CONNECTIONS-SEALING": ErrorClass.CONTRACT_MISMATCH,
-    "CONNECTIONS-ERROR": ErrorClass.INTERNAL_ERROR,
-    "CONNECTIONS-CLOSED": ErrorClass.INTERNAL_ERROR,
+    "CONNECT-UNAUTHENTICATED": ErrorClass.UNAUTHENTICATED,
+    "CONNECT-FORBIDDEN": F,
+    "CONNECT-NOT-ALLOWED": F,
+    "CONNECT-NOT-FOUND": F,
+    "CONNECT-CONSENT-MISSING": F,
+    "CONNECT-FOUR-EYES": F,
+    "CONNECT-TARGET-NOT-APPROVED": F,
+    "CONNECT-INVALID": ErrorClass.INVALID_INPUT,
+    "CONNECT-TOO-LARGE": ErrorClass.INVALID_INPUT,
+    "CONNECT-STATE": ErrorClass.CONFLICT,
+    "CONNECT-RATE": ErrorClass.RATE_LIMITED,
+    "CONNECT-SERVICE-HELD": ErrorClass.BUDGET_EXCEEDED,
+    "CONNECT-UNREACHABLE": ErrorClass.UPSTREAM_UNAVAILABLE,
+    "CONNECT-KEYS": ErrorClass.UPSTREAM_UNAVAILABLE,
+    "CONNECT-TLS": ErrorClass.UPSTREAM_UNAVAILABLE,
+    "CONNECT-JOURNAL": ErrorClass.UPSTREAM_UNAVAILABLE,
+    "CONNECT-SEALING": ErrorClass.CONTRACT_MISMATCH,
+    "CONNECT-ERROR": ErrorClass.INTERNAL_ERROR,
+    "CONNECT-CLOSED": ErrorClass.INTERNAL_ERROR,
 }
 
 # The register answers these alike so that nobody learns whether an account or
 # target exists; their texts equal the kit text for "not found or not permitted".
-HIDING = ("CONNECTIONS-FORBIDDEN", "CONNECTIONS-NOT-ALLOWED", "CONNECTIONS-NOT-FOUND")
+HIDING = ("CONNECT-FORBIDDEN", "CONNECT-NOT-ALLOWED", "CONNECT-NOT-FOUND")
 
 # Refusals that name their reason and therefore carry an own hint.
 OWN_HINT = (
-    "CONNECTIONS-CONSENT-MISSING",
-    "CONNECTIONS-FOUR-EYES",
-    "CONNECTIONS-TARGET-NOT-APPROVED",
+    "CONNECT-CONSENT-MISSING",
+    "CONNECT-FOUR-EYES",
+    "CONNECT-TARGET-NOT-APPROVED",
 )
 
 
@@ -78,9 +78,9 @@ def test_every_register_code_is_known_with_its_class(code: str, cls: ErrorClass)
     assert class_for_code(code) is cls
 
 
-def test_the_kit_lists_no_other_connections_code() -> None:
+def test_the_kit_lists_no_other_connect_code() -> None:
     catalog = load_catalog()
-    listed = {c for c in (*catalog.classes, *catalog.aliases) if c.startswith("CONNECTIONS-")}
+    listed = {c for c in (*catalog.classes, *catalog.aliases) if c.startswith("CONNECT-")}
     assert listed == set(REGISTRY_CODES)
 
 
@@ -139,8 +139,8 @@ def test_named_refusals_keep_the_class_and_carry_an_own_hint(code: str, lang: st
 
 
 def test_consent_missing_names_the_delegation() -> None:
-    de = display_text("CONNECTIONS-CONSENT-MISSING", correlation_id=CORRELATION_ID)
-    en = display_text("CONNECTIONS-CONSENT-MISSING", correlation_id=CORRELATION_ID, lang="en")
+    de = display_text("CONNECT-CONSENT-MISSING", correlation_id=CORRELATION_ID)
+    en = display_text("CONNECT-CONSENT-MISSING", correlation_id=CORRELATION_ID, lang="en")
     assert "Vollmacht" in de.what
     assert "Mein Bereich" in de.todo
     assert "delegation" in en.what
@@ -148,8 +148,8 @@ def test_consent_missing_names_the_delegation() -> None:
 
 
 def test_four_eyes_asks_for_a_second_person() -> None:
-    de = display_text("CONNECTIONS-FOUR-EYES", correlation_id=CORRELATION_ID)
-    en = display_text("CONNECTIONS-FOUR-EYES", correlation_id=CORRELATION_ID, lang="en")
+    de = display_text("CONNECT-FOUR-EYES", correlation_id=CORRELATION_ID)
+    en = display_text("CONNECT-FOUR-EYES", correlation_id=CORRELATION_ID, lang="en")
     assert "zweite" in de.todo
     assert "second" in en.todo
 
@@ -157,9 +157,9 @@ def test_four_eyes_asks_for_a_second_person() -> None:
 @pytest.mark.parametrize(
     ("code", "other"),
     [
-        ("CONNECTIONS-NOT-FOUND", ErrorClass.CONFLICT),
-        ("CONNECTIONS-CONSENT-MISSING", ErrorClass.INVALID_INPUT),
-        ("CONNECTIONS-KEYS", ErrorClass.INTERNAL_ERROR),
+        ("CONNECT-NOT-FOUND", ErrorClass.CONFLICT),
+        ("CONNECT-CONSENT-MISSING", ErrorClass.INVALID_INPUT),
+        ("CONNECT-KEYS", ErrorClass.INTERNAL_ERROR),
     ],
 )
 def test_parser_rejects_a_register_code_with_another_class(code: str, other: ErrorClass) -> None:

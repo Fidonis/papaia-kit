@@ -40,7 +40,7 @@
       "description": "Module code <MODULE>-<AREA>-<NR>; PK is the kit itself.",
       "type": "string",
       "maxLength": 64,
-      "pattern": "^(PK|FLOW|DATA|STUDIO|ASSIST|ME|CONNECTIONS|MCP)(-[A-Z0-9]{1,24}){1,5}$"
+      "pattern": "^(PK|FLOW|DATA|STUDIO|ASSIST|ME|CONNECT|WORK|MCP)(-[A-Z0-9]{1,24}){1,5}$"
     },
     "class": {
       "description": "Error class.",
