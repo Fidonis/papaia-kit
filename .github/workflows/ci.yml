@@ -94,6 +94,10 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Install
         run: make bootstrap
+      # release/kit_release.py builds offline without the UV_* variables, so it reads the
+      # default uv cache, not the one setup-uv points UV_CACHE_DIR at.
+      - name: Build backend in the default uv cache
+        run: env -u UV_CACHE_DIR make release-backend
       - name: Tests
         run: make test
 
