@@ -34,7 +34,60 @@ def _load_build() -> ModuleType:
 
 build = _load_build()
 
-MODULE_SYMBOLS = {"chat", "studio", "data", "flow", "assistant", "me", "manager"}
+MODULE_SYMBOLS = {"chat", "studio", "data", "flow", "assistant", "me", "manager", "work"}
+# Symbols of the workplace (WORK-P26), drawn by lucide-static 1.69.0. settings, database,
+# sparkles and layout-dashboard share their drawing with a module symbol.
+WORKPLACE_SYMBOLS = {
+    "mail",
+    "mail-open",
+    "send",
+    "paperclip",
+    "forward",
+    "reply-all",
+    "undo-2",
+    "upload",
+    "file-text",
+    "file-spreadsheet",
+    "folder",
+    "archive",
+    "table",
+    "chart-column",
+    "chart-line",
+    "presentation",
+    "layout-dashboard",
+    "layout-grid",
+    "list",
+    "funnel",
+    "pin",
+    "flag",
+    "history",
+    "rotate-ccw",
+    "house",
+    "settings",
+    "key",
+    "shield-check",
+    "server",
+    "plug",
+    "plug-zap",
+    "unplug",
+    "cloud",
+    "code",
+    "database",
+    "sparkles",
+    "sticky-note",
+    "message-square-plus",
+    "messages-square",
+    "square-pen",
+    "square",
+    "grip-vertical",
+    "chevron-left",
+    "chevron-up",
+    "arrow-left",
+    "arrow-up-right",
+    "arrow-down-right",
+    "arrow-up-to-line",
+    "octagon-alert",
+}
 SHELL_SYMBOLS = {
     "check",
     "chevron-down",
@@ -392,11 +445,20 @@ def test_tailwind_preset_maps_roles_to_channel_variables() -> None:
 def test_icon_sprite_holds_module_and_shell_symbols() -> None:
     sprite = (DIST / "icons" / "sprite.svg").read_text(encoding="utf-8")
     ids = set(re.findall(r'<symbol id="pk-icon-([a-z0-9-]+)"', sprite))
-    assert ids == MODULE_SYMBOLS | SHELL_SYMBOLS | STATE_SYMBOLS
+    assert ids == MODULE_SYMBOLS | SHELL_SYMBOLS | STATE_SYMBOLS | WORKPLACE_SYMBOLS
     assert sprite.count('viewBox="0 0 24 24"') == len(ids)
     for forbidden in ("<script", "href", "style", "<!DOCTYPE", "<foreignObject", "url("):
         assert forbidden not in sprite
     assert not re.search(r"\son[a-z]+=", sprite)
+
+
+def test_icon_symbol_keeps_line_coordinates() -> None:
+    source = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor"><line x1="6" x2="6.01" y1="6" y2="6" /></svg>'
+    )
+    out = build.symbol(source, "dot", "dot.svg")
+    assert '<line x1="6" x2="6.01" y1="6" y2="6"/>' in out
 
 
 def test_licenses_of_shipped_media_travel_with_them() -> None:

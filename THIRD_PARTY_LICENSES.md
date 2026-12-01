@@ -50,49 +50,99 @@ symbols next to the sprite.
 
 | Symbol | License | License text | Rights holder | Release | Source |
 |---|---|---|---|---|---|
+| `pk-icon-archive` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/archive.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-arrow-down` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-down.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-arrow-down-right` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-down-right.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-arrow-left` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-left.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-arrow-right` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-right.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-arrow-up` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-up.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-arrow-up-right` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-up-right.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-arrow-up-to-line` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/arrow-up-to-line.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-assistant` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/sparkles.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-bell` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/bell.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-calendar` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/calendar.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-chart-column` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/chart-column.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-chart-line` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/chart-line.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-chat` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/message-square.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-check` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/check.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-chevron-down` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/chevron-down.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-chevron-left` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/chevron-left.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-chevron-right` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/chevron-right.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-chevron-up` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/chevron-up.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-circle-check` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/circle-check.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-circle-x` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/circle-x.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-clock` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/clock.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-close` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/x.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-cloud` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/cloud.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-code` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/code.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-copy` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/copy.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-data` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/database.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-database` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/database.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-download` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/download.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-ellipsis` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/ellipsis.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-external-link` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/external-link.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-eye` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/eye.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-file-spreadsheet` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/file-spreadsheet.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-file-text` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/file-text.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-flag` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/flag.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-flow` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/workflow.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-folder` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/folder.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-forward` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/forward.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-funnel` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/funnel.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-grip-vertical` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/grip-vertical.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-help` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/circle-help.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-history` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/history.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-house` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/house.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-inbox` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/inbox.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-info` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/info.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-key` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/key.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-language` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/languages.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-layout-dashboard` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/layout-dashboard.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-layout-grid` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/layout-grid.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-list` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/list.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-loader` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/loader.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-lock` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/lock.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-mail` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/mail.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-mail-open` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/mail-open.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-manager` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/settings.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-me` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/circle-user.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-menu` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/menu.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-message-square-plus` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/message-square-plus.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-messages-square` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/messages-square.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-moon` | MIT | `dist/icons/LICENSE-MIT-papaia-manager.txt` | Fidonis GmbH | papaia-manager releases/1.7.0 7ac88e5, lines 881-883 | https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html |
+| `pk-icon-octagon-alert` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/octagon-alert.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-paperclip` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/paperclip.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-pencil` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/pencil.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-pin` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/pin.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-plug` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/plug.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-plug-zap` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/plug-zap.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-plus` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/plus.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-presentation` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/presentation.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-refresh-cw` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/refresh-cw.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-reply-all` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/reply-all.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-rotate-ccw` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/rotate-ccw.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-search` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/search.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-send` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/send.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-server` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/server.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-settings` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/settings.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-shield-check` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/shield-check.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-sidebar-collapse` | MIT | `dist/icons/LICENSE-MIT-papaia-manager.txt` | Fidonis GmbH | papaia-manager releases/1.7.0 7ac88e5, lines 859-861 | https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html |
 | `pk-icon-sidebar-expand` | MIT | `dist/icons/LICENSE-MIT-papaia-manager.txt` | Fidonis GmbH | papaia-manager releases/1.7.0 7ac88e5, lines 862-864 | https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html |
 | `pk-icon-sign-out` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/log-out.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-sparkles` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/sparkles.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-square` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/square.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-square-pen` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/square-pen.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-sticky-note` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/sticky-note.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-studio` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/layout-dashboard.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-sun` | MIT | `dist/icons/LICENSE-MIT-papaia-manager.txt` | Fidonis GmbH | papaia-manager releases/1.7.0 7ac88e5, lines 878-880 | https://github.com/Fidonis/papaia-manager/blob/7ac88e56aad28e57a3d63d9ecf41c2d7a12fdeb4/src/app/templates/base.html |
+| `pk-icon-table` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/table.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-trash-2` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/trash-2.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-undo-2` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/undo-2.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-unplug` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/unplug.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-upload` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/upload.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-user` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/user.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-warning` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/triangle-alert.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
+| `pk-icon-work` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/briefcase.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 
 ## Third-party services
 

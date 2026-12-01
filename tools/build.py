@@ -72,9 +72,11 @@ _FOREIGN_CSS = re.compile(r"@import|url\(|#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\
 
 # SVG subset accepted for icons: one <svg> with drawing elements only.
 _COMMENT = re.compile(r"^\s*<!--(?:(?!--).){0,500}-->", re.DOTALL)
-_ATTR = re.compile(r'\s+([a-zA-Z][a-zA-Z-]*)="([^"<>&]*)"')
-_ROOT = re.compile(r'^\s*<svg((?:\s+[a-zA-Z][a-zA-Z-]*="[^"<>&]*")*)\s*>(.*)</svg>\s*$', re.DOTALL)
-_CHILD = re.compile(r'\s*<([a-z]+)((?:\s+[a-zA-Z][a-zA-Z-]*="[^"<>&]*")*)\s*/>', re.DOTALL)
+# Attribute names may carry digits: the line coordinates x1, y1, x2, y2.
+_NAME = r"[a-zA-Z][a-zA-Z0-9-]*"
+_ATTR = re.compile(rf'\s+({_NAME})="([^"<>&]*)"')
+_ROOT = re.compile(rf'^\s*<svg((?:\s+{_NAME}="[^"<>&]*")*)\s*>(.*)</svg>\s*$', re.DOTALL)
+_CHILD = re.compile(rf'\s*<([a-z]+)((?:\s+{_NAME}="[^"<>&]*")*)\s*/>', re.DOTALL)
 _SHAPES = frozenset({"path", "circle", "rect", "line", "polyline", "polygon", "ellipse"})
 _PAINT = frozenset({"fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"})
 _GEOMETRY = frozenset(

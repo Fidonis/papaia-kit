@@ -15,6 +15,27 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   (WORK-P25). The client `papaia-work` stays a client with token exchange
   that is never an audience.
 
+### Design
+
+- The sprite carries the symbols of the workplace (WORK-P26), drawn by
+  lucide-static 1.69.0 and registered with license and checksum in
+  `tokens/media.yaml`: the module symbol `work` and `mail`, `mail-open`,
+  `send`, `paperclip`, `forward`, `reply-all`, `undo-2`, `upload`,
+  `file-text`, `file-spreadsheet`, `folder`, `archive`, `table`,
+  `chart-column`, `chart-line`, `presentation`, `layout-dashboard`,
+  `layout-grid`, `list`, `funnel`, `pin`, `flag`, `history`, `rotate-ccw`,
+  `house`, `settings`, `key`, `shield-check`, `server`, `plug`, `plug-zap`,
+  `unplug`, `cloud`, `code`, `database`, `sparkles`, `sticky-note`,
+  `message-square-plus`, `messages-square`, `square-pen`, `square`,
+  `grip-vertical`, `chevron-left`, `chevron-up`, `arrow-left`,
+  `arrow-up-right`, `arrow-down-right`, `arrow-up-to-line` and
+  `octagon-alert`. `settings`, `database`, `sparkles` and `layout-dashboard`
+  share their drawing with the module symbols `manager`, `data`, `assistant`
+  and `studio`, whose source files are now named after the module. Existing
+  symbols are unchanged.
+- The icon build accepts digits in attribute names, so the coordinates `x1`,
+  `y1`, `x2` and `y2` of a `line` element pass the accepted SVG subset.
+
 ## [0.1.1] - 2026-12-01
 
 Patch release for the module wave. It adds two names to the register and
