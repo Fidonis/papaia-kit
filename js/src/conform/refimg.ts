@@ -9,6 +9,8 @@ export interface Shot {
   zone: string;
   /** selector of a details element that is opened first, if any */
   open?: string;
+  /** only these modules carry the zone (the module panel); every module when absent */
+  modules?: readonly string[];
 }
 
 export const REFIMG_SHOTS: readonly Shot[] = [
@@ -17,12 +19,18 @@ export const REFIMG_SHOTS: readonly Shot[] = [
   { name: "switcher-open", zone: '[data-pk-zone="switcher"]', open: '[data-pk-zone="switcher"]' },
   { name: "footer-rest", zone: '[data-pk-zone="footer"]' },
   { name: "account-open", zone: '[data-pk-zone="footer"]', open: '[data-pk-zone="footer"] details.pk-account' },
+  { name: "panel-rest", zone: '[data-pk-zone="panel"]', modules: ["work"] },
 ];
 
 /** Selector of the current module's name, masked in every shot. */
 export const MASK = '[data-pk-zone="switcher"] summary .pk-label, [data-pk-zone="switcher"] [aria-current="page"]';
 
-export const REFIMG_MODULES: readonly string[] = ["studio", "data", "flow", "assistant", "me", "manager"];
+export const REFIMG_MODULES: readonly string[] = ["studio", "data", "flow", "assistant", "me", "manager", "work"];
+
+/** The shots of one module: every shot for all modules, plus those that name it (the panel). */
+export function shotsFor(module: string): readonly Shot[] {
+  return REFIMG_SHOTS.filter((s) => s.modules === undefined || s.modules.includes(module));
+}
 
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const PLATFORM = /^linux-(arm64|amd64)$/;
@@ -48,6 +56,7 @@ export function refimgPath(key: RefimgKey): string {
   if (!PLATFORM.test(key.platform)) throw new RangeError("platform must be linux-arm64 or linux-amd64");
   if (!REFIMG_MODULES.includes(key.module)) throw new RangeError(`module must be one of ${REFIMG_MODULES.join(", ")}`);
   if (!REFIMG_SHOTS.some((s) => s.name === key.shot)) throw new RangeError(`unknown shot ${key.shot}`);
+  if (!shotsFor(key.module).some((s) => s.name === key.shot)) throw new RangeError(`module ${key.module} has no shot ${key.shot}`);
   if (key.theme !== "light" && key.theme !== "dark") throw new RangeError("theme must be light or dark");
   return `refimg/${key.playwright}/${key.platform}/${key.module}/${key.shot}-${key.theme}.png`;
 }

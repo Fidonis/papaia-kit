@@ -62,6 +62,25 @@ MAX_VAR_DEPTH = 8
 REFERENCE_INPUT = "rs-anna-de-light.json"
 # Form token of the reference pages: a fixed sample value, never a token of a running module.
 REFERENCE_CSRF = "csrf-reference-input-0001"
+# Modules whose specimen page shows the module panel (shell.md section 12). Their reference
+# images include the shot panel-rest, so their own /_kit/specimen renders specimen_panel().
+PANEL_MODULES = frozenset({"work"})
+_PANEL_TEXTS = {
+    "de": {
+        "label": "Gespräche",
+        "more": "Alle",
+        "rows": ("Angebot Musterfirma", "Fragen zur Reisekostenabrechnung", "Protokoll Teamrunde",
+                 "Vorlage Kundenanschreiben"),
+        "actions": ("Umbenennen", "Löschen"),
+    },
+    "en": {
+        "label": "Conversations",
+        "more": "All",
+        "rows": ("Quote for Example Ltd", "Questions on the travel expense report",
+                 "Team meeting notes", "Customer letter template"),
+        "actions": ("Rename", "Delete"),
+    },
+}  # fmt: skip
 
 _NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _VAR = re.compile(r"^var\((--pk-[a-z0-9-]+)\)$")
@@ -535,6 +554,36 @@ def check_specimen_markup(html: str, spec: Specimen) -> list[str]:
     return problems
 
 
+def specimen_panel(lang: str) -> dict[str, Any]:
+    """The module panel of the specimen page (input ``panel``), the same in every such module.
+
+    A module of ``PANEL_MODULES`` passes exactly this panel to the shell of its own
+    ``/_kit/specimen``, so that ``pk-conform`` compares its panel with the reference images.
+    """
+    if lang not in _PANEL_TEXTS:
+        raise SpecimenError(f"lang must be one of {sorted(_PANEL_TEXTS)}")
+    texts = _PANEL_TEXTS[lang]
+    rows = texts["rows"]
+    actions = [
+        {"label": texts["actions"][0], "href": "/_kit/specimen"},
+        {"label": texts["actions"][1], "href": "/_kit/specimen", "post": True, "destructive": True},
+    ]
+    return {
+        "label": texts["label"],
+        "icon": "messages-square",
+        "more": {"label": texts["more"], "href": "/_kit/specimen"},
+        "groups": [
+            {"period": "today", "items": [
+                {"label": rows[0], "href": "/_kit/specimen?row=1", "current": True,
+                 "actions": actions},
+                {"label": rows[1], "href": "/_kit/specimen?row=2", "actions": actions},
+            ]},
+            {"period": "yesterday", "items": [{"label": rows[2], "href": "/_kit/specimen?row=3"}]},
+            {"period": "older", "items": [{"label": rows[3], "href": "/_kit/specimen?row=4"}]},
+        ],
+    }  # fmt: skip
+
+
 def specimen_page(*, module: str, lang: str, theme: str) -> str:
     """The whole reference document of ``/_kit/specimen`` for one module, language and theme.
 
@@ -560,4 +609,6 @@ def specimen_page(*, module: str, lang: str, theme: str) -> str:
     doc.update(locale=lang, theme=theme)
     doc["page"] = {"title": texts["title"]}
     doc["nav"] = {"current": "/_kit/specimen", "groups": []}
+    if module in PANEL_MODULES:
+        doc["panel"] = specimen_panel(lang)
     return render_shell(parse_shell_input(doc), specimen_body(lang))

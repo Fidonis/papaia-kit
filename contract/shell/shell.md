@@ -254,6 +254,9 @@ and its document is the same as without the zone.
   opens with the rail as an overlay on hover or keyboard focus, like every other
   part of the sidebar.
 - **Drawer.** Below 1024 px the panel is part of the drawer.
+- **Reference images.** A module with a panel (`work`) has the shot `panel-rest`
+  in its reference images; its `/_kit/specimen` passes the panel of
+  `papaia_kit.ui.specimen.specimen_panel(lang)` to the shell, so the shot compares.
 - **Normalisation.** The children of `[data-pk-panel-body]` are module content
   (`normalize.md`, rule 5); the zone, its head and the empty body stay in the
   comparison.

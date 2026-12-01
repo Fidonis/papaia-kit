@@ -85,6 +85,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   forbidden pattern with an inline flag group is written with case pairs for
   ECMA-262.
 
+### Checks
+
+- The reference images cover the workplace (`work` in `REFIMG_MODULES`, so
+  `pk-conform --module work` runs) and the module panel: the shot
+  `panel-rest` belongs only to modules with a panel (`shotsFor(module)`). The
+  specimen page of such a module shows the fixed panel of
+  `papaia_kit.ui.specimen.specimen_panel(lang)`; a module passes the same panel
+  to the shell of its own `/_kit/specimen`.
+
 ## [0.1.1] - 2026-12-01
 
 Patch release for the module wave. It adds two names to the register and

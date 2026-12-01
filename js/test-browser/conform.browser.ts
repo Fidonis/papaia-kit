@@ -10,7 +10,7 @@ import { KIT_VERSION } from "../src/index.ts";
 import { evaluateAxe } from "../src/conform/a11y.ts";
 import { compareImages } from "../src/conform/imgdiff.ts";
 import { decodePng } from "../src/conform/png.ts";
-import { REFIMG_SHOTS } from "../src/conform/refimg.ts";
+import { shotsFor } from "../src/conform/refimg.ts";
 import { captureShot, loadExpected, openPage, runAudit, runConform, type ConformOptions } from "../src/conform/run.ts";
 import { renderSpecimen, startReferenceSite } from "../tools/reference-site.ts";
 
@@ -81,15 +81,15 @@ test("the same page photographed twice differs by at most 0.5 %", async () => {
   try {
     const context = await browser.newContext({ viewport: expected.viewports.desktop, reducedMotion: "reduce" });
     const page = await openPage(context, `${site.url}/_kit/specimen`, "light");
-    for (const shot of REFIMG_SHOTS) {
+    for (const shot of shotsFor("flow")) {
       const first = decodePng(await captureShot(page, shot));
       const second = decodePng(await captureShot(page, shot));
       const result = compareImages(second, first);
       assert.ok(result.ok && result.ratio <= 0.005, `${shot.name}: ${result.ratio}`);
     }
-    const reference = decodePng(await captureShot(page, REFIMG_SHOTS[0]!));
+    const reference = decodePng(await captureShot(page, shotsFor("flow")[0]!));
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
-    const dark = decodePng(await captureShot(page, REFIMG_SHOTS[0]!));
+    const dark = decodePng(await captureShot(page, shotsFor("flow")[0]!));
     assert.equal(compareImages(dark, reference).ok, false);
     await context.close();
   } finally {

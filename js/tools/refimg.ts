@@ -13,7 +13,7 @@ import { chromium } from "playwright-core";
 
 import { KIT_VERSION } from "../src/index.ts";
 import { captureShot, loadExpected, openPage } from "../src/conform/run.ts";
-import { pageShotPath, platformDir, REFIMG_MODULES, REFIMG_SHOTS, refimgPath } from "../src/conform/refimg.ts";
+import { pageShotPath, platformDir, REFIMG_MODULES, refimgPath, shotsFor } from "../src/conform/refimg.ts";
 import { writePageShots } from "./page-shots.ts";
 import { renderSpecimen, startReferenceSite } from "./reference-site.ts";
 
@@ -42,7 +42,7 @@ async function main(): Promise<number> {
         for (const theme of ["light", "dark"] as const) {
           const context = await browser.newContext({ viewport: expected.viewports.desktop, colorScheme: theme, reducedMotion: "reduce" });
           const page = await openPage(context, `${site.url}/_kit/specimen`, theme);
-          for (const shot of REFIMG_SHOTS) {
+          for (const shot of shotsFor(module)) {
             const target = join(KIT_DIR, refimgPath({ playwright, platform, module, shot: shot.name, theme }));
             mkdirSync(dirname(target), { recursive: true });
             writeFileSync(target, await captureShot(page, shot));

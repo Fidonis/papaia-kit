@@ -13,7 +13,7 @@ import { checkDesign } from "./design.ts";
 import { compareImages } from "./imgdiff.ts";
 import { checkLandmarks, checkReflow, type Finding } from "./landmarks.ts";
 import { decodePng } from "./png.ts";
-import { DESIGN_VIEWPORTS, MASK, REFIMG_SHOTS, refimgPath, type Shot } from "./refimg.ts";
+import { DESIGN_VIEWPORTS, MASK, refimgPath, shotsFor, type Shot } from "./refimg.ts";
 import { compareSpecimen, READ_PROPS, type Deviation, type SpecimenExpected } from "./specimen.ts";
 
 export const SPECIMEN_PATH = "/_kit/specimen";
@@ -144,12 +144,13 @@ export async function capturePage(page: Page): Promise<Uint8Array> {
 }
 
 async function compareShots(page: Page, opts: ConformOptions, theme: Theme): Promise<ImageResult[]> {
-  if (opts.images === "skip") return REFIMG_SHOTS.map((s) => ({ shot: s.name, status: "not-checked", reason: "skipped" }));
+  const shots = shotsFor(opts.module);
+  if (opts.images === "skip") return shots.map((s) => ({ shot: s.name, status: "not-checked", reason: "skipped" }));
   if (opts.platform === null) {
-    return REFIMG_SHOTS.map((s) => ({ shot: s.name, status: "not-checked", reason: "no reference images for this platform" }));
+    return shots.map((s) => ({ shot: s.name, status: "not-checked", reason: "no reference images for this platform" }));
   }
   const results: ImageResult[] = [];
-  for (const shot of REFIMG_SHOTS) {
+  for (const shot of shots) {
     const rel = refimgPath({ playwright: opts.playwrightVersion, platform: opts.platform, module: opts.module, shot: shot.name, theme });
     let reference: Uint8Array;
     try {

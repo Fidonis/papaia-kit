@@ -13,7 +13,9 @@ import yaml
 
 from papaia_kit import __version__, contract_dir, tokens_dir
 from papaia_kit.cli import main
+from papaia_kit.ui.shell import parse_shell_input
 from papaia_kit.ui.specimen import (
+    PANEL_MODULES,
     SpecimenError,
     check_specimen_markup,
     expected_values,
@@ -22,6 +24,7 @@ from papaia_kit.ui.specimen import (
     parse_specimen,
     specimen_body,
     specimen_page,
+    specimen_panel,
 )
 from papaia_kit.ui.tokens import load_tokens
 from tests.shell_dom import parse
@@ -308,3 +311,18 @@ def test_specimen_text_has_no_doubled_word(lang: str) -> None:
     page = specimen_page(module="flow", lang=lang, theme="light")
     texts = [html.unescape(t) for t in re.findall(r">([^<]+)<", page)]
     assert [m.group(0) for t in texts for m in _DOUBLED_WORD.finditer(t)] == []
+
+
+def test_the_specimen_page_of_a_module_with_a_panel_shows_the_reference_panel() -> None:
+    assert "work" in PANEL_MODULES
+    work = specimen_page(module="work", lang="de", theme="light")
+    assert work.count('data-pk-zone="panel"') == 1
+    assert "Angebot Musterfirma" in work
+    flow = specimen_page(module="flow", lang="de", theme="light")
+    assert 'data-pk-zone="panel"' not in flow
+    for lang in ("de", "en"):
+        panel = specimen_panel(lang)
+        base = json.loads(
+            (contract_dir() / "shell" / "inputs" / "rs-anna-de-light.json").read_text("utf-8")
+        )
+        parse_shell_input({**base, "panel": panel})
