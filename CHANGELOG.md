@@ -5,6 +5,16 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
+## [Unreleased]
+
+### Contract
+
+- The naming register carries the module API of the workplace for Me: the
+  audience and bearer-only client `papaia-work-me` (owner `papaia-work`) and
+  its exchange scope `aud-papaia-work-me`, built by `exchange_scope`
+  (WORK-P25). The client `papaia-work` stays a client with token exchange
+  that is never an audience.
+
 ## [0.1.1] - 2026-12-01
 
 Patch release for the module wave. It adds two names to the register and
