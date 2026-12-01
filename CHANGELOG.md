@@ -66,6 +66,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   for its types and formats no longer pulls them into its runtime tree. Who
   runs `pk-conform` or `pk-audit` installs both in the pinned versions, as
   before.
+- `@papaia/kit` binds the error envelope for browser consoles:
+  `parseEnvelope`, `displayTextFor`, `displayText`, `classForCode`,
+  `isWellFormedCode`, `isValidCorrelationId` and `findForbiddenPatterns`
+  (`js/src/errors.ts`), with the catalogue generated from the contract files
+  into `js/src/errors-data.ts` (`tools/ts_errors.py`, part of `make tokens`).
+  Shared vectors in `contract/vectors/errors.json` (`tools/error_vectors.py`,
+  checked by `make check`) hold it to the results of `papaia_kit.errors`. A
+  forbidden pattern with an inline flag group is written with case pairs for
+  ECMA-262.
 
 ## [0.1.1] - 2026-12-01
 

@@ -81,14 +81,16 @@ notice: ## Regenerate THIRD_PARTY_LICENSES.md (dependencies and the bundled font
 	$(KIT) licenses render $(LICENSE_INPUTS) --media tokens/media.yaml
 
 .PHONY: tokens
-tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, icons) and js/src/classes.ts
+tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, icons), js/src/classes.ts and js/src/errors-data.ts
 	$(UV_RUN) python tools/build.py
 	$(UV_RUN) python tools/ts_classes.py
+	$(UV_RUN) python tools/ts_errors.py
 
 .PHONY: check-tokens
-check-tokens: ## dist/ and js/src/classes.ts are current and the colour pairs meet the WCAG contrast thresholds
+check-tokens: ## dist/, js/src/classes.ts and js/src/errors-data.ts are current and the colour pairs meet the WCAG contrast thresholds
 	$(UV_RUN) python tools/build.py --check
 	$(UV_RUN) python tools/ts_classes.py --check
+	$(UV_RUN) python tools/ts_errors.py --check
 	$(KIT) tokens contrast
 
 # CONTRACT_DIR points the check at a copy of the generated files (tests); default: contract/.
@@ -99,6 +101,7 @@ check: ## Generated contract files are current: specimen and base expected value
 	$(KIT) specimen expected --check $(CONTRACT_OUT)
 	$(KIT) base expected --check $(CONTRACT_OUT)
 	$(KIT) specimen pages --check $(CONTRACT_OUT)
+	$(UV_RUN) python tools/error_vectors.py --check
 
 .PHONY: specimen
 specimen: ## Regenerate contract/specimen-expected.<theme>.json, base-expected.<theme>.json and examples/pages/
