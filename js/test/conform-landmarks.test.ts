@@ -26,6 +26,13 @@ test("the reference landmarks pass", () => {
   assert.deepEqual(checkLandmarks(good(), opts), []);
 });
 
+test("a module panel between nav and footer passes", () => {
+  const snap = good();
+  snap.zones = ["brand", "switcher", "nav", "panel", "footer", "page-header"];
+  snap.headings = [2, 2, 3, 3, 1, 2];
+  assert.deepEqual(checkLandmarks(snap, opts), []);
+});
+
 const seeded: [string, (s: LandmarkSnapshot) => void, string][] = [
   ["missing main", (s) => { s.mains = 0; }, "main"],
   ["second main", (s) => { s.mains = 2; }, "main"],
@@ -38,6 +45,9 @@ const seeded: [string, (s: LandmarkSnapshot) => void, string][] = [
   ["title form", (s) => { s.title = "Musterseite - Flow"; }, "title"],
   ["missing zone", (s) => { s.zones = ["brand", "switcher", "nav", "page-header"]; }, "zones"],
   ["zone order", (s) => { s.zones = ["brand", "nav", "switcher", "footer", "page-header"]; }, "zones"],
+  ["panel after footer", (s) => { s.zones = ["brand", "switcher", "nav", "footer", "panel", "page-header"]; }, "zones"],
+  ["panel before nav", (s) => { s.zones = ["brand", "switcher", "panel", "nav", "footer", "page-header"]; }, "zones"],
+  ["two panels", (s) => { s.zones = ["brand", "switcher", "nav", "panel", "panel", "footer", "page-header"]; }, "zones"],
   ["doubled zone", (s) => { s.zones = ["brand", "brand", "switcher", "nav", "footer", "page-header"]; }, "zones"],
   ["sidebar width", (s) => { s.sidebarWidth = 240; }, "sidebar"],
   ["left edge", (s) => { s.zoneLeft = { ...s.zoneLeft, footer: 8 }; }, "left-edge"],

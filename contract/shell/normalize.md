@@ -22,8 +22,9 @@ equal character by character.
    - the `content` of `meta[name=papaia-kit]` → `{kit}`;
    - in `href`, `src` and `action`: `/_kit/<version>/` → `/_kit/{kit}/` and a
      checksum `?v=<hex>` → `?v={hash}`.
-5. **Module content** is removed: all children of `nav[data-pk-zone=nav]` and
-   of `main#pk-main`. The elements themselves and their attributes stay.
+5. **Module content** is removed: all children of `nav[data-pk-zone=nav]`, of
+   `[data-pk-panel-body]` in the module panel and of `main#pk-main`. The
+   elements themselves and their attributes stay.
 6. **The current module** becomes `{module}`. Its display name is the
    `aria-label` of `nav[data-pk-zone=nav]`. It is replaced
    - in the middle part of `<title>` (`<page> – {module} – <installation>`);

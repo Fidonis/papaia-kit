@@ -14,8 +14,8 @@ reference input equals ``contract/shell/expected/<input>.html``:
    of ``input[name=pk_csrf]`` → ``{csrf}``, the kit version in
    ``meta[name=papaia-kit]`` and in ``/_kit/<version>/`` → ``{kit}``, and a
    checksum ``?v=<hex>`` in an asset path → ``{hash}``.
-5. Module content is removed: the children of ``nav[data-pk-zone=nav]`` and of
-   ``main#pk-main``.
+5. Module content is removed: the children of ``nav[data-pk-zone=nav]``, of
+   ``[data-pk-panel-body]`` in the module panel and of ``main#pk-main``.
 6. The current module becomes ``{module}``: in the middle part of ``<title>``,
    in ``aria-label`` of ``nav[data-pk-zone=nav]``, in the ``summary`` (or the
    ``div``) of the switcher zone (text, ``aria-label`` and symbol), and the
@@ -102,6 +102,8 @@ def _module_name(root: _Node) -> str | None:
 def _rewrite(node: _Node, module: str | None, *, in_switcher: bool) -> None:
     zone = _get(node, "data-pk-zone")
     if zone == "nav" or (node.tag == "main" and _get(node, "id") == "pk-main"):
+        node.children = []
+    if _has(node, "data-pk-panel-body"):
         node.children = []
     if node.tag == "title" and module:
         node.children = [_title(_text(node), module)]

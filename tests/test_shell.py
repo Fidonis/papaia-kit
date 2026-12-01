@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,10 @@ from papaia_kit import __version__, contract_dir, ui_dist_dir
 from papaia_kit.cli import main
 from papaia_kit.ui.shell import (
     INPUT_FORMAT,
+    MAX_PANEL_ROWS,
+    PANEL_PERIODS,
     ShellInputError,
+    panel_period,
     parse_shell_input,
     render_shell,
     shell_environment,
@@ -81,6 +85,9 @@ def test_reference_inputs_cover_the_required_cases() -> None:
     assert any("me" not in i for i in ids)
     assert any(c.get("platform_notices") for c in catalogs)
     assert any(d["catalog"] is None for d in docs)
+    panels = [d for d in docs if "panel" in d]
+    assert {d["sidebar"] for d in panels} == {"pinned", "collapsed"}
+    assert {d["locale"] for d in panels} == {"de", "en"}
 
 
 @pytest.mark.parametrize("name", INPUT_NAMES)
@@ -435,6 +442,158 @@ def test_appearance_labels_name_the_action() -> None:
     assert shell_texts("de")["appearance_light"] == "Heller Modus"
     assert shell_texts("en")["appearance_dark"] == "Dark mode"
     assert shell_texts("en")["appearance_light"] == "Light mode"
+
+
+# --- module panel (WORK-P27) ---------------------------------------------------------------
+
+
+def _panel_dom(name: str = "panel-anna-de-light") -> Element:
+    return _dom(_input(name)).find(zone("panel"))
+
+
+def test_panel_zone_sits_between_nav_and_footer() -> None:
+    dom = _dom(_input("panel-anna-de-light"))
+    found = [e.attrs["data-pk-zone"] for e in dom.iter() if "data-pk-zone" in e.attrs]
+    assert found == ["brand", "switcher", "nav", "panel", "footer", "page-header"]
+    panel = dom.find(zone("panel"))
+    assert panel.tag == "section"
+    assert panel.attrs["aria-labelledby"] == "pk-panel-title"
+    title = panel.find(attr("id", "pk-panel-title"))
+    assert (title.tag, title.text()) == ("h2", "Gespräche")
+    use = title.find(tag("use"))
+    assert str(use.attrs["href"]).endswith("#pk-icon-messages-square")
+
+
+def test_page_without_panel_has_no_panel_zone() -> None:
+    dom = _dom(_input("rs-anna-de-light"))
+    assert dom.find_all(zone("panel")) == []
+    assert dom.find_all(attr("data-pk-panel-body")) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "labels"),
+    [
+        ("panel-anna-de-light", ["Heute", "Gestern", "Letzte 7 Tage", "Älter", "Angeheftet"]),
+        ("panel-anna-en-dark-collapsed", ["Today", "Older"]),
+    ],
+)
+def test_panel_groups_take_the_fixed_day_texts(name: str, labels: list[str]) -> None:
+    body = _panel_dom(name).find(attr("data-pk-panel-body"))
+    headings = body.find_all(tag("h3"))
+    assert [h.text() for h in headings] == labels
+    for index, heading in enumerate(headings, start=1):
+        assert heading.attrs["id"] == f"pk-panel-g{index}"
+        assert heading.attrs["class"] == "pk-nav-group"
+        assert body.find(attr("aria-labelledby", f"pk-panel-g{index}")).tag == "ul"
+
+
+def test_panel_period_texts_exist_in_both_languages() -> None:
+    for lang in ("de", "en"):
+        texts = shell_texts(lang)
+        assert all(f"panel_{period}" in texts for period in PANEL_PERIODS)
+        assert "{label}" in texts["panel_row_actions"]
+
+
+def test_panel_rows_mark_the_current_one_and_carry_their_actions() -> None:
+    panel = _panel_dom()
+    rows = panel.find_all(attr("class", "pk-panel-row"))
+    assert len(rows) == 6
+    current = panel.find_all(attr("aria-current", "page"))
+    assert [a.attrs["href"] for a in current] == ["/c/k3w9"]
+    first = rows[0]
+    summary = first.find(tag("summary"))
+    assert summary.attrs["aria-label"] == "Weitere Aktionen für Angebot Musterfirma"
+    assert summary.attrs["data-pk-icon-only"] is None
+    rename = first.find(attr("href", "/c/k3w9/rename"))
+    assert (rename.tag, rename.attrs["class"], rename.text()) == ("a", "pk-menu-item", "Umbenennen")
+    form = first.find(attr("action", "/c/k3w9/delete"))
+    assert (form.tag, form.attrs["method"]) == ("form", "post")
+    assert form.find(attr("name", "pk_csrf")).attrs["value"] == "csrf-reference-input-0001"
+    button = form.find(tag("button"))
+    assert "data-pk-destructive" in button.attrs
+    assert rows[3].find_all(tag("details")) == []
+
+
+def test_panel_more_link_and_english_actions_label() -> None:
+    more = _panel_dom().find(attr("class", "pk-btn pk-panel-more"))
+    assert (more.tag, more.attrs["href"], more.text()) == ("a", "/c", "Alle")
+    panel = _panel_dom("panel-anna-en-dark-collapsed")
+    assert panel.find_all(attr("class", "pk-btn pk-panel-more")) == []
+    summary = panel.find(tag("summary"))
+    assert summary.attrs["aria-label"] == "More actions for Quote for Example Ltd"
+
+
+def test_panel_rows_are_escaped() -> None:
+    doc = _input("panel-anna-de-light")
+    doc["panel"]["groups"][0]["items"][0]["label"] = "<b>Fett</b> & mehr"
+    html = _render(doc)
+    assert "&lt;b&gt;Fett&lt;/b&gt; &amp; mehr" in html
+    assert "<b>Fett</b>" not in html
+
+
+def test_panel_rejects_too_many_rows_and_two_current_rows() -> None:
+    doc = _input("panel-anna-de-light")
+    doc["panel"]["groups"] = [
+        {
+            "label": f"Gruppe {g}",
+            "items": [{"label": f"Zeile {i}", "href": f"/c/{g}-{i}"} for i in range(26)],
+        }
+        for g in range(2)
+    ]
+    _rejects(doc, f"52 rows, at most {MAX_PANEL_ROWS}")
+    doc = _input("panel-anna-de-light")
+    doc["panel"]["groups"][1]["items"][0]["current"] = True
+    _rejects(doc, "panel/groups/1/items/0/current")
+
+
+@pytest.mark.parametrize(
+    ("change", "fragment"),
+    [
+        (lambda p: p["groups"][0].update(label="Heute frei"), "panel/groups/0"),
+        (lambda p: p["groups"][4].pop("label"), "panel/groups/4"),
+        (lambda p: p["groups"][0].update(period="tomorrow"), "panel/groups/0"),
+        (lambda p: p["groups"][0]["items"][0].update(href="javascript:alert(1)"), "href"),
+        (lambda p: p["groups"][0]["items"][0]["actions"][0].update(href="//evil.example/"), "href"),
+        (lambda p: p.pop("icon"), "icon"),
+        (lambda p: p.update(extra=1), "extra"),
+    ],
+)
+def test_panel_input_is_checked(change: Any, fragment: str) -> None:
+    doc = _input("panel-anna-de-light")
+    change(doc["panel"])
+    _rejects(doc, fragment)
+
+
+@pytest.mark.parametrize(
+    ("moment", "expected"),
+    [
+        (datetime(2026, 12, 1, 0, 5, tzinfo=UTC), "today"),
+        (datetime(2026, 12, 1, 23, 0, tzinfo=UTC), "today"),
+        (datetime(2026, 11, 30, 23, 30, tzinfo=UTC), "today"),
+        (datetime(2026, 11, 30, 22, 30, tzinfo=UTC), "yesterday"),
+        (datetime(2026, 11, 29, 12, 0, tzinfo=UTC), "week"),
+        (datetime(2026, 11, 24, 0, 0, tzinfo=timezone(timedelta(hours=1))), "week"),
+        (datetime(2026, 11, 23, 22, 0, tzinfo=UTC), "older"),
+        (datetime(2025, 1, 1, tzinfo=UTC), "older"),
+    ],
+)
+def test_panel_period_counts_calendar_days_in_the_zone_of_now(
+    moment: datetime, expected: str
+) -> None:
+    now = datetime(2026, 12, 1, 10, 0, tzinfo=timezone(timedelta(hours=1)))
+    assert panel_period(moment, now) == expected
+
+
+def test_panel_period_needs_time_zones() -> None:
+    with pytest.raises(ValueError, match="time zone"):
+        panel_period(datetime(2026, 12, 1), datetime(2026, 12, 1, tzinfo=UTC))
+
+
+def test_normalize_drops_the_panel_rows_but_keeps_the_zone() -> None:
+    normalized = normalize_shell(_render(_input("panel-anna-de-light")))
+    assert "Angebot Musterfirma" not in normalized
+    assert '<div class="pk-panel-body" data-pk-panel-body>\n</div>' in normalized
+    assert "Gespräche" in normalized
 
 
 # --- page header, notice, toasts ------------------------------------------------------------

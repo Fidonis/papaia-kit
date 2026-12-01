@@ -1,8 +1,8 @@
 # Shell markup contract
 
 Every module delivers its HTML documents from its own server with the same
-frame: brand, module switcher, navigation, footer with account menu, page
-header. This file is the normative text; `expected/` holds the reference
+frame: brand, module switcher, navigation, an optional module panel, footer
+with account menu, page header. This file is the normative text; `expected/` holds the reference
 outputs, `inputs/` the reference inputs, `normalize.md` the comparison rules.
 
 Python modules render the frame with `papaia_kit.ui.render_shell()` or with the
@@ -44,7 +44,7 @@ nothing; every module checks rights server-side on every request.
   <a class="pk-skip" href="#pk-main">…</a>
   <div class="pk-shell" data-pk-sidebar="{pinned|collapsed}">
     <aside id="pk-sidebar" class="pk-sidebar">
-      brand · switcher · nav · footer · <a class="pk-drawer-close" href="#pk-main">
+      brand · switcher · nav · panel (optional) · footer · <a class="pk-drawer-close" href="#pk-main">
     </aside>
     <div class="pk-content">
       page-header · notice (optional) · <main id="pk-main" tabindex="-1"> · <div id="pk-toasts">
@@ -57,8 +57,9 @@ nothing; every module checks rights server-side on every request.
 - No inline script and no inline style (CSP `script-src` without
   `unsafe-inline`). Symbols come from `/_kit/{kit version}/icons/sprite.svg`.
 - The zones `brand`, `switcher`, `nav`, `footer`, `page-header` occur exactly
-  once and in this order (`data-pk-zone`); `notice` follows `page-header` only
-  when the catalog has `platform_notices`. There is exactly one `main` and one
+  once and in this order (`data-pk-zone`); `panel` stands between `nav` and
+  `footer` only when the input carries a `panel` (section 12); `notice` follows
+  `page-header` only when the catalog has `platform_notices`. There is exactly one `main` and one
   `h1`. The skip link is the first focusable element.
 - `<title>` is `<page> – <module> – <installation>` with an en dash and
   spaces.
@@ -73,6 +74,7 @@ Measures are those of the manager (interface spec 2.1); all values come from
 | `brand` | `div.pk-brand` › `a[href][aria-label="<installation> <suffix>, Übersicht"]` › `img.pk-brand-logo[src="/_kit/brand/logo?v=<sha256>"][alt=""]` (only with `logo_sha256`), `span.pk-brand-name`, `span.pk-brand-suffix` | padding 1.25 rem; border bottom 1 px `border`; logo height 2 rem; name Manrope 800 1 rem; suffix 0.75 rem `text-muted`, no opacity on text |
 | `switcher` | with catalog: `details.pk-switcher` › `summary[aria-label="Modul wechseln, aktuell: <module>"]` (symbol, name, chevron) and `ul` › `li` › `a`; without catalog: `div.pk-switcher` with symbol and name only | container padding 0.5 rem × 0.75 rem, border bottom 1 px; button width 14.5 rem (232 px), min height 2.5 rem, padding 0.625 rem × 0.75 rem, radius `--pk-radius-btn`; the list opens in the flow below the button and pushes `nav` down, in the 64 px rail as an overlay to its right |
 | `nav` | `nav.pk-nav[aria-label="<module>"]` › `ul` with the fixed first row „Übersicht“ (`/`), then per group `h2#pk-nav-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-nav-g<n>"]` | padding 1 rem × 0.75 rem, row gap 0.125 rem; row padding 0.625 rem × 0.75 rem, radius 0.5 rem, 0.875 rem / 1.25 rem, 500; current row `aria-current="page"`, `nav-active-bg`, `secondary`, 600; group heading 0.75 rem, uppercase, `text-muted` |
+| `panel` | only with `panel` in the input (section 12): `section.pk-panel[aria-labelledby=pk-panel-title]` › `div.pk-panel-head` (`h2#pk-panel-title.pk-panel-title` with symbol and label, optional `a.pk-btn.pk-panel-more[data-pk-variant=ghost][data-pk-size=sm]`), `div.pk-panel-body[data-pk-panel-body]` › per group `h3#pk-panel-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-panel-g<n>"]` › `li.pk-panel-row` (`a`, optional `details.pk-menu`) | border top 1 px, padding 0 × 0.75 rem 0.75 rem, at least 12 rem high; title row as a `nav` row, 600; rows as `nav` rows; only the body scrolls, brand, switcher and `nav` stay at the top and the footer at the bottom (on a short screen the whole sidebar scrolls) |
 | `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account` | border top 1 px, padding 0.75 rem; rows as `nav` |
 | `page-header` | `header.pk-page-header` › `div.pk-page-header-inner` › `a.pk-menu-button[href="#pk-sidebar"][aria-controls=pk-sidebar]`, `div.pk-page-heading` (`nav.pk-breadcrumb[aria-label=Brotkrume]` › `ol`, `h1`), `div.pk-actions` | padding 1.25 rem × 2 rem (below 1024 px: 1 rem); border bottom 1 px; `surface-raised`; inner row at most 1680 px; sticky only from 1024 px width and 600 px height; `h1` Manrope 700 1.5 rem / 2 rem; at most one `a.pk-btn[data-pk-variant=primary]` (`page.primary_action`); every further action in the menu `details.pk-menu` „Weitere Aktionen“ / “More actions” (`page.more_actions`, at most 8: links, or with `post` buttons in forms with `pk_csrf`; `destructive` in the error colour; component `menu` of `contract/patterns/`) |
 | `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; look of the inline alert `.pk-alert`: `--pk-color-<level>-subtle`, accent bar and symbol in the level colour |
@@ -157,7 +159,9 @@ becomes a button without history entry, the drawer is modal (focus kept, rest
 ## 8 Fixed texts
 
 `contract/messages/shell.{de,en}.yaml`, identical keys in both languages.
-Modules never keep their own copy.
+Modules never keep their own copy. The day groups of the module panel
+(`panel_today`, `panel_yesterday`, `panel_week`, `panel_older`) and the name
+of a row's actions button (`panel_row_actions`) are fixed texts as well.
 
 ## 9 Script `shell.js`
 
@@ -170,9 +174,12 @@ Optional enhancement, no dependencies, no stored state:
   shown appearance (`data-theme`, otherwise `prefers-color-scheme`, also when
   it changes while the page is open); the script reads only that media query;
 - `--pk-page-header-height` for scroll padding and the toast position;
-- `window.pkShell.update({title, navCurrent, focus})` for route changes in a
-  React console: `h1`, `<title>`, current `nav` row, focus on `h1`, announcement
-  in the status region.
+- `window.pkShell.update({title, navCurrent, panelCurrent, focus})` for route
+  changes in a React console: `h1`, `<title>`, current `nav` row, current row of
+  the module panel (`null`: none), focus on `h1` (not with `focus: false`),
+  announcement in the status region;
+- action menus that the module renders later into `[data-pk-panel-body]` get
+  the same keyboard handling as the menus of the document.
 
 ## 10 Reference inputs
 
@@ -189,6 +196,8 @@ Optional enhancement, no dependencies, no stored state:
 | `notice-anna-de-dark` | catalog with `platform_notices` (zone `notice`) |
 | `no-me-anna-de-light` | catalog without `me`: brand → `/`, three menu entries |
 | `standalone-flow-de-light` | no catalog (Flow standalone): name only, Mein Bereich → `/me` |
+| `panel-anna-de-light` | module panel with the four day groups, a group with its own label, a current row, row actions and „Alle“ |
+| `panel-anna-en-dark-collapsed` | module panel in English, dark, in the collapsed rail |
 
 The test branding of all inputs is `inputs/branding/` (name, suffix, contact,
 logo; Ä-33). The catalogs' `branding.logo_sha256` is the SHA-256 of
@@ -213,3 +222,38 @@ A change to this contract, to `input.schema.json`, to `normalize.md` or to
 `expected/` is a change of the markup contract and needs a new major version
 of the kit (interface spec 3.6), except for corrections of generated files
 without a change of the markup.
+
+## 12 Module panel (WORK-P27)
+
+A module whose people switch between items all the time (the conversations of
+the workplace) shows a short list of them in the sidebar: the zone `panel`
+between `nav` and `footer`. Every other module leaves `panel` out of the input,
+and its document is the same as without the zone.
+
+- **Input.** `panel: {label, icon, more?: {label, href}, groups: [{label | period,
+  items: [{label, href, current?, actions?: [{label, href, post?, destructive?}]}]}]}`.
+  A group carries either its own `label` or a `period` (`today`, `yesterday`,
+  `week`, `older`), whose label is the fixed text of section 8. At most 50 rows
+  in all groups together and at most one `current` row; links follow the rule of
+  section 1.
+- **Day groups.** `papaia_kit.ui.shell.panel_period(moment, now)` names the group
+  of an item: calendar days in the time zone of `now` (the person's zone from
+  `prefs`), `week` for the 2 to 7 days before today, `older` before that, a
+  moment after `now` counts as today. Every module groups the same way.
+- **Without script** the server's rows are complete: the links work, and the
+  actions menu of a row (`details.pk-menu`, component `menu` of
+  `contract/patterns/`) posts its forms with `pk_csrf`.
+- **With script** the module owns the children of `[data-pk-panel-body]` and
+  renders the same markup there (a new item, a rename);
+  `pkShell.update({panelCurrent})` moves `aria-current`. A change of the list is
+  announced in the status region only when the person caused it.
+- **Layout.** The body of the panel is the only part of the sidebar that
+  scrolls. The actions button of a row shows on hover and focus of its row and
+  while its menu is open, and always on touch screens; it stays focusable.
+- **Rail.** In the collapsed 64 px rail the panel shows its symbol only; it
+  opens with the rail as an overlay on hover or keyboard focus, like every other
+  part of the sidebar.
+- **Drawer.** Below 1024 px the panel is part of the drawer.
+- **Normalisation.** The children of `[data-pk-panel-body]` are module content
+  (`normalize.md`, rule 5); the zone, its head and the empty body stay in the
+  comparison.

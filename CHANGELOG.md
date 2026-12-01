@@ -35,6 +35,22 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   symbols are unchanged.
 - The icon build accepts digits in attribute names, so the coordinates `x1`,
   `y1`, `x2` and `y2` of a `line` element pass the accepted SVG subset.
+- The shell has an optional zone `panel` between `nav` and `footer`, the
+  module panel (WORK-P27, `contract/shell/shell.md` section 12): a short list
+  of recent items with an actions menu per row, grouped by day with the fixed
+  texts `panel_today`, `panel_yesterday`, `panel_week` and `panel_older`
+  (`papaia_kit.ui.shell.panel_period`). Input `panel` in
+  `papaia.shell-input/1`, at most 50 rows and one current row; only its body
+  scrolls; in the rail it shows its symbol until the rail opens; the module
+  owns the rows with script and moves the current one with
+  `pkShell.update({panelCurrent})`. New reference inputs
+  `panel-anna-de-light` and `panel-anna-en-dark-collapsed` with their expected
+  outputs; normalisation drops the rows like the `nav` rows. This changes the
+  markup contract (section 11): modules that render the shell themselves
+  render the zone for inputs that carry a panel. Documents without a panel
+  render exactly as before.
+- `pk-conform` accepts the zone `panel` once between `nav` and `footer` and
+  reports it anywhere else.
 
 ### Build
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -35,9 +36,12 @@ __all__ = [
     "INPUT_FORMAT",
     "LOGO_PATH",
     "MAX_INPUT_BYTES",
+    "MAX_PANEL_ROWS",
+    "PANEL_PERIODS",
     "ShellInput",
     "ShellInputError",
     "kit_loader",
+    "panel_period",
     "parse_shell_input",
     "render_shell",
     "shell_context",
@@ -49,6 +53,11 @@ INPUT_FORMAT = "papaia.shell-input/1"
 ASSET_ROOT = f"/_kit/{__version__}"
 LOGO_PATH = "/_kit/brand/logo"
 MAX_INPUT_BYTES = 1024 * 1024
+# The panel is a short list of recent items; the whole list is a page of the module.
+MAX_PANEL_ROWS = 50
+# Group labels of the panel by day, in this order (fixed texts panel_<period>).
+PANEL_PERIODS = ("today", "yesterday", "week", "older")
+_WEEK_DAYS = 7
 LANGUAGES = ("de", "en")
 LANGUAGE_NAMES = {"de": "Deutsch", "en": "English"}
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
@@ -96,6 +105,25 @@ def parse_shell_input(data: object) -> ShellInput:
     if problems:
         raise ShellInputError(problems)
     return ShellInput(document=document, catalog=catalog, branding=branding)
+
+
+def panel_period(moment: datetime, now: datetime) -> str:
+    """The day group of ``moment`` in the module panel (one of ``PANEL_PERIODS``).
+
+    Both times must carry a time zone; the calendar day counts in the zone of ``now``
+    (the person's time zone from ``prefs``). ``week`` holds the 2 to 7 days before
+    today, ``older`` everything before; a moment after ``now`` counts as today.
+    """
+    if moment.tzinfo is None or now.tzinfo is None:
+        raise ValueError("panel_period needs times with a time zone")
+    days = (now.date() - moment.astimezone(now.tzinfo).date()).days
+    if days <= 0:
+        return "today"
+    if days == 1:
+        return "yesterday"
+    if days <= _WEEK_DAYS:
+        return "week"
+    return "older"
 
 
 def shell_texts(lang: str) -> dict[str, str]:
@@ -163,6 +191,7 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
         },
         "switcher": _switcher(doc, catalog, module, lang, texts),
         "nav": _nav(doc, catalog, lang, texts),
+        "panel": _panel(doc, lang, texts),
         "footer": {
             "sidebar": {
                 "value": "pinned" if collapsed else "collapsed",
@@ -273,6 +302,40 @@ def _nav(
     }
 
 
+def _panel(doc: Mapping[str, Any], lang: str, texts: Mapping[str, str]) -> dict[str, Any] | None:
+    panel = doc.get("panel")
+    if panel is None:
+        return None
+    groups = []
+    for index, group in enumerate(panel["groups"], start=1):
+        label = group.get("label") or texts[f"panel_{group['period']}"]
+        rows = [
+            {
+                "label": row["label"],
+                "href": row["href"],
+                "current": bool(row.get("current")),
+                "actions_label": texts["panel_row_actions"].format(label=row["label"]),
+                "actions": [
+                    {
+                        "label": action["label"],
+                        "href": action["href"],
+                        "post": bool(action.get("post")),
+                        "destructive": bool(action.get("destructive")),
+                    }
+                    for action in row.get("actions", ())
+                ],
+            }
+            for row in group["items"]
+        ]
+        groups.append({"id": f"pk-panel-g{index}", "label": label, "rows": rows})
+    return {
+        "label": panel["label"],
+        "icon": panel["icon"],
+        "more": panel.get("more"),
+        "groups": groups,
+    }
+
+
 def _account(
     doc: Mapping[str, Any],
     catalog: Catalog | None,
@@ -349,6 +412,19 @@ def _links(doc: Mapping[str, Any], catalog: Catalog | None) -> list[str]:
         for i, item in enumerate(group["items"]):
             if "module" in item and _surface(catalog, item["module"]) is None:
                 problems.append(f"nav/groups/{g}/items/{i}/module: not a module of the catalog")
+    panel = doc.get("panel")
+    if panel is not None:
+        rows = sum(len(group["items"]) for group in panel["groups"])
+        if rows > MAX_PANEL_ROWS:
+            problems.append(f"panel/groups: {rows} rows, at most {MAX_PANEL_ROWS}")
+        current = [
+            f"panel/groups/{g}/items/{i}"
+            for g, group in enumerate(panel["groups"])
+            for i, row in enumerate(group["items"])
+            if row.get("current")
+        ]
+        if len(current) > 1:
+            problems.append(f"{current[1]}/current: more than one current row")
     return problems
 
 

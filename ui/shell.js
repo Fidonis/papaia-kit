@@ -36,7 +36,16 @@
   /* Escape closes, arrow keys move, focus returns to the summary (APG disclosure navigation).
    * The same for the actions menus "Weitere Aktionen" (details.pk-menu) in the page header,
    * in table rows and in lists; without this file they open and close as plain details. */
+  /* Menus the module renders later (rows of the module panel) are enhanced once each. */
+  var enhanced = typeof WeakSet === "function" ? new WeakSet() : null;
+
   function enhanceMenu(details) {
+    if (enhanced) {
+      if (enhanced.has(details)) {
+        return;
+      }
+      enhanced.add(details);
+    }
     details.addEventListener("keydown", function (event) {
       var items = links(details);
       var index = items.indexOf(document.activeElement);
@@ -240,7 +249,20 @@
     }).observe(header);
   }
 
-  /* Route change inside a React console: title, h1, active nav row, focus and announcement. */
+  /* The module owns the children of [data-pk-panel-body] and may render rows with action
+   * menus at any time; each new menu gets the same keyboard handling. */
+  function watchPanel() {
+    var body = document.querySelector("[data-pk-panel-body]");
+    if (!body || typeof window.MutationObserver !== "function") {
+      return;
+    }
+    new window.MutationObserver(function () {
+      Array.prototype.forEach.call(body.querySelectorAll("details.pk-menu"), enhanceMenu);
+    }).observe(body, { childList: true, subtree: true });
+  }
+
+  /* Route change inside a React console: title, h1, active nav row, focus and announcement;
+   * panelCurrent moves aria-current among the rows of the module panel (null: none). */
   function update(state) {
     var h1 = document.querySelector(".pk-page-header h1");
     if (state && typeof state.title === "string" && h1) {
@@ -255,6 +277,16 @@
       var rows = document.querySelectorAll('[data-pk-zone="nav"] a');
       Array.prototype.forEach.call(rows, function (row) {
         if (row.getAttribute("href") === state.navCurrent) {
+          row.setAttribute("aria-current", "page");
+        } else {
+          row.removeAttribute("aria-current");
+        }
+      });
+    }
+    if (state && (typeof state.panelCurrent === "string" || state.panelCurrent === null)) {
+      var panelRows = document.querySelectorAll("[data-pk-panel-body] .pk-panel-row > a");
+      Array.prototype.forEach.call(panelRows, function (row) {
+        if (state.panelCurrent !== null && row.getAttribute("href") === state.panelCurrent) {
           row.setAttribute("aria-current", "page");
         } else {
           row.removeAttribute("aria-current");
@@ -308,6 +340,7 @@
     }
     trackHeader();
     enhanceAppearance();
+    watchPanel();
   }
 
   window.pkShell = { update: update };

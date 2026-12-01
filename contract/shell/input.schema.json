@@ -113,6 +113,73 @@
         }
       }
     },
+    "panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "icon", "groups"],
+      "description": "Module panel between nav and footer: a list the module keeps current while the page is open (conversations, recent runs). At most 50 rows in all groups together. Without script the rows and their action menus work as links and forms; with script the module owns the children of [data-pk-panel-body].",
+      "properties": {
+        "label": {"$ref": "#/$defs/Label"},
+        "icon": {"$ref": "#/$defs/Icon"},
+        "more": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "href"],
+          "description": "Link to the page with the whole list (\"Alle\").",
+          "properties": {
+            "label": {"$ref": "#/$defs/Label"},
+            "href": {"$ref": "#/$defs/Href"}
+          }
+        },
+        "groups": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["items"],
+            "description": "A group with a label of its own, or a period whose label is a fixed kit text (today, yesterday, the last 7 days, older); exactly one of both.",
+            "oneOf": [{"required": ["label"]}, {"required": ["period"]}],
+            "properties": {
+              "label": {"$ref": "#/$defs/Label"},
+              "period": {"enum": ["today", "yesterday", "week", "older"]},
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["label", "href"],
+                  "properties": {
+                    "label": {"$ref": "#/$defs/Label"},
+                    "href": {"$ref": "#/$defs/Href"},
+                    "current": {"type": "boolean"},
+                    "actions": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "description": "Actions of the row in its menu (rename, delete); post and destructive as in more_actions.",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["label", "href"],
+                        "properties": {
+                          "label": {"$ref": "#/$defs/Label"},
+                          "href": {"$ref": "#/$defs/Href"},
+                          "post": {"type": "boolean"},
+                          "destructive": {"type": "boolean"}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "nav": {
       "type": "object",
       "additionalProperties": false,

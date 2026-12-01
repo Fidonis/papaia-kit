@@ -833,6 +833,113 @@ div.pk-switcher {
   color: var(--pk-color-text-muted);
 }
 
+/* --- module panel ------------------------------------------------------------------ */
+
+/* With a panel, brand, switcher and navigation stay at the top and the footer at the
+ * bottom; the rows of the panel scroll on their own. On a short screen the whole
+ * sidebar scrolls, as without a panel. */
+.pk-sidebar:has(> .pk-panel) .pk-nav {
+  flex: none;
+}
+
+.pk-panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 12rem;
+  padding: 0 var(--pk-space-3) var(--pk-space-3);
+  border-top: 1px solid var(--pk-color-border);
+}
+
+.pk-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-2);
+  padding: var(--pk-space-3) 0 var(--pk-space-1);
+}
+
+.pk-panel-title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pk-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--pk-space-3);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+  font-weight: 600;
+}
+
+.pk-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.pk-panel-body > .pk-nav-group:first-child {
+  margin-top: var(--pk-space-1);
+}
+
+.pk-panel-body ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows use the measures of the navigation rows; the actions button sits at the end. */
+.pk-panel-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-1);
+}
+
+.pk-panel-row > a {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--pk-space-2-5) var(--pk-space-3);
+  border-radius: var(--pk-radius-btn);
+  color: var(--pk-color-text);
+  font-size: var(--pk-text-sm);
+  line-height: var(--pk-text-sm-line-height);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pk-panel-row > a:hover {
+  background: var(--pk-color-border);
+}
+
+.pk-panel-row > a[aria-current="page"] {
+  background: var(--pk-color-nav-active-bg);
+  color: var(--pk-color-secondary);
+  font-weight: 600;
+}
+
+/* The actions button shows on hover and focus of its row and while its menu is open;
+ * on touch screens it always shows. It stays focusable while it is transparent. */
+.pk-panel-row > .pk-menu > summary {
+  opacity: 0;
+}
+
+.pk-panel-row:is(:hover, :focus-within) > .pk-menu > summary,
+.pk-panel-row > .pk-menu[open] > summary {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .pk-panel-row > .pk-menu > summary {
+    opacity: 1;
+  }
+}
+
 /* --- footer and account menu ---------------------------------------------------------- */
 
 .pk-footer {
@@ -1150,6 +1257,12 @@ div.pk-switcher {
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:is(:hover, :focus-within) {
     width: var(--pk-sidebar-w);
     box-shadow: var(--pk-shadow-peek);
+  }
+
+  /* In the rail the panel shows its symbol only; it opens with the rail, on hover or
+   * keyboard focus, like every other part of the sidebar. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-panel-body, .pk-panel-more) {
+    display: none;
   }
 
   .pk-shell[data-pk-sidebar="collapsed"] .pk-switcher[open] > ul {
