@@ -36,6 +36,8 @@ SA, SV, NW = Kind.SERVICE_ACCOUNT, Kind.SERVICE, Kind.NETWORK
 # name (no flow, no token exchange).
 _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("flow", "papaia-flow", "Flow API (existing name)"),
+    ("papaia-flow-use", "papaia-flow", "Flow tool server"),
+    ("papaia-flow-me", "papaia-flow", "Flow module API for Me"),
     ("assist-api", "papaia-assist", "assistant interface and module API (existing name)"),
     ("papaia-connect", "papaia-connect", "connection register"),
     ("papaia-data", "papaia-data", "Data API; chain holder, signs nobody in"),

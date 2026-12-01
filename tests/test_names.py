@@ -34,6 +34,8 @@ from papaia_kit.names import (
 # security 1.2, 1.3, 1.9, architecture A-02). The register must carry each one.
 SPEC_AUDIENCES = (
     "flow",
+    "papaia-flow-use",
+    "papaia-flow-me",
     "assist-api",
     "papaia-connect",
     "papaia-data",
