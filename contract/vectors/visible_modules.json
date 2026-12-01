@@ -12,6 +12,7 @@
     },
     "services": [
       {"id": "chat", "provider": "core:librechat", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Chat", "en": "Chat"}, "identity": ["person"], "ui": [{"id": "chat", "title": {"de": "Chat", "en": "Chat"}, "icon": "chat", "order": 10, "public_url": "https://chat.example.org/", "visible_for_roles": [], "opens_in": "new_tab"}], "content_hash": "sha256:f9fb82e85a7955abbad798b61106aef9ef29dcdaac0dc03684538bec44601c40"},
+      {"id": "work", "provider": "papaia-work", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Arbeitsplatz", "en": "Workplace"}, "identity": ["person"], "ui": [{"id": "work", "title": {"de": "Arbeitsplatz", "en": "Workplace"}, "icon": "work", "order": 15, "public_url": "https://work.example.org/", "visible_for_roles": ["work-user", "work-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:bae795ef281a66f6fa363293542fb9c76db8f0770dc54899a4f654e62992451a"},
       {"id": "studio", "provider": "papaia-studio", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Studio", "en": "Studio"}, "identity": ["person"], "ui": [{"id": "studio", "title": {"de": "Studio", "en": "Studio"}, "icon": "studio", "order": 20, "public_url": "https://studio.example.org/", "visible_for_roles": ["studio-member", "studio-author", "studio-reviewer", "studio-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:f70b29f6fa71763a2354462463d85b4378db255e4f9bdeb87a23bf8b3949960e"},
       {"id": "data", "provider": "papaia-data", "version": "1.0.0", "kind": "ui", "state": "stopped", "trust": "platform", "title": {"de": "Data", "en": "Data"}, "identity": ["person"], "ui": [{"id": "data", "title": {"de": "Data", "en": "Data"}, "icon": "data", "order": 30, "public_url": "https://data.example.org/", "visible_for_roles": ["data-member", "data-author", "data-reviewer", "data-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:4fa8b136ec19ae83b4b66a6fcad6e25e65b18491709c7fe16f7dc68e08003615"},
       {"id": "flow", "provider": "papaia-flow", "version": "1.0.0", "kind": "ui", "state": "running", "trust": "platform", "title": {"de": "Flow", "en": "Flow"}, "identity": ["person"], "ui": [{"id": "flow", "title": {"de": "Flow", "en": "Flow"}, "icon": "flow", "order": 40, "public_url": "https://flow.example.org/", "visible_for_roles": ["flow-member", "flow-author", "flow-reviewer", "flow-admin"], "opens_in": "same_tab"}], "content_hash": "sha256:da707b59aae573639d0bdac9b2c06e7b9517deec4b07bbf8999689abe7bda147"},
@@ -54,7 +55,12 @@
       "roles": ["data-member"],
       "expect": ["chat", "knowledge-map", "me"]
     },
-    {"name": "equal order sorts by id", "roles": [], "expect": ["chat", "knowledge-map", "me"]}
+    {"name": "equal order sorts by id", "roles": [], "expect": ["chat", "knowledge-map", "me"]},
+    {
+      "name": "workplace user sees the workplace right after the chat",
+      "roles": ["work-user"],
+      "expect": ["chat", "work", "knowledge-map", "me"]
+    }
   ],
   "links": [
     {
@@ -88,6 +94,12 @@
       "surface": "paperless.documents",
       "roles": [],
       "expect": "absent"
+    },
+    {
+      "name": "running workplace with role: open link",
+      "surface": "work",
+      "roles": ["work-user"],
+      "expect": "open"
     }
   ]
 }

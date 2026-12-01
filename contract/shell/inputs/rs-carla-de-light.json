@@ -49,6 +49,39 @@
         "content_hash": "sha256:50b0bfff49555b469c417b01486fc31388db3d88fcc31b445d72d5f294592e6c"
       },
       {
+        "id": "work",
+        "provider": "papaia-work",
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "platform",
+        "title": {
+          "de": "Arbeitsplatz",
+          "en": "Workplace"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "work",
+            "title": {
+              "de": "Arbeitsplatz",
+              "en": "Workplace"
+            },
+            "icon": "work",
+            "order": 15,
+            "public_url": "https://work.example.test/",
+            "visible_for_roles": [
+              "work-user",
+              "work-admin"
+            ],
+            "opens_in": "same_tab"
+          }
+        ],
+        "content_hash": "sha256:c4027489cf2e435ecf3e94d92e14c8e28b1a8530d9ad806aa68047658ca00759"
+      },
+      {
         "id": "studio",
         "provider": "papaia-studio",
         "version": "1.0.0",

@@ -21,6 +21,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `PK-ACCESS-001`; `WORK-MCP-103` → `PK-CONTRACT-001`). Only the workplace's own
   session takes the class `unauthenticated`; an unfinished sign-in at a
   provider (`WORK-AUTH-002`) is a `conflict`. No new consequence sentence.
+- The reference catalogs of the shell inputs and the shared vectors of
+  `visible_modules` carry the workplace: switcher id `work` („Arbeitsplatz“ /
+  “Workplace”, symbol `work`, roles `work-user` and `work-admin`) right after
+  the chat; Anna holds `work-user`. The glossary names the module in
+  `fixed.modules`. The expected outputs and composed pages follow.
 
 ### Design
 

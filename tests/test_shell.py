@@ -255,11 +255,12 @@ def test_switcher_marks_the_current_module_not_by_colour_alone() -> None:
 def test_switcher_shows_the_catalog_display_names() -> None:
     doc = _input("rs-anna-de-light")
     ids = _switcher_ids(_dom(doc), doc["catalog"])
-    assert ids == ["chat", "studio", "data", "flow", "assistant", "me", "manager"]
+    assert ids == ["chat", "work", "studio", "data", "flow", "assistant", "me", "manager"]
     switcher = _dom(_input("rs-anna-en-dark")).find(zone("switcher"))
     names = [a.text() for a in switcher.find(tag("ul")).find_all(tag("a"))]
-    assert names[4] == "Assistant"
-    assert names[5] == "My area"
+    assert names[1] == "Workplace"
+    assert names[5] == "Assistant"
+    assert names[6] == "My area"
 
 
 def test_new_tab_entry_says_so_in_text_and_name() -> None:
