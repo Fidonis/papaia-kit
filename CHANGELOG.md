@@ -36,6 +36,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - The icon build accepts digits in attribute names, so the coordinates `x1`,
   `y1`, `x2` and `y2` of a `line` element pass the accepted SVG subset.
 
+### Build
+
+- `axe-core` and `playwright-core` are optional peer dependencies of
+  `@papaia/kit` (`peerDependenciesMeta`): a console that binds the package
+  for its types and formats no longer pulls them into its runtime tree. Who
+  runs `pk-conform` or `pk-audit` installs both in the pinned versions, as
+  before.
+
 ## [0.1.1] - 2026-12-01
 
 Patch release for the module wave. It adds two names to the register and
