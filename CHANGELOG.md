@@ -58,6 +58,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   render exactly as before.
 - `pk-conform` accepts the zone `panel` once between `nav` and `footer` and
   reports it anywhere else.
+- Pattern 8 has a short form for a compact row that the person opens and
+  closes: the closed row shows the error symbol and part 1 with its
+  consequence, the opened row the whole three-part message
+  (`contract/patterns/README.md`).
 
 ### Build
 

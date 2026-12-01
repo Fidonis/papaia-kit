@@ -157,6 +157,11 @@ what to do, exactly one action; (3) "Kennung: <Korrelationskennung>" / "Referenc
 <correlation id>" with a small ghost copy button ("Kennung kopieren" / "Copy
 reference"). The block starts with the `circle-x` symbol on the subtle error
 surface.
+In a compact row that the person opens and closes (a collapsed line of a list,
+or a tool line in a conversation of the workplace) the closed row may show the
+short form: the `circle-x` symbol and part 1 with its consequence as the row's
+text. Opening the row shows the whole message, the `.pk-error` block with all
+three parts. Where a row cannot be opened, the whole message stands in it.
 Parts 1 and 2 never match a forbidden pattern. The state pages "Kein Zugang" /
 "No access" (HTTP 403) and "Nicht gefunden oder nicht erlaubt" / "Not found or
 not permitted" (HTTP 404) inside the frame use the texts of
