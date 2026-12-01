@@ -67,6 +67,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   closes: the closed row shows the error symbol and part 1 with its
   consequence, the opened row the whole three-part message
   (`contract/patterns/README.md`).
+- The shell takes the module's own stylesheets and scripts in the input
+  `assets` (paths on the module's own host only, at most four each, written
+  after the kit's) and the kit's `theme-sync.js` with `assets.theme_sync`;
+  documents without `assets` are unchanged. `pkShell.closeDrawer({focus})`
+  closes the drawer after a console's router followed a link inside it.
 
 ### Build
 
@@ -84,6 +89,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   checked by `make check`) hold it to the results of `papaia_kit.errors`. A
   forbidden pattern with an inline flag group is written with case pairs for
   ECMA-262.
+- `@papaia/kit` has the helpers of the module panel: `panelPeriod(moment, now,
+  timeZone)` by the rule of `panel_period`, and `panelGroupLabel` and
+  `panelRowActionsLabel` with the fixed shell texts generated into
+  `js/src/shell-data.ts` (`tools/ts_shell.py`, part of `make tokens`).
 
 ### Checks
 

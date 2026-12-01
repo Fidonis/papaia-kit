@@ -85,12 +85,14 @@ tokens: ## Generate dist/ from tokens/ (stylesheets, Tailwind preset, fonts, ico
 	$(UV_RUN) python tools/build.py
 	$(UV_RUN) python tools/ts_classes.py
 	$(UV_RUN) python tools/ts_errors.py
+	$(UV_RUN) python tools/ts_shell.py
 
 .PHONY: check-tokens
 check-tokens: ## dist/, js/src/classes.ts and js/src/errors-data.ts are current and the colour pairs meet the WCAG contrast thresholds
 	$(UV_RUN) python tools/build.py --check
 	$(UV_RUN) python tools/ts_classes.py --check
 	$(UV_RUN) python tools/ts_errors.py --check
+	$(UV_RUN) python tools/ts_shell.py --check
 	$(KIT) tokens contrast
 
 # CONTRACT_DIR points the check at a copy of the generated files (tests); default: contract/.

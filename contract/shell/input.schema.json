@@ -113,6 +113,16 @@
         }
       }
     },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The module's own stylesheets and scripts (a React console's build), written into the head after the kit's; own paths only, never another host, never inline. theme_sync adds the kit's theme-sync.js.",
+      "properties": {
+        "styles": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/OwnPath"}},
+        "scripts": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/OwnPath"}},
+        "theme_sync": {"type": "boolean"}
+      }
+    },
     "panel": {
       "type": "object",
       "additionalProperties": false,
@@ -232,6 +242,12 @@
         "de": {"$ref": "#/$defs/Label"},
         "en": {"$ref": "#/$defs/Label"}
       }
+    },
+    "OwnPath": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "Path on the module's own host, without query or fragment; never protocol-relative.",
+      "pattern": "^/(?![/\\\\])[A-Za-z0-9._~%!$&'()*+,;=:@/-]*$(?!\\n)"
     },
     "Href": {
       "type": "string",

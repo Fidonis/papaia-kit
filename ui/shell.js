@@ -8,6 +8,8 @@
   "use strict";
 
   var DRAWER_QUERY = "(max-width: 1023.98px)";
+  /* Set by enhanceDrawer: closes the open drawer, returns whether it was open. */
+  var closeOpenDrawer = null;
 
   function menus() {
     return Array.prototype.slice.call(
@@ -100,7 +102,7 @@
     button.setAttribute("role", "button");
     button.setAttribute("aria-expanded", "false");
 
-    function setOpen(open) {
+    function setOpen(open, returnFocus) {
       shell.setAttribute("data-pk-drawer", open ? "open" : "closed");
       button.setAttribute("aria-expanded", open ? "true" : "false");
       outside.forEach(function (el) {
@@ -111,10 +113,18 @@
         if (first) {
           first.focus();
         }
-      } else {
+      } else if (returnFocus !== false) {
         button.focus();
       }
     }
+
+    closeOpenDrawer = function (returnFocus) {
+      if (shell.getAttribute("data-pk-drawer") !== "open") {
+        return false;
+      }
+      setOpen(false, returnFocus);
+      return true;
+    };
 
     button.addEventListener("click", function (event) {
       event.preventDefault();
@@ -343,7 +353,13 @@
     watchPanel();
   }
 
-  window.pkShell = { update: update };
+  /* A console closes the drawer after its router followed a link inside it; with
+   * {focus: false} the focus stays for the update that follows. */
+  function closeDrawer(options) {
+    return closeOpenDrawer ? closeOpenDrawer(!(options && options.focus === false)) : false;
+  }
+
+  window.pkShell = { update: update, closeDrawer: closeDrawer };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start);

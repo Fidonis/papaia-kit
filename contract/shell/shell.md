@@ -39,6 +39,9 @@ nothing; every module checks rights server-side on every request.
   <title>{page} – {module} – {installation}</title>
   <link rel="stylesheet" href="/_kit/{kit version}/css/papaia-kit.css">
   <script src="/_kit/{kit version}/js/shell.js" defer></script>
+  <script src="/_kit/{kit version}/js/theme-sync.js" defer></script>   <!-- assets.theme_sync -->
+  <link rel="stylesheet" href="{assets.styles[]}">                     <!-- own paths -->
+  <script type="module" src="{assets.scripts[]}"></script>
 </head>
 <body class="pk-body">
   <a class="pk-skip" href="#pk-main">…</a>
@@ -54,6 +57,10 @@ nothing; every module checks rights server-side on every request.
 </html>
 ```
 
+- The module's own stylesheets and scripts (the build of a React console) come
+  from the input `assets`: at most four each, paths on the module's own host
+  without query or fragment, written after the kit's; `theme_sync` adds the
+  kit's `theme-sync.js`. There is no other slot in the head.
 - No inline script and no inline style (CSP `script-src` without
   `unsafe-inline`). Symbols come from `/_kit/{kit version}/icons/sprite.svg`.
 - The zones `brand`, `switcher`, `nav`, `footer`, `page-header` occur exactly
@@ -179,7 +186,10 @@ Optional enhancement, no dependencies, no stored state:
   the module panel (`null`: none), focus on `h1` (not with `focus: false`),
   announcement in the status region;
 - action menus that the module renders later into `[data-pk-panel-body]` get
-  the same keyboard handling as the menus of the document.
+  the same keyboard handling as the menus of the document;
+- `window.pkShell.closeDrawer({focus})` closes the open drawer after the
+  console's router followed a link inside it (returns whether it was open);
+  with `focus: false` the focus stays for the `update` that follows.
 
 ## 10 Reference inputs
 
@@ -239,7 +249,9 @@ and its document is the same as without the zone.
 - **Day groups.** `papaia_kit.ui.shell.panel_period(moment, now)` names the group
   of an item: calendar days in the time zone of `now` (the person's zone from
   `prefs`), `week` for the 2 to 7 days before today, `older` before that, a
-  moment after `now` counts as today. Every module groups the same way.
+  moment after `now` counts as today. Every module groups the same way;
+  `@papaia/kit` has the same rule as `panelPeriod(moment, now, timeZone)` and the
+  labels as `panelGroupLabel` and `panelRowActionsLabel` (`js/src/shell.ts`).
 - **Without script** the server's rows are complete: the links work, and the
   actions menu of a row (`details.pk-menu`, component `menu` of
   `contract/patterns/`) posts its forms with `pk_csrf`.

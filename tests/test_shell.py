@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 import re
 import shutil
@@ -30,6 +31,7 @@ from papaia_kit.ui.shell import (
     shell_texts,
 )
 from papaia_kit.ui.shell_normalize import normalize_shell
+from tests.conftest import REPO_ROOT
 from tests.shell_dom import Element, attr, parse, tag, zone
 
 SHELL = contract_dir() / "shell"
@@ -900,3 +902,60 @@ def test_cli_normalize(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert capsys.readouterr().out == (EXPECTED / "rs-carla-de-light.html").read_text(
         encoding="utf-8"
     )
+
+
+# --- module assets in the head (assets) ---------------------------------------------------
+
+
+def test_module_assets_follow_the_kit_assets_in_the_head() -> None:
+    doc = _input("rs-anna-de-light")
+    doc["assets"] = {
+        "styles": ["/assets/index-a1.css"],
+        "scripts": ["/assets/index-a1.js"],
+        "theme_sync": True,
+    }
+    head = _dom(doc).find(tag("head"))
+    tags = [
+        (e.tag, e.attrs.get("href") or e.attrs.get("src"))
+        for e in head.iter()
+        if e.tag in ("link", "script")
+    ]
+    assert tags == [
+        ("link", f"/_kit/{__version__}/css/papaia-kit.css"),
+        ("script", f"/_kit/{__version__}/js/shell.js"),
+        ("script", f"/_kit/{__version__}/js/theme-sync.js"),
+        ("link", "/assets/index-a1.css"),
+        ("script", "/assets/index-a1.js"),
+    ]
+    module = head.find(attr("src", "/assets/index-a1.js"))
+    assert module.attrs["type"] == "module"
+
+
+def test_without_assets_the_head_is_unchanged() -> None:
+    head = _dom(_input("rs-anna-de-light")).find(tag("head"))
+    assert len([e for e in head.iter() if e.tag in ("link", "script")]) == 2  # noqa: PLR2004
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"styles": ["https://cdn.example.org/x.css"]},
+        {"scripts": ["//evil.example/x.js"]},
+        {"scripts": ["/x.js?v=1"]},
+        {"styles": ["/a.css"] * 2},
+        {"styles": [f"/{i}.css" for i in range(5)]},
+        {"inline": "alert(1)"},
+    ],
+)
+def test_module_assets_are_own_paths_only(value: dict[str, Any]) -> None:
+    doc = _input("rs-anna-de-light")
+    doc["assets"] = value
+    _rejects(doc, "assets")
+
+
+def test_generated_shell_texts_for_typescript_are_current() -> None:
+    spec = importlib.util.spec_from_file_location("ts_shell", REPO_ROOT / "tools" / "ts_shell.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.main(["--root", str(REPO_ROOT), "--check"]) == 0

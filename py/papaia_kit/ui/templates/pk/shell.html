@@ -30,6 +30,15 @@
   <title>{{ pk.title }}</title>
   <link rel="stylesheet" href="{{ pk.css }}">
   <script src="{{ pk.js }}" defer></script>
+  {% if pk.assets.theme_sync %}
+  <script src="{{ pk.assets.theme_sync }}" defer></script>
+  {% endif %}
+  {% for href in pk.assets.styles %}
+  <link rel="stylesheet" href="{{ href }}">
+  {% endfor %}
+  {% for src in pk.assets.scripts %}
+  <script type="module" src="{{ src }}"></script>
+  {% endfor %}
 </head>
 <body class="pk-body">
   <a class="pk-skip" href="#pk-main">{{ pk.texts.skip }}</a>

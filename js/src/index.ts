@@ -6,4 +6,5 @@ export * from "./classes.ts";
 export * from "./errors.ts";
 export * from "./formats.ts";
 export * from "./from.ts";
+export * from "./shell.ts";
 export * from "./visible.ts";

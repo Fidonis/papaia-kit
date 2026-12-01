@@ -177,6 +177,7 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
         "kit_version": __version__,
         "css": f"{ASSET_ROOT}/css/papaia-kit.css",
         "js": f"{ASSET_ROOT}/js/shell.js",
+        "assets": _assets(doc),
         "sprite": sprite,
         "texts": texts,
         "csrf": doc["csrf_token"],
@@ -299,6 +300,15 @@ def _nav(
     return {
         "overview": {"label": texts["overview"], "href": "/", "current": current == "/"},
         "groups": groups,
+    }
+
+
+def _assets(doc: Mapping[str, Any]) -> dict[str, Any]:
+    given = doc.get("assets", {})
+    return {
+        "theme_sync": f"{ASSET_ROOT}/js/theme-sync.js" if given.get("theme_sync") else None,
+        "styles": list(given.get("styles", ())),
+        "scripts": list(given.get("scripts", ())),
     }
 
 

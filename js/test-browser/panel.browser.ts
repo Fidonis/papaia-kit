@@ -157,3 +157,31 @@ test("pkShell.update moves the current row of the panel without moving the focus
     assert.deepEqual(await current(), []);
   });
 });
+
+test("pkShell.closeDrawer closes the drawer, with or without returning the focus", async () => {
+  const site: ReferenceSite = await startReferenceSite(KIT_DIR, PINNED, KIT_VERSION, undefined, PATH);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${site.url}${PATH}`, { waitUntil: "load" });
+    await page.evaluate(settle);
+    const state = () => page.evaluate(() => document.querySelector(".pk-shell")!.getAttribute("data-pk-drawer"));
+    const close = (focus: boolean) =>
+      page.evaluate(
+        (f) => (window as unknown as { pkShell: { closeDrawer: (o: object) => boolean } }).pkShell.closeDrawer({ focus: f }),
+        focus,
+      );
+    await page.locator(".pk-menu-button").click();
+    assert.equal(await state(), "open");
+    assert.equal(await close(false), true);
+    assert.equal(await state(), "closed");
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("pk-menu-button")), false);
+    assert.equal(await close(false), false);
+    await page.locator(".pk-menu-button").click();
+    assert.equal(await close(true), true);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("pk-menu-button")), true);
+  } finally {
+    await context.close();
+    await site.close();
+  }
+});
