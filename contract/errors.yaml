@@ -33,6 +33,35 @@ codes:
   CONNECT-TARGET-NOT-APPROVED: forbidden_or_not_found
   CONNECT-TOO-LARGE: invalid_input
   CONNECT-SERVICE-HELD: budget_exceeded
+  # Workplace: refusals and failures the person can act on carry an own hint
+  # (001-099); everything else is an alias of a kit code (101-199) or the kit
+  # code itself. Only the workplace's own session takes the class
+  # unauthenticated, which the workplace reads as "session ended"; a refusal
+  # by a third party (integration, mail provider) or an unfinished sign-in at
+  # a provider never does.
+  WORK-AUTH-001: conflict
+  WORK-AUTH-002: conflict
+  WORK-CHAT-001: invalid_input
+  WORK-CHAT-002: forbidden_or_not_found
+  WORK-CHAT-003: upstream_unavailable
+  WORK-CHAT-004: conflict
+  WORK-CHAT-005: invalid_input
+  WORK-CHAT-006: conflict
+  WORK-ANALYSIS-001: invalid_input
+  WORK-ANALYSIS-002: invalid_input
+  WORK-ANALYSIS-003: invalid_input
+  WORK-MAIL-001: invalid_input
+  WORK-MAIL-002: invalid_input
+  WORK-MAIL-003: invalid_input
+  WORK-MAIL-004: invalid_input
+  WORK-MAIL-005: invalid_input
+  WORK-MAIL-006: budget_exceeded
+  WORK-MAIL-007: conflict
+  WORK-MCP-001: forbidden_or_not_found
+  WORK-MCP-002: invalid_input
+  WORK-MCP-003: forbidden_or_not_found
+  WORK-MCP-004: invalid_input
+  WORK-MCP-005: invalid_input
 
 # Module codes that show the text of a kit code character for character and
 # take its class.
@@ -45,6 +74,9 @@ codes:
 # Connection register: FORBIDDEN, NOT-ALLOWED and NOT-FOUND show the one text
 # of PK-ACCESS-001, so a refusal cannot be told from an account or target
 # that does not exist.
+#
+# Workplace: one alias per upstream system or cause, numbered 101-199, so that
+# support can tell them apart; the person sees the kit text.
 aliases:
   STUDIO-REVIEW-001: PK-REVIEW-SELF
   FLOW-REVIEW-SELF: PK-REVIEW-SELF
@@ -63,3 +95,15 @@ aliases:
   CONNECT-SEALING: PK-CONTRACT-001
   CONNECT-ERROR: PK-INTERNAL-001
   CONNECT-CLOSED: PK-INTERNAL-001
+  # WORK-AUTH-101: identity provider not reachable or refusing (sign-in page, token exchange)
+  WORK-AUTH-101: PK-UPSTREAM-001
+  # WORK-CHAT-101: model service not reachable (model list)
+  WORK-CHAT-101: PK-UPSTREAM-001
+  # WORK-MAIL-101: mail server or mail provider not reachable or failing while in use
+  WORK-MAIL-101: PK-UPSTREAM-001
+  # WORK-MCP-101: integration server not reachable or answering badly
+  WORK-MCP-101: PK-UPSTREAM-001
+  # WORK-MCP-102: integration server refused the person's access
+  WORK-MCP-102: PK-ACCESS-001
+  # WORK-MCP-103: integration server speaks an unsupported protocol version
+  WORK-MCP-103: PK-CONTRACT-001

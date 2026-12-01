@@ -14,6 +14,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   its exchange scope `aud-papaia-work-me`, built by `exchange_scope`
   (WORK-P25). The client `papaia-work` stays a client with token exchange
   that is never an audience.
+- The error catalogue carries the codes of the workplace: 23 codes with their
+  own texts in both languages (`WORK-AUTH-001` to `WORK-MCP-005`) and 6 aliases
+  numbered 101 to 199 that show a kit text (`WORK-AUTH-101`, `WORK-CHAT-101`,
+  `WORK-MAIL-101`, `WORK-MCP-101` → `PK-UPSTREAM-001`; `WORK-MCP-102` →
+  `PK-ACCESS-001`; `WORK-MCP-103` → `PK-CONTRACT-001`). Only the workplace's own
+  session takes the class `unauthenticated`; an unfinished sign-in at a
+  provider (`WORK-AUTH-002`) is a `conflict`. No new consequence sentence.
 
 ### Design
 
