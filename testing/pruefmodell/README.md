@@ -131,9 +131,9 @@ Every request to port 8080 is one JSON line (also appended to `--record FILE`):
 ## Container
 
 ```sh
-docker build -t papaia-kit-test-model:0.1.0 testing/pruefmodell
-docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 papaia-kit-test-model:0.1.0
-docker run --rm -v "$PWD/scripts:/scripts:ro" papaia-kit-test-model:0.1.0 \
+docker build -t papaia-kit-test-model:0.1.1 testing/pruefmodell
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:8081:8081 papaia-kit-test-model:0.1.1
+docker run --rm -v "$PWD/scripts:/scripts:ro" papaia-kit-test-model:0.1.1 \
   --script /scripts/case.yaml --variant b --models papaia-chat,papaia-structured
 ```
 

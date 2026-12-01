@@ -5,6 +5,26 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
+## [0.1.1] - 2026-12-01
+
+Patch release for the module wave. It adds two names to the register and
+changes no code; modules that vendor 0.1.0 may keep it next to 0.1.1
+(`contract/versions.yaml`).
+
+### Contract
+
+- The naming register carries the Flow tool server and the personal-area
+  module API of Flow: the audiences and bearer-only clients `papaia-flow-use`
+  and `papaia-flow-me` (owner `papaia-flow`) and their exchange scopes
+  `aud-papaia-flow-use` and `aud-papaia-flow-me`, built by `exchange_scope`.
+  Registering a name grants nothing; the core creates the clients and scopes
+  only for an installed module.
+
+### Build
+
+- CI runs on GitHub-hosted runners, and the unit tests fetch the pinned build
+  backend into the default uv cache.
+
 ## [0.1.0] - 2026-11-28
 
 First public release of the kit, published under the MIT license

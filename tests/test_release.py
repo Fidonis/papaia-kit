@@ -209,10 +209,10 @@ def test_changelog_names_the_current_version_first() -> None:
 
 
 def test_version_is_the_current_release() -> None:
-    # 0.1.0 is the first public release; the internal milestones before it and the local
-    # cuts after it, folded into 0.1.0 by owner decision of 25.11.2026, were never tagged
-    # or published (tests/test_first_release.py).
-    assert VERSION == "0.1.0"
+    # 0.1.0 is the first public release and 0.1.1 the current one; the internal
+    # milestones before 0.1.0 and the local cuts folded into it by owner decision of
+    # 25.11.2026 were never tagged or published (tests/test_first_release.py).
+    assert VERSION == "0.1.1"
 
 
 # --- the 0.1.0 changelog entry ----------------------------------------------------

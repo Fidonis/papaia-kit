@@ -90,10 +90,12 @@ def test_matrix_marks_exactly_the_releases_with_a_visual_changelog_entry() -> No
 
 
 def test_the_releases_are_the_rows_and_none_is_visual() -> None:
-    # The two patch cuts after 0.1.0 were made locally, never tagged or published, and
-    # folded into 0.1.0 by owner decision of 25.11.2026 (tests/test_first_release.py);
-    # the matrix holds the first release only.
-    assert load_matrix() == (Release.parse("0.1.0", visual=False),)
+    # The two local patch cuts after 0.1.0 were folded into it by owner decision of
+    # 25.11.2026 (tests/test_first_release.py); 0.1.1 is the first release after it.
+    assert load_matrix() == (
+        Release.parse("0.1.0", visual=False),
+        Release.parse("0.1.1", visual=False),
+    )
 
 
 def test_matrix_ships_in_the_package() -> None:

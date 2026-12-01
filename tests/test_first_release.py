@@ -28,14 +28,15 @@ FIRST = "0.1.0"
 # of 25.11.2026: until the first release the kit keeps one version. This is a
 # one-time step back of the version; the matrix, the release scripts and the
 # cache key of the editable package accept it (no tag exists to compare with).
-RELEASE = FIRST
-RELEASES = (FIRST,)
+RELEASE = "0.1.1"
+RELEASES = (FIRST, RELEASE)
 
 # The internal milestone numbers that were never released, and the series that
 # consisted only of them. A later release that takes one of these numbers
-# removes it here in the same change. 0.1.1 and 0.1.2: folded into 0.1.0 (above).
+# removes it here in the same change. 0.1.1 and 0.1.2: folded into 0.1.0 (above);
+# 0.1.1 is taken again by the release after 0.1.0.
 INTERNAL = frozenset(
-    {"0.1.1", "0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.2.0", "0.2.1", "0.2.2", "0.2.3"}
+    {"0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.2.0", "0.2.1", "0.2.2", "0.2.3"}
 )
 INTERNAL_SERIES = frozenset({"0.2"})
 VERSION = re.compile(r"(?<![\d.])(\d+)\.(\d+)\.(x|\d+)(?!\.?\d)")
@@ -206,7 +207,7 @@ def test_release_section_names_the_license_and_no_upgrade_path() -> None:
         ("variables-0.1.5.json", True),
         ("make release TAG=v0.2.3.", True),
         ("kit 0.1.0", False),
-        ("kit 0.1.1", True),
+        ("kit 0.1.1", False),
         ("/_kit/0.1.2/css", True),
         ("papaia-kit==0.1.2", True),
         ("the 0.1.x series", False),
