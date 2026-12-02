@@ -184,9 +184,12 @@ Optional enhancement, no dependencies, no stored state:
 - `window.pkShell.update({title, navCurrent, panelCurrent, focus})` for route
   changes in a React console: `h1`, `<title>`, current `nav` row, current row of
   the module panel (`null`: none), focus on `h1` (not with `focus: false`),
-  announcement in the status region;
-- action menus that the module renders later into `[data-pk-panel-body]` get
-  the same keyboard handling as the menus of the document;
+  announcement of the title in the status region, in an element of its own
+  (`[data-pk-announce]`) that screen readers read and that is never shown, so
+  the toasts of the region stay in place;
+- menus that the module renders later anywhere in the document (rows of the
+  module panel, actions in `.pk-actions`, rows of a list) get the same keyboard
+  handling as the menus of the first render;
 - `window.pkShell.closeDrawer({focus})` closes the open drawer after the
   console's router followed a link inside it (returns whether it was open);
   with `focus: false` the focus stays for the `update` that follows.

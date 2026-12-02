@@ -1151,6 +1151,16 @@ div.pk-switcher {
   pointer-events: auto;
 }
 
+/* The announcement of pkShell.update (shell.js): read by screen readers, never shown. */
+#pk-toasts [data-pk-announce] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* --- below 1024px: drawer ---------------------------------------------------------- */
 
 @media (max-width: 1023.98px) {

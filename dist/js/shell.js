@@ -12,10 +12,10 @@
   /* Set by enhanceDrawer: closes the open drawer, returns whether it was open. */
   var closeOpenDrawer = null;
 
+  var MENUS = "details.pk-switcher, details.pk-account, details.pk-menu";
+
   function menus() {
-    return Array.prototype.slice.call(
-      document.querySelectorAll("details.pk-switcher, details.pk-account, details.pk-menu")
-    );
+    return Array.prototype.slice.call(document.querySelectorAll(MENUS));
   }
 
   function links(details) {
@@ -39,7 +39,8 @@
   /* Escape closes, arrow keys move, focus returns to the summary (APG disclosure navigation).
    * The same for the actions menus "Weitere Aktionen" (details.pk-menu) in the page header,
    * in table rows and in lists; without this file they open and close as plain details. */
-  /* Menus the module renders later (rows of the module panel) are enhanced once each. */
+  /* Menus the module renders later (rows of the module panel, actions a console renders
+   * into .pk-actions or a list) are enhanced once each. */
   var enhanced = typeof WeakSet === "function" ? new WeakSet() : null;
 
   function enhanceMenu(details) {
@@ -260,16 +261,42 @@
     }).observe(header);
   }
 
-  /* The module owns the children of [data-pk-panel-body] and may render rows with action
-   * menus at any time; each new menu gets the same keyboard handling. */
-  function watchPanel() {
-    var body = document.querySelector("[data-pk-panel-body]");
-    if (!body || typeof window.MutationObserver !== "function") {
+  /* A module may render menus at any time: rows of the module panel, actions of a React
+   * console in .pk-actions, rows of a list. Each menu added to the document gets the same
+   * keyboard handling as the menus of the first render. */
+  function watchMenus() {
+    if (!document.body || typeof window.MutationObserver !== "function") {
       return;
     }
-    new window.MutationObserver(function () {
-      Array.prototype.forEach.call(body.querySelectorAll("details.pk-menu"), enhanceMenu);
-    }).observe(body, { childList: true, subtree: true });
+    new window.MutationObserver(function (records) {
+      records.forEach(function (record) {
+        Array.prototype.forEach.call(record.addedNodes, function (node) {
+          if (node.nodeType !== 1) {
+            return;
+          }
+          if (node.matches(MENUS)) {
+            enhanceMenu(node);
+          }
+          Array.prototype.forEach.call(node.querySelectorAll(MENUS), enhanceMenu);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* The status region holds the toasts; the announcement goes into an element of its own
+   * that is read but never shown, so the toasts stay in place. */
+  function announce(text) {
+    var status = document.querySelector('#pk-toasts [role="status"]');
+    if (!status) {
+      return;
+    }
+    var note = status.querySelector(":scope > [data-pk-announce]");
+    if (!note) {
+      note = document.createElement("span");
+      note.setAttribute("data-pk-announce", "");
+      status.appendChild(note);
+    }
+    note.textContent = text;
   }
 
   /* Route change inside a React console: title, h1, active nav row, focus and announcement;
@@ -307,9 +334,8 @@
     if (h1 && (!state || state.focus !== false)) {
       h1.setAttribute("tabindex", "-1");
       h1.focus();
-      var status = document.querySelector('#pk-toasts [role="status"]');
-      if (status && state && typeof state.title === "string") {
-        status.textContent = state.title;
+      if (state && typeof state.title === "string") {
+        announce(state.title);
       }
     }
   }
@@ -351,7 +377,7 @@
     }
     trackHeader();
     enhanceAppearance();
-    watchPanel();
+    watchMenus();
   }
 
   /* A console closes the drawer after its router followed a link inside it; with

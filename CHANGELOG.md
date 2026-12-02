@@ -72,6 +72,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   after the kit's) and the kit's `theme-sync.js` with `assets.theme_sync`;
   documents without `assets` are unchanged. `pkShell.closeDrawer({focus})`
   closes the drawer after a console's router followed a link inside it.
+- `pkShell.update` announces the title in an element of its own in the status
+  region (`[data-pk-announce]`), which screen readers read and the page never
+  shows. Before, the title replaced the content of the region: it showed as
+  text in the toast area and removed the toasts that were there.
+- `shell.js` gives every menu that a module renders later the keyboard handling
+  of the first render (Escape, arrow keys, Home and End), wherever it appears in
+  the document, for example the actions a React console renders into
+  `.pk-actions`; before, only menus in the module panel got it.
 
 ### Build
 

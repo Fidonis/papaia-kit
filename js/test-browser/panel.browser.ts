@@ -1,7 +1,8 @@
 // Browser test of the module panel (contract/shell/shell.md, zone panel) on documents of
 // `papaia-kit shell render` (npm run test:browser): layout in the pinned sidebar and in the
 // rail, the actions menus of the rows, pkShell.update({panelCurrent}) and a page without a
-// panel, whose sidebar keeps the layout it had before the zone existed.
+// panel, whose sidebar keeps the layout it had before the zone existed. Also what a console
+// renders later next to it: menus outside the panel and the announcement of pkShell.update.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -184,4 +185,69 @@ test("pkShell.closeDrawer closes the drawer, with or without returning the focus
     await context.close();
     await site.close();
   }
+});
+
+test("a menu a console renders later into .pk-actions gets the menu keyboard handling", async () => {
+  await withPage(PINNED, 900, async (page) => {
+    await page.evaluate(() => {
+      const header = document.querySelector(".pk-page-header")!;
+      const actions = header.querySelector(".pk-actions") ?? header.appendChild(document.createElement("div"));
+      actions.classList.add("pk-actions");
+      const menu = document.createElement("details");
+      menu.className = "pk-menu";
+      menu.id = "late-actions";
+      menu.innerHTML =
+        "<summary>Weitere Aktionen</summary>" +
+        '<ul><li><button type="button" id="late-one">Eins</button></li>' +
+        '<li><button type="button" id="late-two">Zwei</button></li></ul>';
+      actions.append(menu);
+    });
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    const details = page.locator("#late-actions");
+    const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+    await page.locator("#late-actions > summary").click();
+    assert.equal(await details.evaluate((d) => (d as HTMLDetailsElement).open), true);
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await focused(), "late-one");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await focused(), "late-two");
+    await page.keyboard.press("Home");
+    assert.equal(await focused(), "late-one");
+    await page.keyboard.press("Escape");
+    assert.equal(await details.evaluate((d) => (d as HTMLDetailsElement).open), false);
+    assert.equal(await focused(), "SUMMARY");
+  });
+});
+
+test("pkShell.update announces the title out of view and keeps the toasts", async () => {
+  await withPage(PINNED, 900, async (page) => {
+    const state = await page.evaluate(() => {
+      const status = document.querySelector('#pk-toasts [role="status"]')!;
+      const toast = document.createElement("div");
+      toast.className = "pk-toast";
+      toast.id = "kept-toast";
+      toast.textContent = "Gespeichert.";
+      status.append(toast);
+      const shell = (window as unknown as { pkShell: { update: (s: object) => void } }).pkShell;
+      shell.update({ title: "Erste Seite" });
+      shell.update({ title: "Neue Seite" });
+      const notes = status.querySelectorAll<HTMLElement>("[data-pk-announce]");
+      const box = notes[0]!.getBoundingClientRect();
+      return {
+        kept: document.getElementById("kept-toast")?.textContent,
+        notes: notes.length,
+        text: notes[0]!.textContent,
+        width: box.width,
+        height: box.height,
+        clip: getComputedStyle(notes[0]!).clipPath,
+        h1: document.querySelector(".pk-page-header h1")?.textContent,
+      };
+    });
+    assert.equal(state.kept, "Gespeichert.", "the toast stays in the status region");
+    assert.equal(state.notes, 1, "one announcement element, reused");
+    assert.equal(state.text, "Neue Seite");
+    assert.ok(state.width <= 1 && state.height <= 1, `announcement is ${state.width}x${state.height}`);
+    assert.equal(state.clip, "inset(50%)");
+    assert.equal(state.h1, "Neue Seite");
+  });
 });
