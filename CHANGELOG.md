@@ -7,6 +7,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+Release for the workplace (papaia-work): the module panel, the module's own
+stylesheets and scripts in the shell, the workplace's symbols, names and
+error codes, and the error envelope for browser consoles. Documents without
+a panel or module assets render as before, so modules that vendor 0.1.0 or
+0.1.1 may stay next to 0.2.0 (`contract/versions.yaml`); a module with a
+panel needs 0.2.0.
+
 ### Contract
 
 - The naming register carries the module API of the workplace for Me: the
