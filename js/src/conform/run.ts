@@ -121,16 +121,34 @@ async function observeStyles(page: Page, expected: SpecimenExpected): Promise<Re
   return out;
 }
 
-/** Screenshot one shot of the shell (zone, opened menu) with the module name masked. */
+/** Screenshot one shot of the shell (zone, opened menu) with the module name masked. A zone that
+ * fills the free height of the sidebar (shot.content, the module panel) is photographed at the
+ * height of its content: it does not grow during the shot, and its own style is restored after. */
 export async function captureShot(page: Page, shot: Shot): Promise<Uint8Array> {
   await page.evaluate((open) => {
     for (const d of document.querySelectorAll("details")) d.removeAttribute("open");
     if (open) document.querySelector(open)?.setAttribute("open", "");
     (document.activeElement as HTMLElement | null)?.blur();
   }, shot.open ?? null);
-  await page.evaluate(settle);
   const zone = page.locator(shot.zone).first();
-  return zone.screenshot({ animations: "disabled", caret: "hide", mask: [page.locator(MASK)], scale: "css" });
+  const flex = shot.content
+    ? await zone.evaluate((el) => {
+        const style = (el as HTMLElement).style;
+        const before = style.flex;
+        style.flex = "none";
+        return before;
+      })
+    : null;
+  await page.evaluate(settle);
+  try {
+    return await zone.screenshot({ animations: "disabled", caret: "hide", mask: [page.locator(MASK)], scale: "css" });
+  } finally {
+    if (flex !== null) {
+      await zone.evaluate((el, before) => {
+        (el as HTMLElement).style.flex = before;
+      }, flex);
+    }
+  }
 }
 
 /** Screenshot of a whole page (reference images of the specimen and composed pages, always module me). */

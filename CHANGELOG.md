@@ -110,6 +110,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   specimen page of such a module shows the fixed panel of
   `papaia_kit.ui.specimen.specimen_panel(lang)`; a module passes the same panel
   to the shell of its own `/_kit/specimen`.
+- The shot `panel-rest` photographs the module panel at the height of its
+  content. Before, the panel filled the free height of the sidebar, so the
+  image of a module with a taller navigation was shorter than the reference.
+- The mask covers the current module's row in the switcher only while the
+  switcher is open. The rows of a closed switcher are not shown but keep a box,
+  which laid a strip of the mask colour over the top of the panel in the
+  reference images.
 
 ## [0.1.1] - 2026-12-01
 

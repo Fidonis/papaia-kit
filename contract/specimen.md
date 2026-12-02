@@ -113,7 +113,10 @@ on their own).
 ## Reference images
 
 Shots: zone `brand`; `switcher` closed and open; `footer`; account menu open;
-both themes; the current module's name masked. Path:
+for a module with a panel the zone `panel` at the height of its content
+(`panel-rest`; the height of the navigation does not change it); both themes;
+the current module's name masked (its row in the switcher only while the
+switcher is open). Path:
 `refimg/<playwright-version>/<os>-<arch>/<module>/<shot>-<theme>.png`, only for
 `linux-arm64` and `linux-amd64` (pinned Playwright container), compared only
 within the same platform. A pixel differs when its YIQ distance exceeds 0.1 and

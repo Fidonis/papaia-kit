@@ -11,6 +11,9 @@ export interface Shot {
   open?: string;
   /** only these modules carry the zone (the module panel); every module when absent */
   modules?: readonly string[];
+  /** the zone fills the free height of the sidebar (the module panel): it is photographed at
+   * the height of its content, so the image does not depend on the height of the navigation */
+  content?: boolean;
 }
 
 export const REFIMG_SHOTS: readonly Shot[] = [
@@ -19,11 +22,13 @@ export const REFIMG_SHOTS: readonly Shot[] = [
   { name: "switcher-open", zone: '[data-pk-zone="switcher"]', open: '[data-pk-zone="switcher"]' },
   { name: "footer-rest", zone: '[data-pk-zone="footer"]' },
   { name: "account-open", zone: '[data-pk-zone="footer"]', open: '[data-pk-zone="footer"] details.pk-account' },
-  { name: "panel-rest", zone: '[data-pk-zone="panel"]', modules: ["work"] },
+  { name: "panel-rest", zone: '[data-pk-zone="panel"]', modules: ["work"], content: true },
 ];
 
-/** Selector of the current module's name, masked in every shot. */
-export const MASK = '[data-pk-zone="switcher"] summary .pk-label, [data-pk-zone="switcher"] [aria-current="page"]';
+/** Selector of the current module's name, masked in every shot: in the switcher's button and,
+ * while the switcher is open, its row in the list. The rows of a closed switcher are not shown
+ * but keep a box; masked, that box would cover the zone below the switcher. */
+export const MASK = '[data-pk-zone="switcher"] summary .pk-label, [data-pk-zone="switcher"][open] [aria-current="page"]';
 
 export const REFIMG_MODULES: readonly string[] = ["studio", "data", "flow", "assistant", "me", "manager", "work"];
 
