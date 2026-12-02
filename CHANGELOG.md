@@ -117,6 +117,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   switcher is open. The rows of a closed switcher are not shown but keep a box,
   which laid a strip of the mask colour over the top of the panel in the
   reference images.
+- `pk-audit` and the axe run of `pk-design` close a dialog that the page
+  renders open (pattern 5, `<dialog open>`) before they open it as a modal
+  dialog in the state `dialog-open`. Before, `showModal()` refused the open
+  dialog with `InvalidStateError` and the run ended without a report.
 
 ## [0.1.1] - 2026-12-01
 

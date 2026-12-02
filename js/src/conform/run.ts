@@ -262,7 +262,9 @@ export interface AuditOptions {
   viewport: { width: number; height: number };
 }
 
-/** States of a page: at rest, and with every menu (details) and the first dialog open. */
+/** States of a page: at rest, with every menu (details) open, and with the first dialog open as
+ * a modal dialog. A dialog the page renders open (pattern 5, <dialog open>) is not modal and
+ * showModal() refuses it, so it is closed first. */
 const STATES: [string, (page: Page) => Promise<boolean>][] = [
   ["rest", async () => true],
   [
@@ -281,7 +283,8 @@ const STATES: [string, (page: Page) => Promise<boolean>][] = [
         for (const d of document.querySelectorAll("details")) d.removeAttribute("open");
         const dialog = document.querySelector("dialog");
         if (!dialog) return false;
-        dialog.showModal();
+        if (dialog.open && !dialog.matches(":modal")) dialog.close();
+        if (!dialog.open) dialog.showModal();
         return true;
       }),
   ],

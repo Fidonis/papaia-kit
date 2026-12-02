@@ -144,8 +144,9 @@ a reference set for the platform the shots are reported as not checked and
 with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`; `wcag22aa` runs as
 report only. Every page given with `--page` (the pages of the module's page
 list reachable without neighbours) is checked in both themes, at rest, with
-every menu (`details`) open and with the first dialog open, where the page has
-one. Passed: no violation of impact `critical` or `serious`; every other
+every menu (`details`) open and with the first dialog open as a modal dialog
+(a dialog the page renders open is closed and opened modally), where the page
+has one. Passed: no violation of impact `critical` or `serious`; every other
 violation stands in the module's `a11y-known.yaml`:
 
 ```yaml

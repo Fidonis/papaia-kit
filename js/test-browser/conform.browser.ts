@@ -163,3 +163,13 @@ test("axe: a seeded field without label in the content blocks", async () => {
   assert.equal(result.ok, false);
   assert.ok(result.blocking.some((v) => v.id === "label" && v.targets?.includes("#pk-sp-input-rest")), JSON.stringify(result.blocking));
 });
+
+test("axe: a dialog the page renders open is opened as a modal dialog", async () => {
+  // Pattern 5 renders <dialog open>, which showModal() refuses; the run still covers every state.
+  const runs = await audit((h) => h.replace(/<dialog\b/, "<dialog open"));
+  assert.deepEqual(runs.map((r) => `${r.theme}:${r.state}`), [
+    "light:rest", "light:menus-open", "light:dialog-open", "dark:rest", "dark:menus-open", "dark:dialog-open",
+  ]);
+  const blocking = evaluateAxe(runs, []).blocking.map((v) => `${v.theme}:${v.state} ${v.id} ${(v.targets ?? []).join(",")}`);
+  assert.deepEqual([...new Set(blocking)], []);
+});
