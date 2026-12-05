@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { compareImages, diffImages, MAX_DIFF_RATIO, type Image } from "../src/conform/imgdiff.ts";
 import { decodePng, encodePng } from "../src/conform/png.ts";
-import { refimgPath, REFIMG_SHOTS } from "../src/conform/refimg.ts";
+import { refimgPath, REFIMG_SHOTS, shotsFor } from "../src/conform/refimg.ts";
 
 // A zone-like picture: page colour, a navy bar, a line of "text" with soft edges.
 function specimen(width = 200, height = 100): Image {
@@ -105,10 +105,24 @@ test("reference images live per Playwright version, platform and module", () => 
   );
   assert.deepEqual(
     REFIMG_SHOTS.map((s) => s.name),
-    ["brand-rest", "switcher-closed", "switcher-open", "footer-rest", "account-open"],
+    ["brand-rest", "switcher-closed", "switcher-open", "footer-rest", "account-open", "panel-rest"],
   );
   assert.throws(
     () => refimgPath({ playwright: "1.65.1", platform: "../x", module: "flow", shot: "brand-rest", theme: "light" }),
     /platform/,
+  );
+});
+
+test("the panel shot belongs to the modules with a module panel only", () => {
+  assert.ok(shotsFor("work").some((s) => s.name === "panel-rest"));
+  assert.ok(!shotsFor("flow").some((s) => s.name === "panel-rest"));
+  assert.equal(shotsFor("flow").length, REFIMG_SHOTS.length - 1);
+  assert.equal(
+    refimgPath({ playwright: "1.65.1", platform: "linux-amd64", module: "work", shot: "panel-rest", theme: "light" }),
+    "refimg/1.65.1/linux-amd64/work/panel-rest-light.png",
+  );
+  assert.throws(
+    () => refimgPath({ playwright: "1.65.1", platform: "linux-amd64", module: "flow", shot: "panel-rest", theme: "light" }),
+    /no shot/,
   );
 });

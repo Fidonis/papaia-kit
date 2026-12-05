@@ -2,6 +2,8 @@
 // (collect.ts) reads a snapshot of the page; the checks here are pure.
 
 export const ZONES = ["brand", "switcher", "nav", "footer", "page-header"] as const;
+/** Optional zone of the module panel: at most once, between nav and footer. */
+export const PANEL_ZONE = "panel";
 export const SIDEBAR_PX = 256;
 export const TOLERANCE_PX = 1;
 const TITLE_SEPARATOR = " – ";
@@ -43,7 +45,14 @@ function zoneOrder(zones: string[]): string | null {
     const count = shell.filter((z) => z === zone).length;
     if (count !== 1) return `zone ${zone} appears ${count} times, expected once`;
   }
-  return shell.join(",") === ZONES.join(",") ? null : `zones in order ${shell.join(", ")}, expected ${ZONES.join(", ")}`;
+  if (shell.join(",") !== ZONES.join(",")) return `zones in order ${shell.join(", ")}, expected ${ZONES.join(", ")}`;
+  const panels = zones.filter((z) => z === PANEL_ZONE).length;
+  if (panels > 1) return `zone panel appears ${panels} times, expected at most once`;
+  if (panels === 1) {
+    const at = zones.indexOf(PANEL_ZONE);
+    if (!(zones.indexOf("nav") < at && at < zones.indexOf("footer"))) return "zone panel is not between nav and footer";
+  }
+  return null;
 }
 
 /** Every deviation of a page from the structure rules of the shell contract. */

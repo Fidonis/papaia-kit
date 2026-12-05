@@ -110,3 +110,90 @@ codes:
     what: Der Dienst ist angehalten, weil er ungewöhnlich viele Zugangsdaten abgerufen hat.
     consequence: not_executed
     todo: Fragen Sie {contact}.
+  WORK-AUTH-001:
+    what: Diese Seite ist nicht mehr aktuell.
+    consequence: not_executed
+    todo: Laden Sie die Seite neu.
+  WORK-AUTH-002:
+    what: Die Anmeldung wurde nicht abgeschlossen.
+    consequence: not_changed
+    todo: Starten Sie die Anmeldung erneut.
+  WORK-CHAT-001:
+    what: Das gewählte Modell ist für Sie nicht freigegeben.
+    consequence: not_executed
+    todo: Wählen Sie ein anderes Modell.
+  WORK-CHAT-002:
+    what: Für Sie ist kein Modell freigegeben.
+    consequence: not_executed
+    todo: Fragen Sie {contact}, wenn Sie ein Modell brauchen.
+  WORK-CHAT-003:
+    what: Das gewählte Modell hat keine Antwort geliefert.
+    todo: Versuchen Sie es mit einem anderen Modell erneut.
+  WORK-CHAT-004:
+    what: In diesem Gespräch entsteht gerade schon eine Antwort.
+    consequence: not_sent
+    todo: Warten Sie, bis die Antwort fertig ist, und senden Sie dann erneut.
+  WORK-CHAT-005:
+    what: Die Nachricht ist zu lang.
+    consequence: not_sent
+    todo: Kürzen Sie die Nachricht und senden Sie sie erneut.
+  WORK-CHAT-006:
+    what: Diese Aktion wartet nicht mehr auf Ihre Bestätigung.
+    consequence: not_executed
+    todo: Bitten Sie im Gespräch erneut um die Aktion.
+  WORK-ANALYSIS-001:
+    what: Die Datei ist für eine Auswertung zu groß.
+    consequence: not_saved
+    todo: Kürzen Sie die Tabelle und laden Sie sie erneut hoch.
+  WORK-ANALYSIS-002:
+    what: Dieses Dateiformat wird nicht unterstützt.
+    consequence: not_saved
+    todo: Speichern Sie die Tabelle als CSV- oder XLSX-Datei und laden Sie sie erneut hoch.
+  WORK-ANALYSIS-003:
+    what: Die Datei enthält keine lesbare Tabelle.
+    consequence: not_saved
+    todo: Prüfen Sie die Datei und laden Sie sie erneut hoch.
+  WORK-MAIL-001:
+    what: Der E-Mail-Server hat die Anmeldung mit diesen Zugangsdaten abgelehnt.
+    todo: Geben Sie Benutzername und Passwort oder das App-Passwort Ihres Anbieters erneut ein.
+  WORK-MAIL-002:
+    what: Mit diesen Serverangaben kommt keine Verbindung zustande.
+    consequence: not_saved
+    todo: Prüfen Sie Server, Port und Verschlüsselung.
+  WORK-MAIL-003:
+    what: Diese Serverangaben sind in dieser Installation nicht erlaubt.
+    consequence: not_saved
+    todo: Fragen Sie {contact}, welche E-Mail-Server erlaubt sind.
+  WORK-MAIL-004:
+    what: Der E-Mail-Server hat Absender oder Empfänger abgelehnt.
+    consequence: not_sent
+    todo: Prüfen Sie die Adressen und senden Sie die E-Mail erneut.
+  WORK-MAIL-005:
+    what: Diese E-Mail oder dieser Anhang ist zu groß, um hier angezeigt zu werden.
+    todo: Öffnen Sie sie in Ihrem gewohnten E-Mail-Programm.
+  WORK-MAIL-006:
+    what: Sie haben die höchste Zahl an E-Mail-Konten erreicht.
+    consequence: not_saved
+    todo: Entfernen Sie ein Konto, bevor Sie ein neues einrichten.
+  WORK-MAIL-007:
+    what: Die gespeicherte Anmeldung für dieses Konto gilt nicht mehr.
+    todo: Melden Sie das Konto in den Einstellungen neu an.
+  WORK-MCP-001:
+    what: Sie sind bei dieser Anbindung nicht angemeldet.
+    consequence: not_executed
+    todo: Stellen Sie die Verbindung her und versuchen Sie es erneut.
+  WORK-MCP-002:
+    what: Für dieses Gespräch sind zu viele Funktionen eingeschaltet.
+    consequence: not_saved
+    todo: Schalten Sie Funktionen aus, die Sie nicht brauchen.
+  WORK-MCP-003:
+    what: Diese Anbindung ist nicht vollständig eingerichtet.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.
+  WORK-MCP-004:
+    what: Die Funktion konnte die Anfrage nicht ausführen.
+    todo: Formulieren Sie Ihre Anfrage im Gespräch anders.
+  WORK-MCP-005:
+    what: Der Anbieter unterstützt diese Art der Anmeldung nicht.
+    consequence: not_changed
+    todo: Wählen Sie eine andere Art der Anmeldung.

@@ -45,6 +45,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("papaia-studio-assist", "papaia-studio", "Studio channel for the assistant"),
     ("papaia-studio-me", "papaia-studio", "Studio module API for Me"),
     ("papaia-studio-builder-mcp", "papaia-studio", "Studio builder for the chat"),
+    ("papaia-work-me", "papaia-work", "workplace module API for Me"),
     ("papaia-prefs", "papaia-me", "preference store"),
     ("papaia-audit", "papaia", "core audit service, read API"),
     ("papaia-people", "papaia", "core person search and group members, read API"),

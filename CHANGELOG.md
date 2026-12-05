@@ -5,6 +5,132 @@ which always carry the same version). Versions follow Semantic Versioning;
 tags are `vX.Y.Z`. Schema versions have their own history in
 [`schemas/CHANGELOG.md`](schemas/CHANGELOG.md). Newest entry first.
 
+## [Unreleased]
+
+## [0.2.0] - 2026-12-05
+
+Release for the workplace (papaia-work): the module panel, the module's own
+stylesheets and scripts in the shell, the workplace's symbols, names and
+error codes, and the error envelope for browser consoles. Documents without
+a panel or module assets render as before, so modules that vendor 0.1.0 or
+0.1.1 may stay next to 0.2.0 (`contract/versions.yaml`); a module with a
+panel needs 0.2.0.
+
+### Contract
+
+- The naming register carries the module API of the workplace for Me: the
+  audience and bearer-only client `papaia-work-me` (owner `papaia-work`) and
+  its exchange scope `aud-papaia-work-me`, built by `exchange_scope`
+  (WORK-P25). The client `papaia-work` stays a client with token exchange
+  that is never an audience.
+- The error catalogue carries the codes of the workplace: 23 codes with their
+  own texts in both languages (`WORK-AUTH-001` to `WORK-MCP-005`) and 6 aliases
+  numbered 101 to 199 that show a kit text (`WORK-AUTH-101`, `WORK-CHAT-101`,
+  `WORK-MAIL-101`, `WORK-MCP-101` → `PK-UPSTREAM-001`; `WORK-MCP-102` →
+  `PK-ACCESS-001`; `WORK-MCP-103` → `PK-CONTRACT-001`). Only the workplace's own
+  session takes the class `unauthenticated`; an unfinished sign-in at a
+  provider (`WORK-AUTH-002`) is a `conflict`. No new consequence sentence.
+- The reference catalogs of the shell inputs and the shared vectors of
+  `visible_modules` carry the workplace: switcher id `work` („Arbeitsplatz“ /
+  “Workplace”, symbol `work`, roles `work-user` and `work-admin`) right after
+  the chat; Anna holds `work-user`. The glossary names the module in
+  `fixed.modules`. The expected outputs and composed pages follow.
+
+### Design
+
+- The sprite carries the symbols of the workplace (WORK-P26), drawn by
+  lucide-static 1.69.0 and registered with license and checksum in
+  `tokens/media.yaml`: the module symbol `work` and `mail`, `mail-open`,
+  `send`, `paperclip`, `forward`, `reply-all`, `undo-2`, `upload`,
+  `file-text`, `file-spreadsheet`, `folder`, `archive`, `table`,
+  `chart-column`, `chart-line`, `presentation`, `layout-dashboard`,
+  `layout-grid`, `list`, `funnel`, `pin`, `flag`, `history`, `rotate-ccw`,
+  `house`, `settings`, `key`, `shield-check`, `server`, `plug`, `plug-zap`,
+  `unplug`, `cloud`, `code`, `database`, `sparkles`, `sticky-note`,
+  `message-square-plus`, `messages-square`, `square-pen`, `square`,
+  `grip-vertical`, `chevron-left`, `chevron-up`, `arrow-left`,
+  `arrow-up-right`, `arrow-down-right`, `arrow-up-to-line` and
+  `octagon-alert`. `settings`, `database`, `sparkles` and `layout-dashboard`
+  share their drawing with the module symbols `manager`, `data`, `assistant`
+  and `studio`, whose source files are now named after the module. Existing
+  symbols are unchanged.
+- The icon build accepts digits in attribute names, so the coordinates `x1`,
+  `y1`, `x2` and `y2` of a `line` element pass the accepted SVG subset.
+- The shell has an optional zone `panel` between `nav` and `footer`, the
+  module panel (WORK-P27, `contract/shell/shell.md` section 12): a short list
+  of recent items with an actions menu per row, grouped by day with the fixed
+  texts `panel_today`, `panel_yesterday`, `panel_week` and `panel_older`
+  (`papaia_kit.ui.shell.panel_period`). Input `panel` in
+  `papaia.shell-input/1`, at most 50 rows and one current row; only its body
+  scrolls; in the rail it shows its symbol until the rail opens; the module
+  owns the rows with script and moves the current one with
+  `pkShell.update({panelCurrent})`. New reference inputs
+  `panel-anna-de-light` and `panel-anna-en-dark-collapsed` with their expected
+  outputs; normalisation drops the rows like the `nav` rows. This changes the
+  markup contract (section 11): modules that render the shell themselves
+  render the zone for inputs that carry a panel. Documents without a panel
+  render exactly as before.
+- `pk-conform` accepts the zone `panel` once between `nav` and `footer` and
+  reports it anywhere else.
+- Pattern 8 has a short form for a compact row that the person opens and
+  closes: the closed row shows the error symbol and part 1 with its
+  consequence, the opened row the whole three-part message
+  (`contract/patterns/README.md`).
+- The shell takes the module's own stylesheets and scripts in the input
+  `assets` (paths on the module's own host only, at most four each, written
+  after the kit's) and the kit's `theme-sync.js` with `assets.theme_sync`;
+  documents without `assets` are unchanged. `pkShell.closeDrawer({focus})`
+  closes the drawer after a console's router followed a link inside it.
+- `pkShell.update` announces the title in an element of its own in the status
+  region (`[data-pk-announce]`), which screen readers read and the page never
+  shows. Before, the title replaced the content of the region: it showed as
+  text in the toast area and removed the toasts that were there.
+- `shell.js` gives every menu that a module renders later the keyboard handling
+  of the first render (Escape, arrow keys, Home and End), wherever it appears in
+  the document, for example the actions a React console renders into
+  `.pk-actions`; before, only menus in the module panel got it.
+
+### Build
+
+- `axe-core` and `playwright-core` are optional peer dependencies of
+  `@papaia/kit` (`peerDependenciesMeta`): a console that binds the package
+  for its types and formats no longer pulls them into its runtime tree. Who
+  runs `pk-conform` or `pk-audit` installs both in the pinned versions, as
+  before.
+- `@papaia/kit` binds the error envelope for browser consoles:
+  `parseEnvelope`, `displayTextFor`, `displayText`, `classForCode`,
+  `isWellFormedCode`, `isValidCorrelationId` and `findForbiddenPatterns`
+  (`js/src/errors.ts`), with the catalogue generated from the contract files
+  into `js/src/errors-data.ts` (`tools/ts_errors.py`, part of `make tokens`).
+  Shared vectors in `contract/vectors/errors.json` (`tools/error_vectors.py`,
+  checked by `make check`) hold it to the results of `papaia_kit.errors`. A
+  forbidden pattern with an inline flag group is written with case pairs for
+  ECMA-262.
+- `@papaia/kit` has the helpers of the module panel: `panelPeriod(moment, now,
+  timeZone)` by the rule of `panel_period`, and `panelGroupLabel` and
+  `panelRowActionsLabel` with the fixed shell texts generated into
+  `js/src/shell-data.ts` (`tools/ts_shell.py`, part of `make tokens`).
+
+### Checks
+
+- The reference images cover the workplace (`work` in `REFIMG_MODULES`, so
+  `pk-conform --module work` runs) and the module panel: the shot
+  `panel-rest` belongs only to modules with a panel (`shotsFor(module)`). The
+  specimen page of such a module shows the fixed panel of
+  `papaia_kit.ui.specimen.specimen_panel(lang)`; a module passes the same panel
+  to the shell of its own `/_kit/specimen`.
+- The shot `panel-rest` photographs the module panel at the height of its
+  content. Before, the panel filled the free height of the sidebar, so the
+  image of a module with a taller navigation was shorter than the reference.
+- The mask covers the current module's row in the switcher only while the
+  switcher is open. The rows of a closed switcher are not shown but keep a box,
+  which laid a strip of the mask colour over the top of the panel in the
+  reference images.
+- `pk-audit` and the axe run of `pk-design` close a dialog that the page
+  renders open (pattern 5, `<dialog open>`) before they open it as a modal
+  dialog in the state `dialog-open`. Before, `showModal()` refused the open
+  dialog with `InvalidStateError` and the run ended without a report.
+
 ## [0.1.1] - 2026-12-01
 
 Patch release for the module wave. It adds two names to the register and

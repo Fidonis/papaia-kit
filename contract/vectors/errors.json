@@ -1,0 +1,465 @@
+{
+  "format": "papaia.vectors.errors/1",
+  "description": "Shared vectors of the error envelope error.v1 (parse) and of the three-part message of pattern 8 (display, display_for). Expected results come from papaia_kit.errors.",
+  "parse": [
+    {
+      "name": "envelope built by the kit",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": true
+    },
+    {
+      "name": "class does not match the known code",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/conflict",
+        "title": "Angaben passen nicht",
+        "status": 409,
+        "code": "WORK-MAIL-002",
+        "class": "conflict",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "unknown field",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false,
+        "detail": "x"
+      },
+      "ok": false
+    },
+    {
+      "name": "missing hint",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "status not allowed for the class",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 409,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "retryable differs from the class",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": true
+      },
+      "ok": false
+    },
+    {
+      "name": "malformed code",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK_MAIL",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "well-formed unknown code keeps any class",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/conflict",
+        "title": "Inzwischen geändert",
+        "status": 409,
+        "code": "WORK-FOO-001",
+        "class": "conflict",
+        "message": "Der Inhalt wurde inzwischen von jemand anderem geändert. Es wurde nichts gespeichert.",
+        "hint": "Laden Sie die Seite neu.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": true
+    },
+    {
+      "name": "malformed correlation id",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "abc def",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "rate limited with retry_after",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/rate_limited",
+        "title": "Zu viele Anfragen",
+        "status": 429,
+        "code": "PK-RATE-001",
+        "class": "rate_limited",
+        "message": "In kurzer Zeit kamen zu viele Anfragen. Es wurde nichts ausgeführt.",
+        "hint": "Versuchen Sie es in einer Minute erneut.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": true,
+        "retry_after": 30
+      },
+      "ok": true
+    },
+    {
+      "name": "rate limited without retry_after",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/rate_limited",
+        "title": "Zu viele Anfragen",
+        "status": 429,
+        "code": "PK-RATE-001",
+        "class": "rate_limited",
+        "message": "In kurzer Zeit kamen zu viele Anfragen. Es wurde nichts ausgeführt.",
+        "hint": "Versuchen Sie es in einer Minute erneut.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": true
+      },
+      "ok": false
+    },
+    {
+      "name": "retry_after on a final class",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false,
+        "retry_after": 30
+      },
+      "ok": false
+    },
+    {
+      "name": "retry_after out of range",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/rate_limited",
+        "title": "Zu viele Anfragen",
+        "status": 429,
+        "code": "PK-RATE-001",
+        "class": "rate_limited",
+        "message": "In kurzer Zeit kamen zu viele Anfragen. Es wurde nichts ausgeführt.",
+        "hint": "Versuchen Sie es in einer Minute erneut.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": true,
+        "retry_after": 0
+      },
+      "ok": false
+    },
+    {
+      "name": "title with a status number",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Fehler 404",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "message with a control character",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Text\u0007",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "ok": false
+    },
+    {
+      "name": "malformed contract code",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/invalid_input",
+        "title": "Angaben passen nicht",
+        "status": 422,
+        "code": "WORK-MAIL-002",
+        "class": "invalid_input",
+        "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+        "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false,
+        "contract_code": "a b"
+      },
+      "ok": false
+    },
+    {
+      "name": "not an object",
+      "body": [
+        {
+          "type": "https://schemas.papaia.dev/errors/invalid_input",
+          "title": "Angaben passen nicht",
+          "status": 422,
+          "code": "WORK-MAIL-002",
+          "class": "invalid_input",
+          "message": "Mit diesen Serverangaben kommt keine Verbindung zustande. Es wurde nichts gespeichert.",
+          "hint": "Prüfen Sie Server, Port und Verschlüsselung.",
+          "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+          "retryable": false
+        }
+      ],
+      "ok": false
+    }
+  ],
+  "display": [
+    {
+      "name": "own texts with a consequence",
+      "code": "WORK-MAIL-002",
+      "lang": "de",
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "WORK-MAIL-002",
+        "what": "Mit diesen Serverangaben kommt keine Verbindung zustande.",
+        "consequence": "Es wurde nichts gespeichert.",
+        "todo": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "own texts in English",
+      "code": "WORK-MAIL-002",
+      "lang": "en",
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "WORK-MAIL-002",
+        "what": "No connection can be made with these server details.",
+        "consequence": "Nothing was saved.",
+        "todo": "Check server, port and encryption.",
+        "reference": "Reference: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "contact from the branding",
+      "code": "WORK-CHAT-002",
+      "lang": "de",
+      "params": {
+        "contact": "das IT-Team"
+      },
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "WORK-CHAT-002",
+        "what": "Für Sie ist kein Modell freigegeben.",
+        "consequence": "Es wurde nichts ausgeführt.",
+        "todo": "Fragen Sie das IT-Team, wenn Sie ein Modell brauchen.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "a bad contact falls back to the default",
+      "code": "WORK-CHAT-002",
+      "lang": "en",
+      "params": {
+        "contact": "{x}"
+      },
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "WORK-CHAT-002",
+        "what": "No model is approved for you.",
+        "consequence": "Nothing was carried out.",
+        "todo": "Ask your contact person if you need a model.",
+        "reference": "Reference: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "alias shows the kit text and its own code",
+      "code": "WORK-MCP-101",
+      "lang": "de",
+      "with_code": true,
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "WORK-MCP-101",
+        "what": "Ein beteiligter Dienst ist gerade nicht erreichbar.",
+        "consequence": "Es wurde nichts ausgeführt.",
+        "todo": "Versuchen Sie es in einigen Minuten erneut.",
+        "reference": "WORK-MCP-101 · Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "review role of the module",
+      "code": "FLOW-REVIEW-SELF",
+      "lang": "de",
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "FLOW-REVIEW-SELF",
+        "what": "Sie können Ihre eigene Version nicht prüfen.",
+        "consequence": "Es wurde nichts geändert.",
+        "todo": "Bitten Sie eine zweite Person mit der Rolle Flow-Prüfer um die Prüfung.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "well-formed unknown code",
+      "code": "WORK-FOO-001",
+      "lang": "de",
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "WORK-FOO-001",
+        "what": "Etwas ist unerwartet schiefgegangen.",
+        "consequence": null,
+        "todo": "Versuchen Sie es später erneut.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "malformed code",
+      "code": "bad code",
+      "lang": "en",
+      "with_code": true,
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "PK-INTERNAL-001",
+        "what": "Something went wrong unexpectedly.",
+        "consequence": null,
+        "todo": "Try again later.",
+        "reference": "PK-INTERNAL-001 · Reference: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "unknown placeholder is dropped",
+      "code": "PK-INPUT-001",
+      "lang": "de",
+      "params": {
+        "secret": "x"
+      },
+      "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+      "expect": {
+        "code": "PK-INPUT-001",
+        "what": "Die Angaben sind unvollständig oder passen nicht.",
+        "consequence": "Es wurde nichts gespeichert.",
+        "todo": "Prüfen Sie Ihre Angaben und senden Sie sie erneut.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    }
+  ],
+  "display_for": [
+    {
+      "name": "known code",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/budget_exceeded",
+        "title": "Kontingent aufgebraucht",
+        "status": 429,
+        "code": "WORK-MAIL-006",
+        "class": "budget_exceeded",
+        "message": "Sie haben die höchste Zahl an E-Mail-Konten erreicht. Es wurde nichts gespeichert.",
+        "hint": "Entfernen Sie ein Konto, bevor Sie ein neues einrichten.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "lang": "de",
+      "expect": {
+        "code": "WORK-MAIL-006",
+        "what": "Sie haben die höchste Zahl an E-Mail-Konten erreicht.",
+        "consequence": "Es wurde nichts gespeichert.",
+        "todo": "Entfernen Sie ein Konto, bevor Sie ein neues einrichten.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "alias",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/upstream_unavailable",
+        "title": "Dienst nicht erreichbar",
+        "status": 503,
+        "code": "WORK-MAIL-101",
+        "class": "upstream_unavailable",
+        "message": "Ein beteiligter Dienst ist gerade nicht erreichbar. Es wurde nichts ausgeführt.",
+        "hint": "Versuchen Sie es in einigen Minuten erneut.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": true
+      },
+      "lang": "en",
+      "expect": {
+        "code": "WORK-MAIL-101",
+        "what": "A service involved is not reachable right now.",
+        "consequence": "Nothing was carried out.",
+        "todo": "Try again in a few minutes.",
+        "reference": "Reference: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    },
+    {
+      "name": "unknown code takes the texts of its class",
+      "body": {
+        "type": "https://schemas.papaia.dev/errors/conflict",
+        "title": "Inzwischen geändert",
+        "status": 409,
+        "code": "WORK-FOO-001",
+        "class": "conflict",
+        "message": "Der Inhalt wurde inzwischen von jemand anderem geändert. Es wurde nichts gespeichert.",
+        "hint": "Laden Sie die Seite neu.",
+        "correlation_id": "0193c0de-7a1b-7c3d-8e9f-0123456789ab",
+        "retryable": false
+      },
+      "lang": "de",
+      "expect": {
+        "code": "WORK-FOO-001",
+        "what": "Der Inhalt wurde inzwischen von jemand anderem geändert.",
+        "consequence": "Es wurde nichts gespeichert.",
+        "todo": "Laden Sie die Seite neu.",
+        "reference": "Kennung: 0193c0de-7a1b-7c3d-8e9f-0123456789ab"
+      }
+    }
+  ]
+}

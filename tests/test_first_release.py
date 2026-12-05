@@ -28,17 +28,16 @@ FIRST = "0.1.0"
 # of 25.11.2026: until the first release the kit keeps one version. This is a
 # one-time step back of the version; the matrix, the release scripts and the
 # cache key of the editable package accept it (no tag exists to compare with).
-RELEASE = "0.1.1"
-RELEASES = (FIRST, RELEASE)
+RELEASE = "0.2.0"
+RELEASES = (FIRST, "0.1.1", RELEASE)
 
 # The internal milestone numbers that were never released, and the series that
 # consisted only of them. A later release that takes one of these numbers
 # removes it here in the same change. 0.1.1 and 0.1.2: folded into 0.1.0 (above);
-# 0.1.1 is taken again by the release after 0.1.0.
-INTERNAL = frozenset(
-    {"0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.2.0", "0.2.1", "0.2.2", "0.2.3"}
-)
-INTERNAL_SERIES = frozenset({"0.2"})
+# 0.1.1 is taken again by the release after 0.1.0, and 0.2.0 by the release for
+# the workplace, so the 0.2 series has a release and is no longer only internal.
+INTERNAL = frozenset({"0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.2.1", "0.2.2", "0.2.3"})
+INTERNAL_SERIES: frozenset[str] = frozenset()
 VERSION = re.compile(r"(?<![\d.])(\d+)\.(\d+)\.(x|\d+)(?!\.?\d)")
 # This file names the internal numbers on purpose. Versions of third-party
 # dependencies live only in the lock files and the generated license files.
@@ -201,13 +200,14 @@ def test_release_section_names_the_license_and_no_upgrade_path() -> None:
     ("text", "hit"),
     [
         ("kit 0.1.4 and 0.2.2", True),
-        ("0.1.x and 0.2.x cannot be combined", True),
+        ("the 0.2.x series", False),
         ("papaia-kit==0.2.3", True),
         ("/_kit/0.1.3/css", True),
         ("variables-0.1.5.json", True),
         ("make release TAG=v0.2.3.", True),
         ("kit 0.1.0", False),
         ("kit 0.1.1", False),
+        ("kit 0.2.0", False),
         ("/_kit/0.1.2/css", True),
         ("papaia-kit==0.1.2", True),
         ("the 0.1.x series", False),

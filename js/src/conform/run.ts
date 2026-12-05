@@ -13,7 +13,7 @@ import { checkDesign } from "./design.ts";
 import { compareImages } from "./imgdiff.ts";
 import { checkLandmarks, checkReflow, type Finding } from "./landmarks.ts";
 import { decodePng } from "./png.ts";
-import { DESIGN_VIEWPORTS, MASK, REFIMG_SHOTS, refimgPath, type Shot } from "./refimg.ts";
+import { DESIGN_VIEWPORTS, MASK, refimgPath, shotsFor, type Shot } from "./refimg.ts";
 import { compareSpecimen, READ_PROPS, type Deviation, type SpecimenExpected } from "./specimen.ts";
 
 export const SPECIMEN_PATH = "/_kit/specimen";
@@ -121,16 +121,34 @@ async function observeStyles(page: Page, expected: SpecimenExpected): Promise<Re
   return out;
 }
 
-/** Screenshot one shot of the shell (zone, opened menu) with the module name masked. */
+/** Screenshot one shot of the shell (zone, opened menu) with the module name masked. A zone that
+ * fills the free height of the sidebar (shot.content, the module panel) is photographed at the
+ * height of its content: it does not grow during the shot, and its own style is restored after. */
 export async function captureShot(page: Page, shot: Shot): Promise<Uint8Array> {
   await page.evaluate((open) => {
     for (const d of document.querySelectorAll("details")) d.removeAttribute("open");
     if (open) document.querySelector(open)?.setAttribute("open", "");
     (document.activeElement as HTMLElement | null)?.blur();
   }, shot.open ?? null);
-  await page.evaluate(settle);
   const zone = page.locator(shot.zone).first();
-  return zone.screenshot({ animations: "disabled", caret: "hide", mask: [page.locator(MASK)], scale: "css" });
+  const flex = shot.content
+    ? await zone.evaluate((el) => {
+        const style = (el as HTMLElement).style;
+        const before = style.flex;
+        style.flex = "none";
+        return before;
+      })
+    : null;
+  await page.evaluate(settle);
+  try {
+    return await zone.screenshot({ animations: "disabled", caret: "hide", mask: [page.locator(MASK)], scale: "css" });
+  } finally {
+    if (flex !== null) {
+      await zone.evaluate((el, before) => {
+        (el as HTMLElement).style.flex = before;
+      }, flex);
+    }
+  }
 }
 
 /** Screenshot of a whole page (reference images of the specimen and composed pages, always module me). */
@@ -144,12 +162,13 @@ export async function capturePage(page: Page): Promise<Uint8Array> {
 }
 
 async function compareShots(page: Page, opts: ConformOptions, theme: Theme): Promise<ImageResult[]> {
-  if (opts.images === "skip") return REFIMG_SHOTS.map((s) => ({ shot: s.name, status: "not-checked", reason: "skipped" }));
+  const shots = shotsFor(opts.module);
+  if (opts.images === "skip") return shots.map((s) => ({ shot: s.name, status: "not-checked", reason: "skipped" }));
   if (opts.platform === null) {
-    return REFIMG_SHOTS.map((s) => ({ shot: s.name, status: "not-checked", reason: "no reference images for this platform" }));
+    return shots.map((s) => ({ shot: s.name, status: "not-checked", reason: "no reference images for this platform" }));
   }
   const results: ImageResult[] = [];
-  for (const shot of REFIMG_SHOTS) {
+  for (const shot of shots) {
     const rel = refimgPath({ playwright: opts.playwrightVersion, platform: opts.platform, module: opts.module, shot: shot.name, theme });
     let reference: Uint8Array;
     try {
@@ -243,7 +262,9 @@ export interface AuditOptions {
   viewport: { width: number; height: number };
 }
 
-/** States of a page: at rest, and with every menu (details) and the first dialog open. */
+/** States of a page: at rest, with every menu (details) open, and with the first dialog open as
+ * a modal dialog. A dialog the page renders open (pattern 5, <dialog open>) is not modal and
+ * showModal() refuses it, so it is closed first. */
 const STATES: [string, (page: Page) => Promise<boolean>][] = [
   ["rest", async () => true],
   [
@@ -262,7 +283,8 @@ const STATES: [string, (page: Page) => Promise<boolean>][] = [
         for (const d of document.querySelectorAll("details")) d.removeAttribute("open");
         const dialog = document.querySelector("dialog");
         if (!dialog) return false;
-        dialog.showModal();
+        if (dialog.open && !dialog.matches(":modal")) dialog.close();
+        if (!dialog.open) dialog.showModal();
         return true;
       }),
   ],

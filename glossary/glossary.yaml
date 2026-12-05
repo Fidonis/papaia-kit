@@ -1223,6 +1223,7 @@ fixed:
     - {id: assist, de: Assistant, en: Assistant}
     - {id: me, de: Mein Bereich, en: My area}
     - {id: manager, de: Manager, en: Manager}
+    - {id: work, de: Arbeitsplatz, en: Workplace}
   # Role display "<module>-<level>" / "<module> <level>" (E-12, entry 14).
   roles:
     format_de: '{module}-{level}'

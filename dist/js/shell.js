@@ -9,11 +9,13 @@
   "use strict";
 
   var DRAWER_QUERY = "(max-width: 1023.98px)";
+  /* Set by enhanceDrawer: closes the open drawer, returns whether it was open. */
+  var closeOpenDrawer = null;
+
+  var MENUS = "details.pk-switcher, details.pk-account, details.pk-menu";
 
   function menus() {
-    return Array.prototype.slice.call(
-      document.querySelectorAll("details.pk-switcher, details.pk-account, details.pk-menu")
-    );
+    return Array.prototype.slice.call(document.querySelectorAll(MENUS));
   }
 
   function links(details) {
@@ -37,7 +39,17 @@
   /* Escape closes, arrow keys move, focus returns to the summary (APG disclosure navigation).
    * The same for the actions menus "Weitere Aktionen" (details.pk-menu) in the page header,
    * in table rows and in lists; without this file they open and close as plain details. */
+  /* Menus the module renders later (rows of the module panel, actions a console renders
+   * into .pk-actions or a list) are enhanced once each. */
+  var enhanced = typeof WeakSet === "function" ? new WeakSet() : null;
+
   function enhanceMenu(details) {
+    if (enhanced) {
+      if (enhanced.has(details)) {
+        return;
+      }
+      enhanced.add(details);
+    }
     details.addEventListener("keydown", function (event) {
       var items = links(details);
       var index = items.indexOf(document.activeElement);
@@ -92,7 +104,7 @@
     button.setAttribute("role", "button");
     button.setAttribute("aria-expanded", "false");
 
-    function setOpen(open) {
+    function setOpen(open, returnFocus) {
       shell.setAttribute("data-pk-drawer", open ? "open" : "closed");
       button.setAttribute("aria-expanded", open ? "true" : "false");
       outside.forEach(function (el) {
@@ -103,10 +115,18 @@
         if (first) {
           first.focus();
         }
-      } else {
+      } else if (returnFocus !== false) {
         button.focus();
       }
     }
+
+    closeOpenDrawer = function (returnFocus) {
+      if (shell.getAttribute("data-pk-drawer") !== "open") {
+        return false;
+      }
+      setOpen(false, returnFocus);
+      return true;
+    };
 
     button.addEventListener("click", function (event) {
       event.preventDefault();
@@ -241,7 +261,46 @@
     }).observe(header);
   }
 
-  /* Route change inside a React console: title, h1, active nav row, focus and announcement. */
+  /* A module may render menus at any time: rows of the module panel, actions of a React
+   * console in .pk-actions, rows of a list. Each menu added to the document gets the same
+   * keyboard handling as the menus of the first render. */
+  function watchMenus() {
+    if (!document.body || typeof window.MutationObserver !== "function") {
+      return;
+    }
+    new window.MutationObserver(function (records) {
+      records.forEach(function (record) {
+        Array.prototype.forEach.call(record.addedNodes, function (node) {
+          if (node.nodeType !== 1) {
+            return;
+          }
+          if (node.matches(MENUS)) {
+            enhanceMenu(node);
+          }
+          Array.prototype.forEach.call(node.querySelectorAll(MENUS), enhanceMenu);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* The status region holds the toasts; the announcement goes into an element of its own
+   * that is read but never shown, so the toasts stay in place. */
+  function announce(text) {
+    var status = document.querySelector('#pk-toasts [role="status"]');
+    if (!status) {
+      return;
+    }
+    var note = status.querySelector(":scope > [data-pk-announce]");
+    if (!note) {
+      note = document.createElement("span");
+      note.setAttribute("data-pk-announce", "");
+      status.appendChild(note);
+    }
+    note.textContent = text;
+  }
+
+  /* Route change inside a React console: title, h1, active nav row, focus and announcement;
+   * panelCurrent moves aria-current among the rows of the module panel (null: none). */
   function update(state) {
     var h1 = document.querySelector(".pk-page-header h1");
     if (state && typeof state.title === "string" && h1) {
@@ -262,12 +321,21 @@
         }
       });
     }
+    if (state && (typeof state.panelCurrent === "string" || state.panelCurrent === null)) {
+      var panelRows = document.querySelectorAll("[data-pk-panel-body] .pk-panel-row > a");
+      Array.prototype.forEach.call(panelRows, function (row) {
+        if (state.panelCurrent !== null && row.getAttribute("href") === state.panelCurrent) {
+          row.setAttribute("aria-current", "page");
+        } else {
+          row.removeAttribute("aria-current");
+        }
+      });
+    }
     if (h1 && (!state || state.focus !== false)) {
       h1.setAttribute("tabindex", "-1");
       h1.focus();
-      var status = document.querySelector('#pk-toasts [role="status"]');
-      if (status && state && typeof state.title === "string") {
-        status.textContent = state.title;
+      if (state && typeof state.title === "string") {
+        announce(state.title);
       }
     }
   }
@@ -309,9 +377,16 @@
     }
     trackHeader();
     enhanceAppearance();
+    watchMenus();
   }
 
-  window.pkShell = { update: update };
+  /* A console closes the drawer after its router followed a link inside it; with
+   * {focus: false} the focus stays for the update that follows. */
+  function closeDrawer(options) {
+    return closeOpenDrawer ? closeOpenDrawer(!(options && options.focus === false)) : false;
+  }
+
+  window.pkShell = { update: update, closeDrawer: closeDrawer };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start);

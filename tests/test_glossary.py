@@ -90,6 +90,7 @@ def test_fixed_section_holds_address_module_names_and_roles() -> None:
     assert fixed.address == "Sie"
     assert {module: (names["de"], names["en"]) for module, names in fixed.modules.items()} == {
         "chat": ("Chat", "Chat"),
+        "work": ("Arbeitsplatz", "Workplace"),
         "studio": ("Studio", "Studio"),
         "data": ("Data", "Data"),
         "flow": ("Flow", "Flow"),

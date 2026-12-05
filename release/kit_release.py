@@ -84,7 +84,8 @@ const r = await import(layout);
 const out = [];
 for (const platform of platforms) {
   for (const theme of ["light", "dark"]) {
-    for (const module of r.REFIMG_MODULES) for (const shot of r.REFIMG_SHOTS)
+    for (const module of r.REFIMG_MODULES)
+      for (const shot of (r.shotsFor ? r.shotsFor(module) : r.REFIMG_SHOTS))
       out.push(r.refimgPath({ playwright, platform, module, shot: shot.name, theme }));
     for (const page of r.PAGE_SHOTS) for (const viewport of Object.keys(r.PAGE_SHOT_VIEWPORTS))
       out.push(r.pageShotPath({ playwright, platform, page, viewport, theme }));

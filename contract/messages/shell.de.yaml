@@ -3,16 +3,20 @@
 # Every module renders these texts through the kit; no module keeps its own
 # copy. Placeholders in braces are filled by the kit: {name} (visible text
 # of the brand, installation name and suffix, or display name of the
-# person), {module} (display name of a module from the catalog) and
-# {language} (name of the language the browser asked for). Both language
-# files carry exactly the same keys.
+# person), {module} (display name of a module from the catalog),
+# {language} (name of the language the browser asked for) and {label}
+# (label of a row of the module panel). Both language files carry exactly
+# the same keys.
 #
 # appearance_dark and appearance_light name the action: the appearance the
 # switch turns on, never the one that shows. The switch reads appearance_dark
 # while the light appearance shows and appearance_light while the dark one
 # shows, also when the person follows the system setting (shell.js reads
 # prefers-color-scheme). menu_button labels the button that opens the
-# navigation below 1024px, next to the menu symbol.
+# navigation below 1024px, next to the menu symbol. panel_today,
+# panel_yesterday, panel_week and panel_older are the group labels of the
+# module panel by day (papaia_kit.ui.shell.panel_period), so every module
+# groups its recent items the same way.
 version: 1
 lang: de
 
@@ -39,3 +43,8 @@ texts:
   drawer_close: Schließen
   breadcrumb: Brotkrume
   back_to: Zurück zu {module}
+  panel_today: Heute
+  panel_yesterday: Gestern
+  panel_week: Letzte 7 Tage
+  panel_older: Älter
+  panel_row_actions: "Weitere Aktionen für {label}"

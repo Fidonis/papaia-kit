@@ -1,0 +1,295 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<meta content="{kit}" name="papaia-kit">
+<title>
+My tasks – {module} – Musterfirma
+</title>
+<link href="/_kit/{kit}/css/papaia-kit.css" rel="stylesheet">
+<script defer src="/_kit/{kit}/js/shell.js">
+</script>
+</head>
+<body class="pk-body">
+<a class="pk-skip" href="#pk-main">
+Skip to content
+</a>
+<div class="pk-shell" data-pk-sidebar="collapsed">
+<aside class="pk-sidebar" id="pk-sidebar">
+<div class="pk-brand" data-pk-zone="brand">
+<a aria-label="Musterfirma Testinstallation, overview" href="https://me.example.test/">
+<img alt="" class="pk-brand-logo" src="/_kit/brand/logo?v={hash}">
+<span class="pk-brand-text">
+<span class="pk-brand-name">
+Musterfirma
+</span>
+<span class="pk-brand-suffix">
+Testinstallation
+</span>
+</span>
+</a>
+</div>
+<details class="pk-switcher" data-pk-zone="switcher">
+<summary aria-label="Switch module, current: {module}">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-{module}">
+</use>
+</svg>
+<span class="pk-label">
+{module}
+</span>
+<svg aria-hidden="true" class="pk-icon" data-pk-chevron="" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-chevron-down">
+</use>
+</svg>
+</summary>
+<ul>
+<li>
+<a href="https://chat.example.test/" rel="noopener" target="_blank">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-chat">
+</use>
+</svg>
+<span class="pk-label">
+Chat (opens in new tab)
+</span>
+</a>
+</li>
+<li>
+<a href="https://work.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-work">
+</use>
+</svg>
+<span class="pk-label">
+Workplace
+</span>
+</a>
+</li>
+<li>
+<a href="https://studio.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-studio">
+</use>
+</svg>
+<span class="pk-label">
+Studio
+</span>
+</a>
+</li>
+<li>
+<a href="https://data.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-data">
+</use>
+</svg>
+<span class="pk-label">
+Data
+</span>
+</a>
+</li>
+<li>
+<a href="https://flow.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-flow">
+</use>
+</svg>
+<span class="pk-label">
+Flow
+</span>
+</a>
+</li>
+<li>
+<a href="https://assistant.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-assistant">
+</use>
+</svg>
+<span class="pk-label">
+Assistant
+</span>
+</a>
+</li>
+<li>
+<a href="https://me.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-me">
+</use>
+</svg>
+<span class="pk-label">
+My area
+</span>
+</a>
+</li>
+<li>
+<a href="https://manager.example.test/">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-manager">
+</use>
+</svg>
+<span class="pk-label">
+Manager
+</span>
+</a>
+</li>
+</ul>
+</details>
+<nav aria-label="{module}" class="pk-nav" data-pk-zone="nav">
+</nav>
+<section aria-labelledby="pk-panel-title" class="pk-panel" data-pk-zone="panel">
+<div class="pk-panel-head">
+<h2 class="pk-panel-title" id="pk-panel-title">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-messages-square">
+</use>
+</svg>
+<span class="pk-label">
+Conversations
+</span>
+</h2>
+</div>
+<div class="pk-panel-body" data-pk-panel-body>
+</div>
+</section>
+<div class="pk-footer" data-pk-zone="footer">
+<form action="/_kit/sidebar" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button aria-controls="pk-sidebar" name="sidebar" type="submit" value="pinned">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-sidebar-expand">
+</use>
+</svg>
+<span class="pk-label">
+Expand sidebar
+</span>
+</button>
+</form>
+<form action="/_kit/appearance" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button data-pk-label-dark="Dark mode" data-pk-label-light="Light mode" name="appearance" type="submit" value="light">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-sun">
+</use>
+</svg>
+<span class="pk-label">
+Light mode
+</span>
+</button>
+</form>
+<details class="pk-account">
+<summary aria-label="Account menu for Anna Beispiel">
+<span class="pk-label">
+Account menu for Anna Beispiel
+</span>
+</summary>
+<ul>
+<li>
+<details class="pk-language">
+<summary>
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-language">
+</use>
+</svg>
+<span class="pk-label">
+Language
+</span>
+</summary>
+<ul>
+<li>
+<form action="/_kit/language" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button name="language" type="submit" value="browser">
+Automatic (English)
+</button>
+</form>
+</li>
+<li>
+<form action="/_kit/language" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button name="language" type="submit" value="de">
+Deutsch
+</button>
+</form>
+</li>
+<li>
+<form action="/_kit/language" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button aria-current="true" name="language" type="submit" value="en">
+English
+</button>
+</form>
+</li>
+</ul>
+</details>
+</li>
+<li>
+<a href="https://me.example.test/">
+My area
+</a>
+</li>
+<li>
+<a href="/help">
+Help
+</a>
+</li>
+<li>
+<form action="/auth/logout" method="post">
+<input name="pk_csrf" type="hidden" value="{csrf}">
+<button type="submit">
+Sign out
+</button>
+</form>
+</li>
+</ul>
+</details>
+</div>
+<a class="pk-drawer-close" href="#pk-main">
+Close
+</a>
+</aside>
+<div class="pk-content">
+<header class="pk-page-header" data-pk-zone="page-header">
+<div class="pk-page-header-inner">
+<a aria-controls="pk-sidebar" class="pk-menu-button" href="#pk-sidebar">
+<svg aria-hidden="true" class="pk-icon" focusable="false">
+<use href="/_kit/{kit}/icons/sprite.svg#pk-icon-menu">
+</use>
+</svg>
+<span class="pk-label">
+Menu
+</span>
+</a>
+<div class="pk-page-heading">
+<nav aria-label="Breadcrumb" class="pk-breadcrumb">
+<ol>
+<li>
+<a href="https://studio.example.test/tasks">
+Back to Studio
+</a>
+</li>
+</ol>
+</nav>
+<h1>
+My tasks
+</h1>
+</div>
+<div class="pk-actions">
+<a class="pk-btn" data-pk-variant="primary" href="/tasks/new">
+Create task
+</a>
+</div>
+</div>
+</header>
+<main id="pk-main" tabindex="-1">
+</main>
+<div id="pk-toasts">
+<div role="status">
+</div>
+<div role="alert">
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>

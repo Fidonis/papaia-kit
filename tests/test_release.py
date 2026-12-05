@@ -102,13 +102,13 @@ def _snapshot(target: Path, *, edit: dict[str, str] | None = None, tag: str = TA
 def _expected_refimg() -> list[str]:
     """Every reference image path of the release, from the layout of the TypeScript package."""
     script = """
-import { REFIMG_MODULES, REFIMG_SHOTS, PAGE_SHOTS, PAGE_SHOT_VIEWPORTS, refimgPath, pageShotPath }
+import { REFIMG_MODULES, shotsFor, PAGE_SHOTS, PAGE_SHOT_VIEWPORTS, refimgPath, pageShotPath }
   from "./js/src/conform/refimg.ts";
 const [playwright, ...platforms] = process.argv.slice(1);
 const out = [];
 for (const platform of platforms) {
   for (const theme of ["light", "dark"]) {
-    for (const module of REFIMG_MODULES) for (const shot of REFIMG_SHOTS)
+    for (const module of REFIMG_MODULES) for (const shot of shotsFor(module))
       out.push(refimgPath({ playwright, platform, module, shot: shot.name, theme }));
     for (const page of PAGE_SHOTS) for (const viewport of Object.keys(PAGE_SHOT_VIEWPORTS))
       out.push(pageShotPath({ playwright, platform, page, viewport, theme }));
@@ -209,10 +209,10 @@ def test_changelog_names_the_current_version_first() -> None:
 
 
 def test_version_is_the_current_release() -> None:
-    # 0.1.0 is the first public release and 0.1.1 the current one; the internal
+    # 0.1.0 is the first public release and 0.2.0 the current one; the internal
     # milestones before 0.1.0 and the local cuts folded into it by owner decision of
     # 25.11.2026 were never tagged or published (tests/test_first_release.py).
-    assert VERSION == "0.1.1"
+    assert VERSION == "0.2.0"
 
 
 # --- the 0.1.0 changelog entry ----------------------------------------------------
@@ -395,7 +395,8 @@ def test_refimg_archive_holds_exactly_the_reference_images(
     archive = registry / "papaia-kit" / VERSION / REFIMG
     members = _members(archive)
     expected = _expected_refimg()
-    assert len(expected) == len(PLATFORMS) * 2 * (6 * 5 + 6 * 2)
+    # 7 modules with 5 zone shots, the panel shot of work, 6 pages at 2 widths.
+    assert len(expected) == len(PLATFORMS) * 2 * (7 * 5 + 1 + 6 * 2)
     assert [m.name for m in members] == expected
     epoch = int(_git(tagged, "show", "-s", "--format=%ct", TAG))
     with tarfile.open(archive, "r:gz") as tar:

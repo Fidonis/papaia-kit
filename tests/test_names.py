@@ -43,6 +43,7 @@ SPEC_AUDIENCES = (
     "papaia-studio-assist",
     "papaia-studio-me",
     "papaia-studio-builder-mcp",
+    "papaia-work-me",
     "papaia-prefs",
     "papaia-audit",
     "mcp-paperless",

@@ -110,3 +110,90 @@ codes:
     what: The service is on hold because it fetched an unusual number of credentials.
     consequence: not_executed
     todo: Ask {contact}.
+  WORK-AUTH-001:
+    what: This page is out of date.
+    consequence: not_executed
+    todo: Reload the page.
+  WORK-AUTH-002:
+    what: The sign-in was not completed.
+    consequence: not_changed
+    todo: Start the sign-in again.
+  WORK-CHAT-001:
+    what: The chosen model is not approved for you.
+    consequence: not_executed
+    todo: Choose another model.
+  WORK-CHAT-002:
+    what: No model is approved for you.
+    consequence: not_executed
+    todo: Ask {contact} if you need a model.
+  WORK-CHAT-003:
+    what: The chosen model gave no answer.
+    todo: Try again with another model.
+  WORK-CHAT-004:
+    what: An answer is already being written in this conversation.
+    consequence: not_sent
+    todo: Wait until the answer is complete and then send again.
+  WORK-CHAT-005:
+    what: The message is too long.
+    consequence: not_sent
+    todo: Shorten the message and send it again.
+  WORK-CHAT-006:
+    what: This action is no longer waiting for your confirmation.
+    consequence: not_executed
+    todo: Ask for the action again in the conversation.
+  WORK-ANALYSIS-001:
+    what: The file is too large for an analysis.
+    consequence: not_saved
+    todo: Shorten the table and upload it again.
+  WORK-ANALYSIS-002:
+    what: This file format is not supported.
+    consequence: not_saved
+    todo: Save the table as a CSV or XLSX file and upload it again.
+  WORK-ANALYSIS-003:
+    what: The file contains no readable table.
+    consequence: not_saved
+    todo: Check the file and upload it again.
+  WORK-MAIL-001:
+    what: The mail server refused the sign-in with these credentials.
+    todo: Enter the user name and the password, or your provider's app password, again.
+  WORK-MAIL-002:
+    what: No connection can be made with these server details.
+    consequence: not_saved
+    todo: Check server, port and encryption.
+  WORK-MAIL-003:
+    what: These server details are not allowed in this installation.
+    consequence: not_saved
+    todo: Ask {contact} which mail servers are allowed.
+  WORK-MAIL-004:
+    what: The mail server refused the sender or a recipient.
+    consequence: not_sent
+    todo: Check the addresses and send the email again.
+  WORK-MAIL-005:
+    what: This email or attachment is too large to be shown here.
+    todo: Open it in your usual email program.
+  WORK-MAIL-006:
+    what: You have reached the highest number of email accounts.
+    consequence: not_saved
+    todo: Remove an account before you set up a new one.
+  WORK-MAIL-007:
+    what: The stored sign-in for this account is no longer valid.
+    todo: Sign in to the account again in the settings.
+  WORK-MCP-001:
+    what: You are not signed in to this integration.
+    consequence: not_executed
+    todo: Set up the connection and try again.
+  WORK-MCP-002:
+    what: Too many functions are switched on for this conversation.
+    consequence: not_saved
+    todo: Switch off functions you do not need.
+  WORK-MCP-003:
+    what: This integration is not fully set up.
+    consequence: not_executed
+    todo: Ask {contact}.
+  WORK-MCP-004:
+    what: The function could not carry out the request.
+    todo: Rephrase your request in the conversation.
+  WORK-MCP-005:
+    what: The provider does not support this kind of sign-in.
+    consequence: not_changed
+    todo: Choose another kind of sign-in.

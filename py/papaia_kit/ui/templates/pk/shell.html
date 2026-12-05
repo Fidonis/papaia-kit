@@ -7,6 +7,19 @@
 <input type="hidden" name="pk_csrf" value="{{ pk.csrf }}">
 {%- endmacro %}
 
+{#- Items of an actions menu: links, or buttons in forms with pk_csrf (post). -#}
+{% macro menu_items(pk, items) -%}
+<ul class="pk-menu-panel">
+  {% for item in items %}
+  {% if item.post %}
+  <li><form method="post" action="{{ item.href }}">{{ csrf(pk) }}<button type="submit" class="pk-menu-item"{% if item.destructive %} data-pk-destructive{% endif %}>{{ item.label }}</button></form></li>
+  {% else %}
+  <li><a class="pk-menu-item" href="{{ item.href }}"{% if item.destructive %} data-pk-destructive{% endif %}>{{ item.label }}</a></li>
+  {% endif %}
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
 {% macro shell(pk) -%}
 <!doctype html>
 <html lang="{{ pk.lang }}"{% if pk.theme %} data-theme="{{ pk.theme }}"{% endif %}>
@@ -17,6 +30,15 @@
   <title>{{ pk.title }}</title>
   <link rel="stylesheet" href="{{ pk.css }}">
   <script src="{{ pk.js }}" defer></script>
+  {% if pk.assets.theme_sync %}
+  <script src="{{ pk.assets.theme_sync }}" defer></script>
+  {% endif %}
+  {% for href in pk.assets.styles %}
+  <link rel="stylesheet" href="{{ href }}">
+  {% endfor %}
+  {% for src in pk.assets.scripts %}
+  <script type="module" src="{{ src }}"></script>
+  {% endfor %}
 </head>
 <body class="pk-body">
   <a class="pk-skip" href="#pk-main">{{ pk.texts.skip }}</a>
@@ -82,6 +104,37 @@
         </ul>
         {% endfor %}
       </nav>
+      {% if pk.panel %}
+      <section class="pk-panel" data-pk-zone="panel" aria-labelledby="pk-panel-title">
+        <div class="pk-panel-head">
+          <h2 id="pk-panel-title" class="pk-panel-title">
+            {{ icon(pk, pk.panel.icon) }}
+            <span class="pk-label">{{ pk.panel.label }}</span>
+          </h2>
+          {% if pk.panel.more %}
+          <a class="pk-btn pk-panel-more" data-pk-variant="ghost" data-pk-size="sm" href="{{ pk.panel.more.href }}">{{ pk.panel.more.label }}</a>
+          {% endif %}
+        </div>
+        <div class="pk-panel-body" data-pk-panel-body>
+          {% for group in pk.panel.groups %}
+          <h3 id="{{ group.id }}" class="pk-nav-group">{{ group.label }}</h3>
+          <ul aria-labelledby="{{ group.id }}">
+            {% for row in group.rows %}
+            <li class="pk-panel-row">
+              <a href="{{ row.href }}"{% if row.current %} aria-current="page"{% endif %}><span class="pk-label">{{ row.label }}</span></a>
+              {% if row.actions %}
+              <details class="pk-menu">
+                <summary class="pk-btn" data-pk-variant="ghost" data-pk-icon-only data-pk-size="sm" aria-label="{{ row.actions_label }}">{{ icon(pk, 'ellipsis') }}</summary>
+                {{ menu_items(pk, row.actions) | indent(16) }}
+              </details>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
       <div class="pk-footer" data-pk-zone="footer">
         <form method="post" action="/_kit/sidebar">
           {{ csrf(pk) }}
