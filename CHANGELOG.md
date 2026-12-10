@@ -7,6 +7,16 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Design
+
+- The page column is centred: above the width cap of 1680 px the inner row
+  of the page header, the platform notice and `main` stand in the middle of
+  the space beside the sidebar instead of at its left edge, with the same
+  start and end edge for header row and content. Until now a screen wider
+  than about 1940 px left the whole surplus on the right. This is visual
+  against 0.2.0 on such screens; at 1440 px and below nothing moves
+  (`contract/shell/shell.md`, section 3).
+
 ## [0.2.0] - 2026-12-05
 
 Release for the workplace (papaia-work): the module panel, the module's own

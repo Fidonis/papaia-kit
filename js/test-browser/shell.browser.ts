@@ -220,3 +220,45 @@ test("390 px: the menu button reads Menü/Menu, shows its symbol and stays on on
     });
   }
 });
+
+test("the page column is centred above the width cap; header row, notice and main share both edges", async () => {
+  const notice = renderShellInput(KIT_DIR, join(KIT_DIR, "contract", "shell", "inputs", "notice-anna-de-dark.json"));
+  const site = await startReferenceSite(KIT_DIR, notice, KIT_VERSION, undefined, PATH);
+  try {
+    for (const width of [2560, 1440, 1100]) {
+      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      const response = await page.goto(`${site.url}${PATH}`, { waitUntil: "load" });
+      assert.equal(response?.status(), 200);
+      await page.evaluate(settle);
+      const box = await page.evaluate(() => {
+        const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const main = document.querySelector<HTMLElement>("#pk-main")!;
+        const style = getComputedStyle(main);
+        const m = main.getBoundingClientRect();
+        const column = rect(".pk-content");
+        return {
+          capped: m.width < column.width - 1,
+          gapStart: m.left - column.left,
+          gapEnd: column.right - m.right,
+          contentStart: m.left + parseFloat(style.paddingLeft),
+          contentEnd: m.right - parseFloat(style.paddingRight),
+          rowStart: rect(".pk-page-header-inner").left,
+          rowEnd: rect(".pk-page-header-inner").right,
+          noticeStart: rect(".pk-notice p").left,
+          noticeEnd: rect(".pk-notice p").right,
+        };
+      });
+      const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1, `${width}: ${what} ${a} vs ${b}`);
+      assert.equal(box.capped, width === 2560, `${width}: cap`);
+      near(box.gapStart, box.gapEnd, "space before and after main");
+      near(box.rowStart, box.contentStart, "start of header row and content");
+      near(box.rowEnd, box.contentEnd, "end of header row and content");
+      near(box.noticeStart, box.contentStart, "start of notice and content");
+      near(box.noticeEnd, box.contentEnd, "end of notice and content");
+      await context.close();
+    }
+  } finally {
+    await site.close();
+  }
+});

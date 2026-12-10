@@ -1,5 +1,6 @@
 """Layout fixes: description lists in narrow containers, the unavailable card,
-the welcome target and the sidebar column (oberflaeche 2.6, 3.5, 3.8).
+the welcome target, the sidebar column and the page column (oberflaeche 2.6,
+3.5, 3.8).
 
 The browser half (computed widths at 1440 and 390 px, the design checks
 ``narrow-text`` and ``outline``) lives in ``js/test-browser/design.browser.ts``.
@@ -124,6 +125,35 @@ def test_sidebar_surface_spans_the_whole_page_height() -> None:
     assert "grid-column: 1" in sidebar and "grid-row: 1" in sidebar
     content = "".join(_blocks(wide, ".pk-content"))
     assert "grid-column: 2" in content and "grid-row: 1" in content
+
+
+# --- page column -------------------------------------------------------------------------
+
+
+def test_page_column_is_centred_above_the_width_cap() -> None:
+    """Above the cap the page header row, the notice and main stand in one centred column.
+
+    The header pads its inner row from outside, main pads inside its border box: the
+    row is narrower by the padding of main, so both start and end at the same place.
+    """
+    (inner,) = [b for b in _blocks(SHELL, ".pk-page-header-inner") if "margin-inline" in b]
+    assert "max-width: calc(var(--pk-content-max) - 2 * var(--pk-space-4))" in inner
+    assert "margin-inline: auto" in inner
+    for selector in ("#pk-main", ".pk-notice"):
+        (block,) = [b for b in _blocks(SHELL, selector) if "max-width" in b]
+        for declaration in (
+            "box-sizing: border-box",
+            "max-width: var(--pk-content-max)",
+            "margin-inline: auto",
+        ):
+            assert declaration in block, (selector, declaration)
+    wide = SHELL[SHELL.index("@media (min-width: 1024px)") :]
+    (wide_inner,) = _blocks(wide, ".pk-page-header-inner")
+    assert "max-width: calc(var(--pk-content-max) - 2 * var(--pk-space-8))" in wide_inner
+    # The paddings the calculation relies on.
+    header = "".join(_blocks(wide, ".pk-page-header"))
+    assert "padding: var(--pk-space-5) var(--pk-space-8)" in header
+    assert "padding: var(--pk-space-6) var(--pk-space-8)" in "".join(_blocks(wide, "#pk-main"))
 
 
 # --- composed page "data" -----------------------------------------------------------------

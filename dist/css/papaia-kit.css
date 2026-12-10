@@ -1002,7 +1002,12 @@ div.pk-switcher {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--pk-space-4);
-  max-width: var(--pk-content-max);
+  /* The inner row and the content of main share one column: centred above the width
+   * cap, both edges at the same place as the content of main. The header pads its
+   * inner row from outside, main pads inside its border box, so the row is narrower
+   * by the padding of main. */
+  max-width: calc(var(--pk-content-max) - 2 * var(--pk-space-4));
+  margin-inline: auto;
 }
 
 /* Where the heading would get less than 15rem next to the menu button, it moves
@@ -1078,6 +1083,9 @@ div.pk-switcher {
 }
 
 .pk-notice {
+  box-sizing: border-box;
+  max-width: var(--pk-content-max);
+  margin-inline: auto;
   padding: var(--pk-space-4);
 }
 
@@ -1122,6 +1130,7 @@ div.pk-switcher {
 #pk-main {
   box-sizing: border-box;
   max-width: var(--pk-content-max);
+  margin-inline: auto;
   padding: var(--pk-space-4);
 }
 
@@ -1219,6 +1228,10 @@ div.pk-switcher {
 
   .pk-page-header {
     padding: var(--pk-space-5) var(--pk-space-8);
+  }
+
+  .pk-page-header-inner {
+    max-width: calc(var(--pk-content-max) - 2 * var(--pk-space-8));
   }
 
   .pk-notice {
