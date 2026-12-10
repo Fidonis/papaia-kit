@@ -1,0 +1,1074 @@
+"""Quarantine of rows papaia-audit refuses for good, and the marker row that replaces them."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import sqlite3
+import subprocess
+import sys
+import threading
+from collections.abc import Iterator, Sequence
+from contextlib import closing, contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from papaia_kit.audit import validate_event
+from papaia_kit.audit.outbox import (
+    QUARANTINE_CODE,
+    OutboxStatus,
+    QuarantineEntry,
+    delivery_writer,
+    encode_row,
+    ingest_error_code,
+    quarantine_marker,
+    refusal_action,
+)
+from papaia_kit.audit.transport import IngestError
+from papaia_kit.audit.writer import (
+    AsyncAuditWriter,
+    AuditWriter,
+    FileAuditWriter,
+    QuarantinePolicy,
+)
+from tests.audit_ingest import (
+    GAP,
+    INVALID,
+    UNSUPPORTED,
+    AsyncFakeIngest,
+    FakeIngest,
+    async_sqlite_connect,
+    sqlite_connect,
+)
+from tests.conftest import REPO_ROOT
+from tests.test_audit_writer import TEMPLATE, event, outbox_rows, write
+
+SOURCE = "papaia-flow"
+NOW = datetime(2026, 12, 10, 9, 0, tzinfo=UTC).timestamp()
+
+
+class Clock:
+    """A settable clock for the breaker's hour."""
+
+    def __init__(self) -> None:
+        self.now = NOW
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class Crash(BaseException):
+    """Stands for the process dying at this point: nothing after it runs."""
+
+
+@pytest.fixture
+def clock() -> Clock:
+    return Clock()
+
+
+@pytest.fixture
+def db(tmp_path: Path) -> Path:
+    path = tmp_path / "module.db"
+    AuditWriter(sqlite_connect(path), FakeIngest()).ensure_schema()
+    return path
+
+
+@pytest.fixture
+def ingest() -> FakeIngest:
+    return FakeIngest()
+
+
+def policy(clock: Clock, **limits: Any) -> QuarantinePolicy:
+    return QuarantinePolicy(clock=clock, **limits)
+
+
+def make_writer(db: Path, ingest: Any, clock: Clock, **limits: Any) -> AuditWriter:
+    return AuditWriter(
+        sqlite_connect(db), ingest, source=SOURCE, quarantine=policy(clock, **limits)
+    )
+
+
+def spoil(db: Path, source_seq: int) -> str:
+    """Make the stored row one papaia-audit refuses as invalid (an operation without sub)."""
+    with closing(sqlite3.connect(db)) as conn:
+        (body,) = conn.execute(
+            "SELECT body FROM audit_outbox WHERE source_seq = ?", (source_seq,)
+        ).fetchone()
+        row = json.loads(body)
+        row["sub"] = None
+        spoiled = encode_row(row)
+        conn.execute("UPDATE audit_outbox SET body = ? WHERE source_seq = ?", (spoiled, source_seq))
+        conn.commit()
+    return spoiled
+
+
+def entries(db: Path) -> list[tuple[Any, ...]]:
+    with closing(sqlite3.connect(db)) as conn:
+        return conn.execute(
+            "SELECT source_seq, reason, sha256, line, marker FROM audit_outbox_quarantine"
+            " ORDER BY source_seq"
+        ).fetchall()
+
+
+def drain(writer: AuditWriter, limit: int = 50) -> list[Any]:
+    """Call deliver_once until the outbox is empty or a call fails; return the results."""
+    results = []
+    for _ in range(limit):
+        result = writer.deliver_once()
+        results.append(result)
+        if not result.ok or result.sent == 0:
+            break
+    return results
+
+
+def assert_gapless(ingest: FakeIngest, count: int) -> None:
+    """What ``papaia-ctl audit verify`` checks per source: 1..count stored in order, seq rising."""
+    assert ingest.order == list(range(1, count + 1))
+    seqs = [ingest.stored[n]["seq"] for n in ingest.order]
+    assert seqs == sorted(seqs)
+    assert len(set(seqs)) == count
+
+
+# --- the decision ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "action"),
+    [
+        (422, "audit.invalid_submission", "quarantine"),
+        (422, "audit.unsupported_format", "hold"),
+        (422, "audit.source_seq_gap", "hold"),
+        (422, "audit.something_new", "hold"),
+        (422, None, "hold"),
+        (400, "audit.invalid_submission", "hold"),
+        (401, None, "hold"),
+        (403, "audit.invalid_submission", "hold"),
+        (409, None, "hold"),
+        (413, None, "hold"),
+        (429, None, "hold"),
+        (500, "audit.invalid_submission", "hold"),
+        (502, None, "hold"),
+        (503, None, "hold"),
+        (None, None, "hold"),
+        (None, "audit.invalid_submission", "hold"),
+    ],
+)
+def test_only_a_definite_refusal_of_the_row_quarantines(
+    status: int | None, code: str | None, action: str
+) -> None:
+    assert refusal_action(status, code) == action
+
+
+@pytest.mark.parametrize(
+    ("payload", "code"),
+    [
+        (b'{"error_code": "audit.invalid_submission"}', "audit.invalid_submission"),
+        (b'{"error_code": "audit.unsupported_format", "x": 1}', "audit.unsupported_format"),
+        (b'{"error_code": "PK-INPUT-001"}', None),
+        (b'{"error_code": "audit.Invalid"}', None),
+        (b'{"error_code": "audit.invalid_submission\\n"}', None),
+        (b'{"code": "audit.invalid_submission"}', None),
+        (b'["audit.invalid_submission"]', None),
+        (b'{"error_code": NaN}', None),
+        (b"not json", None),
+        (b"\xff\xfe", None),
+        (b"[" * 5000 + b"]" * 5000, None),
+        (b'{"error_code": "audit.invalid_submission", "pad": "' + b"x" * 70000 + b'"}', None),
+    ],
+)
+def test_reason_code_of_a_refusal(payload: bytes, code: str | None) -> None:
+    assert ingest_error_code(payload) == code
+
+
+# --- the marker ------------------------------------------------------------------
+
+# The core's deliveries (model gateway, papaia-ctl) send this row, field for field and in
+# this order; the kit's marker must stay identical to it.
+CORE_FIELDS = [
+    "format",
+    "time",
+    "source_seq",
+    "correlation_id",
+    "writer",
+    "role",
+    "sub",
+    "identity_kind",
+    "service_account",
+    "azp",
+    "aud",
+    "catalog_id",
+    "operation",
+    "effect",
+    "object_ref",
+    "data_class",
+    "result",
+    "error_code",
+    "detail",
+    "event",
+]
+
+
+def test_marker_is_the_row_the_core_sends() -> None:
+    line = encode_row({**event(), "source_seq": 7}).encode("utf-8")
+    marker = quarantine_marker(
+        "litellm",
+        "litellm/audit-delivery",
+        7,
+        line,
+        QUARANTINE_CODE,
+        time="2026-12-10T09:00:00.120Z",
+    )
+    assert list(marker) == CORE_FIELDS
+    assert marker == {
+        "format": "papaia.audit/1",
+        "time": "2026-12-10T09:00:00.120Z",
+        "source_seq": 7,
+        "correlation_id": TEMPLATE["correlation_id"],
+        "writer": "litellm/audit-delivery",
+        "role": "server",
+        "sub": "litellm",
+        "identity_kind": "service",
+        "service_account": "litellm",
+        "azp": "litellm",
+        "aud": None,
+        "catalog_id": "litellm.audit_outbox",
+        "operation": "audit_outbox.quarantine",
+        "effect": "write",
+        "object_ref": {"type": "audit_row", "id": "7"},
+        "data_class": None,
+        "result": "error",
+        "error_code": "audit.invalid_submission",
+        "detail": {
+            "statement_hash": "sha256:" + hashlib.sha256(line).hexdigest(),
+            "bytes": len(line),
+        },
+        "event": "operation",
+    }
+    validate_event(marker, stage="submission")
+
+
+def test_marker_equals_the_shared_vector() -> None:
+    vectors = json.loads((REPO_ROOT / "testing/vectors/audit.v1.json").read_text("utf-8"))
+    (vector,) = [v for v in vectors["valid"] if v["name"] == "outbox_quarantine_marker"]
+    refused = {
+        "format": "papaia.audit/1",
+        "time": "2026-11-21T11:05:00.000Z",
+        "source_seq": 4711,
+        "correlation_id": "0193a7c1-2b3d-7e4f-9a1b-2c3d4e5f6b06",
+        "writer": "papaia-flow/flow-worker",
+        "result": "allowed",
+        "event": "operation",
+    }
+    marker = quarantine_marker(
+        "papaia-flow",
+        delivery_writer("papaia-flow"),
+        4711,
+        encode_row(refused).encode("utf-8"),
+        "audit.invalid_submission",
+        time=vector["row"]["time"],
+    )
+    assert marker == vector["row"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        b'{"correlation_id": "AKIAABCDEFGHIJKLMNOP"}',
+        b'{"correlation_id": "' + b"a" * 65 + b'"}',
+        b'{"correlation_id": "has space"}',
+        b'{"correlation_id": 7}',
+        b"[1, 2]",
+        b"not json at all",
+        b"\xff\xfe\x00",
+        b"",
+    ],
+)
+def test_marker_replaces_an_unusable_correlation_id(line: bytes) -> None:
+    marker = quarantine_marker(SOURCE, delivery_writer(SOURCE), 3, line, QUARANTINE_CODE)
+    validate_event(marker, stage="submission")
+    assert marker["correlation_id"].count("-") == 4  # a new UUIDv7
+    assert marker["detail"] == {
+        "statement_hash": "sha256:" + hashlib.sha256(line).hexdigest(),
+        "bytes": len(line),
+    }
+
+
+def test_marker_never_carries_the_refused_content() -> None:
+    line = encode_row({**event(), "source_seq": 3, "sub": "secret-person-42"}).encode("utf-8")
+    text = json.dumps(quarantine_marker(SOURCE, delivery_writer(SOURCE), 3, line, QUARANTINE_CODE))
+    assert "secret-person-42" not in text
+    assert TEMPLATE["azp"] not in text
+
+
+@pytest.mark.parametrize(
+    ("source", "writer", "seq", "line", "code"),
+    [
+        ("Papaia", "papaia/audit-delivery", 1, b"{}", QUARANTINE_CODE),
+        ("", "x/audit-delivery", 1, b"{}", QUARANTINE_CODE),
+        ("a" * 64, "a/audit-delivery", 1, b"{}", QUARANTINE_CODE),
+        (SOURCE, "papaia-flow/audit-delivery", 0, b"{}", QUARANTINE_CODE),
+        (SOURCE, "papaia-flow/audit-delivery", True, b"{}", QUARANTINE_CODE),
+        (SOURCE, "papaia-flow/audit-delivery", 1, "{}", QUARANTINE_CODE),
+        (SOURCE, "papaia-flow/audit-delivery", 1, b"{}", "invalid submission"),
+        (SOURCE, "Not A Writer", 1, b"{}", QUARANTINE_CODE),
+    ],
+)
+def test_marker_refuses_what_the_row_cannot_carry(
+    source: str, writer: str, seq: Any, line: Any, code: str
+) -> None:
+    with pytest.raises(ValueError):
+        quarantine_marker(source, writer, seq, line, code)
+
+
+def test_delivery_writer_names_the_component() -> None:
+    assert delivery_writer("mcp-paperless") == "mcp-paperless/audit-delivery"
+    with pytest.raises(ValueError):
+        delivery_writer("mcp_paperless")
+
+
+# --- delivery past a refused row ---------------------------------------------------
+
+
+def test_refused_row_is_quarantined_and_later_rows_are_delivered(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 5)
+    spoiled = spoil(db, 3)
+
+    first = writer.deliver_once()
+    assert first.ok and first.acknowledged == 2  # rows 1 and 2; papaia-audit stops at 3
+    second = writer.deliver_once()
+    assert second.ok
+    assert (second.sent, second.acknowledged, second.quarantined) == (1, 1, 1)
+    third = writer.deliver_once()
+    assert third.ok and third.acknowledged == 2
+    assert outbox_rows(db) == []
+
+    assert_gapless(ingest, 5)
+    stored = ingest.stored[3]
+    assert stored["operation"] == "audit_outbox.quarantine"
+    assert stored["error_code"] == "audit.invalid_submission"
+    assert stored["catalog_id"] == "papaia-flow.audit_outbox"
+    assert stored["writer"] == "papaia-flow/audit-delivery"
+    digest = hashlib.sha256(spoiled.encode("utf-8")).hexdigest()
+    assert stored["detail"] == {"statement_hash": f"sha256:{digest}", "bytes": len(spoiled)}
+    ((seq, reason, sha, line, marker),) = entries(db)
+    assert (seq, reason, sha, line) == (3, "audit.invalid_submission", digest, spoiled)
+    assert {k: v for k, v in stored.items() if k != "seq"} == json.loads(marker)
+    # The batch refused at its first row, the marker alone, then the rows after it.
+    assert ingest.calls == [[1, 2, 3, 4, 5], [3, 4, 5], [3], [4, 5]]
+
+
+def test_refused_first_row_of_a_fresh_outbox(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 2)
+    spoil(db, 1)
+    results = drain(writer)
+    assert all(r.ok for r in results)
+    assert sum(r.quarantined for r in results) == 1
+    assert_gapless(ingest, 2)
+    status = writer.status()
+    assert (status.depth, status.quarantined, status.quarantine_waiting) == (0, 1, 0)
+
+
+def test_unsupported_format_holds_and_quarantines_nothing(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 3)
+    ingest.refuse[1] = UNSUPPORTED
+    for _ in range(3):
+        result = writer.deliver_once()
+        assert result.error == "rejected"
+        assert result.quarantined == 0
+    assert entries(db) == []
+    assert outbox_rows(db) == [1, 2, 3]
+    assert ingest.calls == [[1, 2, 3]] * 3
+    del ingest.refuse[1]  # papaia-audit updated: the same row goes through
+    assert writer.deliver_once().acknowledged == 3
+    assert_gapless(ingest, 3)
+    assert ingest.stored[1]["operation"] == TEMPLATE["operation"]
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [GAP, (422, None), (401, None), (403, "audit.invalid_submission"), (500, None), (503, None)],
+)
+def test_other_refusals_hold(
+    db: Path, ingest: FakeIngest, clock: Clock, refusal: tuple[int, str | None]
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 2)
+    ingest.refuse[1] = refusal
+    result = writer.deliver_once()
+    assert result.error == "rejected"
+    assert result.quarantined == 0
+    assert entries(db) == []
+    assert outbox_rows(db) == [1, 2]
+    assert ingest.stored == {}
+
+
+@pytest.mark.parametrize("reason", ["unreachable", "tls", "bad_response"])
+def test_transport_failures_hold(db: Path, clock: Clock, reason: str) -> None:
+    class Failing:
+        def send(self, body: bytes) -> bytes:
+            raise IngestError(reason)  # type: ignore[arg-type]
+
+    writer = make_writer(db, Failing(), clock)
+    write(writer, db, 1)
+    assert writer.deliver_once().error == reason
+    assert entries(db) == []
+    assert outbox_rows(db) == [1]
+
+
+def test_without_a_source_a_refused_row_holds(db: Path, ingest: FakeIngest) -> None:
+    writer = AuditWriter(sqlite_connect(db), ingest)
+    write(writer, db, 2)
+    spoil(db, 1)
+    for _ in range(2):
+        assert writer.deliver_once().error == "rejected"
+    assert entries(db) == []
+    assert outbox_rows(db) == [1, 2]
+
+
+def test_marker_refused_as_well_takes_the_entry_back(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 2)
+    spoil(db, 1)
+    ingest.refuse_markers = INVALID
+    result = writer.deliver_once()
+    assert result.error == "rejected"
+    assert result.quarantined == 0
+    assert entries(db) == []
+    assert outbox_rows(db) == [1, 2]
+    assert ingest.stored == {}
+
+
+def test_marker_lost_on_the_way_is_sent_in_place_of_the_row(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 3)
+    spoil(db, 1)
+    ingest.refuse_markers = (503, None)
+    result = writer.deliver_once()
+    assert result.error == "rejected"
+    ((_, _, _, _, marker),) = entries(db)
+    assert writer.status().quarantine_waiting == 1
+    ingest.refuse_markers = None
+    clock.now += 600
+    assert writer.deliver_once().acknowledged == 3  # marker first, then 2 and 3
+    assert_gapless(ingest, 3)
+    # The marker that was kept, not a new one.
+    assert {k: v for k, v in ingest.stored[1].items() if k != "seq"} == json.loads(marker)
+    assert len(entries(db)) == 1
+
+
+def test_marker_refused_later_holds(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 2)
+    spoil(db, 1)
+    ingest.refuse_markers = (503, None)
+    writer.deliver_once()
+    ingest.refuse_markers = INVALID
+    result = writer.deliver_once()
+    assert result.error == "marker_refused"
+    assert len(entries(db)) == 1  # kept: the operator sees it
+    assert outbox_rows(db) == [1, 2]
+
+
+# --- breaker and cap ---------------------------------------------------------------
+
+
+def test_breaker_caps_quarantines_per_hour(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock, max_per_hour=2)
+    write(writer, db, 4)
+    for seq in (1, 2, 3):
+        spoil(db, seq)
+    results = drain(writer)
+    assert sum(r.quarantined for r in results) == 2
+    assert results[-1].error == "quarantine_limit"
+    assert outbox_rows(db) == [3, 4]
+    assert ingest.order == [1, 2]
+    clock.now += 3600  # entries exactly an hour old still count
+    assert writer.deliver_once().error == "quarantine_limit"
+    clock.now += 1
+    results = drain(writer)
+    assert all(r.ok for r in results)
+    assert_gapless(ingest, 4)
+    assert len(entries(db)) == 3
+
+
+def test_breaker_survives_a_restart(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    write(make_writer(db, ingest, clock), db, 3)
+    for seq in (1, 2):
+        spoil(db, seq)
+    drain(make_writer(db, ingest, clock, max_per_hour=1))
+    restarted = make_writer(db, ingest, clock, max_per_hour=1)
+    assert restarted.deliver_once().error == "quarantine_limit"
+    assert outbox_rows(db) == [2, 3]
+
+
+def test_entry_dated_ahead_counts_only_within_the_skew(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock, max_per_hour=1)
+    write(writer, db, 3)
+    spoil(db, 1)
+    spoil(db, 2)
+    assert writer.deliver_once().quarantined == 1
+    with closing(sqlite3.connect(db)) as conn:  # as if made by a clock 6 minutes ahead
+        conn.execute(
+            "UPDATE audit_outbox_quarantine SET quarantined_at = '2026-12-10T09:06:00.000Z'"
+        )
+        conn.commit()
+    assert writer.deliver_once().quarantined == 1
+    with closing(sqlite3.connect(db)) as conn:  # 4 minutes ahead: within the skew
+        conn.execute(
+            "UPDATE audit_outbox_quarantine SET quarantined_at = '2026-12-10T09:04:00.000Z'"
+        )
+        conn.commit()
+    write(writer, db, 1)
+    spoil(db, 4)
+    assert writer.deliver_once().acknowledged == 1
+    assert writer.deliver_once().error == "quarantine_limit"
+
+
+def test_entries_taken_back_do_not_count(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock, max_per_hour=1)
+    write(writer, db, 1)
+    spoil(db, 1)
+    ingest.refuse_markers = INVALID
+    for _ in range(3):
+        assert writer.deliver_once().error == "rejected"
+    assert entries(db) == []
+    ingest.refuse_markers = None
+    assert writer.deliver_once().quarantined == 1
+
+
+@pytest.mark.parametrize("state", [True, "raises"])
+def test_upgrade_underway_holds(
+    db: Path, ingest: FakeIngest, clock: Clock, state: bool | str
+) -> None:
+    def underway() -> bool:
+        if state == "raises":
+            raise OSError("lock file unreadable")
+        return bool(state)
+
+    writer = make_writer(db, ingest, clock, upgrade_underway=underway, max_per_hour=0)
+    write(writer, db, 2)
+    spoil(db, 1)
+    assert writer.deliver_once().error == "upgrade_underway"  # before the breaker
+    assert entries(db) == []
+    assert outbox_rows(db) == [1, 2]
+
+
+def test_finished_upgrade_lets_the_quarantine_go_on(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    underway = [True]
+    writer = make_writer(db, ingest, clock, upgrade_underway=lambda: underway[0])
+    write(writer, db, 2)
+    spoil(db, 1)
+    assert writer.deliver_once().error == "upgrade_underway"
+    underway[0] = False
+    assert all(r.ok for r in drain(writer))
+    assert_gapless(ingest, 2)
+
+
+def test_cap_holds_at_the_refused_row_and_delivers_up_to_it(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    probe = make_writer(db, ingest, clock)
+    write(probe, db, 5)
+    line = spoil(db, 2).encode()
+    spoil(db, 4)
+    marker = encode_row(
+        quarantine_marker(SOURCE, delivery_writer(SOURCE), 2, line, QUARANTINE_CODE)
+    )
+    one_entry = len(line) + len(marker.encode())
+    writer = make_writer(db, ingest, clock, max_bytes=one_entry + one_entry // 2)
+    results = drain(writer)
+    assert results[-1].error == "quarantine_full"
+    assert ingest.order == [1, 2, 3]
+    assert outbox_rows(db) == [4, 5]
+    archived: list[QuarantineEntry] = []
+    assert writer.archive_quarantine(archived.extend) == 1
+    assert [e.source_seq for e in archived] == [2]
+    assert all(r.ok for r in drain(writer))
+    assert_gapless(ingest, 5)
+
+
+def test_zero_turns_quarantining_off(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock, max_per_hour=0)
+    write(writer, db, 1)
+    spoil(db, 1)
+    assert writer.deliver_once().error == "quarantine_limit"
+    assert entries(db) == []
+
+
+@pytest.mark.parametrize("source", ["Not-A-Source", "", "a" * 64, "mcp_paperless"])
+def test_source_name_is_checked(db: Path, ingest: FakeIngest, source: str) -> None:
+    with pytest.raises(ValueError):
+        AuditWriter(sqlite_connect(db), ingest, source=source)
+
+
+@pytest.mark.parametrize("limits", [{"max_per_hour": -1}, {"max_bytes": True}, {"max_bytes": 1.5}])
+def test_quarantine_limits_are_checked(limits: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        QuarantinePolicy(**limits)
+
+
+def test_default_limits_are_the_cores() -> None:
+    assert QuarantinePolicy().max_per_hour == 3
+    assert QuarantinePolicy().max_bytes == 64 * 1024 * 1024
+
+
+# --- crash safety ------------------------------------------------------------------
+
+
+class CrashOnMarker:
+    """Delivers through ``ingest`` and dies when the marker is sent: before (``before``) or
+    after papaia-audit stored it (``after``)."""
+
+    def __init__(self, ingest: FakeIngest, when: str) -> None:
+        self.ingest, self.when = ingest, when
+
+    def send(self, body: bytes) -> bytes:
+        if b"audit_outbox.quarantine" in body:
+            if self.when == "before":
+                raise Crash
+            self.ingest.send(body)
+            raise Crash
+        return self.ingest.send(body)
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+def test_crash_while_the_marker_is_sent(
+    db: Path, ingest: FakeIngest, clock: Clock, when: str
+) -> None:
+    write(make_writer(db, ingest, clock), db, 3)
+    spoil(db, 2)
+    crashing = make_writer(db, CrashOnMarker(ingest, when), clock)
+    with pytest.raises(Crash):
+        drain(crashing)
+    assert outbox_rows(db) == [2, 3]
+    assert len(entries(db)) == 1  # the entry was committed before the marker left
+
+    restarted = make_writer(db, ingest, clock)
+    assert all(r.ok for r in drain(restarted))
+    assert_gapless(ingest, 3)
+    assert len(entries(db)) == 1
+    assert ingest.stored[2]["operation"] == "audit_outbox.quarantine"
+
+
+class CrashingCommit(sqlite3.Connection):
+    """A connection that dies at its first commit after the quarantine insert."""
+
+    inserted = False
+
+    def commit(self) -> None:
+        if self.inserted:
+            raise Crash
+        super().commit()
+
+    def watch(self, sql: str) -> None:
+        self.inserted = self.inserted or sql.startswith("INSERT INTO audit_outbox_quarantine")
+
+
+def test_crash_before_the_entry_is_committed(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    write(make_writer(db, ingest, clock), db, 2)
+    spoil(db, 1)
+
+    @contextmanager
+    def connect() -> Iterator[CrashingCommit]:
+        with closing(sqlite3.connect(db, factory=CrashingCommit)) as conn:
+            conn.set_trace_callback(conn.watch)
+            yield conn
+
+    with pytest.raises(Crash):
+        AuditWriter(connect, ingest, source=SOURCE, quarantine=policy(clock)).deliver_once()
+    assert entries(db) == []  # rolled back with the process
+    restarted = make_writer(db, ingest, clock)
+    assert all(r.ok for r in drain(restarted))
+    assert_gapless(ingest, 2)
+    assert len(entries(db)) == 1
+
+
+_CHILD = """
+import os, sys
+from papaia_kit.audit.transport import IngestError
+from papaia_kit.audit.writer import FileAuditWriter
+
+class DiesOnMarker:
+    def send(self, body):
+        if b"audit_outbox.quarantine" in body:
+            os._exit(0)  # killed after the entry was committed, before the marker left
+        raise IngestError("rejected", "status 422 audit.invalid_submission",
+                          status=422, code="audit.invalid_submission")
+
+FileAuditWriter(sys.argv[1], DiesOnMarker(), source="mcp-paperless").deliver_once()
+raise SystemExit("the marker was never sent")
+"""
+
+
+def test_killed_process_resumes_with_the_marker(tmp_path: Path, ingest: FakeIngest) -> None:
+    path = tmp_path / "audit" / "outbox.sqlite3"
+    writer = FileAuditWriter(path, ingest, source="mcp-paperless")
+    writer.record(event())
+    writer.record(event())
+    spoil(path, 1)
+    subprocess.run([sys.executable, "-c", _CHILD, str(path)], check=True)
+    assert len(entries(path)) == 1
+    assert outbox_rows(path) == [1, 2]
+
+    restarted = FileAuditWriter(path, ingest, source="mcp-paperless")
+    assert restarted.deliver_once().acknowledged == 2
+    assert_gapless(ingest, 2)
+    assert ingest.stored[1]["writer"] == "mcp-paperless/audit-delivery"
+    assert restarted.status() == OutboxStatus(0, None, 1, 0)
+
+
+def test_a_second_run_sends_the_entry_of_the_first(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    write(make_writer(db, ingest, clock), db, 2)
+    spoil(db, 1)
+    first = make_writer(db, ingest, clock)
+
+    class Interleaved:
+        """While the second run's batch is on its way, the first run quarantines the row
+        and loses its marker; then papaia-audit refuses the second run's batch."""
+
+        def send(self, body: bytes) -> bytes:
+            if b"audit_outbox.quarantine" not in body and not entries(db):
+                ingest.refuse_markers = (503, None)
+                first.deliver_once()
+                ingest.refuse_markers = None
+            return ingest.send(body)
+
+    second = make_writer(db, Interleaved(), clock)
+    results = drain(second)
+    assert all(r.ok for r in results)
+    assert results[0].quarantined == 1
+    ((_, _, _, _, marker),) = entries(db)
+    assert {k: v for k, v in ingest.stored[1].items() if k != "seq"} == json.loads(marker)
+    assert_gapless(ingest, 2)
+
+
+def test_take_back_removes_only_the_exact_entry(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    write(make_writer(db, ingest, clock), db, 1)
+    spoil(db, 1)
+
+    class ChangesTheEntry:
+        """Another hand replaces the entry while the marker is refused."""
+
+        def send(self, body: bytes) -> bytes:
+            if b"audit_outbox.quarantine" in body:
+                with sqlite3.connect(db) as conn:
+                    conn.execute("UPDATE audit_outbox_quarantine SET marker = marker || ' '")
+                raise IngestError("rejected", status=422, code="audit.invalid_submission")
+            return ingest.send(body)
+
+    writer = make_writer(db, ChangesTheEntry(), clock)
+    assert writer.deliver_once().error == "rejected"
+    assert len(entries(db)) == 1  # not the entry this run made: it stays
+
+
+def test_entry_for_a_row_that_changed_is_not_made(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    write(make_writer(db, ingest, clock), db, 2)
+    spoil(db, 1)
+
+    class Delivered:
+        """A second delivery takes the row away between the refusal and the entry."""
+
+        def send(self, body: bytes) -> bytes:
+            with sqlite3.connect(db) as conn:
+                conn.execute("DELETE FROM audit_outbox WHERE source_seq = 1")
+            raise IngestError("rejected", status=422, code="audit.invalid_submission")
+
+    result = make_writer(db, Delivered(), clock).deliver_once()
+    assert (result.ok, result.sent, result.quarantined) == (True, 0, 0)
+    assert entries(db) == []
+
+
+# --- concurrency ------------------------------------------------------------------
+
+
+class LockedIngest:
+    def __init__(self, ingest: FakeIngest) -> None:
+        self.ingest = ingest
+        self.lock = threading.Lock()
+
+    def send(self, body: bytes) -> bytes:
+        with self.lock:
+            return self.ingest.send(body)
+
+
+def test_two_loops_and_a_writer_stay_gapless(tmp_path: Path, ingest: FakeIngest) -> None:
+    db = tmp_path / "busy.db"
+    shared = LockedIngest(ingest)
+
+    @contextmanager
+    def connect() -> Iterator[sqlite3.Connection]:
+        with closing(sqlite3.connect(db, timeout=30)) as conn:
+            yield conn
+
+    def writer() -> AuditWriter:
+        return AuditWriter(
+            connect,
+            shared,
+            source=SOURCE,
+            batch_size=7,
+            quarantine=QuarantinePolicy(max_per_hour=10),
+        )
+
+    writer().ensure_schema()
+    refused = {5, 6, 23, 40}
+    total = 60
+    written = threading.Event()
+    errors: list[BaseException] = []
+
+    def produce() -> None:
+        source = writer()
+        try:
+            with closing(sqlite3.connect(db, timeout=30)) as conn:
+                for n in range(1, total + 1):
+                    source.write(conn, event())
+                    if n in refused:
+                        # Refused at ingest, though written: spoiled in the same transaction.
+                        (body,) = conn.execute(
+                            "SELECT body FROM audit_outbox WHERE source_seq = ?", (n,)
+                        ).fetchone()
+                        row = {**json.loads(body), "sub": None}
+                        conn.execute(
+                            "UPDATE audit_outbox SET body = ? WHERE source_seq = ?",
+                            (encode_row(row), n),
+                        )
+                    conn.commit()
+        except BaseException as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+        finally:
+            written.set()
+
+    def deliver() -> None:
+        loop = writer()
+        try:
+            while not (written.is_set() and len(ingest.stored) >= total) and not errors:
+                try:
+                    loop.deliver_once()
+                except sqlite3.OperationalError:
+                    continue  # database locked by the other loop or the writer
+        except BaseException as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+
+    threads = [threading.Thread(target=deliver) for _ in range(2)]
+    threads.append(threading.Thread(target=produce))
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    assert not errors
+    assert not any(t.is_alive() for t in threads)
+    assert_gapless(ingest, total)
+    assert [e[0] for e in entries(db)] == sorted(refused)
+    for n in refused:
+        assert ingest.stored[n]["operation"] == "audit_outbox.quarantine"
+    assert outbox_rows(db) == []
+
+
+# --- status and archive -------------------------------------------------------------
+
+
+def test_status_reports_age_and_quarantine(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock)
+    status = writer.status()
+    assert status == OutboxStatus(0, None, 0, 0)
+    assert status.age_seconds() is None
+    with closing(sqlite3.connect(db)) as conn:
+        writer.write(conn, event(time="2026-12-10T08:58:00.500Z"))
+        writer.write(conn, event(time="2026-12-10T08:59:00.000Z"))
+        conn.commit()
+    spoil(db, 1)
+    ingest.refuse_markers = (503, None)
+    writer.deliver_once()
+    status = writer.status()
+    assert (status.depth, status.quarantined, status.quarantine_waiting) == (2, 1, 1)
+    assert status.age_seconds(datetime.fromtimestamp(NOW, UTC)) == 119
+    assert status.age_seconds(datetime(2026, 12, 10, 8, 0, tzinfo=UTC)) == 0
+    assert OutboxStatus(1, "not a time").age_seconds() is None
+
+
+def test_status_of_an_outbox_from_before_the_quarantine(tmp_path: Path, ingest: Any) -> None:
+    db = tmp_path / "old.db"
+    with closing(sqlite3.connect(db)) as conn:
+        for statement in (
+            "CREATE TABLE audit_outbox_state (id INTEGER PRIMARY KEY, last_source_seq INTEGER)",
+            "INSERT INTO audit_outbox_state VALUES (1, 0)",
+            "CREATE TABLE audit_outbox (source_seq INTEGER PRIMARY KEY, created_at TEXT,"
+            " body TEXT)",
+        ):
+            conn.execute(statement)
+        conn.commit()
+    writer = AuditWriter(sqlite_connect(db), ingest)
+    write(writer, db, 1)
+    assert writer.status() == OutboxStatus(1, TEMPLATE["time"], 0, 0)
+    assert writer.deliver_once().ok  # a writer without source needs no quarantine table
+
+
+def test_archive_moves_only_entries_whose_marker_was_taken(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 3)
+    spoil(db, 1)
+    spoil(db, 3)
+    assert writer.deliver_once().quarantined == 1
+    assert writer.deliver_once().acknowledged == 1
+    ingest.refuse_markers = (503, None)
+    assert writer.deliver_once().error == "rejected"  # row 3: entry made, marker not taken
+    assert [(e.source_seq, e.delivered) for e in writer.quarantine_entries()] == [
+        (1, True),
+        (3, False),
+    ]
+
+    def refuse(found: Sequence[QuarantineEntry]) -> None:
+        raise OSError("disk full")
+
+    with pytest.raises(OSError):
+        writer.archive_quarantine(refuse)
+    assert len(entries(db)) == 2
+
+    archived: list[QuarantineEntry] = []
+    assert writer.archive_quarantine(archived.extend) == 1
+    (entry,) = archived
+    assert entry.source_seq == 1
+    assert hashlib.sha256(entry.line.encode()).hexdigest() == entry.sha256
+    assert json.loads(entry.marker)["detail"]["statement_hash"] == f"sha256:{entry.sha256}"
+    assert [e[0] for e in entries(db)] == [3]
+    assert writer.status().quarantined == 1
+
+
+def test_quarantine_is_logged_without_content(
+    db: Path, ingest: FakeIngest, clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 1)
+    spoiled = spoil(db, 1)
+    with caplog.at_level(logging.DEBUG, logger="papaia_kit.audit"):
+        drain(writer)
+    assert "quarantined: source_seq 1 (audit.invalid_submission)" in caplog.text
+    assert TEMPLATE["correlation_id"] not in caplog.text
+    assert TEMPLATE["azp"] not in caplog.text
+    assert hashlib.sha256(spoiled.encode()).hexdigest() not in caplog.text
+
+
+# --- async writer and file writer -----------------------------------------------------
+
+
+def test_async_writer_quarantines_and_takes_back(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = AsyncAuditWriter(
+        async_sqlite_connect(db), AsyncFakeIngest(ingest), source=SOURCE, quarantine=policy(clock)
+    )
+    write(make_writer(db, ingest, clock), db, 3)
+    spoil(db, 2)
+
+    async def scenario() -> None:
+        assert (await writer.deliver_once()).acknowledged == 1
+        ingest.refuse_markers = INVALID
+        assert (await writer.deliver_once()).error == "rejected"
+        assert entries(db) == []
+        ingest.refuse_markers = (503, None)
+        assert (await writer.deliver_once()).error == "rejected"
+        ingest.refuse_markers = INVALID
+        assert (await writer.deliver_once()).error == "marker_refused"
+        ingest.refuse_markers = None
+        assert (await writer.deliver_once()).acknowledged == 2
+        status = await writer.status()
+        assert (status.depth, status.quarantined, status.quarantine_waiting) == (0, 1, 0)
+        assert [e.source_seq for e in await writer.quarantine_entries()] == [2]
+        archived: list[QuarantineEntry] = []
+        assert await writer.archive_quarantine(archived.extend) == 1
+        assert (await writer.status()).quarantined == 0
+
+    asyncio.run(scenario())
+    assert_gapless(ingest, 3)
+
+
+def test_async_writer_quarantines_once(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = AsyncAuditWriter(
+        async_sqlite_connect(db),
+        AsyncFakeIngest(ingest),
+        source=SOURCE,
+        quarantine=policy(clock, max_per_hour=1),
+    )
+    write(make_writer(db, ingest, clock), db, 3)
+    spoil(db, 1)
+    spoil(db, 2)
+
+    async def scenario() -> list[Any]:
+        return [await writer.deliver_once() for _ in range(3)]
+
+    first, second, third = asyncio.run(scenario())
+    assert first.quarantined == 1
+    assert second.error == third.error == "quarantine_limit"
+    assert outbox_rows(db) == [2, 3]
+
+
+def test_run_loop_goes_on_right_after_a_quarantine(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = AuditWriter(
+        sqlite_connect(db), ingest, source=SOURCE, quarantine=policy(clock), idle_interval=30.0
+    )
+    write(writer, db, 3)
+    spoil(db, 1)
+    stop = threading.Event()
+    worker = threading.Thread(target=writer.run, args=(stop,))
+    worker.start()
+    try:
+        for _ in range(500):
+            if not outbox_rows(db):
+                break
+            stop.wait(0.01)
+    finally:
+        stop.set()
+        worker.join(timeout=5)
+    assert_gapless(ingest, 3)  # no idle wait between the marker and the next batch
+
+
+# --- what the marker meets at ingest -------------------------------------------------
+
+
+def test_ingest_runs_the_real_checks_on_the_marker(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 1)
+    spoil(db, 1)
+    drain(writer)
+    (marker_body,) = [b for b in ingest.bodies if b"audit_outbox.quarantine" in b]
+    (line,) = marker_body.decode().splitlines()
+    validate_event(json.loads(line), stage="submission")
+    assert len(line.encode()) <= 16 * 1024
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["papaia-flow", "papaia-studio", "papaia-data", "papaia-assist", "mcp-paperless", "x" * 63],
+)
+def test_marker_of_every_source_name_passes(source: str) -> None:
+    marker = quarantine_marker(source, delivery_writer(source), 9, b"{}", QUARANTINE_CODE)
+    validate_event(marker, stage="submission")

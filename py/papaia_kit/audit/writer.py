@@ -9,6 +9,12 @@ retried with exponential backoff; repeated rows are dropped by ``papaia-audit``
 through ``source_seq``. The source keeps working while ``papaia-audit`` is
 unreachable; the outbox grows (:meth:`AuditWriter.status`).
 
+A writer that knows its ``source`` name quarantines a row ``papaia-audit``
+refuses for good (``422 audit.invalid_submission``): the row goes to the table
+``audit_outbox_quarantine`` next to the outbox and a marker row takes its
+``source_seq``, so the rows after it are delivered and the chain stays gapless.
+Every other refusal holds the outbox as before.
+
 :class:`AsyncAuditWriter` is the same for asyncio applications (for example
 FastAPI) with an async database driver. The rules are in ``contract/audit.md``.
 """
@@ -16,12 +22,14 @@ FastAPI) with an async database driver. The rules are in ``contract/audit.md``.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import random
 import sqlite3
 import stat
 import threading
+import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import (
     AbstractAsyncContextManager,
@@ -31,21 +39,30 @@ from contextlib import (
     suppress,
 )
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from papaia_kit.audit.outbox import (
     MAX_BATCH,
+    QUARANTINE_CODE,
+    QUARANTINE_STATUS,
     AckError,
     Dialect,
     OutboxError,
     OutboxStatements,
     OutboxStatus,
+    QuarantineEntry,
     check_row,
+    delivery_writer,
     encode_batch,
+    encode_row,
+    event_time,
     outbox_ddl,
     parse_ack,
     prepare_row,
+    quarantine_marker,
+    refusal_action,
 )
 from papaia_kit.audit.transport import AsyncIngestTransport, IngestError, IngestTransport
 
@@ -57,6 +74,8 @@ __all__ = [
     "Connection",
     "DeliveryResult",
     "FileAuditWriter",
+    "QuarantinePolicy",
+    "QuarantineStore",
 ]
 
 _log = logging.getLogger(__name__)
@@ -66,6 +85,26 @@ _log = logging.getLogger(__name__)
 # writer calls conn.cursor() and conn.commit() and the PEP 249 methods
 # execute, fetchone, fetchall and close on what conn.cursor() returns.
 Connection = Any
+
+
+# Receives the quarantine entries an archive run removes; it must have stored them
+# durably when it returns, and raise if it could not (nothing is removed then).
+QuarantineStore = Callable[[Sequence[QuarantineEntry]], None]
+
+_WINDOW = timedelta(hours=1)
+# An entry counts for the breaker only up to this far ahead of now (a clock set back, an
+# entry made by hand), as in the core.
+_SKEW = timedelta(minutes=5)
+# select_marked: source_seq, body or marker, whether it is a marker.
+_MARKER_COLUMN = 2
+
+
+class _UnacknowledgedError(Exception):
+    """The answer acknowledged no row; ``reason`` is ``bad_ack`` or ``not_acknowledged``."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 class AsyncConnection(Protocol):
@@ -81,12 +120,16 @@ class DeliveryResult:
 
     ``error`` is ``None`` or one of ``unreachable``, ``tls``, ``rejected``,
     ``bad_response`` (transport), ``bad_ack``, ``not_acknowledged`` (response),
-    ``corrupt_row`` and ``outbox_unavailable`` (outbox).
+    ``corrupt_row`` and ``outbox_unavailable`` (outbox), ``marker_refused``,
+    ``upgrade_underway``, ``quarantine_limit`` and ``quarantine_full``
+    (quarantine). ``quarantined`` counts the rows replaced by their marker in
+    this call.
     """
 
     sent: int
     acknowledged: int
     error: str | None = None
+    quarantined: int = 0
 
     @property
     def ok(self) -> bool:
@@ -122,6 +165,9 @@ class _Core:
         batch_size: int,
         backoff: Backoff | None,
         idle_interval: float,
+        *,
+        source: str | None,
+        quarantine: QuarantinePolicy | None,
     ) -> None:
         if isinstance(batch_size, bool) or not 1 <= batch_size <= MAX_BATCH:
             raise ValueError(f"batch_size must be 1 to {MAX_BATCH}")
@@ -132,21 +178,97 @@ class _Core:
         self.batch_size = batch_size
         self.backoff = backoff or Backoff()
         self.idle_interval = idle_interval
+        if source is not None:
+            delivery_writer(source)  # refuses a name papaia-audit does not take
+        self.source = source
+        self.quarantine = quarantine or QuarantinePolicy()
 
-    def batch(self, rows: Sequence[Any]) -> tuple[list[int], bytes]:
+    @property
+    def select(self) -> str:
+        return self.sql.select_marked if self.source else self.sql.select_batch
+
+    def batch(self, rows: Sequence[Any]) -> tuple[list[int], bytes, bool]:
+        """Source_seqs and body of a batch, and whether its first row is a marker."""
         seqs: list[int] = []
         bodies: list[str] = []
-        for source_seq, body in rows:
+        for row in rows:
+            source_seq, body = row[0], row[1]
             check_row(source_seq, body)
             seqs.append(source_seq)
             bodies.append(body)
-        return seqs, encode_batch(bodies)
+        first_is_marker = len(rows[0]) > _MARKER_COLUMN and bool(rows[0][_MARKER_COLUMN])
+        return seqs, encode_batch(bodies), first_is_marker
+
+    @staticmethod
+    def acknowledged(reply: bytes, sent: Sequence[int]) -> dict[int, int]:
+        """The acknowledged rows; raises :class:`_UnacknowledgedError` for none."""
+        try:
+            acknowledged = parse_ack(reply, sent)
+        except AckError:
+            raise _UnacknowledgedError("bad_ack") from None
+        if not acknowledged:
+            raise _UnacknowledgedError("not_acknowledged")
+        return acknowledged
+
+    def refused(self, sent: int, error: IngestError, first_is_marker: bool) -> DeliveryResult:
+        """The result of a refusal that quarantines nothing."""
+        if self.on_refusal(error, first_is_marker) == "marker_refused":
+            return self.failed(sent, "marker_refused", _held(error))
+        return self.failed(sent, error.reason, _kept(error))
+
+    def on_refusal(
+        self, error: IngestError, first_is_marker: bool
+    ) -> Literal["quarantine", "marker_refused", "hold"]:
+        """The step after papaia-audit did not take the first row of the batch."""
+        if not self.source or refusal_action(error.status, error.code) == "hold":
+            return "hold"
+        return "marker_refused" if first_is_marker else "quarantine"
+
+    def gate(self, used: int, recent: int, entry: tuple[Any, ...]) -> str | None:
+        """Why the refused row waits instead of being quarantined, or ``None``.
+
+        ``used`` is the size of the quarantine in bytes, ``recent`` the entries of
+        the last hour and ``entry`` the parameters of the new entry. In the core's
+        order: an upgrade underway, the breaker, a full quarantine.
+        """
+        if self.quarantine.upgrade_is_underway():
+            return "upgrade_underway"
+        if recent >= self.quarantine.max_per_hour:
+            return "quarantine_limit"
+        if used + _entry_bytes(entry) > self.quarantine.max_bytes:
+            return "quarantine_full"
+        return None
+
+    def window(self, now: float) -> tuple[str, str]:
+        """The breaker's hour as ``quarantined_at`` bounds, the skew ahead included."""
+        moment = datetime.fromtimestamp(now, UTC)
+        return event_time(moment - _WINDOW), event_time(moment + _SKEW)
+
+    def entry(self, source_seq: int, body: str, now: float) -> tuple[Any, ...]:
+        """Parameters of ``quarantine_insert`` for the refused row."""
+        source = self.source
+        if source is None:
+            raise OutboxError("quarantine without a source name")
+        line = body.encode("utf-8")
+        stamp = event_time(datetime.fromtimestamp(now, UTC))
+        code = QUARANTINE_CODE  # the one refusal that quarantines (refusal_action)
+        marker = quarantine_marker(
+            source, delivery_writer(source), source_seq, line, code, time=stamp
+        )
+        digest = hashlib.sha256(line).hexdigest()
+        return (source_seq, stamp, code, digest, body, encode_row(marker), source_seq, body)
+
+    @staticmethod
+    def marker_untaken(error: IngestError) -> bool:
+        # As the core: only the refusal that quarantines takes the entry back; any other
+        # failure keeps it, and its marker is sent again.
+        return error.status == QUARANTINE_STATUS and error.code == QUARANTINE_CODE
 
     def next_wait(self, result: DeliveryResult, attempt: int) -> tuple[float, int]:
         """Seconds to wait before the next call, and the next attempt number."""
         if not result.ok:
             return self.backoff.delay(attempt), attempt + 1
-        if result.sent == self.batch_size:
+        if result.sent == self.batch_size or result.quarantined:
             return 0.0, 0
         return self.idle_interval, 0
 
@@ -155,6 +277,63 @@ class _Core:
         # Reason codes and counts only: never an event, a response or a path.
         _log.warning("audit delivery failed: %s (%d rows, %s)", error, sent, note)
         return DeliveryResult(sent=sent, acknowledged=0, error=error)
+
+    @staticmethod
+    def quarantined(source_seq: int, error: IngestError) -> DeliveryResult:
+        _log.warning("audit row quarantined: source_seq %d (%s)", source_seq, error.code)
+        return DeliveryResult(sent=1, acknowledged=1, quarantined=1)
+
+
+@dataclass(frozen=True)
+class QuarantinePolicy:
+    """Limits of the quarantine of a writer with a ``source`` (contract/audit.md).
+
+    ``max_per_hour`` is the breaker: from that many entries made within the last
+    hour (counted in the table, so a restart does not reset it) a refused row
+    holds the outbox with ``quarantine_limit``. ``max_bytes`` is the cap: when
+    the new entry (refused line and marker, UTF-8) would take the quarantine past
+    it, the row holds with ``quarantine_full``. 0 turns quarantining off.
+    ``upgrade_underway`` returns true while the platform is being upgraded
+    (``upgrade_underway``: papaia-audit may be older or newer than the source
+    for a while); a callable that raises counts as true. ``clock`` gives the
+    time in seconds since the epoch.
+    """
+
+    max_per_hour: int = 3
+    max_bytes: int = 64 * 1024 * 1024
+    upgrade_underway: Callable[[], bool] | None = None
+    clock: Callable[[], float] = time.time
+
+    def __post_init__(self) -> None:
+        for name in ("max_per_hour", "max_bytes"):
+            if not _count(getattr(self, name)):
+                raise ValueError(f"{name} must be an integer of at least 0")
+
+    def upgrade_is_underway(self) -> bool:
+        if self.upgrade_underway is None:
+            return False
+        try:
+            return bool(self.upgrade_underway())
+        except Exception:  # an unreadable upgrade state counts as an upgrade
+            return True
+
+
+def _count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _entry_bytes(entry: Sequence[Any]) -> int:
+    """UTF-8 bytes of the line and the marker of ``quarantine_insert`` parameters."""
+    return len(str(entry[4]).encode("utf-8")) + len(str(entry[5]).encode("utf-8"))
+
+
+def _entry(row: Sequence[Any]) -> QuarantineEntry:
+    seq, at, reason, digest, line, marker, delivered = row
+    return QuarantineEntry(int(seq), at, reason, digest, line, marker, bool(delivered))
+
+
+def _held(error: IngestError) -> str:
+    return f"held, {error.detail}" if error.detail else "held"
 
 
 def _next_seq(row: Any) -> int:
@@ -171,6 +350,12 @@ class AuditWriter:
     the caller's. ``transport`` is usually an
     :class:`~papaia_kit.audit.transport.HttpsIngestTransport`.
 
+    ``source`` is the source name ``papaia-audit`` knows this writer by (the
+    name in its client certificate). With it, a row ``papaia-audit`` refuses
+    for good is quarantined and replaced by its marker (``contract/audit.md``),
+    within the limits of ``quarantine`` (:class:`QuarantinePolicy`); without
+    it, such a row holds the outbox.
+
     Run exactly one delivery loop per source. A second loop would only resend
     rows (``papaia-audit`` drops the repeats), never reorder them.
     """
@@ -184,8 +369,12 @@ class AuditWriter:
         batch_size: int = MAX_BATCH,
         backoff: Backoff | None = None,
         idle_interval: float = 1.0,
+        source: str | None = None,
+        quarantine: QuarantinePolicy | None = None,
     ) -> None:
-        self._core = _Core(dialect, batch_size, backoff, idle_interval)
+        self._core = _Core(
+            dialect, batch_size, backoff, idle_interval, source=source, quarantine=quarantine
+        )
         self._connect = connect
         self._transport = transport
 
@@ -225,50 +414,115 @@ class AuditWriter:
         return source_seq
 
     def deliver_once(self) -> DeliveryResult:
-        """Send the oldest batch and delete the acknowledged rows."""
+        """Send the oldest batch and delete the acknowledged rows.
+
+        A row refused for good is quarantined and its marker sent in its place
+        (with ``source`` only); the call then reports one row sent.
+        """
         core = self._core
         with self._connect() as conn:
-            cur = conn.cursor()
-            try:
-                cur.execute(core.sql.select_batch, (core.batch_size,))
-                rows = cur.fetchall()
-            finally:
-                cur.close()
+            rows = _fetchall(conn, core.select, (core.batch_size,))
             conn.commit()
             if not rows:
                 return DeliveryResult(sent=0, acknowledged=0)
             try:
-                seqs, body = core.batch(rows)
+                seqs, body, first_is_marker = core.batch(rows)
             except OutboxError:
                 return core.failed(len(rows), "corrupt_row", "held")
             try:
-                acknowledged = parse_ack(self._transport.send(body), seqs)
+                acknowledged = core.acknowledged(self._transport.send(body), seqs)
             except IngestError as error:
-                return core.failed(len(seqs), error.reason, _kept(error))
-            except AckError:
-                return core.failed(len(seqs), "bad_ack", "kept")
-            if not acknowledged:
-                return core.failed(len(seqs), "not_acknowledged", "kept")
-            cur = conn.cursor()
-            try:
-                for source_seq in sorted(acknowledged):
-                    cur.execute(core.sql.delete, (source_seq,))
-            finally:
-                cur.close()
+                if core.on_refusal(error, first_is_marker) == "quarantine":
+                    return self._quarantine(conn, seqs[0], rows[0][1], error)
+                return core.refused(len(seqs), error, first_is_marker)
+            except _UnacknowledgedError as problem:
+                return core.failed(len(seqs), problem.reason, "kept")
+            _execute_each(conn, core.sql.delete, [(seq,) for seq in sorted(acknowledged)])
             conn.commit()
         return DeliveryResult(sent=len(seqs), acknowledged=len(acknowledged))
 
+    def _quarantine(
+        self, conn: Connection, source_seq: int, body: str, error: IngestError
+    ) -> DeliveryResult:
+        """Replace the refused first row by its marker (contract/audit.md).
+
+        The entry is committed before the marker is sent, so a crash at any
+        point leaves either no entry (the row is refused and quarantined again)
+        or an entry whose marker is sent in place of the row from then on.
+        """
+        core = self._core
+        now = core.quarantine.clock()
+        used, recent = _fetchall(conn, core.sql.quarantine_counts, core.window(now))[0]
+        entry = core.entry(source_seq, body, now)
+        held = core.gate(int(used), int(recent), entry)
+        if held is not None:
+            conn.commit()
+            return core.failed(1, held, _held(error))
+        _execute_each(conn, core.sql.quarantine_insert, [entry])
+        found = _fetchall(conn, core.sql.quarantine_entry, (source_seq,))
+        conn.commit()
+        if not found:
+            # The row left the outbox or changed meanwhile: nothing to replace.
+            return DeliveryResult(sent=0, acknowledged=0)
+        digest, marker = found[0]
+        try:
+            core.acknowledged(self._transport.send(encode_batch([marker])), [source_seq])
+        except IngestError as again:
+            if core.marker_untaken(again):
+                _execute_each(conn, core.sql.quarantine_take_back, [(source_seq, digest, marker)])
+                conn.commit()
+                return core.failed(1, error.reason, _held(error))
+            return core.failed(1, again.reason, _kept(again))
+        except _UnacknowledgedError as problem:
+            return core.failed(1, problem.reason, "kept")
+        _execute_each(conn, core.sql.delete, [(source_seq,)])
+        conn.commit()
+        return core.quarantined(source_seq, error)
+
     def status(self) -> OutboxStatus:
-        """Depth and oldest source time of the outbox (``papaia_audit_outbox_depth``)."""
+        """Depth, oldest source time and quarantine (``papaia_audit_outbox_depth``)."""
+        sql = self._core.sql
+        with self._connect() as conn:
+            depth, oldest = _fetchall(conn, sql.status)[0]
+            quarantined = waiting = 0
+            if _fetchall(conn, sql.quarantine_exists)[0][0]:
+                quarantined, waiting = _fetchall(conn, sql.quarantine_status)[0]
+            conn.commit()
+        return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
+
+    def quarantine_entries(self) -> list[QuarantineEntry]:
+        """The quarantine, in ``source_seq`` order."""
+        with self._connect() as conn:
+            rows = _fetchall(conn, self._core.sql.quarantine_list)
+            conn.commit()
+        return [_entry(row) for row in rows]
+
+    def archive_quarantine(self, store: QuarantineStore) -> int:
+        """Hand the entries whose marker was acknowledged to ``store``, then remove them.
+
+        ``store`` must keep them durably before it returns (for example as a
+        file next to the audit exports); when it raises, nothing is removed.
+        Each entry is removed by its exact content, so an entry that changed
+        meanwhile stays. Entries whose row still waits in the outbox stay: the
+        delivery sends their marker from there. Returns the number removed.
+        """
+        entries = [entry for entry in self.quarantine_entries() if entry.delivered]
+        if not entries:
+            return 0
+        store(entries)
+        removed = 0
+        sql = self._core.sql
         with self._connect() as conn:
             cur = conn.cursor()
             try:
-                cur.execute(self._core.sql.status)
-                depth, oldest = cur.fetchone()
+                for entry in entries:
+                    seq = entry.source_seq
+                    cur.execute(sql.quarantine_archive, (seq, entry.sha256, entry.marker, seq))
+                    removed += max(cur.rowcount, 0)
             finally:
                 cur.close()
             conn.commit()
-        return OutboxStatus(depth=int(depth), oldest_time=oldest)
+        return removed
 
     def run(self, stop: threading.Event) -> None:
         """Deliver until ``stop`` is set; meant for a dedicated thread."""
@@ -283,6 +537,27 @@ class AuditWriter:
                 stop.wait(wait)
 
 
+def _fetchall(conn: Connection, sql: str, params: Sequence[Any] | None = None) -> list[Any]:
+    cur = conn.cursor()
+    try:
+        if params is None:
+            cur.execute(sql)  # no parameter parsing: the statement has no placeholder
+        else:
+            cur.execute(sql, params)
+        return list(cur.fetchall())
+    finally:
+        cur.close()
+
+
+def _execute_each(conn: Connection, sql: str, params: Sequence[Sequence[Any]]) -> None:
+    cur = conn.cursor()
+    try:
+        for values in params:
+            cur.execute(sql, values)
+    finally:
+        cur.close()
+
+
 class AsyncAuditWriter:
     """:class:`AuditWriter` for asyncio applications with an async database driver.
 
@@ -291,7 +566,7 @@ class AsyncAuditWriter:
     :class:`~papaia_kit.audit.transport.ThreadedIngestTransport` around an
     :class:`~papaia_kit.audit.transport.HttpsIngestTransport`. In FastAPI,
     start :meth:`run` as a task in the lifespan handler and set the event on
-    shutdown.
+    shutdown. ``source`` and the quarantine options as for :class:`AuditWriter`.
     """
 
     def __init__(
@@ -303,8 +578,12 @@ class AsyncAuditWriter:
         batch_size: int = MAX_BATCH,
         backoff: Backoff | None = None,
         idle_interval: float = 1.0,
+        source: str | None = None,
+        quarantine: QuarantinePolicy | None = None,
     ) -> None:
-        self._core = _Core(dialect, batch_size, backoff, idle_interval)
+        self._core = _Core(
+            dialect, batch_size, backoff, idle_interval, source=source, quarantine=quarantine
+        )
         self._connect = connect
         self._transport = transport
 
@@ -330,36 +609,97 @@ class AsyncAuditWriter:
         return source_seq
 
     async def deliver_once(self) -> DeliveryResult:
+        """See :meth:`AuditWriter.deliver_once`."""
         core = self._core
         async with self._connect() as conn:
-            cur = await conn.execute(core.sql.select_batch, (core.batch_size,))
-            rows = await cur.fetchall()
+            rows = await _afetchall(conn, core.select, (core.batch_size,))
             await conn.commit()
             if not rows:
                 return DeliveryResult(sent=0, acknowledged=0)
             try:
-                seqs, body = core.batch(rows)
+                seqs, body, first_is_marker = core.batch(rows)
             except OutboxError:
                 return core.failed(len(rows), "corrupt_row", "held")
             try:
-                acknowledged = parse_ack(await self._transport.send(body), seqs)
+                acknowledged = core.acknowledged(await self._transport.send(body), seqs)
             except IngestError as error:
-                return core.failed(len(seqs), error.reason, _kept(error))
-            except AckError:
-                return core.failed(len(seqs), "bad_ack", "kept")
-            if not acknowledged:
-                return core.failed(len(seqs), "not_acknowledged", "kept")
+                if core.on_refusal(error, first_is_marker) == "quarantine":
+                    return await self._quarantine(conn, seqs[0], rows[0][1], error)
+                return core.refused(len(seqs), error, first_is_marker)
+            except _UnacknowledgedError as problem:
+                return core.failed(len(seqs), problem.reason, "kept")
             for source_seq in sorted(acknowledged):
                 await conn.execute(core.sql.delete, (source_seq,))
             await conn.commit()
         return DeliveryResult(sent=len(seqs), acknowledged=len(acknowledged))
 
-    async def status(self) -> OutboxStatus:
-        async with self._connect() as conn:
-            cur = await conn.execute(self._core.sql.status)
-            depth, oldest = await cur.fetchone()
+    async def _quarantine(
+        self, conn: AsyncConnection, source_seq: int, body: str, error: IngestError
+    ) -> DeliveryResult:
+        """See :meth:`AuditWriter._quarantine`."""
+        core = self._core
+        now = core.quarantine.clock()
+        counts = await _afetchall(conn, core.sql.quarantine_counts, core.window(now))
+        entry = core.entry(source_seq, body, now)
+        held = core.gate(int(counts[0][0]), int(counts[0][1]), entry)
+        if held is not None:
             await conn.commit()
-        return OutboxStatus(depth=int(depth), oldest_time=oldest)
+            return core.failed(1, held, _held(error))
+        await conn.execute(core.sql.quarantine_insert, entry)
+        found = await _afetchall(conn, core.sql.quarantine_entry, (source_seq,))
+        await conn.commit()
+        if not found:
+            return DeliveryResult(sent=0, acknowledged=0)
+        digest, marker = found[0]
+        try:
+            core.acknowledged(await self._transport.send(encode_batch([marker])), [source_seq])
+        except IngestError as again:
+            if core.marker_untaken(again):
+                await conn.execute(core.sql.quarantine_take_back, (source_seq, digest, marker))
+                await conn.commit()
+                return core.failed(1, error.reason, _held(error))
+            return core.failed(1, again.reason, _kept(again))
+        except _UnacknowledgedError as problem:
+            return core.failed(1, problem.reason, "kept")
+        await conn.execute(core.sql.delete, (source_seq,))
+        await conn.commit()
+        return core.quarantined(source_seq, error)
+
+    async def status(self) -> OutboxStatus:
+        """See :meth:`AuditWriter.status`."""
+        sql = self._core.sql
+        async with self._connect() as conn:
+            depth, oldest = (await _afetchall(conn, sql.status))[0]
+            quarantined = waiting = 0
+            if (await _afetchall(conn, sql.quarantine_exists))[0][0]:
+                quarantined, waiting = (await _afetchall(conn, sql.quarantine_status))[0]
+            await conn.commit()
+        return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
+
+    async def quarantine_entries(self) -> list[QuarantineEntry]:
+        """See :meth:`AuditWriter.quarantine_entries`."""
+        async with self._connect() as conn:
+            rows = await _afetchall(conn, self._core.sql.quarantine_list)
+            await conn.commit()
+        return [_entry(row) for row in rows]
+
+    async def archive_quarantine(self, store: QuarantineStore) -> int:
+        """See :meth:`AuditWriter.archive_quarantine`."""
+        entries = [entry for entry in await self.quarantine_entries() if entry.delivered]
+        if not entries:
+            return 0
+        store(entries)
+        removed = 0
+        sql = self._core.sql
+        async with self._connect() as conn:
+            for entry in entries:
+                seq = entry.source_seq
+                cur = await conn.execute(
+                    sql.quarantine_archive, (seq, entry.sha256, entry.marker, seq)
+                )
+                removed += max(getattr(cur, "rowcount", 0), 0)
+            await conn.commit()
+        return removed
 
     async def run(self, stop: asyncio.Event) -> None:
         """Deliver until ``stop`` is set."""
@@ -373,6 +713,13 @@ class AsyncAuditWriter:
             if wait:
                 with suppress(TimeoutError):
                     await asyncio.wait_for(stop.wait(), timeout=wait)
+
+
+async def _afetchall(
+    conn: AsyncConnection, sql: str, params: Sequence[Any] | None = None
+) -> list[Any]:
+    cur = await (conn.execute(sql) if params is None else conn.execute(sql, params))
+    return list(await cur.fetchall())
 
 
 class FileAuditWriter(AuditWriter):
@@ -396,6 +743,8 @@ class FileAuditWriter(AuditWriter):
 
     An asyncio server calls :meth:`record` through ``asyncio.to_thread``.
     Run one delivery loop (:meth:`AuditWriter.run`) per file, in a thread.
+    ``source`` and the quarantine options as for :class:`AuditWriter`; the
+    quarantine is a table of the same file.
     """
 
     def __init__(
@@ -407,6 +756,8 @@ class FileAuditWriter(AuditWriter):
         backoff: Backoff | None = None,
         idle_interval: float = 1.0,
         busy_timeout: float = 5.0,
+        source: str | None = None,
+        quarantine: QuarantinePolicy | None = None,
     ) -> None:
         file = Path(path)
         if not str(path) or not file.is_absolute():
@@ -424,6 +775,8 @@ class FileAuditWriter(AuditWriter):
             batch_size=batch_size,
             backoff=backoff,
             idle_interval=idle_interval,
+            source=source,
+            quarantine=quarantine,
         )
         with self._open() as conn:
             # Persistent per database file; readers do not block the writer.

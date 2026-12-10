@@ -19,6 +19,7 @@ from typing import Any
 
 from papaia_kit import __version__, bom_cli, tokens_dir
 from papaia_kit.assertion import vectors_path
+from papaia_kit.audit import outbox_cli
 from papaia_kit.conformance import (
     HEADER_IDENTITY_PROPERTY,
     SKIPPABLE_DIRS,
@@ -209,6 +210,7 @@ def _parser() -> argparse.ArgumentParser:
         ui_cli.add_parser(groups)
     _messages_parser(groups)
     bom_cli.add_parser(groups)
+    outbox_cli.add_parser(groups)
 
     _assertion_parser(groups)
 
@@ -1124,6 +1126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "components": components_cli.run,
         "messages": _messages,
         "bom": bom_cli.run,
+        "audit": outbox_cli.run,
     }
     try:
         return handlers[args.group](args)

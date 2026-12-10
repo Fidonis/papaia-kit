@@ -182,6 +182,37 @@ The `postgres` dialect works with psycopg 3 (sync and async) and psycopg2;
 until the caller's transaction ends, so keep transactions that write audit
 rows short.
 
+Pass the source name `papaia-audit` knows the writer by (the name in its client
+certificate) so that one row `papaia-audit` refuses for good does not hold
+every later row: with `source`, a row refused with `422
+audit.invalid_submission` moves to the table `audit_outbox_quarantine` and a
+marker row takes its `source_seq` (`contract/audit.md`, "A row that is never
+accepted"). Every other refusal, `audit.unsupported_format` included, holds
+the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the table.
+
+```python
+from papaia_kit.audit.writer import QuarantinePolicy
+
+writer = FileAuditWriter(
+    path,
+    transport,
+    source="mcp-paperless",
+    quarantine=QuarantinePolicy(upgrade_underway=platform_upgrade_running),  # optional
+)  # at most 3 quarantines per hour and 64 MiB by default
+writer.status()  # OutboxStatus(depth, oldest_time, quarantined, quarantine_waiting)
+writer.status().age_seconds()  # seconds the oldest row waits; None when empty
+```
+
+For a SQLite outbox, `doctor` checks and alerting read the same from the
+command line; exit 1 means the oldest row waited longer than `--warn-minutes`
+(default 15) or the quarantine holds an entry:
+
+```bash
+papaia-kit audit status /var/lib/mcp-paperless/audit/outbox.sqlite3 --json
+papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3   # source_seq, code, SHA-256
+papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3 --archive /srv/audit-quarantine
+```
+
 ## Development
 
 Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.

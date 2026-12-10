@@ -1,0 +1,158 @@
+"""``papaia-kit audit status|quarantine``: outbox age and quarantine for doctor and alerting."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import stat
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+
+from papaia_kit.audit import validate_event
+from papaia_kit.audit.outbox import event_time
+from papaia_kit.audit.writer import FileAuditWriter
+from papaia_kit.cli import main
+from tests.audit_ingest import FakeIngest
+from tests.test_audit_quarantine import spoil
+from tests.test_audit_writer import event
+
+SOURCE = "mcp-paperless"
+
+
+@pytest.fixture
+def outbox(tmp_path: Path) -> Path:
+    return tmp_path / "audit" / "outbox.sqlite3"
+
+
+def file_writer(path: Path, ingest: FakeIngest) -> FileAuditWriter:
+    return FileAuditWriter(path, ingest, source=SOURCE)
+
+
+def test_status_of_an_empty_outbox(outbox: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    file_writer(outbox, FakeIngest())
+    assert main(["audit", "status", str(outbox)]) == 0
+    out = capsys.readouterr()
+    assert out.out == "audit outbox: 0 rows waiting; 0 in quarantine (0 waiting)\n"
+    assert out.err == ""
+
+
+def test_status_warns_on_an_old_row(outbox: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    file_writer(outbox, FakeIngest()).record(event(time="2026-01-01T00:00:00.000Z"))
+    assert main(["audit", "status", str(outbox)]) == 1
+    out = capsys.readouterr()
+    assert out.out.startswith("audit outbox: 1 rows waiting, the oldest for ")
+    assert "waited" in out.err
+    assert main(["audit", "status", str(outbox), "--json"]) == 1
+    status = json.loads(capsys.readouterr().out)
+    assert status["depth"] == 1
+    assert status["oldest_time"] == "2026-01-01T00:00:00.000Z"
+    assert status["age_seconds"] > 0
+    assert (status["quarantined"], status["quarantine_waiting"]) == (0, 0)
+
+
+def test_status_of_a_fresh_row_is_fine(outbox: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    file_writer(outbox, FakeIngest()).record(event(time=event_time()))
+    assert main(["audit", "status", str(outbox), "--warn-minutes", "5"]) == 0
+    assert capsys.readouterr().err == ""
+
+
+def test_status_and_archive_of_the_quarantine(
+    outbox: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ingest = FakeIngest()
+    writer = file_writer(outbox, ingest)
+    writer.record(event())
+    writer.record(event())
+    spoiled = spoil(outbox, 1)
+    assert writer.deliver_once().quarantined == 1
+    assert writer.deliver_once().acknowledged == 1
+
+    assert main(["audit", "status", str(outbox)]) == 1
+    out = capsys.readouterr()
+    assert "1 in quarantine (0 waiting)" in out.out
+    assert "papaia-kit audit quarantine" in out.err
+
+    assert main(["audit", "quarantine", str(outbox)]) == 0
+    listing = capsys.readouterr().out
+    digest = hashlib.sha256(spoiled.encode()).hexdigest()
+    assert f"source_seq 1  audit.invalid_submission  sha256:{digest}" in listing
+    assert "marker delivered" in listing
+    assert spoiled not in listing  # never the row itself
+
+    archive = tmp_path / "archive"
+    assert main(["audit", "quarantine", str(outbox), "--archive", str(archive)]) == 0
+    assert "1 entries archived" in capsys.readouterr().out
+    (filed,) = archive.iterdir()
+    assert stat.S_IMODE(filed.stat().st_mode) == 0o600
+    assert stat.S_IMODE(archive.stat().st_mode) == 0o700
+    (line,) = filed.read_text().splitlines()
+    record = json.loads(line)
+    assert record["format"] == "papaia.audit-quarantine/1"
+    assert (record["source_seq"], record["reason"], record["sha256"]) == (
+        1,
+        "audit.invalid_submission",
+        digest,
+    )
+    assert record["line"] == spoiled
+    validate_event(record["marker"], stage="submission")
+    assert record["marker"]["detail"]["statement_hash"] == f"sha256:{digest}"
+
+    assert main(["audit", "status", str(outbox)]) == 0
+    assert main(["audit", "quarantine", str(outbox), "--archive", str(archive)]) == 0
+    assert "no entry" in capsys.readouterr().out
+    assert len(list(archive.iterdir())) == 1
+
+
+def test_archive_keeps_an_entry_whose_marker_waits(
+    outbox: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ingest = FakeIngest()
+    writer = file_writer(outbox, ingest)
+    writer.record(event())
+    spoil(outbox, 1)
+    ingest.refuse_markers = (503, None)
+    writer.deliver_once()
+    assert main(["audit", "quarantine", str(outbox), "--archive", str(tmp_path / "a")]) == 0
+    assert "no entry" in capsys.readouterr().out
+    assert main(["audit", "status", str(outbox)]) == 1
+    assert "1 in quarantine (1 waiting)" in capsys.readouterr().out
+
+
+def test_missing_file_is_not_created(outbox: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["audit", "status", str(outbox)]) == 2
+    assert main(["audit", "quarantine", str(outbox), "--archive", str(outbox.parent)]) == 2
+    assert not outbox.exists()
+    assert "error:" in capsys.readouterr().err
+
+
+def test_a_file_that_is_no_outbox(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    other = tmp_path / "other.db"
+    with closing(sqlite3.connect(other)) as conn:
+        conn.execute("CREATE TABLE notes (id INTEGER)")
+    assert main(["audit", "status", str(other)]) == 2
+    assert "not a readable audit outbox" in capsys.readouterr().err
+    assert main(["audit", "status", str(tmp_path)]) == 2
+
+
+def test_warn_minutes_must_be_a_positive_number(outbox: Path) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["audit", "status", str(outbox), "--warn-minutes", "0"])
+    assert raised.value.code == 2
+
+
+def test_damaged_entry_is_not_archived(
+    outbox: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    writer = file_writer(outbox, FakeIngest())
+    writer.record(event())
+    spoil(outbox, 1)
+    assert writer.deliver_once().quarantined == 1
+    with closing(sqlite3.connect(outbox)) as conn:
+        conn.execute("UPDATE audit_outbox_quarantine SET marker = 'not json'")
+        conn.commit()
+    assert main(["audit", "quarantine", str(outbox), "--archive", str(tmp_path / "a")]) == 2
+    assert "damaged" in capsys.readouterr().err
+    assert writer.status().quarantined == 1
