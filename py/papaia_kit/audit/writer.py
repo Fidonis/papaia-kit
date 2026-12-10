@@ -491,9 +491,12 @@ class AuditWriter:
         return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
 
     def quarantine_entries(self) -> list[QuarantineEntry]:
-        """The quarantine, in ``source_seq`` order."""
+        """The quarantine, in ``source_seq`` order; none in an outbox without its table."""
+        sql = self._core.sql
         with self._connect() as conn:
-            rows = _fetchall(conn, self._core.sql.quarantine_list)
+            rows: list[Any] = []
+            if _fetchall(conn, sql.quarantine_exists)[0][0]:
+                rows = _fetchall(conn, sql.quarantine_list)
             conn.commit()
         return [_entry(row) for row in rows]
 
@@ -513,14 +516,10 @@ class AuditWriter:
         removed = 0
         sql = self._core.sql
         with self._connect() as conn:
-            cur = conn.cursor()
-            try:
-                for entry in entries:
-                    seq = entry.source_seq
-                    cur.execute(sql.quarantine_archive, (seq, entry.sha256, entry.marker, seq))
-                    removed += max(cur.rowcount, 0)
-            finally:
-                cur.close()
+            for entry in entries:
+                seq = entry.source_seq
+                params = (seq, entry.sha256, entry.marker, seq)
+                removed += len(_fetchall(conn, sql.quarantine_archive, params))
             conn.commit()
         return removed
 
@@ -678,26 +677,28 @@ class AsyncAuditWriter:
 
     async def quarantine_entries(self) -> list[QuarantineEntry]:
         """See :meth:`AuditWriter.quarantine_entries`."""
+        sql = self._core.sql
         async with self._connect() as conn:
-            rows = await _afetchall(conn, self._core.sql.quarantine_list)
+            rows: list[Any] = []
+            if (await _afetchall(conn, sql.quarantine_exists))[0][0]:
+                rows = await _afetchall(conn, sql.quarantine_list)
             await conn.commit()
         return [_entry(row) for row in rows]
 
     async def archive_quarantine(self, store: QuarantineStore) -> int:
-        """See :meth:`AuditWriter.archive_quarantine`."""
+        """See :meth:`AuditWriter.archive_quarantine`; ``store`` runs in a worker thread."""
         entries = [entry for entry in await self.quarantine_entries() if entry.delivered]
         if not entries:
             return 0
-        store(entries)
+        # store() writes a file or calls a service: off the event loop.
+        await asyncio.to_thread(store, entries)
         removed = 0
         sql = self._core.sql
         async with self._connect() as conn:
             for entry in entries:
                 seq = entry.source_seq
-                cur = await conn.execute(
-                    sql.quarantine_archive, (seq, entry.sha256, entry.marker, seq)
-                )
-                removed += max(getattr(cur, "rowcount", 0), 0)
+                params = (seq, entry.sha256, entry.marker, seq)
+                removed += len(await _afetchall(conn, sql.quarantine_archive, params))
             await conn.commit()
         return removed
 

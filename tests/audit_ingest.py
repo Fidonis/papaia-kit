@@ -123,9 +123,10 @@ def sqlite_connect(path: Path) -> Any:
 
 
 class AsyncSqliteResult:
+    """No ``rowcount``: the writer must not need one."""
+
     def __init__(self, result: Any) -> None:
         self._result = result
-        self.rowcount = result.rowcount
 
     async def fetchone(self) -> Any:
         return self._result.fetchone()

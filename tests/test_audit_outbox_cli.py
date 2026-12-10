@@ -137,6 +137,22 @@ def test_a_file_that_is_no_outbox(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert main(["audit", "status", str(tmp_path)]) == 2
 
 
+def test_outbox_from_before_the_quarantine(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    old = tmp_path / "old.db"
+    with closing(sqlite3.connect(old)) as conn:
+        conn.execute("CREATE TABLE audit_outbox_state (id INTEGER, last_source_seq INTEGER)")
+        conn.execute("CREATE TABLE audit_outbox (source_seq INTEGER, created_at TEXT, body TEXT)")
+        conn.commit()
+    assert main(["audit", "status", str(old)]) == 0
+    assert "0 in quarantine" in capsys.readouterr().out
+    assert main(["audit", "quarantine", str(old)]) == 0
+    assert capsys.readouterr().out == "quarantine: 0 entries\n"
+    assert main(["audit", "quarantine", str(old), "--archive", str(tmp_path / "a")]) == 0
+    assert not (tmp_path / "a").exists()
+
+
 def test_warn_minutes_must_be_a_positive_number(outbox: Path) -> None:
     with pytest.raises(SystemExit) as raised:
         main(["audit", "status", str(outbox), "--warn-minutes", "0"])

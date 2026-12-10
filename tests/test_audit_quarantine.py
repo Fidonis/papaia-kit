@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import importlib
 import json
 import logging
+import os
 import sqlite3
 import subprocess
 import sys
@@ -216,8 +218,8 @@ CORE_FIELDS = [
 def test_marker_is_the_row_the_core_sends() -> None:
     line = encode_row({**event(), "source_seq": 7}).encode("utf-8")
     marker = quarantine_marker(
-        "litellm",
-        "litellm/audit-delivery",
+        "papaia-flow",
+        "papaia-flow/audit-delivery",
         7,
         line,
         QUARANTINE_CODE,
@@ -229,14 +231,14 @@ def test_marker_is_the_row_the_core_sends() -> None:
         "time": "2026-12-10T09:00:00.120Z",
         "source_seq": 7,
         "correlation_id": TEMPLATE["correlation_id"],
-        "writer": "litellm/audit-delivery",
+        "writer": "papaia-flow/audit-delivery",
         "role": "server",
-        "sub": "litellm",
+        "sub": "papaia-flow",
         "identity_kind": "service",
-        "service_account": "litellm",
-        "azp": "litellm",
+        "service_account": "papaia-flow",
+        "azp": "papaia-flow",
         "aud": None,
-        "catalog_id": "litellm.audit_outbox",
+        "catalog_id": "papaia-flow.audit_outbox",
         "operation": "audit_outbox.quarantine",
         "effect": "write",
         "object_ref": {"type": "audit_row", "id": "7"},
@@ -253,6 +255,10 @@ def test_marker_is_the_row_the_core_sends() -> None:
 
 
 def test_marker_equals_the_shared_vector() -> None:
+    """The vector ``outbox_quarantine_marker`` is the output of the core's own marker
+    function (``tools/lib/audit_outbox.py``, ``marker()``) for this refused row, time
+    fixed. The core is no dependency of the kit, so the kit's tests compare against the
+    vector, and the next test against the core's code when it is at hand."""
     vectors = json.loads((REPO_ROOT / "testing/vectors/audit.v1.json").read_text("utf-8"))
     (vector,) = [v for v in vectors["valid"] if v["name"] == "outbox_quarantine_marker"]
     refused = {
@@ -273,6 +279,24 @@ def test_marker_equals_the_shared_vector() -> None:
         time=vector["row"]["time"],
     )
     assert marker == vector["row"]
+
+
+def test_marker_equals_the_cores_code_when_at_hand(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``PAPAIA_CORE_TOOLS`` names the ``tools`` folder of a papaia core checkout."""
+    tools = os.environ.get("PAPAIA_CORE_TOOLS", "")
+    if not tools:
+        pytest.skip("PAPAIA_CORE_TOOLS is not set")
+    monkeypatch.syspath_prepend(tools)
+    core = importlib.import_module("lib.audit_outbox")
+    stamp = "2026-12-10T09:00:00.120Z"
+    monkeypatch.setattr(core, "_now", lambda: stamp)
+    line = encode_row({**event(), "source_seq": 7}).encode("utf-8")
+    for source in ("papaia-flow", "papaia-ctl"):
+        ours = quarantine_marker(
+            source, delivery_writer(source), 7, line, QUARANTINE_CODE, time=stamp
+        )
+        theirs = core.marker(source, delivery_writer(source), 7, line, QUARANTINE_CODE)
+        assert json.dumps(ours) == json.dumps(theirs)
 
 
 @pytest.mark.parametrize(
@@ -923,6 +947,8 @@ def test_status_of_an_outbox_from_before_the_quarantine(tmp_path: Path, ingest: 
     writer = AuditWriter(sqlite_connect(db), ingest)
     write(writer, db, 1)
     assert writer.status() == OutboxStatus(1, TEMPLATE["time"], 0, 0)
+    assert writer.quarantine_entries() == []
+    assert writer.archive_quarantine(lambda found: None) == 0
     assert writer.deliver_once().ok  # a writer without source needs no quarantine table
 
 
@@ -1000,7 +1026,15 @@ def test_async_writer_quarantines_and_takes_back(
         assert (status.depth, status.quarantined, status.quarantine_waiting) == (0, 1, 0)
         assert [e.source_seq for e in await writer.quarantine_entries()] == [2]
         archived: list[QuarantineEntry] = []
-        assert await writer.archive_quarantine(archived.extend) == 1
+        threads: list[threading.Thread] = []
+
+        def store(found: Sequence[QuarantineEntry]) -> None:
+            threads.append(threading.current_thread())
+            archived.extend(found)
+
+        # The test connection reports no rowcount, as some async drivers.
+        assert await writer.archive_quarantine(store) == 1
+        assert threads != [threading.main_thread()]  # not on the event loop
         assert (await writer.status()).quarantined == 0
 
     asyncio.run(scenario())

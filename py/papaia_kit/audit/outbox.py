@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from papaia_kit.audit import AuditEventError, validate_event
 from papaia_kit.correlation import accept_correlation_id
@@ -193,10 +193,65 @@ _QUARANTINE_COUNTS: dict[str, str] = {
     " COUNT(CASE WHEN quarantined_at BETWEEN ? AND ? THEN 1 END) FROM audit_outbox_quarantine",
 }
 
+_QUARANTINE_EXISTS: dict[str, str] = {
+    "sqlite": "SELECT COUNT(*) FROM sqlite_master"
+    " WHERE type = 'table' AND name = 'audit_outbox_quarantine'",
+    "postgres": "SELECT COUNT(*) FROM (SELECT to_regclass('audit_outbox_quarantine') AS t) r"
+    " WHERE r.t IS NOT NULL",
+}
+
+
+def _quarantine_statements(dialect: Dialect) -> dict[str, str]:
+    """The quarantine's statements, with ``?`` placeholders."""
+    return {
+        # A quarantined row is sent as its marker, under the same source_seq; the
+        # third column says which rows are markers.
+        "select_marked": "SELECT o.source_seq, COALESCE(q.marker, o.body), q.marker IS NOT NULL"
+        " FROM audit_outbox o"
+        " LEFT JOIN audit_outbox_quarantine q ON q.source_seq = o.source_seq"
+        " ORDER BY o.source_seq LIMIT ?",
+        "quarantine_counts": _QUARANTINE_COUNTS[dialect],
+        # Only while the outbox row still holds exactly the refused line; a second
+        # delivery that got there first keeps its entry (DO NOTHING).
+        "quarantine_insert": "INSERT INTO audit_outbox_quarantine"
+        " (source_seq, quarantined_at, reason, sha256, line, marker)"
+        " SELECT ?, ?, ?, ?, ?, ?"
+        " WHERE EXISTS (SELECT 1 FROM audit_outbox WHERE source_seq = ? AND body = ?)"
+        " ON CONFLICT (source_seq) DO NOTHING",
+        "quarantine_entry": "SELECT sha256, marker FROM audit_outbox_quarantine"
+        " WHERE source_seq = ?",
+        # Entries leave by their exact content, never by position.
+        "quarantine_take_back": "DELETE FROM audit_outbox_quarantine"
+        " WHERE source_seq = ? AND sha256 = ? AND marker = ?",
+        "quarantine_exists": _QUARANTINE_EXISTS[dialect],
+        "quarantine_status": "SELECT COUNT(*), COUNT(o.source_seq) FROM audit_outbox_quarantine q"
+        " LEFT JOIN audit_outbox o ON o.source_seq = q.source_seq",
+        "quarantine_list": "SELECT q.source_seq, q.quarantined_at, q.reason, q.sha256, q.line,"
+        " q.marker, o.source_seq IS NULL"
+        " FROM audit_outbox_quarantine q"
+        " LEFT JOIN audit_outbox o ON o.source_seq = q.source_seq"
+        " ORDER BY q.source_seq",
+        # Only an entry whose marker papaia-audit acknowledged (its row has left the
+        # outbox) and only with the content that was archived; RETURNING counts what
+        # left also with a driver that reports no rowcount.
+        "quarantine_archive": "DELETE FROM audit_outbox_quarantine"
+        " WHERE source_seq = ? AND sha256 = ? AND marker = ?"
+        " AND NOT EXISTS (SELECT 1 FROM audit_outbox WHERE source_seq = ?)"
+        " RETURNING source_seq",
+    }
+
+
+_SQLITE_QUARANTINE: Final = _quarantine_statements("sqlite")
+
 
 @dataclass(frozen=True)
 class OutboxStatements:
-    """The writer's statements in the parameter style of one dialect."""
+    """The writer's statements in the parameter style of one dialect.
+
+    The quarantine's statements default to the SQLite text, so a caller that
+    builds this from the first five statements keeps working; the writer
+    always takes :meth:`for_dialect`.
+    """
 
     next_seq: str
     insert: str
@@ -204,15 +259,15 @@ class OutboxStatements:
     delete: str
     status: str
     # The quarantine (only used by a writer with a source name).
-    select_marked: str
-    quarantine_counts: str
-    quarantine_insert: str
-    quarantine_entry: str
-    quarantine_take_back: str
-    quarantine_exists: str
-    quarantine_status: str
-    quarantine_list: str
-    quarantine_archive: str
+    select_marked: str = _SQLITE_QUARANTINE["select_marked"]
+    quarantine_counts: str = _SQLITE_QUARANTINE["quarantine_counts"]
+    quarantine_insert: str = _SQLITE_QUARANTINE["quarantine_insert"]
+    quarantine_entry: str = _SQLITE_QUARANTINE["quarantine_entry"]
+    quarantine_take_back: str = _SQLITE_QUARANTINE["quarantine_take_back"]
+    quarantine_exists: str = _SQLITE_QUARANTINE["quarantine_exists"]
+    quarantine_status: str = _SQLITE_QUARANTINE["quarantine_status"]
+    quarantine_list: str = _SQLITE_QUARANTINE["quarantine_list"]
+    quarantine_archive: str = _SQLITE_QUARANTINE["quarantine_archive"]
 
     @classmethod
     def for_dialect(cls, dialect: Dialect) -> OutboxStatements:
@@ -237,57 +292,7 @@ class OutboxStatements:
             ),
             delete=bind("DELETE FROM audit_outbox WHERE source_seq = ?"),
             status="SELECT COUNT(*), MIN(created_at) FROM audit_outbox",
-            # A quarantined row is sent as its marker, under the same source_seq;
-            # the third column says which rows are markers.
-            select_marked=bind(
-                "SELECT o.source_seq, COALESCE(q.marker, o.body), q.marker IS NOT NULL"
-                " FROM audit_outbox o"
-                " LEFT JOIN audit_outbox_quarantine q ON q.source_seq = o.source_seq"
-                " ORDER BY o.source_seq LIMIT ?"
-            ),
-            quarantine_counts=bind(_QUARANTINE_COUNTS[dialect]),
-            # Only while the outbox row still holds exactly the refused line; a
-            # second delivery that got there first keeps its entry (DO NOTHING).
-            quarantine_insert=bind(
-                "INSERT INTO audit_outbox_quarantine"
-                " (source_seq, quarantined_at, reason, sha256, line, marker)"
-                " SELECT ?, ?, ?, ?, ?, ?"
-                " WHERE EXISTS (SELECT 1 FROM audit_outbox WHERE source_seq = ? AND body = ?)"
-                " ON CONFLICT (source_seq) DO NOTHING"
-            ),
-            quarantine_entry=bind(
-                "SELECT sha256, marker FROM audit_outbox_quarantine WHERE source_seq = ?"
-            ),
-            # Entries leave by their exact content, never by position.
-            quarantine_take_back=bind(
-                "DELETE FROM audit_outbox_quarantine"
-                " WHERE source_seq = ? AND sha256 = ? AND marker = ?"
-            ),
-            quarantine_exists=(
-                "SELECT COUNT(*) FROM sqlite_master"
-                " WHERE type = 'table' AND name = 'audit_outbox_quarantine'"
-                if dialect == "sqlite"
-                else "SELECT COUNT(*) FROM (SELECT to_regclass('audit_outbox_quarantine') AS t) r"
-                " WHERE r.t IS NOT NULL"
-            ),
-            quarantine_status=(
-                "SELECT COUNT(*), COUNT(o.source_seq) FROM audit_outbox_quarantine q"
-                " LEFT JOIN audit_outbox o ON o.source_seq = q.source_seq"
-            ),
-            quarantine_list=(
-                "SELECT q.source_seq, q.quarantined_at, q.reason, q.sha256, q.line, q.marker,"
-                " o.source_seq IS NULL"
-                " FROM audit_outbox_quarantine q"
-                " LEFT JOIN audit_outbox o ON o.source_seq = q.source_seq"
-                " ORDER BY q.source_seq"
-            ),
-            # Only an entry whose marker papaia-audit acknowledged (its row has
-            # left the outbox) and only with the content that was archived.
-            quarantine_archive=bind(
-                "DELETE FROM audit_outbox_quarantine"
-                " WHERE source_seq = ? AND sha256 = ? AND marker = ?"
-                " AND NOT EXISTS (SELECT 1 FROM audit_outbox WHERE source_seq = ?)"
-            ),
+            **{name: bind(sql) for name, sql in _quarantine_statements(dialect).items()},
         )
 
 
