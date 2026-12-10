@@ -117,4 +117,6 @@ def components_page(*, lang: str, theme: str) -> str:
         ],
     }
     doc["nav"] = {"current": PAGE_PATH, "groups": []}
+    # The side panel examples open, close and resize with the kit's script.
+    doc["assets"] = {"side_panel": True}
     return render_shell(parse_shell_input(doc), body)

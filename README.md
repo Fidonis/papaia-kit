@@ -257,6 +257,12 @@ applies the appearance and fires the window event `pk:preferences` with
 `{appearance, locale}`. `window.pkTheme.apply("dark")` switches the view after
 the console changed the setting through its own server.
 
+A page with a side panel (components `side_panel` and `composer`) loads
+`/_kit/<version>/js/side-panel.js` with `assets.side_panel`: open and close,
+the width by pointer and keys, width and closed state kept per device under
+`data-pk-area`, a composer field that grows and sends on Enter, and the event
+`pk:side-panel` with `{area, open, width}`.
+
 ```sh
 uv run --locked papaia-kit shell render --input contract/shell/inputs/rs-anna-de-light.json
 uv run --locked papaia-kit shell normalize page.html

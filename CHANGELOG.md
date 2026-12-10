@@ -24,6 +24,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   below, so a narrow panel no longer squeezes it. New fixed texts
   `side_panel_close`, `side_panel_resize`, `composer_send`,
   `composer_stop` and `composer_hint`.
+- The shell input takes `assets.side_panel`: it adds the kit's
+  `side-panel.js` to the head (`contract/shell/shell.md`, sections 2 and 9).
+  The script opens and closes the panel, sets its width with the pointer
+  and the keys, keeps width and closed state per device under
+  `data-pk-area` (`localStorage`, layout only), lets a composer field grow
+  and send on Enter, and fires `pk:side-panel`. Documents without the flag
+  render as before.
 
 ### Design
 

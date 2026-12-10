@@ -40,6 +40,7 @@ nothing; every module checks rights server-side on every request.
   <link rel="stylesheet" href="/_kit/{kit version}/css/papaia-kit.css">
   <script src="/_kit/{kit version}/js/shell.js" defer></script>
   <script src="/_kit/{kit version}/js/theme-sync.js" defer></script>   <!-- assets.theme_sync -->
+  <script src="/_kit/{kit version}/js/side-panel.js" defer></script>   <!-- assets.side_panel -->
   <link rel="stylesheet" href="{assets.styles[]}">                     <!-- own paths -->
   <script type="module" src="{assets.scripts[]}"></script>
 </head>
@@ -60,7 +61,8 @@ nothing; every module checks rights server-side on every request.
 - The module's own stylesheets and scripts (the build of a React console) come
   from the input `assets`: at most four each, paths on the module's own host
   without query or fragment, written after the kit's; `theme_sync` adds the
-  kit's `theme-sync.js`. There is no other slot in the head.
+  kit's `theme-sync.js`, `side_panel` the kit's `side-panel.js` (section 9).
+  There is no other slot in the head.
 - No inline script and no inline style (CSP `script-src` without
   `unsafe-inline`). Symbols come from `/_kit/{kit version}/icons/sprite.svg`.
 - The zones `brand`, `switcher`, `nav`, `footer`, `page-header` occur exactly
@@ -193,6 +195,32 @@ Optional enhancement, no dependencies, no stored state:
 - `window.pkShell.closeDrawer({focus})` closes the open drawer after the
   console's router followed a link inside it (returns whether it was open);
   with `focus: false` the focus stays for the `update` that follows.
+
+`side-panel.js` (only with `assets.side_panel`, for the components
+`side_panel` and `composer` of `contract/patterns/`), no dependencies:
+
+- marks the document with `data-pk-side-panel`; launcher, close button and
+  resize edge of a side panel show only from then on;
+- `[data-pk-side-open]` and `[data-pk-side-close]` set `data-pk-side` of the
+  split to `open` or `closed`; the focus moves into the panel (its composer
+  field with a mouse, its close button on a touch screen) or back to the
+  launcher;
+- the resize edge sets the width of the panel with the pointer and the keys
+  (arrows 16 px, with Shift 64 px, Home and End the bounds, a double click the
+  width of the stylesheet), as `--pk-side-w` on the split through the CSS
+  object model, never a style attribute in the markup; `aria-valuenow`
+  follows;
+- with `data-pk-area` on the split it keeps width and closed state per device
+  in `localStorage` under `pk.side-panel.<area>`: layout only, never content,
+  and the only thing a kit script stores in the browser; `shell.js` and
+  `theme-sync.js` store nothing. A split rendered later gets its kept state
+  when it appears;
+- a composer field grows with its text up to 18rem; with
+  `data-pk-send-on-enter` the Enter key sends through `requestSubmit` (the
+  module's submit handler runs) and Shift and Enter start a new line;
+- every change fires `pk:side-panel` on the split with `{area, open,
+  width}`; `window.pkSidePanel.open(el)`, `close(el)` and `fit(textarea)`
+  do the same from a console.
 
 ## 10 Reference inputs
 

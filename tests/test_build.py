@@ -514,3 +514,52 @@ def test_theme_sync_script_is_generated_from_its_source() -> None:
     subprocess.run(  # noqa: S603 - fixed tool and path, no shell
         [node, "--check", str(DIST / "js" / "theme-sync.js")], check=True, capture_output=True
     )
+
+
+# --- side-panel.js for the split view, the side panel and the composer ---------------
+
+
+def test_side_panel_script_is_generated_from_its_source() -> None:
+    shipped = (DIST / "js" / "side-panel.js").read_text(encoding="utf-8")
+    source_text = (REPO_ROOT / "ui" / "side-panel.js").read_text(encoding="utf-8")
+    header, _, body = shipped.partition("\n")
+    assert header.startswith("/* ") and "ui/side-panel.js" in header
+    assert body == source_text
+    assert "window.pkSidePanel" in body
+    node = shutil.which("node")
+    assert node is not None, "node is part of the tool chain (make bootstrap)"
+    subprocess.run(  # noqa: S603 - fixed tool and path, no shell
+        [node, "--check", str(DIST / "js" / "side-panel.js")], check=True, capture_output=True
+    )
+
+
+def test_side_panel_script_keeps_layout_only_and_writes_no_markup() -> None:
+    body = (REPO_ROOT / "ui" / "side-panel.js").read_text(encoding="utf-8")
+    for forbidden in (
+        "import ",
+        "require(",
+        "eval(",
+        "new Function",
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document.write",
+        "sessionStorage",
+        "document.cookie",
+        "fetch(",
+        "XMLHttpRequest",
+        'setAttribute("style"',
+    ):
+        assert forbidden not in body, forbidden
+    # localStorage only under the kit's own prefix, and only width and closed state.
+    assert body.count("localStorage.") == 2  # noqa: PLR2004 - one read, one write
+    assert 'var STORE = "pk.side-panel.";' in body
+    assert "kept = { closed:" in body
+    # Widths through the CSS object model only.
+    assert set(re.findall(r"style\.(\w+)", body)) == {
+        "getPropertyValue",
+        "setProperty",
+        "removeProperty",
+        "height",
+    }
+    assert set(re.findall(r"style\.\w+\(\"([^\"]+)\"", body)) == {"--pk-side-w"}

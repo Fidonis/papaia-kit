@@ -931,6 +931,27 @@ def test_module_assets_follow_the_kit_assets_in_the_head() -> None:
     assert module.attrs["type"] == "module"
 
 
+def test_side_panel_script_follows_theme_sync_and_precedes_module_assets() -> None:
+    doc = _input("rs-anna-de-light")
+    doc["assets"] = {"scripts": ["/assets/index-a1.js"], "theme_sync": True, "side_panel": True}
+    head = _dom(doc).find(tag("head"))
+    scripts = [e.attrs.get("src") for e in head.iter() if e.tag == "script"]
+    assert scripts == [
+        f"/_kit/{__version__}/js/shell.js",
+        f"/_kit/{__version__}/js/theme-sync.js",
+        f"/_kit/{__version__}/js/side-panel.js",
+        "/assets/index-a1.js",
+    ]
+    side = head.find(attr("src", f"/_kit/{__version__}/js/side-panel.js"))
+    assert "defer" in side.attrs
+    alone = dict(_input("rs-anna-de-light"), assets={"side_panel": True})
+    head = _dom(alone).find(tag("head"))
+    assert [e.attrs.get("src") for e in head.iter() if e.tag == "script"] == [
+        f"/_kit/{__version__}/js/shell.js",
+        f"/_kit/{__version__}/js/side-panel.js",
+    ]
+
+
 def test_without_assets_the_head_is_unchanged() -> None:
     head = _dom(_input("rs-anna-de-light")).find(tag("head"))
     assert len([e for e in head.iter() if e.tag in ("link", "script")]) == 2  # noqa: PLR2004

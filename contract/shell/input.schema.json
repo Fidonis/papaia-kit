@@ -116,11 +116,12 @@
     "assets": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The module's own stylesheets and scripts (a React console's build), written into the head after the kit's; own paths only, never another host, never inline. theme_sync adds the kit's theme-sync.js.",
+      "description": "The module's own stylesheets and scripts (a React console's build), written into the head after the kit's; own paths only, never another host, never inline. theme_sync adds the kit's theme-sync.js, side_panel the kit's side-panel.js (split view, side panel, composer).",
       "properties": {
         "styles": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/OwnPath"}},
         "scripts": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/OwnPath"}},
-        "theme_sync": {"type": "boolean"}
+        "theme_sync": {"type": "boolean"},
+        "side_panel": {"type": "boolean"}
       }
     },
     "panel": {

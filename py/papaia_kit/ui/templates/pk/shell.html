@@ -33,6 +33,9 @@
   {% if pk.assets.theme_sync %}
   <script src="{{ pk.assets.theme_sync }}" defer></script>
   {% endif %}
+  {% if pk.assets.side_panel %}
+  <script src="{{ pk.assets.side_panel }}" defer></script>
+  {% endif %}
   {% for href in pk.assets.styles %}
   <link rel="stylesheet" href="{{ href }}">
   {% endfor %}
