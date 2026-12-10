@@ -189,6 +189,10 @@ audit.invalid_submission` moves to the table `audit_outbox_quarantine` and a
 marker row takes its `source_seq` (`contract/audit.md`, "A row that is never
 accepted"). Every other refusal, `audit.unsupported_format` included, holds
 the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the tables.
+During a platform update a refused row waits instead: the writer reads the
+core's write lock in the state folder the module mounts read-only for the halt
+(`PAPAIA_HALT_DIR`, or `QuarantinePolicy(state_dir=...)`); without that folder
+there is no such hold.
 
 ```python
 from papaia_kit.audit.writer import QuarantinePolicy
@@ -197,8 +201,8 @@ writer = FileAuditWriter(
     path,
     transport,
     source="mcp-paperless",
-    quarantine=QuarantinePolicy(upgrade_underway=platform_upgrade_running),  # optional
-)  # at most 3 quarantines per hour and 64 MiB by default
+    quarantine=QuarantinePolicy(),  # optional: 3 quarantines per hour, 64 MiB
+)
 writer.status()  # OutboxStatus(depth, oldest_time, quarantined, quarantine_waiting)
 writer.status().age_seconds()  # seconds the oldest row waits; None when empty
 ```

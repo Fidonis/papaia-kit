@@ -24,12 +24,14 @@ from papaia_kit.halt import (
     HALTED_STATUS,
     MAX_FILE_BYTES,
     POLL_SECONDS,
+    WRITE_LOCK_FILE,
     Action,
     HaltGuard,
     HaltState,
     PlatformHalted,
     parse,
     read,
+    write_lock_active,
 )
 from tests.conftest import REPO_ROOT
 
@@ -390,3 +392,65 @@ def test_poll_interval_is_at_most_five_seconds(tmp_path: Path) -> None:
         guard.start_polling(POLL_SECONDS + 1)
     with pytest.raises(ValueError, match="interval"):
         guard.start_polling(0)
+
+
+# --- the write lock of a platform update ------------------------------------------
+
+# As the core's papaia-ctl upgrade writes it (lib/upgrade_stages.py, _set_lock).
+LOCK = {
+    "schema": "papaia.write-lock/1",
+    "active": True,
+    "since": 1_790_000_000,
+    "upgrade_id": "0b9a4c0e-8d47-4b0a-9a51-1f2c3d4e5f60",
+    "from": "1.8.0",
+    "to": "1.10.0",
+    "message": "The installation is being updated. Your change was not saved. "
+    "Please try again once the update has finished.",
+}
+
+
+def put_lock(folder: Path, document: object) -> None:
+    (folder / WRITE_LOCK_FILE).write_text(json.dumps(document, sort_keys=True, indent=1) + "\n")
+
+
+def test_write_lock_as_the_core_writes_it(tmp_path: Path) -> None:
+    assert write_lock_active(tmp_path) is False  # no file: no lock
+    put_lock(tmp_path, LOCK)
+    assert write_lock_active(tmp_path) is True
+    put_lock(tmp_path, {**LOCK, "active": False})
+    assert write_lock_active(tmp_path) is False
+    (tmp_path / WRITE_LOCK_FILE).unlink()  # the finish stage removes it
+    assert write_lock_active(tmp_path) is False
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"",
+        b"not json",
+        b"\xff\xfe",
+        b"[]",
+        json.dumps({**LOCK, "active": False, "extra": 1}).encode(),
+        json.dumps({k: v for k, v in LOCK.items() if k != "message"} | {"active": False}).encode(),
+        json.dumps({**LOCK, "active": False, "schema": "papaia.write-lock/2"}).encode(),
+        json.dumps({**LOCK, "active": "false"}).encode(),
+        json.dumps({**LOCK, "active": False, "message": "x" * 70_000}).encode(),
+    ],
+)
+def test_write_lock_that_cannot_be_used_counts_as_on(tmp_path: Path, content: bytes) -> None:
+    (tmp_path / WRITE_LOCK_FILE).write_bytes(content)
+    assert write_lock_active(tmp_path) is True
+
+
+def test_write_lock_fails_closed_on_the_file_system(tmp_path: Path) -> None:
+    assert write_lock_active(tmp_path / "not-mounted") is True
+    target = tmp_path / "elsewhere.json"
+    target.write_text(json.dumps({**LOCK, "active": False}))
+    (tmp_path / WRITE_LOCK_FILE).symlink_to(target)
+    assert write_lock_active(tmp_path) is True
+    (tmp_path / WRITE_LOCK_FILE).unlink()
+    (tmp_path / WRITE_LOCK_FILE).mkdir()
+    assert write_lock_active(tmp_path) is True
+    (tmp_path / WRITE_LOCK_FILE).rmdir()
+    os.mkfifo(tmp_path / WRITE_LOCK_FILE)
+    assert write_lock_active(tmp_path) is True  # without blocking

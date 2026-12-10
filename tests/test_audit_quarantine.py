@@ -761,6 +761,53 @@ def test_upgrade_underway_holds(
     assert outbox_rows(db) == [1, 2]
 
 
+@pytest.mark.parametrize("where", ["state_dir", "env"])
+def test_write_lock_of_the_core_holds_by_default(
+    db: Path,
+    ingest: FakeIngest,
+    clock: Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    where: str,
+) -> None:
+    state = db.parent / "state"
+    state.mkdir()
+    if where == "env":
+        monkeypatch.setenv("PAPAIA_HALT_DIR", str(state))
+        writer = make_writer(db, ingest, clock)
+    else:
+        monkeypatch.delenv("PAPAIA_HALT_DIR", raising=False)
+        writer = make_writer(db, ingest, clock, state_dir=state)
+    write(writer, db, 2)
+    spoil(db, 1)
+    lock = {
+        "schema": "papaia.write-lock/1",
+        "active": True,
+        "since": 1_790_000_000,
+        "upgrade_id": "0b9a4c0e-8d47-4b0a-9a51-1f2c3d4e5f60",
+        "from": "1.8.0",
+        "to": "1.10.0",
+        "message": "The installation is being updated.",
+    }
+    (state / "write-lock.json").write_text(json.dumps(lock))
+    assert writer.deliver_once().error == "upgrade_underway"
+    (state / "write-lock.json").write_text("{")  # unusable: on
+    assert writer.deliver_once().error == "upgrade_underway"
+    (state / "write-lock.json").unlink()
+    assert all(r.ok for r in drain(writer))
+    assert_gapless(ingest, 2)
+
+
+def test_without_a_state_folder_there_is_no_update_hold(
+    db: Path, ingest: FakeIngest, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PAPAIA_HALT_DIR", raising=False)
+    assert QuarantinePolicy().upgrade_is_underway() is False
+    monkeypatch.setenv("PAPAIA_HALT_DIR", "/nonexistent/state")  # named, not mounted: on
+    assert QuarantinePolicy().upgrade_is_underway() is True
+    # The callable replaces the default check.
+    assert QuarantinePolicy(upgrade_underway=lambda: False).upgrade_is_underway() is False
+
+
 def test_finished_upgrade_lets_the_quarantine_go_on(
     db: Path, ingest: FakeIngest, clock: Clock
 ) -> None:

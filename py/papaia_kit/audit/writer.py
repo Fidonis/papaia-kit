@@ -68,6 +68,7 @@ from papaia_kit.audit.outbox import (
     resume_row,
 )
 from papaia_kit.audit.transport import AsyncIngestTransport, IngestError, IngestTransport
+from papaia_kit.halt import DIR_VARIABLE, write_lock_active
 
 __all__ = [
     "AsyncAuditWriter",
@@ -317,16 +318,22 @@ class QuarantinePolicy:
     archive of the quarantine resets it. ``max_bytes`` is the cap: when
     the new entry (refused line and marker, UTF-8) would take the quarantine past
     it, the row holds with ``quarantine_full``. 0 turns quarantining off.
-    ``upgrade_underway`` returns true while the platform is being upgraded
-    (``upgrade_underway``: papaia-audit may be older or newer than the source
-    for a while); a callable that raises counts as true. ``clock`` gives the
-    time in seconds since the epoch.
+
+    While the platform is being updated a refused row holds with
+    ``upgrade_underway`` (papaia-audit may be older or newer than the source
+    for a while). By default the writer reads the core's write lock
+    (:func:`~papaia_kit.halt.write_lock_active`) in ``state_dir``, or else in
+    the mounted state folder that ``PAPAIA_HALT_DIR`` names; with neither there
+    is no such hold. ``upgrade_underway`` replaces that check by a callable
+    that returns true during an update; one that raises counts as true.
+    ``clock`` gives the time in seconds since the epoch.
     """
 
     max_per_hour: int = 3
     max_bytes: int = 64 * 1024 * 1024
     upgrade_underway: Callable[[], bool] | None = None
     clock: Callable[[], float] = time.time
+    state_dir: str | os.PathLike[str] | None = None
 
     def __post_init__(self) -> None:
         for name in ("max_per_hour", "max_bytes"):
@@ -334,12 +341,13 @@ class QuarantinePolicy:
                 raise ValueError(f"{name} must be an integer of at least 0")
 
     def upgrade_is_underway(self) -> bool:
-        if self.upgrade_underway is None:
-            return False
-        try:
-            return bool(self.upgrade_underway())
-        except Exception:  # an unreadable upgrade state counts as an upgrade
-            return True
+        if self.upgrade_underway is not None:
+            try:
+                return bool(self.upgrade_underway())
+            except Exception:  # an unreadable update state counts as an update
+                return True
+        folder = self.state_dir if self.state_dir is not None else os.environ.get(DIR_VARIABLE)
+        return write_lock_active(Path(folder)) if folder else False
 
 
 def _count(value: object) -> bool:

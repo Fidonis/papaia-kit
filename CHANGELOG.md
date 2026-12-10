@@ -21,7 +21,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   holds the outbox as before, `audit.unsupported_format` included
   (`refusal_action`). A platform update in progress, a breaker (3 quarantines per hour)
   and a cap (64 MiB) hold the refused row instead of quarantining it
-  (`QuarantinePolicy`). The breaker keeps its record in the new table
+  (`QuarantinePolicy`). The update hold applies only where the writer can see
+  the update: by default it reads the core's write lock `write-lock.json`
+  (`papaia_kit.halt.write_lock_active`, failing closed) in
+  `QuarantinePolicy(state_dir=...)` or in the state folder `PAPAIA_HALT_DIR`
+  names; without either there is no update hold. A callable given to the
+  policy replaces that check. The breaker keeps its record in the new table
   `audit_outbox_breaker`, so neither a restart nor an archive resets it;
   `resume_breaker(sub)` and `papaia-kit audit quarantine <file> --resume`
   reset it with one audit row (`resume_row`, operation

@@ -159,9 +159,15 @@ Nothing is quarantined while the fault may lie elsewhere than in the row
 (`QuarantinePolicy`); the refused row then holds the outbox and the rows
 before it are delivered:
 
-- `upgrade_underway`: while the source's `upgrade_underway` callable says the
-  platform is being upgraded (or raises), since `papaia-audit` and the source
-  may run different versions for that time;
+- `upgrade_underway`: while the platform is being updated, since
+  `papaia-audit` and the source may run different versions for that time. By
+  default the writer reads the core's write lock `write-lock.json`
+  (`write_lock_active`, failing closed) in `QuarantinePolicy(state_dir=...)`,
+  or else in the folder `PAPAIA_HALT_DIR` names: the module's read-only mount
+  of the core's `state/` folder, the same as for the halt (`contract/halt.md`).
+  Without either there is no such hold; a module that sets `source` mounts the
+  folder. A callable `upgrade_underway` replaces the check (one that raises
+  counts as an update);
 - `quarantine_limit`, the breaker: from `max_per_hour` entries (default 3)
   made within the last hour and after the last reset (below). It counts its
   records in `audit_outbox_breaker`, which neither a restart nor an archive of
