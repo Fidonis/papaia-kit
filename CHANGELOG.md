@@ -54,6 +54,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - `AsyncConnection` also names `rollback()`, which psycopg and aiosqlite
   provide; `resume_breaker()` rolls back when it cannot record the reset.
 
+### Checks
+
+- `tests/test_audit_postgres.py` runs the outbox, the quarantine, the breaker
+  and the privileges of `contract/audit.md` on a real PostgreSQL, sync and
+  async, when `PAPAIA_KIT_TEST_POSTGRES_DSN` names a database
+  (`make test-postgres`, with psycopg outside the lock file); `make test`
+  skips it without one.
+
 ## [0.3.1] - 2026-12-11
 
 Fix release for the side panel of 0.3.0: the launcher of a closed panel
