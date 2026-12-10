@@ -37,10 +37,11 @@ new outbox tables and their privileges (below).
   given to the policy replaces that check.
 - The breaker keeps its record in the new table `audit_outbox_breaker`, so
   neither a restart nor an archive resets it. `resume_breaker(sub)` and
-  `papaia-kit audit quarantine <file> --resume --source=<name>` reset it with
-  one audit row in the same transaction (`resume_row`, operation
-  `audit_quarantine.resume`, as the core's `papaia-ctl audit quarantine
-  --resume`); `unbacked_resumes()` names a reset without that row.
+  `papaia-kit audit quarantine <file> --resume` reset it with one audit row in
+  the same transaction (`resume_row`, operation `audit_quarantine.resume`, as
+  the core's `papaia-ctl audit quarantine --resume`); the CLI takes the source
+  from the outbox's rows and refuses a `--source` that differs.
+  `unbacked_resumes()` names a reset without that row.
 - `ensure_schema()` and `outbox_ddl` create the two new tables; a source that
   builds its schema by migrations adds them and grants its role `SELECT,
   INSERT, DELETE` on both before it sets `source` (`contract/audit.md` has the

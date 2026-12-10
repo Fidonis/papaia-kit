@@ -11,9 +11,12 @@ can read it without the source running:
 - ``quarantine`` lists the quarantined rows (``source_seq``, reason, SHA-256,
   time; never the row). With ``--archive DIR`` it moves the entries whose
   marker ``papaia-audit`` acknowledged into a new file in ``DIR`` (mode 0600),
-  then removes them from the outbox file. With ``--resume --source NAME`` it
-  resets the circuit breaker: one audit row of the reset, by the account that
-  runs the command, and the resume record, in one transaction.
+  then removes them from the outbox file. With ``--resume`` it resets the
+  circuit breaker: one audit row of the reset, by the account that runs the
+  command, and the resume record, in one transaction. The source is the one the
+  outbox's own rows name (``writer`` of the waiting rows and the markers); a
+  ``--source`` that differs, or an outbox whose rows name none or several, is
+  refused and nothing is written.
 
 Exit 0 fine, 1 warning, 2 file missing, unreadable or not an outbox.
 """
@@ -34,11 +37,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from papaia_kit.audit.outbox import OutboxError, OutboxStatus, QuarantineEntry
+from papaia_kit.audit.outbox import OutboxError, OutboxStatus, QuarantineEntry, delivery_writer
 from papaia_kit.audit.transport import IngestError
 from papaia_kit.audit.writer import AuditWriter
 
-__all__ = ["QUARANTINE_FORMAT", "add_parser", "archive_line", "operator_account", "run"]
+__all__ = [
+    "QUARANTINE_FORMAT",
+    "add_parser",
+    "archive_line",
+    "operator_account",
+    "outbox_sources",
+    "run",
+]
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 # contract/audit.md: doctor warns from an oldest row older than 15 minutes.
@@ -47,6 +57,8 @@ WARN_MINUTES = 15
 QUARANTINE_FORMAT = "papaia.audit-quarantine/1"
 # The account names the core's papaia-ctl puts after "host:" in its rows.
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+# The rows the delivery sends next show the outbox's source.
+_HEAD_ROWS = "SELECT body FROM audit_outbox ORDER BY source_seq LIMIT 500"
 
 
 def add_parser(groups: Any) -> None:
@@ -74,10 +86,12 @@ def add_parser(groups: Any) -> None:
     action.add_argument(
         "--resume",
         action="store_true",
-        help="reset the circuit breaker, with one audit row (needs --source)",
+        help="reset the circuit breaker, with one audit row",
     )
     quarantine.add_argument(
-        "--source", default="", help="the source name of the outbox (for --resume)"
+        "--source",
+        default="",
+        help="for --resume: the source the outbox's rows must name (checked)",
     )
 
 
@@ -147,21 +161,59 @@ def operator_account() -> str:
     return f"host:{name if _LOGIN.fullmatch(name) else f'uid-{uid}'}"
 
 
-def _resume(path: Path, source: str) -> int:
-    if not source:
-        print("error: --resume takes the source it resumes: --source=NAME", file=sys.stderr)
+def _resume(path: Path, given: str) -> int:
+    # The reset's row carries the writer <source>/audit-quarantine; one of another
+    # source would be refused by papaia-audit and hold the outbox.
+    found = outbox_sources(path)
+    if len(found) != 1:
+        named = f"names {', '.join(sorted(found))}" if found else "names no source"
+        print(
+            f"error: {path}: the outbox {named} (no waiting row or quarantine entry"
+            " shows one); nothing written",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
-    try:
-        writer = _writer(path, writable=True, source=source)
-    except ValueError:
-        print(f"error: {source!r} is not a source name", file=sys.stderr)
+    (source,) = found
+    if given and given != source:
+        print(
+            f"error: --source {given!r} is not the source of this outbox ({source});"
+            " nothing written",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
+    writer = _writer(path, writable=True, source=source)
     source_seq = writer.resume_breaker(operator_account())
     print(
         f"{source}: the circuit breaker is reset (audit row source_seq {source_seq}); "
         "the next rows papaia-audit refuses are quarantined at the next attempt."
     )
     return EXIT_OK
+
+
+def outbox_sources(path: Path) -> set[str]:
+    """The source names the rows of the outbox file at ``path`` show: the ``writer``
+    (``<source>`` or ``<source>/<component>``) of the waiting rows and of the
+    quarantine's markers. Rows that are no JSON or name no valid source are skipped."""
+    bodies: list[str] = []
+    uri = path.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=5.0)) as conn:
+        bodies += [row[0] for row in conn.execute(_HEAD_ROWS)]
+    bodies += [entry.marker for entry in _writer(path, writable=False).quarantine_entries()]
+    found: set[str] = set()
+    for body in bodies:
+        try:
+            row = json.loads(body)
+        except (TypeError, ValueError):
+            continue
+        writer = row.get("writer") if isinstance(row, dict) else None
+        if isinstance(writer, str):
+            name = writer.split("/", 1)[0]
+            try:
+                delivery_writer(name)
+            except ValueError:
+                continue
+            found.add(name)
+    return found
 
 
 def _writer(path: Path, *, writable: bool, source: str | None = None) -> AuditWriter:

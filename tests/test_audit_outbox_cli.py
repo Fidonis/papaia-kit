@@ -13,7 +13,7 @@ import pytest
 
 from papaia_kit.audit import validate_event
 from papaia_kit.audit.outbox import event_time
-from papaia_kit.audit.outbox_cli import operator_account
+from papaia_kit.audit.outbox_cli import operator_account, outbox_sources
 from papaia_kit.audit.writer import FileAuditWriter
 from papaia_kit.cli import main
 from tests.audit_ingest import FakeIngest
@@ -154,31 +154,55 @@ def test_outbox_from_before_the_quarantine(
     assert not (tmp_path / "a").exists()
 
 
+def outbox_rows(path: Path) -> list[int]:
+    with closing(sqlite3.connect(path)) as conn:
+        return [r[0] for r in conn.execute("SELECT source_seq FROM audit_outbox ORDER BY 1")]
+
+
 def test_resume_writes_its_row_and_resets_the_breaker(
     outbox: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     ingest = FakeIngest()
     writer = file_writer(outbox, ingest)
     for _ in range(5):
-        writer.record(event())
+        writer.record(event(writer=f"{SOURCE}/worker"))
     for seq in (1, 2, 3, 4):
         spoil(outbox, seq)
     results = [writer.deliver_once() for _ in range(4)]
     assert results[-1].error == "quarantine_limit"
-    assert main(["audit", "quarantine", str(outbox), "--resume"]) == 2
-    assert "--source" in capsys.readouterr().err
-    assert main(["audit", "quarantine", str(outbox), "--resume", "--source", "Bad"]) == 2
+    # A typo would write a row papaia-audit refuses, which would hold the outbox.
+    for typo in ("mcp-paperles", "Bad"):
+        assert main(["audit", "quarantine", str(outbox), "--resume", "--source", typo]) == 2
+        assert "is not the source of this outbox (mcp-paperless)" in capsys.readouterr().err
+    assert outbox_rows(outbox) == [4, 5]
     assert main(["audit", "quarantine", str(outbox), "--resume", "--source", SOURCE]) == 0
     assert "the circuit breaker is reset (audit row source_seq 6)" in capsys.readouterr().out
     with closing(sqlite3.connect(outbox)) as conn:
         (body,) = conn.execute("SELECT body FROM audit_outbox WHERE source_seq = 6").fetchone()
     row = json.loads(body)
     assert row["operation"] == "audit_quarantine.resume"
+    assert row["writer"] == f"{SOURCE}/audit-quarantine"
     assert row["sub"] == operator_account()
     assert row["sub"].startswith("host:")
     assert writer.deliver_once().quarantined == 1
+    assert main(["audit", "quarantine", str(outbox), "--resume"]) == 0  # derived
+    assert "mcp-paperless: the circuit breaker is reset" in capsys.readouterr().out
     assert main(["audit", "status", str(outbox)]) == 1  # entries in quarantine
     assert "breaker reset" not in capsys.readouterr().err
+
+
+def test_resume_refuses_an_outbox_without_a_clear_source(
+    outbox: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    writer = file_writer(outbox, FakeIngest())
+    assert main(["audit", "quarantine", str(outbox), "--resume", "--source", SOURCE]) == 2
+    assert "names no source" in capsys.readouterr().err
+    writer.record(event(writer=f"{SOURCE}/worker"))
+    writer.record(event(writer="papaia-flow/flow-worker"))
+    assert main(["audit", "quarantine", str(outbox), "--resume"]) == 2
+    assert "names mcp-paperless, papaia-flow" in capsys.readouterr().err
+    assert outbox_rows(outbox) == [1, 2]
+    assert outbox_sources(outbox) == {SOURCE, "papaia-flow"}
 
 
 def test_status_warns_on_a_reset_without_its_row(
