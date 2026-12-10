@@ -225,7 +225,11 @@ def _entry(version: str) -> str:
 
 
 def test_changelog_names_every_macro_and_component() -> None:
-    entry = _entry("0.1.0")
+    # 0.1.0 brought the first macros and components; a later one is named in the entry
+    # of the release that brings it, until the cut in [Unreleased].
+    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = changelog.split("## [Unreleased]", 1)[1]
+    assert _entry("0.1.0") in entry
     template = REPO_ROOT / "py" / "papaia_kit" / "ui" / "templates" / "pk" / "components.html"
     macros = re.findall(r"\{%-? *macro ([a-z][a-z_]*)", template.read_text(encoding="utf-8"))
     assert len(macros) > 30
@@ -234,7 +238,7 @@ def test_changelog_names_every_macro_and_component() -> None:
         (REPO_ROOT / "contract" / "patterns" / "patterns.yaml").read_text(encoding="utf-8")
     )
     components = [c["id"] for c in patterns["components"]]
-    examples = re.findall(r"`contract/patterns/examples/\{([a-z,]+)\}", entry)
+    examples = re.findall(r"`contract/patterns/examples/\{([a-z_,]+)\}", entry)
     named = {name for group in examples for name in group.split(",")}
     assert sorted(set(components) - named) == []
 

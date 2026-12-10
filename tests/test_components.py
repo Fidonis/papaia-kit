@@ -33,7 +33,19 @@ TOKENS = tokens_dir() / "papaia.tokens.json"
 PAIRS = tokens_dir() / "contrast-pairs.yaml"
 PATTERNS_YAML = contract_dir() / "patterns" / "patterns.yaml"
 DIST = REPO_ROOT / "dist" / "css"
-COMPONENTS = ("layout", "section", "card", "tile", "list", "badge", "dl", "menu", "welcome")
+COMPONENTS = (
+    "layout",
+    "section",
+    "card",
+    "tile",
+    "list",
+    "badge",
+    "dl",
+    "menu",
+    "welcome",
+    "side_panel",
+    "composer",
+)
 FOCUSABLE = {"a", "button", "input", "select", "textarea", "summary"}
 
 

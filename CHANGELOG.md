@@ -7,6 +7,24 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Contract
+
+- Two new components for a view with a panel beside it, for example a
+  conversation next to an analysis: `side_panel` and `composer` in
+  `contract/patterns/`, with examples
+  `contract/patterns/examples/{side_panel,composer}`, and the macros
+  `split`, `split_main`, `side_panel` and `composer`. The split
+  `div.pk-split[data-pk-side=auto|open|closed]` holds the view
+  and `section.pk-side-panel` with head, close button, resize edge
+  (`role="separator"`), body and foot, and the launcher that opens a closed
+  panel. The panel grows with the split, about a third of it, at least
+  26rem, at most 40rem; below 48rem view and open panel take turns. The
+  composer `form.pk-composer` keeps its field on the whole width with the
+  module's tools and „Senden“ / “Send” (or „Anhalten“ / “Stop”) in the row
+  below, so a narrow panel no longer squeezes it. New fixed texts
+  `side_panel_close`, `side_panel_resize`, `composer_send`,
+  `composer_stop` and `composer_hint`.
+
 ### Design
 
 - The page column is centred: above the width cap of 1680 px the inner row

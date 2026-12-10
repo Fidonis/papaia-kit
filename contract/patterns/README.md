@@ -353,6 +353,64 @@ the welcome was seen is stored per person and surface in
 `prefs.welcome_seen` (`papaia_kit.ui.prefs`), never in the module. States:
 `step_1`, `step_2`, `step_3`, `target`, `restart`.
 
+## Component: side_panel
+
+A view with a panel beside it, for example a conversation next to an analysis
+or a mailbox: `div.pk-split[data-pk-side]` holds `div.pk-split-main` (the
+view), `section.pk-side-panel` with `id` and `aria-labelledby`, and after it
+the launcher. The split fills the height below the page header (at least
+24rem); view and panel body scroll on their own, page header, panel head and
+panel foot stay. Below 48rem only one of the two shows: the view, or the open
+panel over the whole split.
+
+The panel is a raised surface with border and box radius:
+`header.pk-side-panel-head` with the title `h2.pk-side-panel-title` (symbol
+and the module's title, for example „Gespräch“ / “Conversation”), an optional
+`div.pk-side-panel-actions` for the module's own buttons and the close button
+(ghost, small, symbol `close`, `data-pk-side-close`, `aria-controls`, name
+„<title> schließen“ / “Close <title>”, `side_panel_close`); then
+`div.pk-side-panel-body` and an optional `div.pk-side-panel-foot`, for
+example with a composer. Its width grows with the split: `clamp(26rem, 32 %,
+40rem)`, never more than 60 %; a width the person sets is the variable
+`--pk-side-w` on the split. The resize edge `div.pk-side-resize` is the first
+child of the panel and fills the 1.5rem gap before it: `role="separator"`,
+`aria-orientation="vertical"`, `tabindex="0"`, `aria-controls`, the name
+„Breite von <title>“ / “Width of <title>” (`side_panel_resize`) and the
+width in px as `aria-valuenow` between `aria-valuemin` (288) and
+`aria-valuemax` (896). The launcher `button.pk-btn.pk-side-launcher`
+(primary, `data-pk-side-open`, `aria-controls`, `aria-expanded="false"`,
+symbol and the module's short name) floats at the end of the split with
+`--pk-shadow-md` and shows only while the panel is closed.
+
+`data-pk-side` is the state: `auto` (beside the view from 48rem, closed
+below), `open` or `closed`. Open, close and resize need the script
+`side-panel.js` (`contract/shell/shell.md`, section 9); without it the panel
+stands as `data-pk-side` says and launcher, close button and resize edge are
+not shown. `data-pk-area` names the place (for example `analysis`): the
+script keeps width and state per device under this name. States: `auto`,
+`open`, `closed`.
+
+## Component: composer
+
+The field where the person writes a message, for example in a side panel:
+`form.pk-composer` (`method="post"`, `action`, `pk_csrf`) with an optional
+`div.pk-composer-above` (for example chosen tools as badges), the label
+`label.pk-sr-only` and the `textarea` (two rows, it grows with its text up to
+18rem), below it `div.pk-composer-row` with an optional
+`div.pk-composer-tools` for the module's buttons at the start and the send
+button at the end: primary, symbol `send`, „Senden“ / “Send”
+(`composer_send`), `data-pk-composer-send`. While an answer is written, the
+secondary button „Anhalten“ / “Stop” (`composer_stop`, symbol `square`,
+`data-pk-composer-stop`) takes its place. An optional `p.pk-composer-note`
+says, in small muted text, who answers or with which model. The field always
+takes the whole width, in the narrowest panel too; nothing shrinks it beside
+its buttons.
+
+With `data-pk-send-on-enter` the Enter key sends and Shift and Enter start a
+new line; the hint `composer_hint` is read with the field
+(`aria-describedby`, `p.pk-sr-only`). Sending on Enter and the growing field
+need `side-panel.js`; without it the button sends. States: `default`, `busy`.
+
 ## Macros
 
 Server-rendered modules write the markup above with the Jinja2 macros of
@@ -417,6 +475,8 @@ that renders `examples/<id>.<lang>.html` after the normalisation of
 | dl | `dl(items)` with (term, value) pairs | `pk-dl` |
 | menu | `menu(items, primary, label, open)` (`open=true` only for reference pages) | `pk-menu`, `pk-menu-panel`, `pk-menu-item`, `pk-actions`, `pk-btn` |
 | welcome | `welcome(step, total, title, text, id)`, `welcome_target(title, id)` with a call block, `welcome_restart(action)` | `pk-welcome`, `pk-welcome-progress`, `pk-welcome-actions` |
+| side_panel | `split(side, area)` with `split_main()` and `side_panel(id, title, symbol, launcher, launcher_symbol, actions, foot)` in the call block; view and panel body in their call blocks | `pk-split`, `pk-split-main`, `pk-side-panel`, `pk-side-panel-head`, `pk-side-panel-title`, `pk-side-panel-actions`, `pk-side-panel-body`, `pk-side-panel-foot`, `pk-side-resize`, `pk-side-launcher` |
+| composer | `composer(action, label, id, name, placeholder, value, busy, send_on_enter, above, tools, note)` | `pk-composer`, `pk-composer-above`, `pk-composer-row`, `pk-composer-tools`, `pk-composer-note`, `pk-sr-only` |
 
 Building blocks used by all of them: `button(label, variant, size, symbol,
 href, type, disabled, reason, id, icon_only, autofocus, name, value)` (a

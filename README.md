@@ -488,7 +488,7 @@ uv run --locked papaia-kit specimen pages --check        # contract/examples/pag
 make shots                                                # local review images of the specimen and composed pages in shots/
 uv run --locked papaia-kit base expected --check         # base layer expected values current (make check)
 uv run --locked papaia-kit base page --lang de           # fixture page of the base layer (contract/base.md)
-uv run --locked papaia-kit components page --lang de     # fixture page of the components: layout, section, card, tile, list, badge, dl, menu, welcome
+uv run --locked papaia-kit components page --lang de     # fixture page of the components: layout, section, card, tile, list, badge, dl, menu, welcome, side_panel, composer
 make test-browser                                         # self test with seeded deviations (pinned Chromium)
 make refimg TAG=v0.2.0                                    # kit release only, in the Playwright container
 ```

@@ -1,5 +1,5 @@
 """Fixture page of the components (layout, section head, card, module tile, list, badge,
-description list, actions menu, welcome).
+description list, actions menu, welcome, side panel, composer).
 
 ``components_page`` puts the example markup of every component of
 ``contract/patterns/patterns.yaml`` into the shell of the reference input, one
@@ -39,6 +39,8 @@ _TITLES = {
         "dl": "Beschreibungsliste",
         "menu": "Weitere Aktionen",
         "welcome": "Begrüßung",
+        "side_panel": "Seitenbereich",
+        "composer": "Eingabefeld",
         "new": "Aufgabe anlegen",
         "export": "Als CSV exportieren",
         "delete": "Erledigte löschen",
@@ -55,6 +57,8 @@ _TITLES = {
         "dl": "Description list",
         "menu": "More actions",
         "welcome": "Welcome",
+        "side_panel": "Side panel",
+        "composer": "Composer",
         "new": "New task",
         "export": "Export as CSV",
         "delete": "Delete completed",

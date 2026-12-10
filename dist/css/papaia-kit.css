@@ -2597,6 +2597,219 @@ div.pk-switcher {
   outline-offset: var(--pk-focus-ring-offset);
 }
 
+/* Split view, side panel and composer (components split, side-panel, composer of
+ * contract/patterns/): a view with a panel beside it, for example a conversation next to
+ * an analysis. The panel grows with the column: about a third of the split, at least 26rem,
+ * at most 40rem and never more than 60 %; the script side-panel.js stores a width set by
+ * the person in --pk-side-w. Without the script the panel stands as data-pk-side says and
+ * the controls that need the script (open, close, resize) are not shown. */
+.pk-split {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--pk-space-6);
+  block-size: max(24rem, calc(100dvh - var(--pk-page-header-height, var(--pk-space-24)) - 2 * var(--pk-space-6)));
+}
+
+.pk-split-main {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Below 48rem one of the two fills the split: the view, or the open panel. */
+.pk-split > .pk-side-panel,
+.pk-split[data-pk-side="open"] > .pk-split-main,
+.pk-split[data-pk-side="open"] > .pk-side-launcher {
+  display: none;
+}
+
+.pk-split[data-pk-side="open"] > .pk-side-panel {
+  display: flex;
+}
+
+/* From 48rem both stand side by side, unless the panel is closed. */
+@media (min-width: 48rem) {
+  .pk-split:not([data-pk-side="closed"]) {
+    grid-template-columns: minmax(0, 1fr) min(var(--pk-side-w, clamp(26rem, 32%, 40rem)), 60%);
+  }
+
+  .pk-split:not([data-pk-side="closed"]) > .pk-side-panel {
+    display: flex;
+  }
+
+  .pk-split[data-pk-side="open"] > .pk-split-main {
+    display: block;
+  }
+
+  .pk-split:not([data-pk-side="closed"]) > .pk-side-launcher {
+    display: none;
+  }
+}
+
+/* Raised surface like a card; head and foot stay, only the body scrolls. */
+.pk-side-panel {
+  position: relative;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+}
+
+.pk-side-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pk-space-2);
+  padding: var(--pk-space-2) var(--pk-space-2) var(--pk-space-2) var(--pk-space-4);
+  border-bottom: 1px solid var(--pk-color-border);
+}
+
+.pk-side-panel-title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pk-space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--pk-color-text);
+  font-family: var(--pk-font-brand);
+  font-size: var(--pk-text-base);
+  font-weight: 700;
+  line-height: var(--pk-text-base-line-height);
+  overflow-wrap: anywhere;
+}
+
+.pk-side-panel-title .pk-icon {
+  flex: none;
+  color: var(--pk-color-secondary);
+}
+
+.pk-side-panel-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pk-space-2);
+}
+
+.pk-side-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--pk-space-4);
+  overflow: auto;
+}
+
+.pk-side-panel-foot {
+  flex: none;
+  padding: var(--pk-space-3) var(--pk-space-4) var(--pk-space-4);
+  border-top: 1px solid var(--pk-color-border);
+}
+
+/* The resize edge fills the gap before the panel: 1.5rem wide, a grip in its middle. */
+.pk-side-resize {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--pk-space-6) - 1px);
+  inline-size: var(--pk-space-6);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.pk-side-resize::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - var(--pk-space-5));
+  inset-inline-start: calc(50% - var(--pk-space-1) / 2);
+  inline-size: var(--pk-space-1);
+  block-size: var(--pk-space-10);
+  border-radius: var(--pk-radius-btn);
+  background: var(--pk-color-border);
+}
+
+.pk-side-resize:hover::before,
+.pk-side-resize[data-pk-active]::before {
+  background: var(--pk-color-secondary);
+}
+
+.pk-side-resize:focus-visible {
+  outline: var(--pk-focus-ring);
+  outline-offset: calc(-1 * var(--pk-space-1));
+}
+
+/* The button that opens a closed panel floats at the end of the split. */
+.pk-side-launcher {
+  position: absolute;
+  z-index: 10;
+  inset-block-end: var(--pk-space-4);
+  inset-inline-end: var(--pk-space-4);
+  box-shadow: var(--pk-shadow-md);
+}
+
+/* Open, close and resize need side-panel.js; it marks the document when it runs. */
+:root:not([data-pk-side-panel]) :is(.pk-side-launcher, [data-pk-side-close]) {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  :root[data-pk-side-panel] .pk-split:not([data-pk-side="closed"]) .pk-side-resize {
+    display: block;
+  }
+}
+
+/* Composer: the field takes the whole width, the row below it holds the module's tools
+ * at the start and the send or stop button at the end, a note may follow. One layout at
+ * every width, so the field never shrinks beside its buttons. */
+.pk-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pk-space-2);
+  margin: 0;
+}
+
+.pk-composer textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  min-block-size: var(--pk-space-16);
+  max-block-size: 18rem;
+  resize: none;
+  overflow-y: auto;
+}
+
+.pk-composer-above,
+.pk-composer-row,
+.pk-composer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pk-space-2);
+}
+
+.pk-composer-tools {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pk-composer-row > [data-pk-composer-send],
+.pk-composer-row > [data-pk-composer-stop] {
+  margin-inline-start: auto;
+}
+
+.pk-composer-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pk-space-1) var(--pk-space-2);
+  margin: 0;
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-xs);
+  line-height: var(--pk-text-xs-line-height);
+  overflow-wrap: anywhere;
+}
+
 /* Reduced motion (PLT-61-A11): no animation, no transition; the loading symbol stands still. */
 @media (prefers-reduced-motion: reduce) {
   .pk-btn,
