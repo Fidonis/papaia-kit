@@ -13,6 +13,7 @@ import pytest
 
 from papaia_kit.audit import validate_event
 from papaia_kit.audit.outbox import event_time
+from papaia_kit.audit.outbox_cli import operator_account
 from papaia_kit.audit.writer import FileAuditWriter
 from papaia_kit.cli import main
 from tests.audit_ingest import FakeIngest
@@ -151,6 +152,52 @@ def test_outbox_from_before_the_quarantine(
     assert capsys.readouterr().out == "quarantine: 0 entries\n"
     assert main(["audit", "quarantine", str(old), "--archive", str(tmp_path / "a")]) == 0
     assert not (tmp_path / "a").exists()
+
+
+def test_resume_writes_its_row_and_resets_the_breaker(
+    outbox: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ingest = FakeIngest()
+    writer = file_writer(outbox, ingest)
+    for _ in range(5):
+        writer.record(event())
+    for seq in (1, 2, 3, 4):
+        spoil(outbox, seq)
+    results = [writer.deliver_once() for _ in range(4)]
+    assert results[-1].error == "quarantine_limit"
+    assert main(["audit", "quarantine", str(outbox), "--resume"]) == 2
+    assert "--source" in capsys.readouterr().err
+    assert main(["audit", "quarantine", str(outbox), "--resume", "--source", "Bad"]) == 2
+    assert main(["audit", "quarantine", str(outbox), "--resume", "--source", SOURCE]) == 0
+    assert "the circuit breaker is reset (audit row source_seq 6)" in capsys.readouterr().out
+    with closing(sqlite3.connect(outbox)) as conn:
+        (body,) = conn.execute("SELECT body FROM audit_outbox WHERE source_seq = 6").fetchone()
+    row = json.loads(body)
+    assert row["operation"] == "audit_quarantine.resume"
+    assert row["sub"] == operator_account()
+    assert row["sub"].startswith("host:")
+    assert writer.deliver_once().quarantined == 1
+    assert main(["audit", "status", str(outbox)]) == 1  # entries in quarantine
+    assert "breaker reset" not in capsys.readouterr().err
+
+
+def test_status_warns_on_a_reset_without_its_row(
+    outbox: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file_writer(outbox, FakeIngest())
+    with closing(sqlite3.connect(outbox)) as conn:
+        conn.execute(
+            "INSERT INTO audit_outbox_breaker (kind, source_seq, made_at)"
+            " VALUES ('resume', 7, '2026-12-10T09:00:00.000Z')"
+        )
+        conn.commit()
+    assert main(["audit", "status", str(outbox)]) == 1
+    assert "breaker reset (2026-12-10T09:00:00.000Z) has no audit row" in capsys.readouterr().err
+
+
+def test_resume_and_archive_exclude_each_other(outbox: Path, tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        main(["audit", "quarantine", str(outbox), "--resume", "--archive", str(tmp_path)])
 
 
 def test_warn_minutes_must_be_a_positive_number(outbox: Path) -> None:

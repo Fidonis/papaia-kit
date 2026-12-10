@@ -21,9 +21,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   holds the outbox as before, `audit.unsupported_format` included
   (`refusal_action`). A platform update in progress, a breaker (3 quarantines per hour)
   and a cap (64 MiB) hold the refused row instead of quarantining it
-  (`QuarantinePolicy`). The writers quarantine only with the new option
+  (`QuarantinePolicy`). The breaker keeps its record in the new table
+  `audit_outbox_breaker`, so neither a restart nor an archive resets it;
+  `resume_breaker(sub)` and `papaia-kit audit quarantine <file> --resume`
+  reset it with one audit row (`resume_row`, operation
+  `audit_quarantine.resume`, as the core's `papaia-ctl audit quarantine
+  --resume`), and `unbacked_resumes()` names a reset without that row.
+  The writers quarantine only with the new option
   `source`; without it nothing changes. `ensure_schema()` and `outbox_ddl`
-  create the table; a source that runs `outbox_ddl` in a migration adds it
+  create the tables; a source that runs `outbox_ddl` in a migration adds them
   before it sets `source`.
 - `IngestError` carries the HTTP `status` and the reason `code` of a refusal;
   the warning names the code (`status 422 audit.unsupported_format`).
@@ -36,6 +42,8 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   longer than `--warn-minutes` or the quarantine holds an entry, for `doctor`
   checks and alerting; `papaia-kit audit quarantine <file> [--archive <dir>]`
   lists and files the quarantine.
+- `AsyncConnection` also names `rollback()`, which psycopg and aiosqlite
+  provide; `resume_breaker()` rolls back when it cannot record the reset.
 
 ## [0.3.1] - 2026-12-11
 

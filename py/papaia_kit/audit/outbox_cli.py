@@ -5,12 +5,15 @@ any other SQLite outbox), so that ``doctor`` checks and the operator's alerting
 can read it without the source running:
 
 - ``status`` prints the rows waiting, the age of the oldest and the quarantine;
-  exit 1 when the oldest row waited longer than ``--warn-minutes`` or the
-  quarantine holds an entry, so a stuck source is reported.
+  exit 1 when the oldest row waited longer than ``--warn-minutes``, the
+  quarantine holds an entry or a breaker reset has no audit row, so a stuck
+  source is reported.
 - ``quarantine`` lists the quarantined rows (``source_seq``, reason, SHA-256,
   time; never the row). With ``--archive DIR`` it moves the entries whose
   marker ``papaia-audit`` acknowledged into a new file in ``DIR`` (mode 0600),
-  then removes them from the outbox file.
+  then removes them from the outbox file. With ``--resume --source NAME`` it
+  resets the circuit breaker: one audit row of the reset, by the account that
+  runs the command, and the resume record, in one transaction.
 
 Exit 0 fine, 1 warning, 2 file missing, unreadable or not an outbox.
 """
@@ -20,6 +23,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pwd
+import re
 import sqlite3
 import stat
 import sys
@@ -29,17 +34,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from papaia_kit.audit.outbox import OutboxStatus, QuarantineEntry
+from papaia_kit.audit.outbox import OutboxError, OutboxStatus, QuarantineEntry
 from papaia_kit.audit.transport import IngestError
 from papaia_kit.audit.writer import AuditWriter
 
-__all__ = ["QUARANTINE_FORMAT", "add_parser", "archive_line", "run"]
+__all__ = ["QUARANTINE_FORMAT", "add_parser", "archive_line", "operator_account", "run"]
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 # contract/audit.md: doctor warns from an oldest row older than 15 minutes.
 WARN_MINUTES = 15
 # One archived entry per line, as the core files its quarantine entries.
 QUARANTINE_FORMAT = "papaia.audit-quarantine/1"
+# The account names the core's papaia-ctl puts after "host:" in its rows.
+_LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
 
 def add_parser(groups: Any) -> None:
@@ -57,11 +64,20 @@ def add_parser(groups: Any) -> None:
     status.add_argument("--json", action="store_true", help="print the status as JSON")
     quarantine = sub.add_parser("quarantine", help="rows papaia-audit refused, by source_seq")
     quarantine.add_argument("outbox", type=Path, help="SQLite file of the audit outbox")
-    quarantine.add_argument(
+    action = quarantine.add_mutually_exclusive_group()
+    action.add_argument(
         "--archive",
         type=Path,
         metavar="DIR",
         help="move the entries whose marker was acknowledged into a new file in DIR",
+    )
+    action.add_argument(
+        "--resume",
+        action="store_true",
+        help="reset the circuit breaker, with one audit row (needs --source)",
+    )
+    quarantine.add_argument(
+        "--source", default="", help="the source name of the outbox (for --resume)"
     )
 
 
@@ -71,9 +87,13 @@ def run(args: argparse.Namespace) -> int:
         _regular_file(path)
         if args.command == "status":
             return _status(_writer(path, writable=False), args.warn_minutes, as_json=args.json)
+        if args.resume:
+            return _resume(path, args.source)
         if args.archive is None:
             return _listing(_writer(path, writable=False).quarantine_entries())
         return _archive(_writer(path, writable=True), args.archive)
+    except OutboxError as exc:
+        print(f"error: {path}: {exc}", file=sys.stderr)
     except sqlite3.Error as exc:
         print(f"error: {path}: not a readable audit outbox ({type(exc).__name__})", file=sys.stderr)
     except OSError as exc:
@@ -116,7 +136,35 @@ class _NoIngest:
         raise IngestError("unreachable", "no transport")
 
 
-def _writer(path: Path, *, writable: bool) -> AuditWriter:
+def operator_account() -> str:
+    """``sub`` of an operator's row: ``host:<login>`` of the account running the command,
+    ``host:uid-<n>`` when it has no usable name (as the core's papaia-ctl)."""
+    uid = os.geteuid()
+    try:
+        name = pwd.getpwuid(uid).pw_name
+    except KeyError:
+        name = ""
+    return f"host:{name if _LOGIN.fullmatch(name) else f'uid-{uid}'}"
+
+
+def _resume(path: Path, source: str) -> int:
+    if not source:
+        print("error: --resume takes the source it resumes: --source=NAME", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        writer = _writer(path, writable=True, source=source)
+    except ValueError:
+        print(f"error: {source!r} is not a source name", file=sys.stderr)
+        return EXIT_USAGE
+    source_seq = writer.resume_breaker(operator_account())
+    print(
+        f"{source}: the circuit breaker is reset (audit row source_seq {source_seq}); "
+        "the next rows papaia-audit refuses are quarantined at the next attempt."
+    )
+    return EXIT_OK
+
+
+def _writer(path: Path, *, writable: bool, source: str | None = None) -> AuditWriter:
     # mode=ro / mode=rw never create a missing file.
     uri = path.resolve().as_uri() + ("?mode=rw" if writable else "?mode=ro")
 
@@ -126,13 +174,18 @@ def _writer(path: Path, *, writable: bool) -> AuditWriter:
             yield conn
 
     opener: Callable[[], AbstractContextManager[Any]] = connect
-    return AuditWriter(opener, _NoIngest())
+    return AuditWriter(opener, _NoIngest(), source=source)
 
 
 def _status(writer: AuditWriter, warn_minutes: int, *, as_json: bool) -> int:
     status = writer.status()
     age = status.age_seconds(datetime.now(UTC))
     warnings = _warnings(status, age, warn_minutes)
+    warnings += [
+        f"a breaker reset ({made_at}) has no audit row of 'papaia-kit audit quarantine"
+        " --resume'; the breaker was reset by other means"
+        for made_at in writer.unbacked_resumes()
+    ]
     if as_json:
         print(
             json.dumps(

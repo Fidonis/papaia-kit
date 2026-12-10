@@ -13,7 +13,8 @@ A writer that knows its ``source`` name quarantines a row ``papaia-audit``
 refuses for good (``422 audit.invalid_submission``): the row goes to the table
 ``audit_outbox_quarantine`` next to the outbox and a marker row takes its
 ``source_seq``, so the rows after it are delivered and the chain stays gapless.
-Every other refusal holds the outbox as before.
+The circuit breaker keeps its record in ``audit_outbox_breaker``. Every other
+refusal holds the outbox as before.
 
 :class:`AsyncAuditWriter` is the same for asyncio applications (for example
 FastAPI) with an async database driver. The rules are in ``contract/audit.md``.
@@ -63,6 +64,8 @@ from papaia_kit.audit.outbox import (
     prepare_row,
     quarantine_marker,
     refusal_action,
+    resume_backed,
+    resume_row,
 )
 from papaia_kit.audit.transport import AsyncIngestTransport, IngestError, IngestTransport
 
@@ -112,6 +115,7 @@ class AsyncConnection(Protocol):
 
     async def execute(self, sql: str, params: Sequence[Any] = ..., /) -> Any: ...
     async def commit(self) -> Any: ...
+    async def rollback(self) -> Any: ...
 
 
 @dataclass(frozen=True)
@@ -239,10 +243,28 @@ class _Core:
             return "quarantine_full"
         return None
 
-    def window(self, now: float) -> tuple[str, str]:
-        """The breaker's hour as ``quarantined_at`` bounds, the skew ahead included."""
+    def window(self, now: float) -> tuple[str, str, str]:
+        """Parameters of the breaker's count: the hour's bounds, the skew ahead included,
+        and the latest resume that counts (the same end)."""
         moment = datetime.fromtimestamp(now, UTC)
-        return event_time(moment - _WINDOW), event_time(moment + _SKEW)
+        until = event_time(moment + _SKEW)
+        return event_time(moment - _WINDOW), until, until
+
+    @staticmethod
+    def stamp(now: float) -> str:
+        return event_time(datetime.fromtimestamp(now, UTC))
+
+    def prune_before(self) -> tuple[str]:
+        """Breaker records made before this no longer count."""
+        moment = datetime.fromtimestamp(self.quarantine.clock(), UTC)
+        return (event_time(moment - _WINDOW),)
+
+    def resume(self, sub: str, correlation_id: object) -> dict[str, Any]:
+        """The audit row of a breaker reset by ``sub``."""
+        if self.source is None:
+            raise OutboxError("a breaker reset needs the writer's source name")
+        stamp = self.stamp(self.quarantine.clock())
+        return resume_row(self.source, sub=sub, correlation_id=correlation_id, time=stamp)
 
     def entry(self, source_seq: int, body: str, now: float) -> tuple[Any, ...]:
         """Parameters of ``quarantine_insert`` for the refused row."""
@@ -250,7 +272,7 @@ class _Core:
         if source is None:
             raise OutboxError("quarantine without a source name")
         line = body.encode("utf-8")
-        stamp = event_time(datetime.fromtimestamp(now, UTC))
+        stamp = self.stamp(now)
         code = QUARANTINE_CODE  # the one refusal that quarantines (refusal_action)
         marker = quarantine_marker(
             source, delivery_writer(source), source_seq, line, code, time=stamp
@@ -289,8 +311,10 @@ class QuarantinePolicy:
     """Limits of the quarantine of a writer with a ``source`` (contract/audit.md).
 
     ``max_per_hour`` is the breaker: from that many entries made within the last
-    hour (counted in the table, so a restart does not reset it) a refused row
-    holds the outbox with ``quarantine_limit``. ``max_bytes`` is the cap: when
+    hour and after the last breaker reset (:meth:`AuditWriter.resume_breaker`) a
+    refused row holds the outbox with ``quarantine_limit``. The breaker counts
+    its own records in ``audit_outbox_breaker``, so neither a restart nor an
+    archive of the quarantine resets it. ``max_bytes`` is the cap: when
     the new entry (refused line and marker, UTF-8) would take the quarantine past
     it, the row holds with ``quarantine_full``. 0 turns quarantining off.
     ``upgrade_underway`` returns true while the platform is being upgraded
@@ -330,6 +354,14 @@ def _entry_bytes(entry: Sequence[Any]) -> int:
 def _entry(row: Sequence[Any]) -> QuarantineEntry:
     seq, at, reason, digest, line, marker, delivered = row
     return QuarantineEntry(int(seq), at, reason, digest, line, marker, bool(delivered))
+
+
+def _unbacked(rows: Sequence[Any]) -> list[str]:
+    return [
+        str(made_at)
+        for seq, made_at, correlation, body, last, first in rows
+        if not resume_backed(int(seq), correlation, body, int(last or 0), first)
+    ]
 
 
 def _held(error: IngestError) -> str:
@@ -459,6 +491,7 @@ class AuditWriter:
             conn.commit()
             return core.failed(1, held, _held(error))
         _execute_each(conn, core.sql.quarantine_insert, [entry])
+        _execute_each(conn, core.sql.breaker_insert, [(entry[0], entry[1], entry[3])])
         found = _fetchall(conn, core.sql.quarantine_entry, (source_seq,))
         conn.commit()
         if not found:
@@ -470,6 +503,7 @@ class AuditWriter:
         except IngestError as again:
             if core.marker_untaken(again):
                 _execute_each(conn, core.sql.quarantine_take_back, [(source_seq, digest, marker)])
+                _execute_each(conn, core.sql.breaker_take_back, [(source_seq, source_seq)])
                 conn.commit()
                 return core.failed(1, error.reason, _held(error))
             return core.failed(1, again.reason, _kept(again))
@@ -485,7 +519,7 @@ class AuditWriter:
         with self._connect() as conn:
             depth, oldest = _fetchall(conn, sql.status)[0]
             quarantined = waiting = 0
-            if _fetchall(conn, sql.quarantine_exists)[0][0]:
+            if _fetchall(conn, sql.quarantine_tables)[0][0]:
                 quarantined, waiting = _fetchall(conn, sql.quarantine_status)[0]
             conn.commit()
         return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
@@ -495,10 +529,41 @@ class AuditWriter:
         sql = self._core.sql
         with self._connect() as conn:
             rows: list[Any] = []
-            if _fetchall(conn, sql.quarantine_exists)[0][0]:
+            if _fetchall(conn, sql.quarantine_tables)[0][0]:
                 rows = _fetchall(conn, sql.quarantine_list)
             conn.commit()
         return [_entry(row) for row in rows]
+
+    def resume_breaker(self, sub: str, *, correlation_id: object = None) -> int:
+        """Reset the circuit breaker (``papaia-kit audit quarantine --resume``).
+
+        Writes the audit row of the reset (:func:`resume_row`, by ``sub``) to the
+        outbox and, in the same transaction, the resume record that names it:
+        the entries before it no longer count, so the next refused rows are
+        quarantined at once instead of after the hour. Without the row there is
+        no reset. Needs ``source``. Returns the row's ``source_seq``.
+        """
+        row = self._core.resume(sub, correlation_id)
+        with self._connect() as conn:
+            try:
+                source_seq = self.write(conn, row)
+                params = (source_seq, row["time"], row["correlation_id"])
+                _execute_each(conn, self._core.sql.breaker_resume, [params])
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+        return source_seq
+
+    def unbacked_resumes(self) -> list[str]:
+        """Times of the resume records that no resume row backs (:func:`resume_backed`)."""
+        sql = self._core.sql
+        with self._connect() as conn:
+            rows: list[Any] = []
+            if _fetchall(conn, sql.quarantine_tables)[0][1]:
+                rows = _fetchall(conn, sql.breaker_resumes)
+            conn.commit()
+        return _unbacked(rows)
 
     def archive_quarantine(self, store: QuarantineStore) -> int:
         """Hand the entries whose marker was acknowledged to ``store``, then remove them.
@@ -507,7 +572,9 @@ class AuditWriter:
         file next to the audit exports); when it raises, nothing is removed.
         Each entry is removed by its exact content, so an entry that changed
         meanwhile stays. Entries whose row still waits in the outbox stay: the
-        delivery sends their marker from there. Returns the number removed.
+        delivery sends their marker from there. The breaker's records stay until
+        they are older than its hour, so an archive (for example by cron) does
+        not reset it. Returns the number removed.
         """
         entries = [entry for entry in self.quarantine_entries() if entry.delivered]
         if not entries:
@@ -520,6 +587,8 @@ class AuditWriter:
                 seq = entry.source_seq
                 params = (seq, entry.sha256, entry.marker, seq)
                 removed += len(_fetchall(conn, sql.quarantine_archive, params))
+            if _fetchall(conn, sql.quarantine_tables)[0][1]:
+                _execute_each(conn, sql.breaker_prune, [self._core.prune_before()])
             conn.commit()
         return removed
 
@@ -645,6 +714,7 @@ class AsyncAuditWriter:
             await conn.commit()
             return core.failed(1, held, _held(error))
         await conn.execute(core.sql.quarantine_insert, entry)
+        await conn.execute(core.sql.breaker_insert, (entry[0], entry[1], entry[3]))
         found = await _afetchall(conn, core.sql.quarantine_entry, (source_seq,))
         await conn.commit()
         if not found:
@@ -655,6 +725,7 @@ class AsyncAuditWriter:
         except IngestError as again:
             if core.marker_untaken(again):
                 await conn.execute(core.sql.quarantine_take_back, (source_seq, digest, marker))
+                await conn.execute(core.sql.breaker_take_back, (source_seq, source_seq))
                 await conn.commit()
                 return core.failed(1, error.reason, _held(error))
             return core.failed(1, again.reason, _kept(again))
@@ -670,7 +741,7 @@ class AsyncAuditWriter:
         async with self._connect() as conn:
             depth, oldest = (await _afetchall(conn, sql.status))[0]
             quarantined = waiting = 0
-            if (await _afetchall(conn, sql.quarantine_exists))[0][0]:
+            if (await _afetchall(conn, sql.quarantine_tables))[0][0]:
                 quarantined, waiting = (await _afetchall(conn, sql.quarantine_status))[0]
             await conn.commit()
         return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
@@ -680,10 +751,34 @@ class AsyncAuditWriter:
         sql = self._core.sql
         async with self._connect() as conn:
             rows: list[Any] = []
-            if (await _afetchall(conn, sql.quarantine_exists))[0][0]:
+            if (await _afetchall(conn, sql.quarantine_tables))[0][0]:
                 rows = await _afetchall(conn, sql.quarantine_list)
             await conn.commit()
         return [_entry(row) for row in rows]
+
+    async def resume_breaker(self, sub: str, *, correlation_id: object = None) -> int:
+        """See :meth:`AuditWriter.resume_breaker`."""
+        row = self._core.resume(sub, correlation_id)
+        async with self._connect() as conn:
+            try:
+                source_seq = await self.write(conn, row)
+                params = (source_seq, row["time"], row["correlation_id"])
+                await conn.execute(self._core.sql.breaker_resume, params)
+                await conn.commit()
+            except BaseException:
+                await conn.rollback()
+                raise
+        return source_seq
+
+    async def unbacked_resumes(self) -> list[str]:
+        """See :meth:`AuditWriter.unbacked_resumes`."""
+        sql = self._core.sql
+        async with self._connect() as conn:
+            rows: list[Any] = []
+            if (await _afetchall(conn, sql.quarantine_tables))[0][1]:
+                rows = await _afetchall(conn, sql.breaker_resumes)
+            await conn.commit()
+        return _unbacked(rows)
 
     async def archive_quarantine(self, store: QuarantineStore) -> int:
         """See :meth:`AuditWriter.archive_quarantine`; ``store`` runs in a worker thread."""
@@ -699,6 +794,8 @@ class AsyncAuditWriter:
                 seq = entry.source_seq
                 params = (seq, entry.sha256, entry.marker, seq)
                 removed += len(await _afetchall(conn, sql.quarantine_archive, params))
+            if (await _afetchall(conn, sql.quarantine_tables))[0][1]:
+                await conn.execute(sql.breaker_prune, self._core.prune_before())
             await conn.commit()
         return removed
 

@@ -188,7 +188,7 @@ every later row: with `source`, a row refused with `422
 audit.invalid_submission` moves to the table `audit_outbox_quarantine` and a
 marker row takes its `source_seq` (`contract/audit.md`, "A row that is never
 accepted"). Every other refusal, `audit.unsupported_format` included, holds
-the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the table.
+the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the tables.
 
 ```python
 from papaia_kit.audit.writer import QuarantinePolicy
@@ -205,11 +205,15 @@ writer.status().age_seconds()  # seconds the oldest row waits; None when empty
 
 For a SQLite outbox, `doctor` checks and alerting read the same from the
 command line; exit 1 means the oldest row waited longer than `--warn-minutes`
-(default 15) or the quarantine holds an entry:
+(default 15), the quarantine holds an entry or a breaker reset has no audit
+row. `--resume` resets the circuit breaker after the operator has looked at
+the entries, with one audit row by the account that runs it
+(`writer.resume_breaker(sub)` for an outbox in the module's own database):
 
 ```bash
 papaia-kit audit status /var/lib/mcp-paperless/audit/outbox.sqlite3 --json
 papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3   # source_seq, code, SHA-256
+papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3 --resume --source=mcp-paperless
 papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3 --archive /srv/audit-quarantine
 ```
 

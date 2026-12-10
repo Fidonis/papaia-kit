@@ -39,6 +39,11 @@ MARKER_OPERATION = "audit_outbox.quarantine"
 MARKER_CATALOG = "audit_outbox"  # catalog_id is "<source>.audit_outbox"
 MARKER_OBJECT_TYPE = "audit_row"
 DELIVERY_COMPONENT = "audit-delivery"  # writer is "<source>/audit-delivery"
+# The audit row of a breaker reset (`papaia-kit audit quarantine --resume`), as the
+# core's `papaia-ctl audit quarantine --resume` writes it.
+RESUME_OPERATION = "audit_quarantine.resume"
+RESUME_OBJECT_TYPE = "audit_quarantine"
+RESUME_COMPONENT = "audit-quarantine"  # writer is "<source>/audit-quarantine"
 _SOURCE_NAME = re.compile(r"[a-z][a-z0-9-]{0,62}")
 _TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
 
@@ -56,6 +61,9 @@ __all__ = [
     "MAX_BATCH",
     "QUARANTINE_CODE",
     "QUARANTINE_STATUS",
+    "RESUME_COMPONENT",
+    "RESUME_OBJECT_TYPE",
+    "RESUME_OPERATION",
     "AckError",
     "Dialect",
     "OutboxError",
@@ -74,6 +82,8 @@ __all__ = [
     "prepare_row",
     "quarantine_marker",
     "refusal_action",
+    "resume_backed",
+    "resume_row",
 ]
 
 RefusalAction = Literal["quarantine", "hold"]
@@ -155,6 +165,12 @@ _DDL: dict[str, tuple[str, ...]] = {
         " sha256 TEXT NOT NULL,"
         " line TEXT NOT NULL,"
         " marker TEXT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS audit_outbox_breaker ("
+        " kind TEXT NOT NULL CHECK (kind IN ('quarantine', 'resume')),"
+        " source_seq INTEGER NOT NULL CHECK (source_seq >= 1),"
+        " made_at TEXT NOT NULL,"
+        " correlation_id TEXT,"
+        " PRIMARY KEY (kind, source_seq))",
     ),
     "postgres": (
         "CREATE TABLE IF NOT EXISTS audit_outbox_state ("
@@ -173,6 +189,12 @@ _DDL: dict[str, tuple[str, ...]] = {
         " sha256 text NOT NULL,"
         " line text NOT NULL,"
         " marker text NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS audit_outbox_breaker ("
+        " kind text NOT NULL CHECK (kind IN ('quarantine', 'resume')),"
+        " source_seq bigint NOT NULL CHECK (source_seq >= 1),"
+        " made_at text NOT NULL,"
+        " correlation_id text,"
+        " PRIMARY KEY (kind, source_seq))",
     ),
 }
 
@@ -184,20 +206,33 @@ def outbox_ddl(dialect: Dialect) -> tuple[str, ...]:
     return _DDL[dialect]
 
 
-# The bytes of all quarantine entries (line and marker, UTF-8) and the entries made
-# within the breaker's hour; one dated more than the skew ahead of now does not count.
+# The bytes of all quarantine entries (line and marker, UTF-8), and the breaker's
+# count: the quarantines in audit_outbox_breaker made within its hour and after the
+# last resume. One dated more than the skew ahead of now does not count, nor does a
+# resume dated that far ahead. Parameters: the hour's start, its end (now plus the
+# skew) and that end again.
 _QUARANTINE_COUNTS: dict[str, str] = {
-    "sqlite": "SELECT COALESCE(SUM(length(CAST(line AS BLOB)) + length(CAST(marker AS BLOB))), 0),"
-    " COUNT(CASE WHEN quarantined_at BETWEEN ? AND ? THEN 1 END) FROM audit_outbox_quarantine",
-    "postgres": "SELECT COALESCE(SUM(octet_length(line) + octet_length(marker)), 0),"
-    " COUNT(CASE WHEN quarantined_at BETWEEN ? AND ? THEN 1 END) FROM audit_outbox_quarantine",
+    "sqlite": "SELECT (SELECT COALESCE(SUM(length(CAST(line AS BLOB))"
+    " + length(CAST(marker AS BLOB))), 0) FROM audit_outbox_quarantine),"
+    " (SELECT COUNT(*) FROM audit_outbox_breaker b"
+    " WHERE b.kind = 'quarantine' AND b.made_at BETWEEN ? AND ?"
+    " AND b.made_at > COALESCE((SELECT MAX(r.made_at) FROM audit_outbox_breaker r"
+    " WHERE r.kind = 'resume' AND r.made_at <= ?), ''))",
+    "postgres": "SELECT (SELECT COALESCE(SUM(octet_length(line) + octet_length(marker)), 0)"
+    " FROM audit_outbox_quarantine),"
+    " (SELECT COUNT(*) FROM audit_outbox_breaker b"
+    " WHERE b.kind = 'quarantine' AND b.made_at BETWEEN ? AND ?"
+    " AND b.made_at > COALESCE((SELECT MAX(r.made_at) FROM audit_outbox_breaker r"
+    " WHERE r.kind = 'resume' AND r.made_at <= ?), ''))",
 }
 
-_QUARANTINE_EXISTS: dict[str, str] = {
-    "sqlite": "SELECT COUNT(*) FROM sqlite_master"
-    " WHERE type = 'table' AND name = 'audit_outbox_quarantine'",
-    "postgres": "SELECT COUNT(*) FROM (SELECT to_regclass('audit_outbox_quarantine') AS t) r"
-    " WHERE r.t IS NOT NULL",
+# Whether the quarantine's two tables exist, as two counts (0 or 1).
+_QUARANTINE_TABLES: dict[str, str] = {
+    "sqlite": "SELECT COUNT(CASE WHEN name = 'audit_outbox_quarantine' THEN 1 END),"
+    " COUNT(CASE WHEN name = 'audit_outbox_breaker' THEN 1 END)"
+    " FROM sqlite_master WHERE type = 'table'",
+    "postgres": "SELECT CASE WHEN to_regclass('audit_outbox_quarantine') IS NULL THEN 0 ELSE 1"
+    " END, CASE WHEN to_regclass('audit_outbox_breaker') IS NULL THEN 0 ELSE 1 END",
 }
 
 
@@ -220,10 +255,31 @@ def _quarantine_statements(dialect: Dialect) -> dict[str, str]:
         " ON CONFLICT (source_seq) DO NOTHING",
         "quarantine_entry": "SELECT sha256, marker FROM audit_outbox_quarantine"
         " WHERE source_seq = ?",
+        # The breaker's record of an entry made now (source_seq, quarantined_at,
+        # sha256): archiving the entry leaves it, so the breaker still counts it.
+        "breaker_insert": "INSERT INTO audit_outbox_breaker (kind, source_seq, made_at)"
+        " SELECT 'quarantine', source_seq, quarantined_at FROM audit_outbox_quarantine"
+        " WHERE source_seq = ? AND quarantined_at = ? AND sha256 = ?"
+        " ON CONFLICT (kind, source_seq) DO UPDATE SET made_at = excluded.made_at",
         # Entries leave by their exact content, never by position.
         "quarantine_take_back": "DELETE FROM audit_outbox_quarantine"
         " WHERE source_seq = ? AND sha256 = ? AND marker = ?",
-        "quarantine_exists": _QUARANTINE_EXISTS[dialect],
+        # A taken-back entry does not count: its record goes once the entry is gone.
+        "breaker_take_back": "DELETE FROM audit_outbox_breaker"
+        " WHERE kind = 'quarantine' AND source_seq = ?"
+        " AND NOT EXISTS (SELECT 1 FROM audit_outbox_quarantine WHERE source_seq = ?)",
+        # A resume names the audit row that records it (source_seq, correlation id).
+        "breaker_resume": "INSERT INTO audit_outbox_breaker"
+        " (kind, source_seq, made_at, correlation_id) VALUES ('resume', ?, ?, ?)",
+        # Records from before the breaker's hour no longer count.
+        "breaker_prune": "DELETE FROM audit_outbox_breaker WHERE made_at < ?",
+        "breaker_resumes": "SELECT b.source_seq, b.made_at, b.correlation_id, o.body,"
+        " (SELECT last_source_seq FROM audit_outbox_state WHERE id = 1),"
+        " (SELECT MIN(source_seq) FROM audit_outbox)"
+        " FROM audit_outbox_breaker b"
+        " LEFT JOIN audit_outbox o ON o.source_seq = b.source_seq"
+        " WHERE b.kind = 'resume' ORDER BY b.made_at, b.source_seq",
+        "quarantine_tables": _QUARANTINE_TABLES[dialect],
         "quarantine_status": "SELECT COUNT(*), COUNT(o.source_seq) FROM audit_outbox_quarantine q"
         " LEFT JOIN audit_outbox o ON o.source_seq = q.source_seq",
         "quarantine_list": "SELECT q.source_seq, q.quarantined_at, q.reason, q.sha256, q.line,"
@@ -263,8 +319,13 @@ class OutboxStatements:
     quarantine_counts: str = _SQLITE_QUARANTINE["quarantine_counts"]
     quarantine_insert: str = _SQLITE_QUARANTINE["quarantine_insert"]
     quarantine_entry: str = _SQLITE_QUARANTINE["quarantine_entry"]
+    breaker_insert: str = _SQLITE_QUARANTINE["breaker_insert"]
     quarantine_take_back: str = _SQLITE_QUARANTINE["quarantine_take_back"]
-    quarantine_exists: str = _SQLITE_QUARANTINE["quarantine_exists"]
+    breaker_take_back: str = _SQLITE_QUARANTINE["breaker_take_back"]
+    breaker_resume: str = _SQLITE_QUARANTINE["breaker_resume"]
+    breaker_prune: str = _SQLITE_QUARANTINE["breaker_prune"]
+    breaker_resumes: str = _SQLITE_QUARANTINE["breaker_resumes"]
+    quarantine_tables: str = _SQLITE_QUARANTINE["quarantine_tables"]
     quarantine_status: str = _SQLITE_QUARANTINE["quarantine_status"]
     quarantine_list: str = _SQLITE_QUARANTINE["quarantine_list"]
     quarantine_archive: str = _SQLITE_QUARANTINE["quarantine_archive"]
@@ -497,6 +558,94 @@ def quarantine_marker(
         # Only the writer or the time can fail here; the problems name fields only.
         raise ValueError(f"marker rejected: {'; '.join(error.problems)}") from None
     return marker
+
+
+def resume_row(
+    source: str,
+    *,
+    sub: str,
+    correlation_id: object = None,
+    time: str | None = None,
+) -> dict[str, Any]:
+    """The audit row of a breaker reset of ``source``'s quarantine, without ``source_seq``.
+
+    The fields of the core's ``papaia-ctl audit quarantine --resume`` row: the
+    account that ran the command (``sub``, for example ``host:<login>``) acting
+    as ``caller`` without an identity of the realm, writer
+    ``<source>/audit-quarantine``, operation ``audit_quarantine.resume`` on the
+    object ``audit_quarantine``/``<source>``, result ``allowed``, event
+    ``config_changed``. An invalid ``correlation_id`` is replaced by a new one;
+    ``time`` defaults to now. Raises :class:`ValueError` for a source name or a
+    ``sub`` the row cannot carry.
+    """
+    _check_source(source)
+    row: dict[str, Any] = {
+        "format": "papaia.audit/1",
+        "time": time if time is not None else event_time(),
+        "correlation_id": accept_correlation_id(correlation_id),
+        "writer": f"{source}/{RESUME_COMPONENT}",
+        "role": "caller",
+        "sub": sub,
+        "identity_kind": None,
+        "service_account": None,
+        "azp": None,
+        "aud": None,
+        "origin_azp": None,
+        "origin_source": None,
+        "origin_asserted_by": None,
+        "context": None,
+        "catalog_id": None,
+        "operation": RESUME_OPERATION,
+        "effect": "write",
+        "object_ref": {"type": RESUME_OBJECT_TYPE, "id": source},
+        "data_class": None,
+        "result": "allowed",
+        "error_code": None,
+        "client_ip": None,
+        "detail": None,
+        "event": "config_changed",
+    }
+    try:
+        validate_event({**row, "source_seq": 1}, stage="submission")
+    except AuditEventError as error:
+        raise ValueError(f"resume row rejected: {'; '.join(error.problems)}") from None
+    return row
+
+
+def resume_backed(
+    source_seq: int,
+    correlation_id: object,
+    body: str | None,
+    last_source_seq: int,
+    first_waiting: int | None,
+) -> bool:
+    """Whether the audit row a resume record names backs it (``breaker_resumes``).
+
+    While the row waits in the outbox (``body``) it must be a resume row with
+    the record's correlation id whose writer names the source it resumed; once
+    delivered, its ``source_seq`` must lie within the counter
+    (``last_source_seq``) and below the first row still waiting. A record that
+    names no such row was not written by a resume (as ``doctor audit_outbox``
+    of the core).
+    """
+    if body is None:
+        return 0 < source_seq <= last_source_seq and (
+            first_waiting is None or source_seq < first_waiting
+        )
+    try:
+        row = json.loads(body)
+    except ValueError:
+        return False
+    if not isinstance(row, dict):
+        return False
+    target = row.get("object_ref")
+    name = target.get("id") if isinstance(target, dict) else None
+    return (
+        row.get("operation") == RESUME_OPERATION
+        and row.get("correlation_id") == correlation_id
+        and isinstance(name, str)
+        and row.get("writer") == f"{name}/{RESUME_COMPONENT}"
+    )
 
 
 def _is_ingest_code(value: object) -> bool:

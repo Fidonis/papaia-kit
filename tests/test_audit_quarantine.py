@@ -23,6 +23,7 @@ import pytest
 from papaia_kit.audit import validate_event
 from papaia_kit.audit.outbox import (
     QUARANTINE_CODE,
+    OutboxError,
     OutboxStatus,
     QuarantineEntry,
     delivery_writer,
@@ -30,6 +31,8 @@ from papaia_kit.audit.outbox import (
     ingest_error_code,
     quarantine_marker,
     refusal_action,
+    resume_backed,
+    resume_row,
 )
 from papaia_kit.audit.transport import IngestError
 from papaia_kit.audit.writer import (
@@ -550,15 +553,11 @@ def test_entry_dated_ahead_counts_only_within_the_skew(
     spoil(db, 2)
     assert writer.deliver_once().quarantined == 1
     with closing(sqlite3.connect(db)) as conn:  # as if made by a clock 6 minutes ahead
-        conn.execute(
-            "UPDATE audit_outbox_quarantine SET quarantined_at = '2026-12-10T09:06:00.000Z'"
-        )
+        conn.execute("UPDATE audit_outbox_breaker SET made_at = '2026-12-10T09:06:00.000Z'")
         conn.commit()
     assert writer.deliver_once().quarantined == 1
     with closing(sqlite3.connect(db)) as conn:  # 4 minutes ahead: within the skew
-        conn.execute(
-            "UPDATE audit_outbox_quarantine SET quarantined_at = '2026-12-10T09:04:00.000Z'"
-        )
+        conn.execute("UPDATE audit_outbox_breaker SET made_at = '2026-12-10T09:04:00.000Z'")
         conn.commit()
     write(writer, db, 1)
     spoil(db, 4)
@@ -576,6 +575,173 @@ def test_entries_taken_back_do_not_count(db: Path, ingest: FakeIngest, clock: Cl
     assert entries(db) == []
     ingest.refuse_markers = None
     assert writer.deliver_once().quarantined == 1
+
+
+def breaker_records(db: Path) -> list[tuple[Any, ...]]:
+    with closing(sqlite3.connect(db)) as conn:
+        return conn.execute(
+            "SELECT kind, source_seq, made_at FROM audit_outbox_breaker ORDER BY made_at, kind"
+        ).fetchall()
+
+
+def test_archive_between_refusals_keeps_the_breaker(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    """A cron job archives after every delivery; the breaker still holds at the third."""
+    writer = make_writer(db, ingest, clock, max_per_hour=2)
+    write(writer, db, 6)
+    for seq in (1, 3, 5):
+        spoil(db, seq)
+    archived: list[QuarantineEntry] = []
+    results = []
+    for _ in range(6):
+        results.append(writer.deliver_once())
+        writer.archive_quarantine(archived.extend)
+        clock.now += 60
+    assert [r.quarantined for r in results[:4]] == [1, 0, 1, 0]
+    assert [r.error for r in results[4:]] == ["quarantine_limit"] * 2
+    assert [e.source_seq for e in archived] == [1, 3]
+    assert entries(db) == []
+    assert [r[:2] for r in breaker_records(db)] == [("quarantine", 1), ("quarantine", 3)]
+    clock.now = NOW + 3601  # the first record is older than the hour
+    assert writer.deliver_once().quarantined == 1
+    writer.archive_quarantine(archived.extend)
+    assert [r[:2] for r in breaker_records(db)] == [("quarantine", 3), ("quarantine", 5)]
+    assert drain(writer)[-1].ok
+    assert_gapless(ingest, 6)
+
+
+def test_resume_resets_the_breaker(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock, max_per_hour=1)
+    write(writer, db, 4)
+    for seq in (1, 2, 3):
+        spoil(db, seq)
+    assert drain(writer)[-1].error == "quarantine_limit"
+    clock.now += 10
+    assert writer.resume_breaker("host:ops") == 5  # the audit row of the reset
+    assert writer.unbacked_resumes() == []
+    clock.now += 10
+    assert writer.deliver_once().quarantined == 1  # row 2 at once, not after the hour
+    writer.archive_quarantine(lambda found: None)
+    assert writer.deliver_once().error == "quarantine_limit"  # counts again from the reset
+    clock.now += 10
+    writer.resume_breaker("host:ops")
+    results = drain(writer)
+    assert results[0].quarantined == 1
+    assert results[-1].sent == 0
+    assert_gapless(ingest, 6)
+    rows = [ingest.stored[seq] for seq in (5, 6)]
+    assert [row["operation"] for row in rows] == ["audit_quarantine.resume"] * 2
+    assert rows[0]["sub"] == "host:ops"
+    assert rows[0]["object_ref"] == {"type": "audit_quarantine", "id": SOURCE}
+    assert writer.unbacked_resumes() == []  # delivered: within the counter
+
+
+def test_resume_dated_ahead_counts_only_within_the_skew(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock, max_per_hour=1)
+    write(writer, db, 3)
+    spoil(db, 1)
+    spoil(db, 2)
+    assert drain(writer)[-1].error == "quarantine_limit"
+    writer.resume_breaker("host:ops")
+    with closing(sqlite3.connect(db)) as conn:  # a clock 6 minutes ahead
+        conn.execute(
+            "UPDATE audit_outbox_breaker SET made_at = '2026-12-10T09:06:00.000Z'"
+            " WHERE kind = 'resume'"
+        )
+        conn.commit()
+    assert writer.deliver_once().error == "quarantine_limit"
+    clock.now += 120  # now the resume lies within the skew
+    assert writer.deliver_once().quarantined == 1
+
+
+def test_resume_without_its_record_writes_no_row(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 1)
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("DROP TABLE audit_outbox_breaker")
+        conn.commit()
+    with pytest.raises(sqlite3.OperationalError):
+        writer.resume_breaker("host:ops")
+    assert outbox_rows(db) == [1]
+    assert write(writer, db, 1) == [2]  # no number was used
+
+
+def test_resume_needs_a_source_and_an_account(db: Path, ingest: FakeIngest) -> None:
+    with pytest.raises(OutboxError):
+        AuditWriter(sqlite_connect(db), ingest).resume_breaker("host:ops")
+    with pytest.raises(ValueError, match="sub"):
+        make_writer(db, ingest, Clock()).resume_breaker("")
+    assert outbox_rows(db) == []
+
+
+def test_resume_row_is_the_cores() -> None:
+    row = resume_row(
+        SOURCE, sub="host:ops", correlation_id=TEMPLATE["correlation_id"], time=TEMPLATE["time"]
+    )
+    assert row == {
+        "format": "papaia.audit/1",
+        "time": TEMPLATE["time"],
+        "correlation_id": TEMPLATE["correlation_id"],
+        "writer": f"{SOURCE}/audit-quarantine",
+        "role": "caller",
+        "sub": "host:ops",
+        "identity_kind": None,
+        "service_account": None,
+        "azp": None,
+        "aud": None,
+        "origin_azp": None,
+        "origin_source": None,
+        "origin_asserted_by": None,
+        "context": None,
+        "catalog_id": None,
+        "operation": "audit_quarantine.resume",
+        "effect": "write",
+        "object_ref": {"type": "audit_quarantine", "id": SOURCE},
+        "data_class": None,
+        "result": "allowed",
+        "error_code": None,
+        "client_ip": None,
+        "detail": None,
+        "event": "config_changed",
+    }
+    validate_event({**row, "source_seq": 1}, stage="submission")
+    assert resume_row(SOURCE, sub="host:ops", correlation_id=" ")["correlation_id"] != " "
+
+
+def test_unbacked_resume_record_is_reported(db: Path, ingest: FakeIngest, clock: Clock) -> None:
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 2)
+    seq = writer.resume_breaker("host:ops")
+    with closing(sqlite3.connect(db)) as conn:
+        conn.executemany(
+            "INSERT INTO audit_outbox_breaker (kind, source_seq, made_at, correlation_id)"
+            " VALUES ('resume', ?, ?, ?)",
+            [
+                (2, "2026-12-10T09:00:01.000Z", TEMPLATE["correlation_id"]),  # not a resume row
+                (99, "2026-12-10T09:00:02.000Z", None),  # beyond the counter
+            ],
+        )
+        conn.commit()
+    assert writer.unbacked_resumes() == ["2026-12-10T09:00:01.000Z", "2026-12-10T09:00:02.000Z"]
+    (body,) = [b for s_, b in _bodies(db) if s_ == seq]
+    correlation = json.loads(body)["correlation_id"]
+    assert resume_backed(seq, correlation, body, 3, 1)
+    assert not resume_backed(seq, "other", body, 3, 1)
+    assert not resume_backed(seq, correlation, "not json", 3, 1)
+    assert not resume_backed(seq, correlation, "[]", 3, 1)
+    assert resume_backed(2, None, None, 3, 3)  # delivered, below the first waiting row
+    assert not resume_backed(3, None, None, 3, 3)
+    assert not resume_backed(4, None, None, 3, None)
+
+
+def _bodies(db: Path) -> list[tuple[int, str]]:
+    with closing(sqlite3.connect(db)) as conn:
+        return conn.execute("SELECT source_seq, body FROM audit_outbox").fetchall()
 
 
 @pytest.mark.parametrize("state", [True, "raises"])
@@ -1036,6 +1202,8 @@ def test_async_writer_quarantines_and_takes_back(
         assert await writer.archive_quarantine(store) == 1
         assert threads != [threading.main_thread()]  # not on the event loop
         assert (await writer.status()).quarantined == 0
+        assert await writer.resume_breaker("host:ops") == 4
+        assert await writer.unbacked_resumes() == []
 
     asyncio.run(scenario())
     assert_gapless(ingest, 3)
