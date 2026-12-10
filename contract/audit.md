@@ -32,6 +32,40 @@ creates them for SQLite and PostgreSQL):
 | `audit_outbox_quarantine` | `source_seq` (key), `quarantined_at`, `reason`, `sha256`, `line`, `marker`: rows `papaia-audit` refused for good (below) |
 | `audit_outbox_breaker` | `kind` (`quarantine` or `resume`), `source_seq` (key with `kind`), `made_at`, `correlation_id`: the circuit breaker's record (below) |
 
+The statements of `outbox_ddl` are idempotent (`CREATE TABLE IF NOT EXISTS`).
+A source that builds its schema by migrations adds the last two tables in a
+migration before it sets `source` (PostgreSQL, as `outbox_ddl("postgres")`;
+the role name is the source's):
+
+```sql
+CREATE TABLE IF NOT EXISTS audit_outbox_quarantine (
+  source_seq bigint PRIMARY KEY CHECK (source_seq >= 1),
+  quarantined_at text NOT NULL, reason text NOT NULL, sha256 text NOT NULL,
+  line text NOT NULL, marker text NOT NULL);
+CREATE TABLE IF NOT EXISTS audit_outbox_breaker (
+  kind text NOT NULL CHECK (kind IN ('quarantine', 'resume')),
+  source_seq bigint NOT NULL CHECK (source_seq >= 1),
+  made_at text NOT NULL, correlation_id text,
+  PRIMARY KEY (kind, source_seq));
+GRANT SELECT, INSERT, DELETE ON audit_outbox_quarantine, audit_outbox_breaker
+  TO source_role;
+```
+
+The database role the writer runs as needs:
+
+| Table | Privileges |
+|---|---|
+| `audit_outbox_state` | `SELECT`, `UPDATE` |
+| `audit_outbox` | `SELECT`, `INSERT`, `DELETE` |
+| `audit_outbox_quarantine`, `audit_outbox_breaker` (with `source`) | `SELECT`, `INSERT`, `DELETE` |
+
+Without one of the last two tables or privileges the delivery goes on and
+only a row that would be quarantined waits, with `quarantine_unavailable`;
+the log names the table once per writer (`audit quarantine unavailable:
+audit_outbox_breaker is not granted (SELECT, INSERT and DELETE needed)` or
+`... is missing`). `status()` and `quarantine_entries()` report no quarantine
+while its table is missing, and a breaker reset fails with that text.
+
 `write(conn, event)` runs in the caller's open transaction, next to the effect
 it records: it validates the event as a submission, increments
 `last_source_seq` and inserts the row. The caller commits or rolls back both

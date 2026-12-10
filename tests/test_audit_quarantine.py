@@ -12,8 +12,8 @@ import sqlite3
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator, Sequence
-from contextlib import closing, contextmanager
+from collections.abc import AsyncIterator, Iterator, Sequence
+from contextlib import asynccontextmanager, closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -29,6 +29,7 @@ from papaia_kit.audit.outbox import (
     delivery_writer,
     encode_row,
     ingest_error_code,
+    outbox_ddl,
     quarantine_marker,
     refusal_action,
     resume_backed,
@@ -46,6 +47,8 @@ from tests.audit_ingest import (
     INVALID,
     UNSUPPORTED,
     AsyncFakeIngest,
+    AsyncSqliteConnection,
+    AsyncSqliteResult,
     FakeIngest,
     async_sqlite_connect,
     sqlite_connect,
@@ -665,7 +668,7 @@ def test_resume_without_its_record_writes_no_row(
     with closing(sqlite3.connect(db)) as conn:
         conn.execute("DROP TABLE audit_outbox_breaker")
         conn.commit()
-    with pytest.raises(sqlite3.OperationalError):
+    with pytest.raises(OutboxError, match="audit_outbox_breaker is missing"):
         writer.resume_breaker("host:ops")
     assert outbox_rows(db) == [1]
     assert write(writer, db, 1) == [2]  # no number was used
@@ -1165,6 +1168,97 @@ def test_status_of_an_outbox_from_before_the_quarantine(tmp_path: Path, ingest: 
     assert writer.deliver_once().ok  # a writer without source needs no quarantine table
 
 
+# --- a quarantine the source's database does not provide ----------------------------
+
+
+def drop(db: Path, table: str) -> None:
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute(f"DROP TABLE {table}")
+        conn.commit()
+
+
+@pytest.mark.parametrize("table", ["audit_outbox_quarantine", "audit_outbox_breaker"])
+def test_missing_table_holds_and_names_it(
+    db: Path, ingest: FakeIngest, clock: Clock, caplog: pytest.LogCaptureFixture, table: str
+) -> None:
+    """A migration that did not add the tables: rows go on, a refused row waits."""
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 4)
+    spoil(db, 3)
+    drop(db, table)
+    with caplog.at_level(logging.WARNING, logger="papaia_kit.audit"):
+        results = drain(writer) + drain(writer)
+    assert [(r.acknowledged, r.error) for r in results] == [
+        (2, None),
+        (0, "quarantine_unavailable"),
+        (0, "quarantine_unavailable"),
+    ]
+    assert outbox_rows(db) == [3, 4]
+    assert caplog.text.count(f"audit quarantine unavailable: {table} is missing") == 1
+    assert "outbox_unavailable" not in caplog.text
+    if table == "audit_outbox_breaker":
+        assert entries(db) == []  # the entry was rolled back with its record
+
+
+class DeniedError(Exception):
+    """psycopg's InsufficientPrivilege, as far as the writer reads it."""
+
+    sqlstate = "42501"
+
+
+class DeniedConnection(AsyncSqliteConnection):
+    """A database role without INSERT on the breaker's table."""
+
+    async def execute(self, sql: str, params: Sequence[Any] = ()) -> AsyncSqliteResult:
+        if sql.startswith("INSERT INTO audit_outbox_breaker"):
+            raise DeniedError("permission denied for table audit_outbox_breaker")
+        return await super().execute(sql, params)
+
+
+def test_missing_grant_holds_and_names_it(
+    db: Path, ingest: FakeIngest, clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    @asynccontextmanager
+    async def connect() -> AsyncIterator[DeniedConnection]:
+        with closing(sqlite3.connect(db)) as conn:
+            yield DeniedConnection(conn)
+
+    writer = AsyncAuditWriter(
+        connect, AsyncFakeIngest(ingest), source=SOURCE, quarantine=policy(clock)
+    )
+    write(make_writer(db, ingest, clock), db, 2)
+    spoil(db, 1)
+    with caplog.at_level(logging.WARNING, logger="papaia_kit.audit"):
+        result = asyncio.run(writer.deliver_once())
+    assert result.error == "quarantine_unavailable"
+    assert entries(db) == []
+    assert outbox_rows(db) == [1, 2]
+    assert "audit_outbox_breaker is not granted (SELECT, INSERT and DELETE needed)" in caplog.text
+    with pytest.raises(OutboxError, match="audit_outbox_breaker is not granted"):
+        asyncio.run(writer.resume_breaker("host:ops"))
+    assert outbox_rows(db) == [1, 2]  # the reset's row was rolled back
+
+
+def test_other_database_errors_are_no_quarantine_problem(
+    db: Path, ingest: FakeIngest, clock: Clock
+) -> None:
+    class OtherError(Exception):
+        pgcode = "40001"
+
+    class Psycopg2DeniedError(Exception):
+        pgcode = "42501"
+
+    writer = make_writer(db, ingest, clock)
+    core = writer._core
+    assert core.quarantine_problem(OtherError("serialization failure")) is None
+    assert core.quarantine_problem(Psycopg2DeniedError("permission denied")) == (
+        "audit_outbox_quarantine or audit_outbox_breaker is not granted"
+        " (SELECT, INSERT and DELETE needed)"
+    )
+    plain = AuditWriter(sqlite_connect(db), ingest)._core
+    assert plain.quarantine_problem(Psycopg2DeniedError("permission denied")) is None
+
+
 def test_archive_moves_only_entries_whose_marker_was_taken(
     db: Path, ingest: FakeIngest, clock: Clock
 ) -> None:
@@ -1321,3 +1415,14 @@ def test_ingest_runs_the_real_checks_on_the_marker(
 def test_marker_of_every_source_name_passes(source: str) -> None:
     marker = quarantine_marker(source, delivery_writer(source), 9, b"{}", QUARANTINE_CODE)
     validate_event(marker, stage="submission")
+
+
+def test_migration_in_the_contract_is_outbox_ddl() -> None:
+    text = (REPO_ROOT / "contract/audit.md").read_text("utf-8")
+    block = text.split("```sql\n", 1)[1].split("```", 1)[0]
+    documented = [" ".join(s.split()) for s in block.split(";") if "CREATE TABLE" in s]
+    expected = [" ".join(s.split()) for s in outbox_ddl("postgres")[-2:]]
+    normalise = str.maketrans("", "", " ")
+    assert [d.translate(normalise) for d in documented] == [
+        e.translate(normalise) for e in expected
+    ]

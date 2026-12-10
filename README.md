@@ -188,7 +188,12 @@ every later row: with `source`, a row refused with `422
 audit.invalid_submission` moves to the table `audit_outbox_quarantine` and a
 marker row takes its `source_seq` (`contract/audit.md`, "A row that is never
 accepted"). Every other refusal, `audit.unsupported_format` included, holds
-the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the tables.
+the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the tables;
+a source with schema migrations adds `audit_outbox_quarantine` and
+`audit_outbox_breaker` in a migration and grants its role `SELECT, INSERT,
+DELETE` on both before it sets `source` (`contract/audit.md`, "Outbox", has
+the statements). Without them a refused row waits with
+`quarantine_unavailable` and the log names the missing table or grant.
 During a platform update a refused row waits instead: the writer reads the
 core's write lock in the state folder the module mounts read-only for the halt
 (`PAPAIA_HALT_DIR`, or `QuarantinePolicy(state_dir=...)`); without that folder

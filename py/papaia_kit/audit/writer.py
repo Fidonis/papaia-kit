@@ -101,6 +101,8 @@ _WINDOW = timedelta(hours=1)
 _SKEW = timedelta(minutes=5)
 # select_marked: source_seq, body or marker, whether it is a marker.
 _MARKER_COLUMN = 2
+_QUARANTINE_TABLES = ("audit_outbox_quarantine", "audit_outbox_breaker")
+_GRANTS = "SELECT, INSERT and DELETE"
 
 
 class _UnacknowledgedError(Exception):
@@ -126,9 +128,10 @@ class DeliveryResult:
     ``error`` is ``None`` or one of ``unreachable``, ``tls``, ``rejected``,
     ``bad_response`` (transport), ``bad_ack``, ``not_acknowledged`` (response),
     ``corrupt_row`` and ``outbox_unavailable`` (outbox), ``marker_refused``,
-    ``upgrade_underway``, ``quarantine_limit`` and ``quarantine_full``
-    (quarantine). ``quarantined`` counts the rows replaced by their marker in
-    this call.
+    ``upgrade_underway``, ``quarantine_limit``, ``quarantine_full`` and
+    ``quarantine_unavailable`` (quarantine: a table of it is missing or not
+    granted; the row waits, the log names the table). ``quarantined`` counts
+    the rows replaced by their marker in this call.
     """
 
     sent: int
@@ -187,6 +190,7 @@ class _Core:
             delivery_writer(source)  # refuses a name papaia-audit does not take
         self.source = source
         self.quarantine = quarantine or QuarantinePolicy()
+        self._reported: set[str] = set()
 
     @property
     def select(self) -> str:
@@ -294,6 +298,42 @@ class _Core:
         if result.sent == self.batch_size or result.quarantined:
             return 0.0, 0
         return self.idle_interval, 0
+
+    def quarantine_problem(self, error: BaseException) -> str | None:
+        """What a database error says about the quarantine's tables, or ``None``.
+
+        A missing table (sqlite, SQLSTATE 42P01) or privilege (SQLSTATE 42501);
+        it names the table from the fixed list, never the driver's text.
+        """
+        if not self.source or not isinstance(error, Exception):
+            return None
+        if _is_missing_table(error):
+            state = "is missing"
+        elif _sqlstate(error) == "42501":
+            state = f"is not granted ({_GRANTS} needed)"
+        else:
+            return None
+        named = [table for table in _QUARANTINE_TABLES if table in str(error)]
+        return f"{' or '.join(named or _QUARANTINE_TABLES)} {state}"
+
+    def report(self, problem: str) -> None:
+        """Log a quarantine that cannot be used, once per writer and problem."""
+        if problem not in self._reported:
+            self._reported.add(problem)
+            _log.warning(
+                "audit quarantine unavailable: %s; refused rows wait (contract/audit.md)",
+                problem,
+            )
+
+    def not_reset(self, failure: BaseException) -> None:
+        """Raise an :class:`OutboxError` naming the table for a reset that failed on it."""
+        problem = self.quarantine_problem(failure)
+        if problem is not None:
+            raise OutboxError(f"the breaker reset was not recorded: {problem}") from None
+
+    def unavailable(self, sent: int, problem: str) -> DeliveryResult:
+        self.report(problem)
+        return self.failed(sent, "quarantine_unavailable", "held")
 
     @staticmethod
     def failed(sent: int, error: str, note: str) -> DeliveryResult:
@@ -461,7 +501,7 @@ class AuditWriter:
         """
         core = self._core
         with self._connect() as conn:
-            rows = _fetchall(conn, core.select, (core.batch_size,))
+            rows, problem = self._select(conn)
             conn.commit()
             if not rows:
                 return DeliveryResult(sent=0, acknowledged=0)
@@ -472,14 +512,48 @@ class AuditWriter:
             try:
                 acknowledged = core.acknowledged(self._transport.send(body), seqs)
             except IngestError as error:
-                if core.on_refusal(error, first_is_marker) == "quarantine":
-                    return self._quarantine(conn, seqs[0], rows[0][1], error)
-                return core.refused(len(seqs), error, first_is_marker)
+                if core.on_refusal(error, first_is_marker) != "quarantine":
+                    return core.refused(len(seqs), error, first_is_marker)
+                return self._replace(conn, seqs, rows[0][1], error, problem)
             except _UnacknowledgedError as problem:
                 return core.failed(len(seqs), problem.reason, "kept")
             _execute_each(conn, core.sql.delete, [(seq,) for seq in sorted(acknowledged)])
             conn.commit()
         return DeliveryResult(sent=len(seqs), acknowledged=len(acknowledged))
+
+    def _replace(
+        self,
+        conn: Connection,
+        seqs: Sequence[int],
+        body: str,
+        error: IngestError,
+        problem: str | None,
+    ) -> DeliveryResult:
+        """Quarantine the refused first row, or hold when the quarantine cannot be used."""
+        core = self._core
+        if problem is not None:
+            return core.unavailable(len(seqs), problem)
+        try:
+            return self._quarantine(conn, seqs[0], body, error)
+        except Exception as failure:
+            problem = core.quarantine_problem(failure)
+            if problem is None:
+                raise
+            conn.rollback()
+            return core.unavailable(1, problem)
+
+    def _select(self, conn: Connection) -> tuple[list[Any], str | None]:
+        """The oldest rows; without the quarantine's table the plain rows and why."""
+        core = self._core
+        try:
+            return _fetchall(conn, core.select, (core.batch_size,)), None
+        except Exception as failure:
+            problem = core.quarantine_problem(failure)
+            if problem is None:
+                raise
+            conn.rollback()
+            core.report(problem)
+            return _fetchall(conn, core.sql.select_batch, (core.batch_size,)), problem
 
     def _quarantine(
         self, conn: Connection, source_seq: int, body: str, error: IngestError
@@ -558,8 +632,9 @@ class AuditWriter:
                 params = (source_seq, row["time"], row["correlation_id"])
                 _execute_each(conn, self._core.sql.breaker_resume, [params])
                 conn.commit()
-            except BaseException:
+            except BaseException as failure:
                 conn.rollback()
+                self._core.not_reset(failure)
                 raise
         return source_seq
 
@@ -688,7 +763,7 @@ class AsyncAuditWriter:
         """See :meth:`AuditWriter.deliver_once`."""
         core = self._core
         async with self._connect() as conn:
-            rows = await _afetchall(conn, core.select, (core.batch_size,))
+            rows, problem = await self._select(conn)
             await conn.commit()
             if not rows:
                 return DeliveryResult(sent=0, acknowledged=0)
@@ -699,15 +774,49 @@ class AsyncAuditWriter:
             try:
                 acknowledged = core.acknowledged(await self._transport.send(body), seqs)
             except IngestError as error:
-                if core.on_refusal(error, first_is_marker) == "quarantine":
-                    return await self._quarantine(conn, seqs[0], rows[0][1], error)
-                return core.refused(len(seqs), error, first_is_marker)
+                if core.on_refusal(error, first_is_marker) != "quarantine":
+                    return core.refused(len(seqs), error, first_is_marker)
+                return await self._replace(conn, seqs, rows[0][1], error, problem)
             except _UnacknowledgedError as problem:
                 return core.failed(len(seqs), problem.reason, "kept")
             for source_seq in sorted(acknowledged):
                 await conn.execute(core.sql.delete, (source_seq,))
             await conn.commit()
         return DeliveryResult(sent=len(seqs), acknowledged=len(acknowledged))
+
+    async def _replace(
+        self,
+        conn: AsyncConnection,
+        seqs: Sequence[int],
+        body: str,
+        error: IngestError,
+        problem: str | None,
+    ) -> DeliveryResult:
+        """See :meth:`AuditWriter._replace`."""
+        core = self._core
+        if problem is not None:
+            return core.unavailable(len(seqs), problem)
+        try:
+            return await self._quarantine(conn, seqs[0], body, error)
+        except Exception as failure:
+            problem = core.quarantine_problem(failure)
+            if problem is None:
+                raise
+            await conn.rollback()
+            return core.unavailable(1, problem)
+
+    async def _select(self, conn: AsyncConnection) -> tuple[list[Any], str | None]:
+        """See :meth:`AuditWriter._select`."""
+        core = self._core
+        try:
+            return await _afetchall(conn, core.select, (core.batch_size,)), None
+        except Exception as failure:
+            problem = core.quarantine_problem(failure)
+            if problem is None:
+                raise
+            await conn.rollback()
+            core.report(problem)
+            return await _afetchall(conn, core.sql.select_batch, (core.batch_size,)), problem
 
     async def _quarantine(
         self, conn: AsyncConnection, source_seq: int, body: str, error: IngestError
@@ -773,8 +882,9 @@ class AsyncAuditWriter:
                 params = (source_seq, row["time"], row["correlation_id"])
                 await conn.execute(self._core.sql.breaker_resume, params)
                 await conn.commit()
-            except BaseException:
+            except BaseException as failure:
                 await conn.rollback()
+                self._core.not_reset(failure)
                 raise
         return source_seq
 
@@ -955,6 +1065,11 @@ _FILE_MODE = 0o600
 
 def _kept(error: IngestError) -> str:
     return f"kept, {error.detail}" if error.detail else "kept"
+
+
+def _sqlstate(error: Exception) -> object:
+    """SQLSTATE of a psycopg 3 (``sqlstate``) or psycopg2 (``pgcode``) error."""
+    return getattr(error, "sqlstate", None) or getattr(error, "pgcode", None)
 
 
 def _is_missing_table(error: Exception) -> bool:

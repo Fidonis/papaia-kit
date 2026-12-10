@@ -260,7 +260,7 @@ def _quarantine_statements(dialect: Dialect) -> dict[str, str]:
         "breaker_insert": "INSERT INTO audit_outbox_breaker (kind, source_seq, made_at)"
         " SELECT 'quarantine', source_seq, quarantined_at FROM audit_outbox_quarantine"
         " WHERE source_seq = ? AND quarantined_at = ? AND sha256 = ?"
-        " ON CONFLICT (kind, source_seq) DO UPDATE SET made_at = excluded.made_at",
+        " ON CONFLICT (kind, source_seq) DO NOTHING",
         # Entries leave by their exact content, never by position.
         "quarantine_take_back": "DELETE FROM audit_outbox_quarantine"
         " WHERE source_seq = ? AND sha256 = ? AND marker = ?",

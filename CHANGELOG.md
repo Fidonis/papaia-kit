@@ -35,7 +35,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   The writers quarantine only with the new option
   `source`; without it nothing changes. `ensure_schema()` and `outbox_ddl`
   create the tables; a source that runs `outbox_ddl` in a migration adds them
-  before it sets `source`.
+  and grants its role `SELECT, INSERT, DELETE` on both before it sets
+  `source` (`contract/audit.md` has the statements). A missing table or
+  privilege holds only a row that would be quarantined
+  (`quarantine_unavailable`, the log names the table); every other row is
+  delivered.
 - `IngestError` carries the HTTP `status` and the reason `code` of a refusal;
   the warning names the code (`status 422 audit.unsupported_format`).
 - `OutboxStatus` reports the quarantine (`quarantined`,
