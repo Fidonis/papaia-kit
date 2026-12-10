@@ -300,12 +300,16 @@ class _Core:
         return self.idle_interval, 0
 
     def quarantine_problem(self, error: BaseException) -> str | None:
-        """What a database error says about the quarantine's tables, or ``None``.
+        """What a database error says about the quarantine's tables, or ``None``
+        (always ``None`` for a writer without ``source``, which never quarantines)."""
+        return self.table_problem(error) if self.source else None
 
-        A missing table (sqlite, SQLSTATE 42P01) or privilege (SQLSTATE 42501);
-        it names the table from the fixed list, never the driver's text.
-        """
-        if not self.source or not isinstance(error, Exception):
+    @staticmethod
+    def table_problem(error: BaseException) -> str | None:
+        """A missing table (sqlite, SQLSTATE 42P01) or privilege (SQLSTATE 42501) of the
+        quarantine, or ``None``; it names the table from the fixed list, never the
+        driver's text."""
+        if not isinstance(error, Exception):
             return None
         if _is_missing_table(error):
             state = "is missing"
@@ -600,19 +604,32 @@ class AuditWriter:
         sql = self._core.sql
         with self._connect() as conn:
             depth, oldest = _fetchall(conn, sql.status)[0]
-            quarantined = waiting = 0
-            if _fetchall(conn, sql.quarantine_tables)[0][0]:
-                quarantined, waiting = _fetchall(conn, sql.quarantine_status)[0]
+            counts = self._read_quarantine(conn, sql.quarantine_status, 0)
             conn.commit()
+        quarantined, waiting = counts[0] if counts else (0, 0)
         return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
+
+    def _read_quarantine(self, conn: Connection, statement: str, table: int) -> list[Any]:
+        """Rows of a read of the quarantine's ``table`` (0 entries, 1 breaker); none
+        while it is missing or not granted, which is logged once (as the delivery)."""
+        core = self._core
+        if not _fetchall(conn, core.sql.quarantine_tables)[0][table]:
+            return []
+        try:
+            return _fetchall(conn, statement)
+        except Exception as failure:
+            problem = core.table_problem(failure)
+            if problem is None:
+                raise
+            conn.rollback()
+            core.report(problem)
+            return []
 
     def quarantine_entries(self) -> list[QuarantineEntry]:
         """The quarantine, in ``source_seq`` order; none in an outbox without its table."""
         sql = self._core.sql
         with self._connect() as conn:
-            rows: list[Any] = []
-            if _fetchall(conn, sql.quarantine_tables)[0][0]:
-                rows = _fetchall(conn, sql.quarantine_list)
+            rows = self._read_quarantine(conn, sql.quarantine_list, 0)
             conn.commit()
         return [_entry(row) for row in rows]
 
@@ -642,9 +659,7 @@ class AuditWriter:
         """Times of the resume records that no resume row backs (:func:`resume_backed`)."""
         sql = self._core.sql
         with self._connect() as conn:
-            rows: list[Any] = []
-            if _fetchall(conn, sql.quarantine_tables)[0][1]:
-                rows = _fetchall(conn, sql.breaker_resumes)
+            rows = self._read_quarantine(conn, sql.breaker_resumes, 1)
             conn.commit()
         return _unbacked(rows)
 
@@ -857,19 +872,33 @@ class AsyncAuditWriter:
         sql = self._core.sql
         async with self._connect() as conn:
             depth, oldest = (await _afetchall(conn, sql.status))[0]
-            quarantined = waiting = 0
-            if (await _afetchall(conn, sql.quarantine_tables))[0][0]:
-                quarantined, waiting = (await _afetchall(conn, sql.quarantine_status))[0]
+            counts = await self._read_quarantine(conn, sql.quarantine_status, 0)
             await conn.commit()
+        quarantined, waiting = counts[0] if counts else (0, 0)
         return OutboxStatus(int(depth), oldest, int(quarantined), int(waiting))
+
+    async def _read_quarantine(
+        self, conn: AsyncConnection, statement: str, table: int
+    ) -> list[Any]:
+        """See :meth:`AuditWriter._read_quarantine`."""
+        core = self._core
+        if not (await _afetchall(conn, core.sql.quarantine_tables))[0][table]:
+            return []
+        try:
+            return await _afetchall(conn, statement)
+        except Exception as failure:
+            problem = core.table_problem(failure)
+            if problem is None:
+                raise
+            await conn.rollback()
+            core.report(problem)
+            return []
 
     async def quarantine_entries(self) -> list[QuarantineEntry]:
         """See :meth:`AuditWriter.quarantine_entries`."""
         sql = self._core.sql
         async with self._connect() as conn:
-            rows: list[Any] = []
-            if (await _afetchall(conn, sql.quarantine_tables))[0][0]:
-                rows = await _afetchall(conn, sql.quarantine_list)
+            rows = await self._read_quarantine(conn, sql.quarantine_list, 0)
             await conn.commit()
         return [_entry(row) for row in rows]
 
@@ -892,9 +921,7 @@ class AsyncAuditWriter:
         """See :meth:`AuditWriter.unbacked_resumes`."""
         sql = self._core.sql
         async with self._connect() as conn:
-            rows: list[Any] = []
-            if (await _afetchall(conn, sql.quarantine_tables))[0][1]:
-                rows = await _afetchall(conn, sql.breaker_resumes)
+            rows = await self._read_quarantine(conn, sql.breaker_resumes, 1)
             await conn.commit()
         return _unbacked(rows)
 

@@ -63,8 +63,10 @@ Without one of the last two tables or privileges the delivery goes on and
 only a row that would be quarantined waits, with `quarantine_unavailable`;
 the log names the table once per writer (`audit quarantine unavailable:
 audit_outbox_breaker is not granted (SELECT, INSERT and DELETE needed)` or
-`... is missing`). `status()` and `quarantine_entries()` report no quarantine
-while its table is missing, and a breaker reset fails with that text.
+`... is missing`). `status()`, `quarantine_entries()` and `unbacked_resumes()`
+report no quarantine while its table is missing or cannot be read, also for a
+writer without `source`, so the depth metric and `doctor` keep working; a
+breaker reset fails with that text.
 
 `write(conn, event)` runs in the caller's open transaction, next to the effect
 it records: it validates the event as a submission, increments

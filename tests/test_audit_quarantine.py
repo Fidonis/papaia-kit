@@ -1239,6 +1239,44 @@ def test_missing_grant_holds_and_names_it(
     assert outbox_rows(db) == [1, 2]  # the reset's row was rolled back
 
 
+class UnreadableQuarantine(AsyncSqliteConnection):
+    """A role with the tables but without SELECT on them (monitoring, doctor)."""
+
+    async def execute(self, sql: str, params: Sequence[Any] = ()) -> AsyncSqliteResult:
+        if "FROM audit_outbox_quarantine q" in sql or "FROM audit_outbox_breaker b" in sql:
+            table = "audit_outbox_quarantine" if "quarantine q" in sql else "audit_outbox_breaker"
+            raise DeniedError(f"permission denied for table {table}")
+        return await super().execute(sql, params)
+
+
+@pytest.mark.parametrize("source", [SOURCE, None])
+def test_status_without_select_grant_reports_no_quarantine(
+    db: Path, ingest: FakeIngest, caplog: pytest.LogCaptureFixture, source: str | None
+) -> None:
+    @asynccontextmanager
+    async def connect() -> AsyncIterator[UnreadableQuarantine]:
+        with closing(sqlite3.connect(db)) as conn:
+            yield UnreadableQuarantine(conn)
+
+    writer = AsyncAuditWriter(connect, AsyncFakeIngest(ingest), source=source)
+    write(AuditWriter(sqlite_connect(db), ingest), db, 2)
+
+    async def scenario() -> tuple[OutboxStatus, list[QuarantineEntry], list[str]]:
+        return (
+            await writer.status(),
+            await writer.quarantine_entries(),
+            await writer.unbacked_resumes(),
+        )
+
+    with caplog.at_level(logging.WARNING, logger="papaia_kit.audit"):
+        status, found, unbacked = asyncio.run(scenario())
+        asyncio.run(writer.status())
+    assert status == OutboxStatus(2, TEMPLATE["time"], 0, 0)
+    assert (found, unbacked) == ([], [])
+    assert caplog.text.count("audit_outbox_quarantine is not granted") == 1
+    assert caplog.text.count("audit_outbox_breaker is not granted") == 1
+
+
 def test_other_database_errors_are_no_quarantine_problem(
     db: Path, ingest: FakeIngest, clock: Clock
 ) -> None:

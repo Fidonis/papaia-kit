@@ -266,7 +266,21 @@ def test_missing_privileges_hold_only_the_refused_row(
     writer = make_writer(database, ingest, clock)
     assert all(r.ok for r in drain(writer))
     assert ingest.order == [1, 2, 3]
-    assert writer.resume_breaker("host:ops") == 4
+    assert writer.status().quarantined == 1
+    # Without SELECT the status still answers (for the metric and doctor), with no
+    # quarantine, also for a writer without source.
+    database.admin.execute(
+        f'REVOKE SELECT ON "{database.schema}".audit_outbox_quarantine FROM "{role}"'  # noqa: S608
+    )
+    write(writer, database, 1)
+    plain = AuditWriter(database.sync, ingest, dialect="postgres")
+    assert plain.status().depth == writer.status().depth == 1
+    assert plain.status().quarantined == writer.status().quarantined == 0
+    assert writer.quarantine_entries() == []
+    database.admin.execute(
+        f'GRANT SELECT ON "{database.schema}".audit_outbox_quarantine TO "{role}"'
+    )
+    assert writer.resume_breaker("host:ops") == 5
     assert writer.archive_quarantine(lambda found: None) == 1
 
 
