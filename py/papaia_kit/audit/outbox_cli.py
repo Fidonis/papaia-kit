@@ -14,7 +14,8 @@ can read it without the source running:
   then removes them from the outbox file. With ``--resume`` it resets the
   circuit breaker: one audit row of the reset, by the account that runs the
   command, and the resume record, in one transaction. The source is the one the
-  outbox's own rows name (``writer`` of the waiting rows and the markers); a
+  outbox names (``writer`` of the markers, else of the waiting rows after the
+  first; :func:`outbox_sources`); a
   ``--source`` that differs, or an outbox whose rows name none or several, is
   refused and nothing is written.
 
@@ -31,7 +32,7 @@ import re
 import sqlite3
 import stat
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import AbstractContextManager, closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -58,7 +59,7 @@ QUARANTINE_FORMAT = "papaia.audit-quarantine/1"
 # The account names the core's papaia-ctl puts after "host:" in its rows.
 _LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 # The rows the delivery sends next show the outbox's source.
-_HEAD_ROWS = "SELECT body FROM audit_outbox ORDER BY source_seq LIMIT 500"
+_HEAD_ROWS = "SELECT source_seq, body FROM audit_outbox ORDER BY source_seq LIMIT 500"
 
 
 def add_parser(groups: Any) -> None:
@@ -166,12 +167,12 @@ def _resume(path: Path, given: str) -> int:
     # source would be refused by papaia-audit and hold the outbox.
     found = outbox_sources(path)
     if len(found) != 1:
-        named = f"names {', '.join(sorted(found))}" if found else "names no source"
-        print(
-            f"error: {path}: the outbox {named} (no waiting row or quarantine entry"
-            " shows one); nothing written",
-            file=sys.stderr,
+        problem = (
+            f"its rows name several sources ({', '.join(sorted(found))})"
+            if found
+            else "no quarantine marker or waiting row names its source"
         )
+        print(f"error: {path}: {problem}; nothing written", file=sys.stderr)
         return EXIT_USAGE
     (source,) = found
     if given and given != source:
@@ -191,14 +192,23 @@ def _resume(path: Path, given: str) -> int:
 
 
 def outbox_sources(path: Path) -> set[str]:
-    """The source names the rows of the outbox file at ``path`` show: the ``writer``
-    (``<source>`` or ``<source>/<component>``) of the waiting rows and of the
-    quarantine's markers. Rows that are no JSON or name no valid source are skipped."""
-    bodies: list[str] = []
+    """The source names the outbox file at ``path`` shows, by ``writer`` (``<source>``
+    or ``<source>/<component>``): those of the quarantine's markers, which the
+    delivery wrote itself; without a marker, those of the waiting rows except the
+    first one (the row that may be refused, possibly for its writer) and rows with a
+    quarantine entry. Rows that are no JSON or name no valid source are skipped."""
+    entries = _writer(path, writable=False).quarantine_entries()
+    found = _writer_sources(entry.marker for entry in entries)
+    if found:
+        return found
+    quarantined = {entry.source_seq for entry in entries}
     uri = path.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=5.0)) as conn:
-        bodies += [row[0] for row in conn.execute(_HEAD_ROWS)]
-    bodies += [entry.marker for entry in _writer(path, writable=False).quarantine_entries()]
+        rows = list(conn.execute(_HEAD_ROWS))
+    return _writer_sources(body for seq, body in rows[1:] if seq not in quarantined)
+
+
+def _writer_sources(bodies: Iterable[str]) -> set[str]:
     found: set[str] = set()
     for body in bodies:
         try:

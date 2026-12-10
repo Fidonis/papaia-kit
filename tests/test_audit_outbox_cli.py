@@ -196,13 +196,40 @@ def test_resume_refuses_an_outbox_without_a_clear_source(
 ) -> None:
     writer = file_writer(outbox, FakeIngest())
     assert main(["audit", "quarantine", str(outbox), "--resume", "--source", SOURCE]) == 2
-    assert "names no source" in capsys.readouterr().err
-    writer.record(event(writer=f"{SOURCE}/worker"))
-    writer.record(event(writer="papaia-flow/flow-worker"))
+    assert "no quarantine marker or waiting row names its source" in capsys.readouterr().err
+    for name in (SOURCE, SOURCE, "papaia-flow"):
+        writer.record(event(writer=f"{name}/worker"))
     assert main(["audit", "quarantine", str(outbox), "--resume"]) == 2
-    assert "names mcp-paperless, papaia-flow" in capsys.readouterr().err
-    assert outbox_rows(outbox) == [1, 2]
-    assert outbox_sources(outbox) == {SOURCE, "papaia-flow"}
+    err = capsys.readouterr().err
+    assert "its rows name several sources (mcp-paperless, papaia-flow); nothing written" in err
+    assert outbox_rows(outbox) == [1, 2, 3]
+
+
+def test_resume_ignores_the_writer_of_the_refused_row(
+    outbox: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The first waiting row may be the one refused for a wrong writer; it never names
+    the source, nor does a row whose marker is in the quarantine."""
+    ingest = FakeIngest()
+    writer = file_writer(outbox, ingest)
+    writer.record(event(writer="mcp-paperles/worker"))  # the refused row
+    writer.record(event(writer=f"{SOURCE}/worker"))
+    assert outbox_sources(outbox) == {SOURCE}
+    assert main(["audit", "quarantine", str(outbox), "--resume", "--source", SOURCE]) == 0
+    capsys.readouterr()
+
+
+def test_resume_prefers_the_markers(outbox: Path) -> None:
+    ingest = FakeIngest()
+    writer = file_writer(outbox, ingest)
+    writer.record(event(writer="papaia-flow/worker"))
+    writer.record(event(writer="papaia-flow/worker"))
+    writer.record(event(writer="papaia-flow/worker"))
+    spoil(outbox, 1)
+    ingest.refuse_markers = (503, None)
+    assert writer.deliver_once().error == "rejected"  # entry made, marker waits
+    # The marker names the outbox's own source; the rows name another.
+    assert outbox_sources(outbox) == {SOURCE}
 
 
 def test_status_warns_on_a_reset_without_its_row(

@@ -221,7 +221,8 @@ The breaker opens again once the hour has passed, or at once with a reset
 after the operator has looked at the entries: `resume_breaker(sub)` (or
 `papaia-kit audit quarantine <file> --resume [--source=<source>]`, as the
 core's `papaia-ctl audit quarantine --resume`). The CLI takes the source from
-the outbox's own rows (the `writer` of the waiting rows and the markers) and
+the `writer` of the quarantine's markers or, without one, of the waiting rows
+after the first (which may be the refused one) that have no entry, and
 refuses, writing nothing, when they name none or several or `--source`
 differs: a row of another source would be refused and hold the outbox. It writes one audit row of the reset
 to the outbox and, in the same transaction, a `resume` record naming that row
