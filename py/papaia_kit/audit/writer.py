@@ -114,11 +114,16 @@ class _UnacknowledgedError(Exception):
 
 
 class AsyncConnection(Protocol):
-    """The async connection of psycopg and aiosqlite: ``await conn.execute(...)``."""
+    """The async connection of psycopg and aiosqlite: ``await conn.execute(...)``.
+
+    ``async rollback()`` is optional (psycopg and aiosqlite have it). A
+    connection without it delivers as before, but a writer with ``source``
+    then quarantines nothing (``quarantine_unavailable``) and cannot reset the
+    breaker, since a failed statement could not be undone.
+    """
 
     async def execute(self, sql: str, params: Sequence[Any] = ..., /) -> Any: ...
     async def commit(self) -> Any: ...
-    async def rollback(self) -> Any: ...
 
 
 @dataclass(frozen=True)
@@ -817,19 +822,22 @@ class AsyncAuditWriter:
             problem = core.quarantine_problem(failure)
             if problem is None:
                 raise
-            await conn.rollback()
+            await _rollback(conn)
             return core.unavailable(1, problem)
 
     async def _select(self, conn: AsyncConnection) -> tuple[list[Any], str | None]:
-        """See :meth:`AuditWriter._select`."""
+        """See :meth:`AuditWriter._select`; without ``rollback()`` the plain rows."""
         core = self._core
+        if core.source and not _can_roll_back(conn):
+            core.report(_NO_ROLLBACK)
+            return await _afetchall(conn, core.sql.select_batch, (core.batch_size,)), _NO_ROLLBACK
         try:
             return await _afetchall(conn, core.select, (core.batch_size,)), None
         except Exception as failure:
             problem = core.quarantine_problem(failure)
             if problem is None:
                 raise
-            await conn.rollback()
+            await _rollback(conn)
             core.report(problem)
             return await _afetchall(conn, core.sql.select_batch, (core.batch_size,)), problem
 
@@ -890,7 +898,7 @@ class AsyncAuditWriter:
             problem = core.table_problem(failure)
             if problem is None:
                 raise
-            await conn.rollback()
+            await _rollback(conn)
             core.report(problem)
             return []
 
@@ -906,13 +914,15 @@ class AsyncAuditWriter:
         """See :meth:`AuditWriter.resume_breaker`."""
         row = self._core.resume(sub, correlation_id)
         async with self._connect() as conn:
+            if not _can_roll_back(conn):
+                raise OutboxError(f"the breaker reset was not recorded: {_NO_ROLLBACK}")
             try:
                 source_seq = await self.write(conn, row)
                 params = (source_seq, row["time"], row["correlation_id"])
                 await conn.execute(self._core.sql.breaker_resume, params)
                 await conn.commit()
             except BaseException as failure:
-                await conn.rollback()
+                await _rollback(conn)
                 self._core.not_reset(failure)
                 raise
         return source_seq
@@ -956,6 +966,20 @@ class AsyncAuditWriter:
             if wait:
                 with suppress(TimeoutError):
                     await asyncio.wait_for(stop.wait(), timeout=wait)
+
+
+_NO_ROLLBACK = "the database connection has no rollback()"
+
+
+def _can_roll_back(conn: object) -> bool:
+    return callable(getattr(conn, "rollback", None))
+
+
+async def _rollback(conn: object) -> None:
+    """Roll back when the connection can (see :class:`AsyncConnection`)."""
+    rollback = getattr(conn, "rollback", None)
+    if callable(rollback):
+        await rollback()
 
 
 async def _afetchall(

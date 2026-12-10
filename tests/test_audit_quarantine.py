@@ -1277,6 +1277,57 @@ def test_status_without_select_grant_reports_no_quarantine(
     assert caplog.text.count("audit_outbox_breaker is not granted") == 1
 
 
+class NoRollbackConnection:
+    """An adapter with execute() and commit() only (as one over asyncpg)."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.raw = conn
+
+    async def execute(self, sql: str, params: Sequence[Any] = ()) -> AsyncSqliteResult:
+        return AsyncSqliteResult(self.raw.execute(sql, params))
+
+    async def commit(self) -> None:
+        self.raw.commit()
+
+
+def test_adapter_without_rollback_delivers_and_quarantines_nothing(
+    db: Path, ingest: FakeIngest, clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    @asynccontextmanager
+    async def connect() -> AsyncIterator[NoRollbackConnection]:
+        with closing(sqlite3.connect(db)) as conn:
+            yield NoRollbackConnection(conn)
+
+    writer = AsyncAuditWriter(
+        connect, AsyncFakeIngest(ingest), source=SOURCE, quarantine=policy(clock)
+    )
+    plain = AsyncAuditWriter(connect, AsyncFakeIngest(ingest))
+
+    async def scenario() -> list[Any]:
+        async with connect() as conn:
+            for _ in range(3):
+                await writer.write(conn, event())
+                await conn.commit()
+        spoil(db, 2)
+        results: list[Any] = [await writer.deliver_once() for _ in range(3)]
+        with pytest.raises(OutboxError, match="has no rollback"):
+            await writer.resume_breaker("host:ops")
+        results.append(await plain.status())
+        return results
+
+    with caplog.at_level(logging.WARNING, logger="papaia_kit.audit"):
+        first, second, third, status = asyncio.run(scenario())
+    assert (first.acknowledged, second.error, third.error) == (
+        1,
+        "quarantine_unavailable",
+        "quarantine_unavailable",
+    )
+    assert caplog.text.count("the database connection has no rollback()") == 1
+    assert entries(db) == []
+    assert outbox_rows(db) == [2, 3]  # the reset wrote no row
+    assert status.depth == 2
+
+
 def test_other_database_errors_are_no_quarantine_problem(
     db: Path, ingest: FakeIngest, clock: Clock
 ) -> None:

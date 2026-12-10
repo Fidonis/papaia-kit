@@ -13,6 +13,25 @@ reset, the outbox status and the `papaia-kit audit` commands). A writer
 without the new option `source` behaves as in 0.2.0; one with it needs the two
 new outbox tables and their privileges (below).
 
+### For consumers
+
+- Migrations: a source that sets `source` adds both new tables,
+  `audit_outbox_quarantine` and `audit_outbox_breaker`, in one migration
+  (statements in `contract/audit.md`, equal to `outbox_ddl`); `ensure_schema()`
+  does it for a source without migrations.
+- Grants: the writer's role needs `SELECT, INSERT, DELETE` on both tables,
+  next to `SELECT, UPDATE` on `audit_outbox_state` and `SELECT, INSERT,
+  DELETE` on `audit_outbox`. Without them only a row that would be
+  quarantined waits (`quarantine_unavailable`); the status reports no
+  quarantine.
+- Adapter capabilities: an async connection needs `execute()` and
+  `commit()` as before. `rollback()` is optional: without it the delivery
+  goes on, but a writer with `source` quarantines nothing
+  (`quarantine_unavailable`, logged once) and `resume_breaker()` refuses,
+  since a failed statement could not be undone.
+- The update hold needs the core's `state/` folder mounted read-only
+  (`PAPAIA_HALT_DIR`, as for the halt) or `QuarantinePolicy(state_dir=...)`.
+
 ### Contract
 
 - The audit writer quarantines a row `papaia-audit` refuses for good
@@ -60,8 +79,6 @@ new outbox tables and their privileges (below).
   reset has no audit row, for `doctor` checks and alerting; `papaia-kit audit
   quarantine <file> [--archive <dir> | --resume]` lists, files and resumes the
   quarantine.
-- `AsyncConnection` also names `rollback()`, which psycopg and aiosqlite
-  provide; a connection class of its own needs it too.
 
 ### Checks
 
