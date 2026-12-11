@@ -152,11 +152,11 @@ None.
 
 | Package | Version | License | Class | Scope | Ecosystem | Source |
 |---|---|---|---|---|---|---|
-| @types/node | 22.20.5 | MIT | permissive | build | JavaScript | package-lock |
+| @types/node | 26.6.11 | MIT | permissive | build | JavaScript | package-lock |
 | axe-core | 4.14.1 | MPL-2.0 | weak | build | JavaScript | package-lock |
 | playwright-core | 1.65.1 | Apache-2.0 | permissive | build | JavaScript | package-lock |
 | typescript | 5.9.3 | Apache-2.0 | permissive | build | JavaScript | package-lock |
-| undici-types | 6.21.0 | MIT | permissive | build | JavaScript | package-lock |
+| undici-types | 8.9.0 | MIT | permissive | build | JavaScript | package-lock |
 | ast-serialize | 0.13.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE, crates/LICENSE |
 | colorama | 0.4.6 | BSD-3-Clause | permissive | build | Python | verified: https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt |
 | iniconfig | 2.3.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
