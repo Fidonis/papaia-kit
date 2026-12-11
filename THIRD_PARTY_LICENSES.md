@@ -153,9 +153,29 @@ None.
 | Package | Version | License | Class | Scope | Ecosystem | Source |
 |---|---|---|---|---|---|---|
 | @types/node | 26.6.11 | MIT | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-freebsd-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-freebsd-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-arm | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-loong64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-mips64el | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-ppc64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-riscv64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-s390x | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-netbsd-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-netbsd-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-openbsd-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-openbsd-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
 | axe-core | 4.14.1 | MPL-2.0 | weak | build | JavaScript | package-lock |
 | playwright-core | 1.65.1 | Apache-2.0 | permissive | build | JavaScript | package-lock |
-| typescript | 5.9.3 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| typescript | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
 | undici-types | 8.9.0 | MIT | permissive | build | JavaScript | package-lock |
 | ast-serialize | 0.13.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE, crates/LICENSE |
 | colorama | 0.4.6 | BSD-3-Clause | permissive | build | Python | verified: https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt |
