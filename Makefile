@@ -168,6 +168,14 @@ test: ## Unit tests (Python and TypeScript)
 	$(UV_RUN) python -m pytest
 	cd js && npm run --silent test
 
+# Not in uv.lock: only the PostgreSQL tests use it (LGPL-3.0, never shipped).
+PSYCOPG = psycopg[binary]==3.2.10
+
+.PHONY: test-postgres
+test-postgres: ## Audit outbox tests on PostgreSQL (PAPAIA_KIT_TEST_POSTGRES_DSN; skipped in make test)
+	@test -n "$(PAPAIA_KIT_TEST_POSTGRES_DSN)" || { echo "usage: make test-postgres PAPAIA_KIT_TEST_POSTGRES_DSN=postgresql://user:password@host:port/db"; exit 2; }
+	PAPAIA_KIT_TEST_POSTGRES_DSN="$(PAPAIA_KIT_TEST_POSTGRES_DSN)" $(UV_RUN) --with "$(PSYCOPG)" python -m pytest -rs tests/test_audit_postgres.py
+
 .PHONY: probe-live
 probe-live: ## Probe add-on in Docker: install, server suite, uninstall, residue check (PROJECT, PORT, SUBNET)
 	$(UV_RUN) python -I probe-addon/testing/live_check.py $(if $(PROJECT),--project "$(PROJECT)") \

@@ -19,16 +19,57 @@ store that can be read.
 
 ## Writer and ingest
 
-Python: `papaia_kit.audit.writer` (`AuditWriter`, `AsyncAuditWriter`),
-`papaia_kit.audit.outbox`, `papaia_kit.audit.transport`.
+Python: `papaia_kit.audit.writer` (`AuditWriter`, `AsyncAuditWriter`,
+`FileAuditWriter`), `papaia_kit.audit.outbox`, `papaia_kit.audit.transport`.
 
-**Outbox.** A source keeps two tables in its own database (`outbox_ddl`
+**Outbox.** A source keeps four tables in its own database (`outbox_ddl`
 creates them for SQLite and PostgreSQL):
 
 | Table | Columns |
 |---|---|
 | `audit_outbox_state` | one row: `id = 1`, `last_source_seq` |
 | `audit_outbox` | `source_seq` (key), `created_at` (the event's `time`), `body` (compact JSON) |
+| `audit_outbox_quarantine` | `source_seq` (key), `quarantined_at`, `reason`, `sha256`, `line`, `marker`: rows `papaia-audit` refused for good (below) |
+| `audit_outbox_breaker` | `kind` (`quarantine` or `resume`), `source_seq` (key with `kind`), `made_at`, `correlation_id`: the circuit breaker's record (below) |
+
+The statements of `outbox_ddl` are idempotent (`CREATE TABLE IF NOT EXISTS`).
+A source that builds its schema by migrations adds the last two tables in a
+migration before it sets `source` (PostgreSQL, as `outbox_ddl("postgres")`;
+the role name is the source's):
+
+```sql
+CREATE TABLE IF NOT EXISTS audit_outbox_quarantine (
+  source_seq bigint PRIMARY KEY CHECK (source_seq >= 1),
+  quarantined_at text NOT NULL, reason text NOT NULL, sha256 text NOT NULL,
+  line text NOT NULL, marker text NOT NULL);
+CREATE TABLE IF NOT EXISTS audit_outbox_breaker (
+  kind text NOT NULL CHECK (kind IN ('quarantine', 'resume')),
+  source_seq bigint NOT NULL CHECK (source_seq >= 1),
+  made_at text NOT NULL, correlation_id text,
+  PRIMARY KEY (kind, source_seq));
+GRANT SELECT, INSERT, DELETE ON audit_outbox_quarantine, audit_outbox_breaker
+  TO source_role;
+```
+
+The database role the writer runs as needs:
+
+| Table | Privileges |
+|---|---|
+| `audit_outbox_state` | `SELECT`, `UPDATE` |
+| `audit_outbox` | `SELECT`, `INSERT`, `DELETE` |
+| `audit_outbox_quarantine`, `audit_outbox_breaker` (with `source`) | `SELECT`, `INSERT`, `DELETE` |
+
+Without one of the last two tables or privileges the delivery goes on and
+only a row that would be quarantined waits, with `quarantine_unavailable`;
+the log names the table once per writer (`audit quarantine unavailable:
+audit_outbox_breaker is not granted (SELECT, INSERT and DELETE needed)` or
+`... is missing`). An async connection without `rollback()` (an adapter over
+a driver that has none) cannot undo a failed statement: the delivery goes on
+without the quarantine (`quarantine_unavailable`, `the database connection has
+no rollback()`), and a breaker reset is refused. `status()`, `quarantine_entries()` and `unbacked_resumes()`
+report no quarantine while its table is missing or cannot be read, also for a
+writer without `source`, so the depth metric and `doctor` keep working; a
+breaker reset fails with that text.
 
 `write(conn, event)` runs in the caller's open transaction, next to the effect
 it records: it validates the event as a submission, increments
@@ -91,20 +132,140 @@ nothing and retries. The rows after an acknowledged prefix stay in the outbox
 and are sent again, starting the next batch.
 
 **A row that is never accepted.** Rows stay in the outbox until acknowledged
-and are never skipped, so a row `papaia-audit` will not store (for example a
-submission of a newer schema than the service knows) holds back every later
-row of that source. The writer keeps running and retrying with backoff; the
-source keeps working. The stall shows as:
+and are never skipped, so a row `papaia-audit` will not store holds back every
+later row of that source. What happens next depends on the refusal of the
+first row of a batch (`refusal_action`):
 
-- the warning `audit delivery failed: rejected (<n> rows, kept, status 422)`
-  on every attempt when the first row of the batch is refused, or
-  `not_acknowledged` when the service answers `200` with an empty list;
+| Answer | Meaning | Writer |
+|---|---|---|
+| `422` with `audit.invalid_submission` | this row can never be stored | quarantine (with `source`), otherwise hold |
+| `422` with `audit.unsupported_format` | `papaia-audit` is older than the row | hold |
+| `422` with `audit.source_seq_gap`, another or no code | not a fault of this row | hold |
+| `401`, `403`, any `5xx`, other status, timeout, TLS, connection | no refusal of the row | hold |
+
+*Hold* keeps every row and retries with backoff; the source keeps working.
+*Quarantine* needs the writer's `source` name (the name `papaia-audit` takes
+from its client certificate) and runs in three steps:
+
+1. In one transaction the writer adds an entry to `audit_outbox_quarantine`:
+   the refused line exactly as sent, its SHA-256, the reason code, the time
+   and the marker row, and a record of it to `audit_outbox_breaker`. The entry
+   is made only while the outbox row still holds exactly that line, and only
+   once per `source_seq`.
+2. It sends the marker alone under the same `source_seq`. From then on the
+   delivery sends the marker in place of the row, also after a restart; the
+   outbox row itself is not changed.
+3. Once `papaia-audit` acknowledged the marker, the outbox row is deleted like
+   any acknowledged row, and the delivery goes on with the next row. The chain
+   stays gapless and records that a row was replaced, never its content.
+
+The marker is an `operation` row of the source itself (`quarantine_marker`),
+the same row the core's deliveries (model gateway, `papaia-ctl`) send:
+
+| Field | Value |
+|---|---|
+| `writer` | `<source>/audit-delivery` |
+| `role`, `identity_kind` | `server`, `service` |
+| `sub`, `service_account`, `azp` | `<source>` |
+| `aud`, `data_class` | `null` |
+| `catalog_id`, `operation`, `effect` | `<source>.audit_outbox`, `audit_outbox.quarantine`, `write` |
+| `object_ref` | `{"type": "audit_row", "id": "<source_seq>"}` |
+| `result`, `error_code` | `error`, the refusal code (`audit.invalid_submission`) |
+| `detail` | `statement_hash` (`sha256:` and the hex SHA-256 of the refused line), `bytes` (its length) |
+| `correlation_id` | that of the refused row when it is a valid one, otherwise a new one |
+
+Two fields read differently from an ordinary row. The marker's `time` is the
+time of the quarantine, not of the refused row; the refused row, with its own
+`time`, is kept in the entry, which `detail.statement_hash` names. That field
+holds the SHA-256 of the refused outbox line, not of a database statement:
+`detail` takes no other key for a hash (`additionalProperties: false`), and the
+operation `audit_outbox.quarantine` says which reading applies.
+
+The schema is unchanged; the vector `outbox_quarantine_marker` in
+`testing/vectors/audit.v1.json` is such a marker, so every ingest that runs
+the vectors also checks it.
+
+The steps are safe against a crash at any point: before step 1 is committed
+nothing changed and the row is refused and quarantined again; after it, the
+marker is sent from the entry. A marker `papaia-audit` refuses right away with
+`422 audit.invalid_submission` was refused for no fault of the row: the entry
+is taken back (removed by its exact content, never by position) and the row
+holds the outbox as before. A marker refused so later holds the delivery with
+`marker_refused`; any other failure keeps the entry and its marker is sent
+again.
+
+Nothing is quarantined while the fault may lie elsewhere than in the row
+(`QuarantinePolicy`); the refused row then holds the outbox and the rows
+before it are delivered:
+
+- `upgrade_underway`: while the platform is being updated, since
+  `papaia-audit` and the source may run different versions for that time. By
+  default the writer reads the core's write lock `write-lock.json`
+  (`write_lock_active`, failing closed) in `QuarantinePolicy(state_dir=...)`,
+  or else in the folder `PAPAIA_HALT_DIR` names: the module's read-only mount
+  of the core's `state/` folder, the same as for the halt (`contract/halt.md`).
+  Without either there is no such hold; a module that sets `source` mounts the
+  folder. A callable `upgrade_underway` replaces the check (one that raises
+  counts as an update);
+- `quarantine_limit`, the breaker: from `max_per_hour` entries (default 3)
+  made within the last hour and after the last reset (below). It counts its
+  records in `audit_outbox_breaker`, which neither a restart nor an archive of
+  the quarantine removes; an entry taken back, or dated more than 5 minutes
+  ahead of now (a clock set back), does not count;
+- `quarantine_full`, the cap: when the new entry (refused line and marker,
+  UTF-8) would take the quarantine past `max_bytes` (default 64 MiB).
+
+`max_per_hour=0` or `max_bytes=0` turns quarantining off.
+
+The breaker opens again once the hour has passed, or at once with a reset
+after the operator has looked at the entries: `resume_breaker(sub)` (or
+`papaia-kit audit quarantine <file> --resume [--source=<source>]`, as the
+core's `papaia-ctl audit quarantine --resume`). The CLI takes the source from
+the `writer` of the quarantine's markers or, without one, of the waiting rows
+after the first (which may be the refused one) that have no entry, and
+refuses, writing nothing, when they name none or several or `--source`
+differs: a row of another source would be refused and hold the outbox. It writes one audit row of the reset
+to the outbox and, in the same transaction, a `resume` record naming that row
+by `source_seq` and correlation id; without the row there is no reset. The
+quarantines before the record no longer count, so the next refused rows are
+quarantined at once and the breaker counts again from there. A record dated
+more than 5 minutes ahead does not count. The row (`resume_row`):
+
+| Field | Value |
+|---|---|
+| `writer` | `<source>/audit-quarantine` |
+| `role`, `sub` | `caller`, the account that ran the reset (`host:<login>` for the CLI) |
+| `identity_kind`, `service_account`, `azp`, `catalog_id`, `detail` | `null`: no identity of the realm |
+| `operation`, `effect`, `event` | `audit_quarantine.resume`, `write`, `config_changed` |
+| `object_ref` | `{"type": "audit_quarantine", "id": "<source>"}` |
+| `result` | `allowed` |
+
+`unbacked_resumes()` names a `resume` record that no such row backs (while the
+row waits in the outbox it must be that row; once delivered its `source_seq`
+must lie within the counter and below the first waiting row), since only a
+reset with its row may open the breaker; `papaia-kit audit status` warns on it.
+
+The stall or the quarantine shows as:
+
+- the warning `audit delivery failed: rejected (<n> rows, kept, status 422
+  audit.unsupported_format)` on every attempt when the first row of the batch
+  is held, `upgrade_underway`, `quarantine_limit`, `quarantine_full` or
+  `marker_refused` when a refused row waits instead of being quarantined, or `not_acknowledged` when the service
+  answers `200` with an empty list; `audit row quarantined: source_seq <n>
+  (audit.invalid_submission)` for each quarantine;
 - outbox depth (`status().depth`, `papaia_audit_outbox_depth{source}`) that
-  only grows, and an oldest `time` (`status().oldest_time`) that no longer
-  moves; `doctor audit` reports `warn` from 10 000 rows or an oldest row
-  older than 15 minutes and `fail` with mail from 100 000 rows (governance
-  GV-01), so a stall reaches the operator even below those depths through
-  the age;
+  only grows, and an age of the oldest row (`status().oldest_time`,
+  `status().age_seconds()`) that no longer shrinks; `doctor audit` reports
+  `warn` from 10 000 rows or an oldest row older than 15 minutes and `fail`
+  with mail from 100 000 rows (governance GV-01), so a stall reaches the
+  operator even below those depths through the age;
+- `status().quarantined` (entries in the quarantine) and
+  `status().quarantine_waiting` (those whose marker is not acknowledged yet),
+  for a warning while the quarantine holds an entry. For a SQLite outbox,
+  `papaia-kit audit status <file>` prints depth, age and quarantine (`--json`
+  for checks and alerting) and exits 1 when the oldest row waited longer
+  than `--warn-minutes` (default 15), the quarantine holds an entry or a
+  breaker reset has no audit row;
 - on the `papaia-audit` side, the `error_code` of the refused line in its own
   log.
 
@@ -112,13 +273,21 @@ The operator brings the two sides to the same contract version: update
 `papaia-audit` when the source writes a newer schema, or the source when it
 writes something the current schema refuses. A row is never deleted from the
 outbox by hand to clear a stall; that would create the gap described above.
+Quarantined rows are looked at with `quarantine_entries()` (or `papaia-kit
+audit quarantine <file>`: `source_seq`, code, SHA-256, time; never the row) and
+filed with `archive_quarantine(store)` (or `--archive <dir>`, a new file of mode
+0600 with one `papaia.audit-quarantine/1` entry per line): only entries whose
+marker was acknowledged leave the table, after `store` kept them. The
+breaker's records stay until they are older than its hour, so an archive (for
+example by cron) does not reset the breaker. Keep the archive as long as the
+audit rows of that period: its hash is the one in the marker.
 
 The writer logs reason codes and row counts only, never an event or a
 response.
 
 **Outbox in a file of its own.** A source without a database of its own (an
 MCP server whose effect happens in a remote service) uses `FileAuditWriter`:
-the same two tables in a SQLite file on a persistent volume, for example
+the same tables in a SQLite file on a persistent volume, for example
 `/var/lib/<source>/audit/outbox.sqlite3`. The effect cannot share a
 transaction with the outbox, so `record(event)` writes each row in a
 transaction of its own, right after the remote call returns (`allowed` or

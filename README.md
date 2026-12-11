@@ -182,6 +182,50 @@ The `postgres` dialect works with psycopg 3 (sync and async) and psycopg2;
 until the caller's transaction ends, so keep transactions that write audit
 rows short.
 
+Pass the source name `papaia-audit` knows the writer by (the name in its client
+certificate) so that one row `papaia-audit` refuses for good does not hold
+every later row: with `source`, a row refused with `422
+audit.invalid_submission` moves to the table `audit_outbox_quarantine` and a
+marker row takes its `source_seq` (`contract/audit.md`, "A row that is never
+accepted"). Every other refusal, `audit.unsupported_format` included, holds
+the outbox as before. `ensure_schema()` (or `outbox_ddl`) creates the tables;
+a source with schema migrations adds `audit_outbox_quarantine` and
+`audit_outbox_breaker` in a migration and grants its role `SELECT, INSERT,
+DELETE` on both before it sets `source` (`contract/audit.md`, "Outbox", has
+the statements). Without them a refused row waits with
+`quarantine_unavailable` and the log names the missing table or grant.
+During a platform update a refused row waits instead: the writer reads the
+core's write lock in the state folder the module mounts read-only for the halt
+(`PAPAIA_HALT_DIR`, or `QuarantinePolicy(state_dir=...)`); without that folder
+there is no such hold.
+
+```python
+from papaia_kit.audit.writer import QuarantinePolicy
+
+writer = FileAuditWriter(
+    path,
+    transport,
+    source="mcp-paperless",
+    quarantine=QuarantinePolicy(),  # optional: 3 quarantines per hour, 64 MiB
+)
+writer.status()  # OutboxStatus(depth, oldest_time, quarantined, quarantine_waiting)
+writer.status().age_seconds()  # seconds the oldest row waits; None when empty
+```
+
+For a SQLite outbox, `doctor` checks and alerting read the same from the
+command line; exit 1 means the oldest row waited longer than `--warn-minutes`
+(default 15), the quarantine holds an entry or a breaker reset has no audit
+row. `--resume` resets the circuit breaker after the operator has looked at
+the entries, with one audit row by the account that runs it
+(`writer.resume_breaker(sub)` for an outbox in the module's own database):
+
+```bash
+papaia-kit audit status /var/lib/mcp-paperless/audit/outbox.sqlite3 --json
+papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3   # source_seq, code, SHA-256
+papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3 --resume --source=mcp-paperless
+papaia-kit audit quarantine /var/lib/mcp-paperless/audit/outbox.sqlite3 --archive /srv/audit-quarantine
+```
+
 ## Development
 
 Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 22 or later.
@@ -1095,7 +1139,10 @@ lock files for known vulnerabilities (`make vulns`, osv-scanner); both tools are
 pinned by version and sha256 in the workflow. The lint job runs the full
 `make lint`; the browser suite (`make test-browser`) runs in its own job in the
 Playwright container of the version in `contract/specimen.yaml`, pinned by
-digest.
+digest. The audit outbox tests on PostgreSQL (`tests/test_audit_postgres.py`)
+skip without a database; `make test-postgres
+PAPAIA_KIT_TEST_POSTGRES_DSN=postgresql://...` runs them with psycopg against
+a database whose user may create schemas and roles.
 
 ### Python dependencies
 

@@ -532,6 +532,35 @@
         "detail": {"selbstfreigabe": true},
         "event": "approval_changed"
       }
+    },
+    {
+      "name": "outbox_quarantine_marker",
+      "stage": "submission",
+      "row": {
+        "format": "papaia.audit/1",
+        "time": "2026-11-21T11:05:02.317Z",
+        "source_seq": 4711,
+        "correlation_id": "0193a7c1-2b3d-7e4f-9a1b-2c3d4e5f6b06",
+        "writer": "papaia-flow/audit-delivery",
+        "role": "server",
+        "sub": "papaia-flow",
+        "identity_kind": "service",
+        "service_account": "papaia-flow",
+        "azp": "papaia-flow",
+        "aud": null,
+        "catalog_id": "papaia-flow.audit_outbox",
+        "operation": "audit_outbox.quarantine",
+        "effect": "write",
+        "object_ref": {"type": "audit_row", "id": "4711"},
+        "data_class": null,
+        "result": "error",
+        "error_code": "audit.invalid_submission",
+        "detail": {
+          "statement_hash": "sha256:db53b3d922caaa900e25a4496029db9558f4fd2e641e34f907395900b58bfd54",
+          "bytes": 209
+        },
+        "event": "operation"
+      }
     }
   ],
   "invalid": [

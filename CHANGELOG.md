@@ -7,6 +7,87 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+Planned as 0.4.0, a minor release: the audit writer gains public API (the
+quarantine of rows `papaia-audit` refuses for good, its circuit breaker and
+reset, the outbox status and the `papaia-kit audit` commands). A writer
+without the new option `source` behaves as in 0.3.1; one with it needs the two
+new outbox tables and their privileges (below).
+
+### For consumers
+
+- Migrations: a source that sets `source` adds both new tables,
+  `audit_outbox_quarantine` and `audit_outbox_breaker`, in one migration
+  (statements in `contract/audit.md`, equal to `outbox_ddl`); `ensure_schema()`
+  does it for a source without migrations.
+- Grants: the writer's role needs `SELECT, INSERT, DELETE` on both tables,
+  next to `SELECT, UPDATE` on `audit_outbox_state` and `SELECT, INSERT,
+  DELETE` on `audit_outbox`. Without them only a row that would be
+  quarantined waits (`quarantine_unavailable`); the status reports no
+  quarantine.
+- Adapter capabilities: an async connection needs `execute()` and
+  `commit()` as before. `rollback()` is optional: without it the delivery
+  goes on, but a writer with `source` quarantines nothing
+  (`quarantine_unavailable`, logged once) and `resume_breaker()` refuses,
+  since a failed statement could not be undone.
+- The update hold needs the core's `state/` folder mounted read-only
+  (`PAPAIA_HALT_DIR`, as for the halt) or `QuarantinePolicy(state_dir=...)`.
+
+### Contract
+
+- The audit writer quarantines a row `papaia-audit` refuses for good
+  (`422 audit.invalid_submission`) instead of holding every later row of the
+  source (#81): the row moves to the new outbox table
+  `audit_outbox_quarantine` and a marker row takes its `source_seq`, so the
+  chain stays gapless and records the replacement, never the content. The
+  marker is the row the core's deliveries send (`quarantine_marker`; operation
+  `audit_outbox.quarantine` on `<source>.audit_outbox`, `detail` with the
+  SHA-256 and length of the refused line), and the shared vector
+  `outbox_quarantine_marker` holds every ingest to it. Every other refusal
+  holds the outbox as before, `audit.unsupported_format` included
+  (`refusal_action`). The writers quarantine only with the new option
+  `source`; without it nothing changes.
+- A platform update in progress, a breaker (3 quarantines per hour) and a cap
+  (64 MiB) hold the refused row instead of quarantining it
+  (`QuarantinePolicy`). The update hold applies only where the writer can see
+  the update: by default it reads the core's write lock `write-lock.json`
+  (`papaia_kit.halt.write_lock_active`, failing closed) in
+  `QuarantinePolicy(state_dir=...)` or else in the state folder
+  `PAPAIA_HALT_DIR` names; without either there is no update hold. A callable
+  given to the policy replaces that check.
+- The breaker keeps its record in the new table `audit_outbox_breaker`, so
+  neither a restart nor an archive resets it. `resume_breaker(sub)` and
+  `papaia-kit audit quarantine <file> --resume` reset it with one audit row in
+  the same transaction (`resume_row`, operation `audit_quarantine.resume`, as
+  the core's `papaia-ctl audit quarantine --resume`); the CLI takes the source
+  from the outbox's rows and refuses a `--source` that differs.
+  `unbacked_resumes()` names a reset without that row.
+- `ensure_schema()` and `outbox_ddl` create the two new tables; a source that
+  builds its schema by migrations adds them and grants its role `SELECT,
+  INSERT, DELETE` on both before it sets `source` (`contract/audit.md` has the
+  statements). A missing table or privilege holds only a row that would be
+  quarantined (`quarantine_unavailable`, the log names the table); every
+  other row is delivered.
+- `IngestError` carries the HTTP `status` and the reason `code` of a refusal;
+  the warning names the code (`status 422 audit.unsupported_format`).
+- `OutboxStatus` reports the quarantine (`quarantined`,
+  `quarantine_waiting`) and `age_seconds()` of the oldest row;
+  `quarantine_entries()` lists the quarantine and `archive_quarantine(store)`
+  files the entries whose marker was acknowledged.
+- `papaia-kit audit status <file>` prints depth, age of the oldest row and
+  quarantine of a SQLite outbox (`--json`), exit 1 when the oldest row waited
+  longer than `--warn-minutes`, the quarantine holds an entry or a breaker
+  reset has no audit row, for `doctor` checks and alerting; `papaia-kit audit
+  quarantine <file> [--archive <dir> | --resume]` lists, files and resumes the
+  quarantine.
+
+### Checks
+
+- `tests/test_audit_postgres.py` runs the outbox, the quarantine, the breaker
+  and the privileges of `contract/audit.md` on a real PostgreSQL, sync and
+  async, when `PAPAIA_KIT_TEST_POSTGRES_DSN` names a database
+  (`make test-postgres`, with psycopg outside the lock file); `make test`
+  skips it without one.
+
 ## [0.3.1] - 2026-12-11
 
 Fix release for the side panel of 0.3.0: the launcher of a closed panel

@@ -74,3 +74,6 @@ e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:
 9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:262
 9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:271
 9008158a76ab28c00e74642654ae51c3417bf4e1:tests/test_prefs.py:generic-api-key:286
+
+# A key-shaped correlation id the quarantine tests must refuse.
+ace96b3df03dd1e0a6457113b74160f027614ed3:tests/test_audit_quarantine.py:aws-access-token:281
