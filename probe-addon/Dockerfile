@@ -28,7 +28,7 @@ COPY testing/vectors /app/papaia_kit/_data/vectors
 COPY probe-addon/probe_mcp /app/probe_mcp
 COPY probe-addon/papaia-app.yaml /app/papaia-app.yaml
 
-LABEL de.fidonis.platform-kit="0.3.0"
+LABEL de.fidonis.platform-kit="0.3.1"
 LABEL org.opencontainers.image.licenses="MIT"
 USER 65534:65534
 VOLUME ["/data"]

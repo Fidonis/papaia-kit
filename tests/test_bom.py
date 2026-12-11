@@ -89,16 +89,17 @@ def test_matrix_marks_exactly_the_releases_with_a_visual_changelog_entry() -> No
         assert release.visual is marked, release.text
 
 
-def test_the_releases_are_the_rows_and_only_0_3_0_is_visual() -> None:
+def test_the_releases_are_the_rows_and_0_3_0_and_0_3_1_are_visual() -> None:
     # The two local patch cuts after 0.1.0 were folded into it by owner decision of
     # 25.11.2026 (tests/test_first_release.py); 0.1.1 is the first release after it,
     # 0.2.0 the release for the workplace, 0.3.0 the release for the side panel
-    # (visual: the centred page column).
+    # (visual: the centred page column), 0.3.1 its fix (visual: the launcher's row).
     assert load_matrix() == (
         Release.parse("0.1.0", visual=False),
         Release.parse("0.1.1", visual=False),
         Release.parse("0.2.0", visual=False),
         Release.parse("0.3.0", visual=True),
+        Release.parse("0.3.1", visual=True),
     )
 
 
@@ -226,6 +227,15 @@ def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_3_0() -> None:
     assert "move a to kit 0.3.0" in problem
     assert check_bom([("a", "0.2.0", False), ("b", "0.3.0", True)], load_matrix()) == []
     assert check_bom([("a", "0.1.0", True), ("b", "0.2.0", True)], load_matrix()) == []
+
+
+def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_3_1() -> None:
+    # 0.3.1 moves the side panel's launcher below the view: a module that renders kit
+    # UI on 0.3.0 does not combine with one on 0.3.1, a module without kit UI does.
+    (problem,) = check_bom([("a", "0.3.0", True), ("b", "0.3.1", True)], load_matrix())
+    assert "0.3.1 is visual" in problem
+    assert "move a to kit 0.3.1" in problem
+    assert check_bom([("a", "0.3.0", False), ("b", "0.3.1", True)], load_matrix()) == []
 
 
 # --- the input --------------------------------------------------------------------

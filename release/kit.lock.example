@@ -7,26 +7,26 @@
 # checks in a test that this file, the folder and uv.lock name the same version
 # and sha256. The .tgz is the npm package with pk-conform and pk-audit, the
 # refimg archive holds the reference images for pk-conform --kit-dir.
-version = "0.3.0"
-commit = "<40 hex digits: commit of the tag v0.3.0>"
+version = "0.3.1"
+commit = "<40 hex digits: commit of the tag v0.3.1>"
 source_date_epoch = 0
 
 [[files]]
-name = "papaia-kit-0.3.0.tgz"
-path = "vendor/papaia-kit/0.3.0/papaia-kit-0.3.0.tgz"
+name = "papaia-kit-0.3.1.tgz"
+path = "vendor/papaia-kit/0.3.1/papaia-kit-0.3.1.tgz"
 sha256 = "<64 hex digits from SHA256SUMS>"
 
 [[files]]
-name = "papaia-kit-refimg-0.3.0.tar.gz"
-path = "vendor/papaia-kit/0.3.0/papaia-kit-refimg-0.3.0.tar.gz"
+name = "papaia-kit-refimg-0.3.1.tar.gz"
+path = "vendor/papaia-kit/0.3.1/papaia-kit-refimg-0.3.1.tar.gz"
 sha256 = "<64 hex digits from SHA256SUMS>"
 
 [[files]]
-name = "papaia_kit-0.3.0-py3-none-any.whl"
-path = "vendor/papaia-kit/0.3.0/papaia_kit-0.3.0-py3-none-any.whl"
+name = "papaia_kit-0.3.1-py3-none-any.whl"
+path = "vendor/papaia-kit/0.3.1/papaia_kit-0.3.1-py3-none-any.whl"
 sha256 = "<64 hex digits from SHA256SUMS>"
 
 [[files]]
-name = "papaia_kit-0.3.0.tar.gz"
-path = "vendor/papaia-kit/0.3.0/papaia_kit-0.3.0.tar.gz"
+name = "papaia_kit-0.3.1.tar.gz"
+path = "vendor/papaia-kit/0.3.1/papaia_kit-0.3.1.tar.gz"
 sha256 = "<64 hex digits from SHA256SUMS>"

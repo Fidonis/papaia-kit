@@ -7,6 +7,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-11
+
+Fix release for the side panel of 0.3.0: the launcher of a closed panel
+stands in a row of its own below the view instead of covering it, and the
+design review measures an interactive element only where it shows. The
+launcher's new place is visual on pages with a side panel, so a module that
+renders kit UI on 0.3.1 needs the other such modules of its suite on 0.3.1
+as well (`contract/versions.yaml`); modules without kit UI may stay.
+
 ### Fixed
 
 - **Side panel: the launcher no longer covers the view.** It floated over the end of the
