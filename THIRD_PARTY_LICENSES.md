@@ -16,7 +16,7 @@ file with a fresh rendering.
 | markupsafe | 3.0.4 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE.txt |
 | pycparser | 3.12 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE |
 | pyjwt | 2.15.1 | MIT | permissive | runtime | Python | License-Expression; files: AUTHORS.rst, LICENSE |
-| pyyaml | 6.0.3 | MIT | permissive | runtime | Python | License; files: LICENSE |
+| pyyaml | 6.0.4 | MIT | permissive | runtime | Python | License; files: LICENSE |
 | referencing | 0.37.0 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | rpds-py | 2026.9.1 | MIT | permissive | runtime | Python | License-Expression; files: LICENSE |
 | typing-extensions | 4.16.0 | PSF-2.0 | permissive | runtime | Python | License-Expression; files: LICENSE |
@@ -168,7 +168,7 @@ None.
 | pluggy | 1.7.0 | MIT | permissive | build | Python | License; files: LICENSE |
 | pygments | 2.21.0 | BSD-2-Clause | permissive | build | Python | License-Expression; files: AUTHORS, LICENSE |
 | pytest | 9.2.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
-| ruff | 0.17.5 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
+| ruff | 0.17.6 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | types-jsonschema | 4.26.0.20261006 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | types-pyyaml | 6.0.12.20261030 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | yamllint | 1.38.0 | GPL-3.0-or-later | strong | build | Python | License-Expression; files: LICENSE |
