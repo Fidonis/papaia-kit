@@ -13,6 +13,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   split, so on a phone it lay on the view's content (in a module: on a chart). It now
   stands in a row of its own below the view, at its end, without a shadow; the view takes
   the rest of the split's height. The markup is unchanged.
+- **Design review: targets count with the part that shows.** `target-gap` measured the
+  whole box of an element, also where an area that scrolls hides it, and so reported an
+  element scrolled out of sight as touching one below the area. Each target is now clipped
+  to every ancestor that clips its overflow; one scrolled out of sight is not measured.
 
 ## [0.3.0] - 2026-12-11
 

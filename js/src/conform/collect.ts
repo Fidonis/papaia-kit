@@ -167,7 +167,32 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
 
   // Interactive elements in #pk-main. A checkbox or radio inside its label is measured with
   // the label; links inside running text are exempt (WCAG 2.5.8, inline targets); the items
-  // of one open menu panel form one control and are not measured against each other.
+  // of one open menu panel form one control and are not measured against each other. Each
+  // counts with the part that shows: its box clipped to the padding box of every ancestor
+  // that clips its overflow (an area that scrolls); one scrolled out of sight is left out.
+  const visiblePart = (el: Element): { left: number; top: number; right: number; bottom: number } | null => {
+    const r = el.getBoundingClientRect();
+    let left = r.left;
+    let top = r.top;
+    let right = r.right;
+    let bottom = r.bottom;
+    for (let up = el.parentElement; up && up !== document.documentElement; up = up.parentElement) {
+      const s = getComputedStyle(up);
+      if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+      const u = up.getBoundingClientRect();
+      const inner = { left: u.left + up.clientLeft, top: u.top + up.clientTop };
+      if (s.overflowX !== "visible") {
+        left = Math.max(left, inner.left);
+        right = Math.min(right, inner.left + up.clientWidth);
+      }
+      if (s.overflowY !== "visible") {
+        top = Math.max(top, inner.top);
+        bottom = Math.min(bottom, inner.top + up.clientHeight);
+      }
+      if (right <= left || bottom <= top) return null;
+    }
+    return { left, top, right, bottom };
+  };
   const targets: import("./design.ts").Box[] = [];
   const candidates = main ? [...main.querySelectorAll(INTERACTIVE)].filter(shown) : [];
   for (const el of candidates) {
@@ -175,7 +200,8 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     if (el.tagName === "A" && !el.classList.contains("pk-btn") && style.display === "inline") continue;
     const choice = el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio");
     const label = choice ? el.closest("label") : null;
-    const box = (label ?? el).getBoundingClientRect();
+    const box = visiblePart(label ?? el);
+    if (!box) continue;
     const outer = el.parentElement?.closest(INTERACTIVE);
     const panel = el.closest(".pk-menu-panel, [role='menu']");
     targets.push({
