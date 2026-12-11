@@ -7,10 +7,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
-Planned as 0.3.0, a minor release: the audit writer gains public API (the
+Planned as 0.4.0, a minor release: the audit writer gains public API (the
 quarantine of rows `papaia-audit` refuses for good, its circuit breaker and
 reset, the outbox status and the `papaia-kit audit` commands). A writer
-without the new option `source` behaves as in 0.2.0; one with it needs the two
+without the new option `source` behaves as in 0.3.1; one with it needs the two
 new outbox tables and their privileges (below).
 
 ### For consumers
