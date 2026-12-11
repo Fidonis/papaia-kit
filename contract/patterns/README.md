@@ -379,8 +379,9 @@ child of the panel and fills the 1.5rem gap before it: `role="separator"`,
 width in px as `aria-valuenow` between `aria-valuemin` (288) and
 `aria-valuemax` (896). The launcher `button.pk-btn.pk-side-launcher`
 (primary, `data-pk-side-open`, `aria-controls`, `aria-expanded="false"`,
-symbol and the module's short name) floats at the end of the split with
-`--pk-shadow-md` and shows only while the panel is closed.
+symbol and the module's short name) stands in a row of its own below the view,
+at its end, so it never covers the view; it shows only while the panel is
+closed.
 
 `data-pk-side` is the state: `auto` (beside the view from 48rem, closed
 below), `open` or `closed`. Open, close and resize need the script

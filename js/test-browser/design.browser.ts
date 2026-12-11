@@ -163,6 +163,17 @@ test("numeric table cells (.pk-num) are aligned to the end, text cells to the st
   }
 });
 
+test("a button scrolled out of sight in an area that scrolls is not measured", async () => {
+  // Without clipping, the hidden button's box would lie on the button below the area.
+  const found = await designFindings(
+    inMain(
+      '<div class="seed"><div class="area"><div class="spacer"></div><button class="pk-btn">Verdeckt</button></div><button class="pk-btn">Darunter</button></div>',
+      "#pk-main .seed{display:flex;flex-direction:column;gap:0}#pk-main .seed .area{height:60px;overflow:auto}#pk-main .seed .spacer{height:68px}#pk-main .seed .pk-btn{margin:0}",
+    ),
+  );
+  assert.ok(!found.includes("target-gap"), JSON.stringify(found));
+});
+
 for (const [name, transform, check] of seeded) {
   test(`seeded deviation fails the design checks: ${name}`, async () => {
     const found = await designFindings(transform);
