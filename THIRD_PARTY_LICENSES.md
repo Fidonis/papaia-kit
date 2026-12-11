@@ -16,7 +16,7 @@ file with a fresh rendering.
 | markupsafe | 3.0.4 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE.txt |
 | pycparser | 3.12 | BSD-3-Clause | permissive | runtime | Python | License-Expression; files: LICENSE |
 | pyjwt | 2.15.1 | MIT | permissive | runtime | Python | License-Expression; files: AUTHORS.rst, LICENSE |
-| pyyaml | 6.0.3 | MIT | permissive | runtime | Python | License; files: LICENSE |
+| pyyaml | 6.0.4 | MIT | permissive | runtime | Python | License; files: LICENSE |
 | referencing | 0.37.0 | MIT | permissive | runtime | Python | License-Expression; files: COPYING |
 | rpds-py | 2026.9.1 | MIT | permissive | runtime | Python | License-Expression; files: LICENSE |
 | typing-extensions | 4.16.0 | PSF-2.0 | permissive | runtime | Python | License-Expression; files: LICENSE |
@@ -152,11 +152,31 @@ None.
 
 | Package | Version | License | Class | Scope | Ecosystem | Source |
 |---|---|---|---|---|---|---|
-| @types/node | 22.20.5 | MIT | permissive | build | JavaScript | package-lock |
+| @types/node | 26.6.11 | MIT | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-freebsd-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-freebsd-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-arm | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-loong64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-mips64el | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-ppc64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-riscv64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-s390x | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-netbsd-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-netbsd-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-openbsd-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-openbsd-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
 | axe-core | 4.14.1 | MPL-2.0 | weak | build | JavaScript | package-lock |
 | playwright-core | 1.65.1 | Apache-2.0 | permissive | build | JavaScript | package-lock |
-| typescript | 5.9.3 | Apache-2.0 | permissive | build | JavaScript | package-lock |
-| undici-types | 6.21.0 | MIT | permissive | build | JavaScript | package-lock |
+| typescript | 7.0.2 | Apache-2.0 | permissive | build | JavaScript | package-lock |
+| undici-types | 8.9.0 | MIT | permissive | build | JavaScript | package-lock |
 | ast-serialize | 0.13.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE, crates/LICENSE |
 | colorama | 0.4.6 | BSD-3-Clause | permissive | build | Python | verified: https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt |
 | iniconfig | 2.3.1 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
@@ -168,9 +188,9 @@ None.
 | pluggy | 1.7.0 | MIT | permissive | build | Python | License; files: LICENSE |
 | pygments | 2.21.0 | BSD-2-Clause | permissive | build | Python | License-Expression; files: AUTHORS, LICENSE |
 | pytest | 9.2.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
-| ruff | 0.17.5 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
+| ruff | 0.17.6 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | types-jsonschema | 4.26.0.20261006 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
-| types-pyyaml | 6.0.12.20261030 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
+| types-pyyaml | 6.0.12.20261122 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | yamllint | 1.38.0 | GPL-3.0-or-later | strong | build | Python | License-Expression; files: LICENSE |
 
 ## Exceptions

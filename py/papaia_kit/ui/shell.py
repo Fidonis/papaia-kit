@@ -307,6 +307,7 @@ def _assets(doc: Mapping[str, Any]) -> dict[str, Any]:
     given = doc.get("assets", {})
     return {
         "theme_sync": f"{ASSET_ROOT}/js/theme-sync.js" if given.get("theme_sync") else None,
+        "side_panel": f"{ASSET_ROOT}/js/side-panel.js" if given.get("side_panel") else None,
         "styles": list(given.get("styles", ())),
         "scripts": list(given.get("scripts", ())),
     }

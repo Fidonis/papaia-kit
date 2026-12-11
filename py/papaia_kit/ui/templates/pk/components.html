@@ -410,6 +410,72 @@ id="{{ id }}" name="{{ name }}"
 {%- endif %}
 {%- endmacro -%}
 
+{#- --- split view, side panel, composer ------------------------------------------------ -#}
+
+{%- macro split(side="auto", area=None) -%}
+<div class="pk-split" data-pk-side="{{ pk_ui.choice('side', side, ['auto', 'open', 'closed']) }}"
+{%- if area is not none %} data-pk-area="{{ pk_ui.ident('area', area) }}"{% endif %}>
+{{ caller() }}
+</div>
+{%- endmacro -%}
+
+{%- macro split_main() -%}
+<div class="pk-split-main">{{ caller() }}</div>
+{%- endmacro -%}
+
+{%- macro side_panel(id, title, symbol=None, launcher=None, launcher_symbol=None, actions=None, foot=None) -%}
+{%- set id = pk_ui.ident("panel id", id) -%}
+{%- set title = pk_ui.text("panel title", title) -%}
+{%- set launcher = title if launcher is none else pk_ui.text("launcher", launcher) -%}
+<section class="pk-side-panel" id="{{ id }}" aria-labelledby="{{ id }}-title">
+<div class="pk-side-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="{{ id }}" aria-label="{{ _t('patterns', 'side_panel_resize', label=title) }}" aria-valuemin="288" aria-valuemax="896" aria-valuenow="416"></div>
+<header class="pk-side-panel-head">
+<h2 class="pk-side-panel-title" id="{{ id }}-title">{% if symbol is not none %}{{ icon(symbol) }}{% endif %}{{ title }}</h2>
+{%- if actions is not none %}
+<div class="pk-side-panel-actions">{{ actions }}</div>
+{%- endif %}
+<button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-size="sm" data-pk-icon-only data-pk-side-close aria-controls="{{ id }}" aria-label="{{ _t('patterns', 'side_panel_close', label=title) }}">{{ icon("close") }}</button>
+</header>
+<div class="pk-side-panel-body">{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{%- if foot is not none %}
+<div class="pk-side-panel-foot">{{ foot }}</div>
+{%- endif %}
+</section>
+<button type="button" class="pk-btn pk-side-launcher" data-pk-variant="primary" data-pk-side-open aria-controls="{{ id }}" aria-expanded="false">{{ icon(launcher_symbol or symbol or "messages-square") }}{{ launcher }}</button>
+{%- endmacro -%}
+
+{%- macro composer(action, label, id, name="text", placeholder=None, value=None, busy=False, send_on_enter=True, above=None, tools=None, note=None) -%}
+{%- set id = pk_ui.ident("composer id", id) -%}
+{%- set busy = pk_ui.choice("busy", busy, _BOOL) -%}
+{%- set send_on_enter = pk_ui.choice("send_on_enter", send_on_enter, _BOOL) -%}
+<form class="pk-composer" method="post" action="{{ pk_ui.href('action', action) }}"{% if send_on_enter %} data-pk-send-on-enter{% endif %}>
+{{ _csrf() }}
+{%- if above is not none %}
+<div class="pk-composer-above">{{ above }}</div>
+{%- endif %}
+<label class="pk-sr-only" for="{{ id }}">{{ pk_ui.text("composer label", label) }}</label>
+<textarea id="{{ id }}" name="{{ pk_ui.name('composer name', name) }}" rows="2"
+{%- if placeholder is not none %} placeholder="{{ pk_ui.text('placeholder', placeholder) }}"{% endif %}
+{%- if send_on_enter %} aria-describedby="{{ id }}-hint"{% endif %}>{{ pk_ui.value("composer value", value) or "" }}</textarea>
+<div class="pk-composer-row">
+{%- if tools is not none %}
+<div class="pk-composer-tools">{{ tools }}</div>
+{%- endif %}
+{%- if busy %}
+<button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-composer-stop>{{ icon("square") }}{{ _t("patterns", "composer_stop") }}</button>
+{%- else %}
+<button type="submit" class="pk-btn" data-pk-variant="primary" data-pk-composer-send>{{ icon("send") }}{{ _t("patterns", "composer_send") }}</button>
+{%- endif %}
+</div>
+{%- if send_on_enter %}
+<p class="pk-sr-only" id="{{ id }}-hint">{{ _t("patterns", "composer_hint") }}</p>
+{%- endif %}
+{%- if note is not none %}
+<p class="pk-composer-note">{{ pk_ui.text("note", note) }}</p>
+{%- endif %}
+</form>
+{%- endmacro -%}
+
 {#- --- messages: alert, toast (patterns 3, 4, 5), empty (6), loading (7), error (8) ------- -#}
 
 {%- macro alert(text=None, tone="info", stopped=None) -%}

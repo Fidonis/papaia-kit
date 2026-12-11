@@ -28,8 +28,8 @@ FIRST = "0.1.0"
 # of 25.11.2026: until the first release the kit keeps one version. This is a
 # one-time step back of the version; the matrix, the release scripts and the
 # cache key of the editable package accept it (no tag exists to compare with).
-RELEASE = "0.2.0"
-RELEASES = (FIRST, "0.1.1", RELEASE)
+RELEASE = "0.3.0"
+RELEASES = (FIRST, "0.1.1", "0.2.0", RELEASE)
 
 # The internal milestone numbers that were never released, and the series that
 # consisted only of them. A later release that takes one of these numbers

@@ -40,6 +40,7 @@ nothing; every module checks rights server-side on every request.
   <link rel="stylesheet" href="/_kit/{kit version}/css/papaia-kit.css">
   <script src="/_kit/{kit version}/js/shell.js" defer></script>
   <script src="/_kit/{kit version}/js/theme-sync.js" defer></script>   <!-- assets.theme_sync -->
+  <script src="/_kit/{kit version}/js/side-panel.js" defer></script>   <!-- assets.side_panel -->
   <link rel="stylesheet" href="{assets.styles[]}">                     <!-- own paths -->
   <script type="module" src="{assets.scripts[]}"></script>
 </head>
@@ -60,7 +61,8 @@ nothing; every module checks rights server-side on every request.
 - The module's own stylesheets and scripts (the build of a React console) come
   from the input `assets`: at most four each, paths on the module's own host
   without query or fragment, written after the kit's; `theme_sync` adds the
-  kit's `theme-sync.js`. There is no other slot in the head.
+  kit's `theme-sync.js`, `side_panel` the kit's `side-panel.js` (section 9).
+  There is no other slot in the head.
 - No inline script and no inline style (CSP `script-src` without
   `unsafe-inline`). Symbols come from `/_kit/{kit version}/icons/sprite.svg`.
 - The zones `brand`, `switcher`, `nav`, `footer`, `page-header` occur exactly
@@ -83,9 +85,9 @@ Measures are those of the manager (interface spec 2.1); all values come from
 | `nav` | `nav.pk-nav[aria-label="<module>"]` › `ul` with the fixed first row „Übersicht“ (`/`), then per group `h2#pk-nav-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-nav-g<n>"]` | padding 1 rem × 0.75 rem, row gap 0.125 rem; row padding 0.625 rem × 0.75 rem, radius 0.5 rem, 0.875 rem / 1.25 rem, 500; current row `aria-current="page"`, `nav-active-bg`, `secondary`, 600; group heading 0.75 rem, uppercase, `text-muted` |
 | `panel` | only with `panel` in the input (section 12): `section.pk-panel[aria-labelledby=pk-panel-title]` › `div.pk-panel-head` (`h2#pk-panel-title.pk-panel-title` with symbol and label, optional `a.pk-btn.pk-panel-more[data-pk-variant=ghost][data-pk-size=sm]`), `div.pk-panel-body[data-pk-panel-body]` › per group `h3#pk-panel-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-panel-g<n>"]` › `li.pk-panel-row` (`a`, optional `details.pk-menu`) | border top 1 px, padding 0 × 0.75 rem 0.75 rem, at least 12 rem high; title row as a `nav` row, 600; rows as `nav` rows; only the body scrolls, brand, switcher and `nav` stay at the top and the footer at the bottom (on a short screen the whole sidebar scrolls) |
 | `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account` | border top 1 px, padding 0.75 rem; rows as `nav` |
-| `page-header` | `header.pk-page-header` › `div.pk-page-header-inner` › `a.pk-menu-button[href="#pk-sidebar"][aria-controls=pk-sidebar]`, `div.pk-page-heading` (`nav.pk-breadcrumb[aria-label=Brotkrume]` › `ol`, `h1`), `div.pk-actions` | padding 1.25 rem × 2 rem (below 1024 px: 1 rem); border bottom 1 px; `surface-raised`; inner row at most 1680 px; sticky only from 1024 px width and 600 px height; `h1` Manrope 700 1.5 rem / 2 rem; at most one `a.pk-btn[data-pk-variant=primary]` (`page.primary_action`); every further action in the menu `details.pk-menu` „Weitere Aktionen“ / “More actions” (`page.more_actions`, at most 8: links, or with `post` buttons in forms with `pk_csrf`; `destructive` in the error colour; component `menu` of `contract/patterns/`) |
-| `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; look of the inline alert `.pk-alert`: `--pk-color-<level>-subtle`, accent bar and symbol in the level colour |
-| content | `main#pk-main[tabindex=-1]` | padding 1.5 rem × 2 rem (below 1024 px: 1 rem); at most 1680 px; page ground `surface-page` |
+| `page-header` | `header.pk-page-header` › `div.pk-page-header-inner` › `a.pk-menu-button[href="#pk-sidebar"][aria-controls=pk-sidebar]`, `div.pk-page-heading` (`nav.pk-breadcrumb[aria-label=Brotkrume]` › `ol`, `h1`), `div.pk-actions` | padding 1.25 rem × 2 rem (below 1024 px: 1 rem); border bottom 1 px; `surface-raised`; inner row at most 1680 px minus the padding of `main`, centred, so that it starts and ends with the content of `main`; sticky only from 1024 px width and 600 px height; `h1` Manrope 700 1.5 rem / 2 rem; at most one `a.pk-btn[data-pk-variant=primary]` (`page.primary_action`); every further action in the menu `details.pk-menu` „Weitere Aktionen“ / “More actions” (`page.more_actions`, at most 8: links, or with `post` buttons in forms with `pk_csrf`; `destructive` in the error colour; component `menu` of `contract/patterns/`) |
+| `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; at most 1680 px, centred like `main`; look of the inline alert `.pk-alert`: `--pk-color-<level>-subtle`, accent bar and symbol in the level colour |
+| content | `main#pk-main[tabindex=-1]` | padding 1.5 rem × 2 rem (below 1024 px: 1 rem); at most 1680 px including the padding, centred in the space beside the sidebar; page ground `surface-page` |
 | toasts | `div#pk-toasts` › `div[role=status]`, `div[role=alert]` | fixed, right 1 rem, top below the page header + 1 rem, 28 rem wide; below 1024 px at the bottom, full width minus 2 rem; 0.5 rem between toasts (`contract/patterns/README.md`, symbols and surfaces); `shell.js` removes a toast or alert whose `[data-pk-dismiss]` button is pressed |
 
 Long texts break (`overflow-wrap: anywhere`); nothing is cut off with an
@@ -193,6 +195,32 @@ Optional enhancement, no dependencies, no stored state:
 - `window.pkShell.closeDrawer({focus})` closes the open drawer after the
   console's router followed a link inside it (returns whether it was open);
   with `focus: false` the focus stays for the `update` that follows.
+
+`side-panel.js` (only with `assets.side_panel`, for the components
+`side_panel` and `composer` of `contract/patterns/`), no dependencies:
+
+- marks the document with `data-pk-side-panel`; launcher, close button and
+  resize edge of a side panel show only from then on;
+- `[data-pk-side-open]` and `[data-pk-side-close]` set `data-pk-side` of the
+  split to `open` or `closed`; the focus moves into the panel (its composer
+  field with a mouse, its close button on a touch screen) or back to the
+  launcher;
+- the resize edge sets the width of the panel with the pointer and the keys
+  (arrows 16 px, with Shift 64 px, Home and End the bounds, a double click the
+  width of the stylesheet), as `--pk-side-w` on the split through the CSS
+  object model, never a style attribute in the markup; `aria-valuenow`
+  follows;
+- with `data-pk-area` on the split it keeps width and closed state per device
+  in `localStorage` under `pk.side-panel.<area>`: layout only, never content,
+  and the only thing a kit script stores in the browser; `shell.js` and
+  `theme-sync.js` store nothing. A split rendered later gets its kept state
+  when it appears;
+- a composer field grows with its text up to 18rem; with
+  `data-pk-send-on-enter` the Enter key sends through `requestSubmit` (the
+  module's submit handler runs) and Shift and Enter start a new line;
+- every change fires `pk:side-panel` on the split with `{area, open,
+  width}`; `window.pkSidePanel.open(el)`, `close(el)` and `fit(textarea)`
+  do the same from a console.
 
 ## 10 Reference inputs
 

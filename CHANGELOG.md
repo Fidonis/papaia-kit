@@ -7,6 +7,63 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+Release for the side panel: the split view with a side panel beside a view,
+the composer, the optional script `side-panel.js`, and the page column
+centred above the width cap. The centring is visual on screens wider than
+about 1940 px, so a module that renders kit UI on 0.3.0 needs the other such
+modules of its suite on 0.3.0 as well (`contract/versions.yaml`); modules
+without kit UI may stay. Documents without `assets.side_panel` load no new
+script.
+
+### Contract
+
+- Two new components for a view with a panel beside it, for example a
+  conversation next to an analysis: `side_panel` and `composer` in
+  `contract/patterns/`, with examples
+  `contract/patterns/examples/{side_panel,composer}`, and the macros
+  `split`, `split_main`, `side_panel` and `composer`. The split
+  `div.pk-split[data-pk-side=auto|open|closed]` holds the view
+  and `section.pk-side-panel` with head, close button, resize edge
+  (`role="separator"`), body and foot, and the launcher that opens a closed
+  panel. The panel grows with the split, about a third of it, at least
+  26rem, at most 40rem; below 48rem view and open panel take turns. The
+  composer `form.pk-composer` keeps its field on the whole width with the
+  module's tools and „Senden“ / “Send” (or „Anhalten“ / “Stop”) in the row
+  below, so a narrow panel no longer squeezes it. New fixed texts
+  `side_panel_close`, `side_panel_resize`, `composer_send`,
+  `composer_stop` and `composer_hint`.
+- The shell input takes `assets.side_panel`: it adds the kit's
+  `side-panel.js` to the head (`contract/shell/shell.md`, sections 2 and 9).
+  The script opens and closes the panel, sets its width with the pointer
+  and the keys, keeps width and closed state per device under
+  `data-pk-area` (`localStorage`, layout only), lets a composer field grow
+  and send on Enter, and fires `pk:side-panel`. Documents without the flag
+  render as before.
+
+### Design
+
+- The page column is centred: above the width cap of 1680 px the inner row
+  of the page header, the platform notice and `main` stand in the middle of
+  the space beside the sidebar instead of at its left edge, with the same
+  start and end edge for header row and content. Until now a screen wider
+  than about 1940 px left the whole surplus on the right. This is visual
+  against 0.2.0 on such screens; at 1440 px and below nothing moves
+  (`contract/shell/shell.md`, section 3).
+
+### Build
+
+- The pull request workflows run on `pull_request` instead of
+  `pull_request_target`.
+- Tool chain: TypeScript 7.0.2 (native compiler) and `@types/node` 26.6.11
+  for the type check, ruff 0.17.6, `types-pyyaml` 6.0.12.20261122, and the
+  pinned actions `setup-uv` 10.4.2, `setup-node` 7.2.0,
+  `action-semantic-pull-request` 6.1.4 and `release-drafter` 7.11.0. The
+  lock files carry pyyaml 6.0.4 (the package keeps the range
+  `pyyaml>=6.0.3,<7`) and the release build backend packaging 26.4. The
+  package still runs on Node 22 or later.
+
 ## [0.2.0] - 2026-12-05
 
 Release for the workplace (papaia-work): the module panel, the module's own

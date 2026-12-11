@@ -4,7 +4,8 @@
 # see anyway: {from}, {to}, {total} (row numbers), {integration}, {object},
 # {name} (display names), {time} (pattern 9 text), {id} (correlation id),
 # {period} (restore period), {count} (number of objects or open entries), {affected} (number
-# or names of the people, groups, workflows or dashboards affected).
+# or names of the people, groups, workflows or dashboards affected), {label}
+# (the title of a side panel).
 # Sentences of pattern 8 come from codes.de.yaml and consequences.de.yaml.
 version: 1
 lang: de
@@ -50,3 +51,10 @@ texts:
   # Count (components, KIT-050): the hidden words after the number of a .pk-count.
   count_open: "{count} offen"
   close_message: Meldung schließen
+  # Side panel and composer (components side_panel, composer): {label} is the panel title the
+  # module gives, for example the name of a conversation.
+  side_panel_close: "{label} schließen"
+  side_panel_resize: "Breite von {label}"
+  composer_send: Senden
+  composer_stop: Anhalten
+  composer_hint: Die Eingabetaste sendet, Umschalt und Eingabetaste beginnen eine neue Zeile.

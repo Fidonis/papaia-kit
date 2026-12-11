@@ -1,0 +1,22 @@
+{% import "pk/components.html" as pk with context %}
+{% macro _split(side, area=None) -%}
+{% set foot = pk.composer("/conversations/7/messages", L("Nachricht", "Message"), "pk-ex-side-" ~ side ~ "-text",
+                          placeholder=L("Frage zu den Zahlen stellen", "Ask about the figures")) %}
+{% call pk.split(side=side, area=area) -%}
+{% call pk.split_main() -%}
+<p>{{ L("Umsatz je Monat, Januar bis Dezember: im Herbst ein Fünftel über dem Vorjahr.", "Revenue per month, January to December: a fifth above the previous year in autumn.") }}</p>
+{%- endcall %}
+{% call pk.side_panel("pk-ex-side-" ~ side, L("Gespräch", "Conversation"), symbol="messages-square", foot=foot) -%}
+<p>{{ L("Wie haben sich die Umsätze im Herbst entwickelt?", "How did revenue develop in autumn?") }}</p>
+{%- endcall %}
+{%- endcall %}
+{%- endmacro %}
+{% macro auto() -%}
+{{ _split("auto", area="analysis") }}
+{%- endmacro %}
+{% macro open() -%}
+{{ _split("open") }}
+{%- endmacro %}
+{% macro closed() -%}
+{{ _split("closed") }}
+{%- endmacro %}

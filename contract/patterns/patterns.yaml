@@ -415,3 +415,52 @@ components:
           - {tag: input, attrs: {type: hidden, name: pk_csrf}}
           - {tag: button, attrs: {type: submit, class: pk-btn}}
         texts: [welcome.restart]
+  - id: side_panel
+    states:
+      auto:
+        require:
+          - {tag: div, attrs: {class: pk-split, data-pk-side: auto, data-pk-area: null}}
+          - {tag: div, attrs: {class: pk-split-main}}
+          - {tag: section, attrs: {class: pk-side-panel, id: null, aria-labelledby: null}}
+          - tag: div
+            attrs: {class: pk-side-resize, role: separator, aria-orientation: vertical, tabindex: "0",
+                    aria-controls: null, aria-label: null, aria-valuenow: null}
+          - {tag: header, attrs: {class: pk-side-panel-head}}
+          - {tag: h2, attrs: {class: pk-side-panel-title, id: null}}
+          - {tag: button, attrs: {type: button, data-pk-side-close: null, data-pk-icon-only: null, aria-controls: null, aria-label: null}}
+          - {tag: div, attrs: {class: pk-side-panel-body}}
+          - tag: button
+            attrs: {type: button, class: pk-btn pk-side-launcher, data-pk-side-open: null, aria-controls: null,
+                    aria-expanded: "false"}
+        texts: []
+      open:
+        require:
+          - {tag: div, attrs: {class: pk-split, data-pk-side: open}}
+          - {tag: section, attrs: {class: pk-side-panel, id: null, aria-labelledby: null}}
+          - {tag: button, attrs: {type: button, data-pk-side-close: null, aria-label: null}}
+          - {tag: button, attrs: {type: button, data-pk-side-open: null, aria-expanded: "false"}}
+        texts: []
+      closed:
+        require:
+          - {tag: div, attrs: {class: pk-split, data-pk-side: closed}}
+          - {tag: section, attrs: {class: pk-side-panel, id: null, aria-labelledby: null}}
+          - {tag: button, attrs: {type: button, data-pk-side-open: null, aria-expanded: "false"}}
+        texts: []
+  - id: composer
+    states:
+      default:
+        require:
+          - {tag: form, attrs: {class: pk-composer, method: post, action: null, data-pk-send-on-enter: null}}
+          - {tag: input, attrs: {type: hidden, name: pk_csrf}}
+          - {tag: label, attrs: {class: pk-sr-only, for: null}}
+          - {tag: textarea, attrs: {id: null, name: null, aria-describedby: null}}
+          - {tag: div, attrs: {class: pk-composer-row}}
+          - {tag: button, attrs: {type: submit, data-pk-variant: primary, data-pk-composer-send: null}}
+          - {tag: p, attrs: {class: pk-sr-only, id: null}}
+        texts: [composer_send]
+      busy:
+        require:
+          - {tag: form, attrs: {class: pk-composer, method: post, action: null}}
+          - {tag: textarea, attrs: {id: null, name: null}}
+          - {tag: button, attrs: {type: button, data-pk-composer-stop: null}}
+        texts: [composer_stop]

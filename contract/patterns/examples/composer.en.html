@@ -1,0 +1,27 @@
+<!-- Composer: the field takes the whole width, below it the module's tools at the start and "Senden" / "Send" at -->
+<!-- the end; the hint of the Enter key is read with the field, a note may follow. -->
+<section data-pk-example="default">
+  <form class="pk-composer" method="post" action="/conversations/7/messages" data-pk-send-on-enter>
+  <input type="hidden" name="pk_csrf" value="">
+  <label class="pk-sr-only" for="pk-ex-composer-text">Message</label>
+  <textarea id="pk-ex-composer-text" name="text" rows="2" placeholder="Ask about the figures" aria-describedby="pk-ex-composer-text-hint"></textarea>
+  <div class="pk-composer-row">
+  <div class="pk-composer-tools"><button type="button" class="pk-btn" data-pk-variant="ghost" data-pk-icon-only aria-label="Attach a file"><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="paperclip"><use href="#pk-icon-paperclip"></use></svg></button></div>
+  <button type="submit" class="pk-btn" data-pk-variant="primary" data-pk-composer-send><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="send"><use href="#pk-icon-send"></use></svg>Send</button>
+  </div>
+  <p class="pk-sr-only" id="pk-ex-composer-text-hint">Enter sends, Shift and Enter start a new line.</p>
+  <p class="pk-composer-note">Answered by Assistant · Model Standard</p>
+  </form>
+</section>
+<!-- While an answer is written, "Anhalten" / "Stop" takes the place of the send button. -->
+<section data-pk-example="busy">
+  <form class="pk-composer" method="post" action="/conversations/7/messages" data-pk-send-on-enter>
+  <input type="hidden" name="pk_csrf" value="">
+  <label class="pk-sr-only" for="pk-ex-composer-busy">Message</label>
+  <textarea id="pk-ex-composer-busy" name="text" rows="2" aria-describedby="pk-ex-composer-busy-hint"></textarea>
+  <div class="pk-composer-row">
+  <button type="button" class="pk-btn" data-pk-variant="secondary" data-pk-composer-stop><svg class="pk-icon" aria-hidden="true" focusable="false" data-pk-symbol="square"><use href="#pk-icon-square"></use></svg>Stop</button>
+  </div>
+  <p class="pk-sr-only" id="pk-ex-composer-busy-hint">Enter sends, Shift and Enter start a new line.</p>
+  </form>
+</section>

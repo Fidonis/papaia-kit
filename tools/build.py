@@ -1,5 +1,5 @@
 """Generate ``dist/`` from ``tokens/`` and ``ui/``: stylesheets, shell script,
-theme-sync script for React consoles, Tailwind preset,
+theme-sync script for React consoles, side panel script, Tailwind preset,
 fonts, icons, edge pages (proxy and signed-out), mail templates, login theme.
 
 ``tokens/papaia.tokens.json`` is the one source of the values,
@@ -383,6 +383,7 @@ def generate(root: Path) -> dict[str, bytes]:
     patterns = patterns_css(source)
     patterns_header = f"/* {GENERATED.format(source='patterns.css')} */\n"
     theme_sync_js = _source_text(root / "ui" / "theme-sync.js")
+    side_panel_js = _source_text(root / "ui" / "side-panel.js")
     combined = (
         "/* "
         + SHELL_GENERATED.format(
@@ -401,6 +402,7 @@ def generate(root: Path) -> dict[str, bytes]:
         "css/papaia-kit.css": combined.encode("utf-8"),
         "js/shell.js": _generated("ui/shell.js", shell_js),
         "js/theme-sync.js": _generated("ui/theme-sync.js", theme_sync_js),
+        "js/side-panel.js": _generated("ui/side-panel.js", side_panel_js),
         "tailwind/preset.cjs": preset(tokens).encode("utf-8"),
         "icons/sprite.svg": sprite(source, media),
         "icons/NOTICE.txt": icon_notice(media, licenses),

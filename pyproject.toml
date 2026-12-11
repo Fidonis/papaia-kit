@@ -40,10 +40,10 @@ pk-check = "papaia_kit.cli:check_main"
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
-    "ruff==0.17.5",
+    "ruff==0.17.6",
     "mypy==2.4.1",
     "yamllint==1.38.0",
-    "types-pyyaml==6.0.12.20261030",
+    "types-pyyaml==6.0.12.20261122",
     "types-jsonschema==4.26.0.20261006",
 ]
 

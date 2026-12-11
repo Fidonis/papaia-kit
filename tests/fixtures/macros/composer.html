@@ -1,0 +1,10 @@
+{% import "pk/components.html" as pk with context %}
+{% macro default() -%}
+{{ pk.composer("/conversations/7/messages", L("Nachricht", "Message"), "pk-ex-composer-text",
+               placeholder=L("Frage zu den Zahlen stellen", "Ask about the figures"),
+               tools=pk.button(L("Datei anhängen", "Attach a file"), variant="ghost", symbol="paperclip", icon_only=true),
+               note=L("Antwort von Assistant · Modell Standard", "Answered by Assistant · Model Standard")) }}
+{%- endmacro %}
+{% macro busy() -%}
+{{ pk.composer("/conversations/7/messages", L("Nachricht", "Message"), "pk-ex-composer-busy", busy=true) }}
+{%- endmacro %}
