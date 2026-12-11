@@ -288,6 +288,15 @@ test("with the script at 390 px: the launcher opens the panel over the view, clo
   const page = await open(390, 844);
   let state = await panelState(page);
   assert.ok(state.view && !state.panel && state.launcher && !state.edge, "view, launcher, no edge");
+  const row = await page.locator(AUTO).evaluate((split) => {
+    const rect = (s: string) => split.querySelector(s)!.getBoundingClientRect();
+    const view = rect(".pk-split-main");
+    const launcher = rect(".pk-side-launcher");
+    return { below: launcher.top >= view.bottom, end: Math.round(split.getBoundingClientRect().right - launcher.right), inside: launcher.bottom <= split.getBoundingClientRect().bottom + 0.5 };
+  });
+  assert.ok(row.below, "the launcher stands below the view, it does not cover it");
+  assert.equal(row.end, 0, "at the end of the split");
+  assert.ok(row.inside, "inside the split");
   await page.locator(`${AUTO} .pk-side-launcher`).click();
   state = await panelState(page);
   assert.ok(!state.view && state.panel, "the panel fills the split");

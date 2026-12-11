@@ -7,6 +7,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Fixed
+
+- **Side panel: the launcher no longer covers the view.** It floated over the end of the
+  split, so on a phone it lay on the view's content (in a module: on a chart). It now
+  stands in a row of its own below the view, at its end, without a shadow; the view takes
+  the rest of the split's height. The markup is unchanged.
+
 ## [0.3.0] - 2026-12-11
 
 Release for the side panel: the split view with a side panel beside a view,
