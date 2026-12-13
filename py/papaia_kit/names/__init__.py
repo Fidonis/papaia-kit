@@ -22,7 +22,7 @@ Keycloak built-in objects are listed in ``BUILTIN`` and not managed.
 from papaia_kit.names._data import BUILTIN, OWNERS, REMOVED, ROLE_MODULES
 from papaia_kit.names._model import Entry, InvalidName, Kind, Removed
 from papaia_kit.names.person import InvalidClaims, person_id
-from papaia_kit.names.register import REGISTER, entries, lookup
+from papaia_kit.names.register import REGISTER, declarers, entries, lookup, may_declare
 from papaia_kit.names.rules import (
     MAX_AUDIENCE_LENGTH,
     MAX_NAME_LENGTH,
@@ -49,11 +49,13 @@ __all__ = [
     "Kind",
     "Removed",
     "builtin",
+    "declarers",
     "entries",
     "exchange_scope",
     "has_exchange_prefix",
     "is_valid",
     "lookup",
+    "may_declare",
     "person_id",
     "successor",
     "transitional",

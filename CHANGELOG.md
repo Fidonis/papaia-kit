@@ -80,6 +80,16 @@ new outbox tables and their privileges (below).
   reset has no audit row, for `doctor` checks and alerting; `papaia-kit audit
   quarantine <file> [--archive <dir> | --resume]` lists, files and resumes the
   quarantine.
+- Register: owner and declaring modules (#75). A register entry may list the
+  module names allowed to declare it (`Entry.modules`); without the field only
+  the module named like `owner` may, as before, and `owner` stays the
+  accountable repository. `declarers(name, kind)` returns the allowed modules
+  (or `(owner,)`), `may_declare(module, name, kind)` answers for one module;
+  the manifest check refuses a declaration by another module, and `papaia-kit
+  names list` prints `modules`. New roles `paperless-member` and
+  `paperless-admin` (owner `paperless-mcp-rbac`, modules `paperless` and
+  `paperless-connect`), so the Paperless add-ons can declare them; see
+  `contract/names.md`.
 
 ### Checks
 

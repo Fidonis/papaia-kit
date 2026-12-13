@@ -754,7 +754,10 @@ def _repo(args: argparse.Namespace) -> int:
 
 def _names(args: argparse.Namespace) -> int:
     if args.command == "list":
-        rows = [{**asdict(e), "kind": e.kind.value} for e in entries(args.kind)]
+        rows = [
+            {**asdict(e), "kind": e.kind.value, "modules": sorted(e.modules)}
+            for e in entries(args.kind)
+        ]
         print(json.dumps(rows, indent=2))
         return EXIT_OK
     if args.command == "scope":

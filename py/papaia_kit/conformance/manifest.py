@@ -29,6 +29,7 @@ from papaia_kit.names import (
     ROLE_MODULES,
     InvalidName,
     Kind,
+    lookup,
     successor,
     validate,
 )
@@ -444,6 +445,16 @@ def _own_role(name: str, prefix: str | None) -> bool:
         return False
 
 
+def _declarable(module: str, name: str, kind: Kind, start: str) -> bool:
+    """Whether ``module`` may declare ``name``: a registered entry that lists its
+    ``modules`` admits exactly those (a module named like the prefix included only
+    when listed); any other name needs the module's own prefix ``start``."""
+    entry = lookup(name, kind)
+    if entry is not None and entry.modules:
+        return module in entry.modules
+    return name.startswith(start)
+
+
 def _names(
     document: Mapping[str, Any],
     entries: list[tuple[str, dict[str, Any]]],
@@ -453,8 +464,9 @@ def _names(
     module = _module(document, core_profile=core_profile)
     prefix = module.prefix
     found: list[tuple[str, object, Kind]] = []
-    # Names the core creates for this module: they carry the module's own prefix.
-    owned: list[tuple[str, object, str]] = []
+    # Names the core creates for this module: they carry the module's own prefix,
+    # unless the register names the modules that declare them.
+    owned: list[tuple[str, object, str, Kind]] = []
     # Roles a service account of this module asks for.
     account_roles: list[tuple[str, object]] = []
     for where, entry in entries:
@@ -462,7 +474,7 @@ def _names(
         for at, role in _items(entry, "roles", where):
             if isinstance(role, dict):
                 found.append((f"{at}/name", role.get("name"), Kind.ROLE))
-                owned.append((f"{at}/name", role.get("name"), f"{prefix}-"))
+                owned.append((f"{at}/name", role.get("name"), f"{prefix}-", Kind.ROLE))
         for at, surface in _items(entry, "ui", where):
             if isinstance(surface, dict):
                 found += [(r, n, Kind.ROLE) for r, n in _items(surface, "visible_for_roles", at)]
@@ -470,7 +482,7 @@ def _names(
             if not isinstance(account, dict):
                 continue
             found.append((f"{at}/id", account.get("id"), Kind.SERVICE_ACCOUNT))
-            owned.append((f"{at}/id", account.get("id"), f"svc-{prefix}-"))
+            owned.append((f"{at}/id", account.get("id"), f"svc-{prefix}-", Kind.SERVICE_ACCOUNT))
             roles = list(_items(account, "roles", at))
             found += [(r, n, Kind.ROLE) for r, n in roles]
             account_roles += roles
@@ -490,13 +502,11 @@ def _names(
         # against the register only. An add-on without a valid module name owns
         # no names; the failure above already fails the check.
         return failures
+    own = module.name or ""
     failures += [
-        _short(
-            f"{where}: {name!r} does not belong to module {module.name!r} "
-            f"(expected prefix {start!r})"
-        )
-        for where, name, start in owned
-        if isinstance(name, str) and not name.startswith(start)
+        _short(f"{where}: {name!r} {_not_declarable(own, name, kind, start)}")
+        for where, name, start, kind in owned
+        if isinstance(name, str) and not _declarable(own, name, kind, start)
     ]
     failures += [
         _short(
@@ -506,10 +516,20 @@ def _names(
         )
         for where, name in account_roles
         if isinstance(name, str)
-        and not name.startswith(f"{prefix}-")
         and name not in SHARED_SERVICE_ACCOUNT_ROLES
+        and not _declarable(own, name, Kind.ROLE, f"{prefix}-")
     ]
     return failures
+
+
+def _not_declarable(module: str, name: str, kind: Kind, start: str) -> str:
+    entry = lookup(name, kind)
+    if entry is not None and entry.modules:
+        return (
+            f"belongs to {entry.owner} and may be declared only by "
+            f"{', '.join(entry.declarers)}, not by module {module!r}"
+        )
+    return f"does not belong to module {module!r} (expected prefix {start!r})"
 
 
 def _operations(

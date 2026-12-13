@@ -63,6 +63,45 @@ chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
 are therefore rejected as audiences and as the audience part of an exchange
 scope.
 
+## Owner and declaring modules
+
+`owner` is the repository accountable for a name. A module declares names in its
+manifest (`exposes[].roles`, `service_accounts[]`, its audience), and by default
+only the module named like the owner may declare a registered name. Where the
+module names differ from the repository, the entry lists the modules that may
+declare it in `modules`; `owner` stays the repository.
+
+| Entry | `modules` | May declare |
+|---|---|---|
+| without `modules` | empty | the module named like `owner` (`papaia-flow` for `flow-admin`) |
+| with `modules` | module names | exactly the listed modules; a module named like `owner` only when listed |
+
+The Paperless add-ons `paperless` and `paperless-connect` serve the audience
+`mcp-paperless` of the repository `paperless-mcp-rbac`. Both may declare its two
+roles:
+
+| Name | Kind | Owner | Modules |
+|---|---|---|---|
+| `paperless-member` | role | `paperless-mcp-rbac` | `paperless`, `paperless-connect` |
+| `paperless-admin` | role | `paperless-mcp-rbac` | `paperless`, `paperless-connect` |
+
+`paperless-member` works in the archive through the platform with own rights;
+`paperless-admin` administers the archive and, by the `-admin` convention, is
+part of `papaia-admin`. `paperless` is no entry of `ROLE_MODULES`: the roles are
+valid because they are registered, and the add-ons keep their own module names.
+The audience `mcp-paperless`, its client and its exchange scope list no modules.
+
+`Entry.modules` is a `frozenset` of module names (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+and `Entry.declarers` the modules sorted, or `(owner,)` without them.
+`declarers(name, kind)` returns them for a registered name and `None` for any
+other; `may_declare(module, name, kind)` answers for one module. An exchange
+scope carries the `modules` of its audience. The core's realm sync refuses a
+role, service account or client declared by a module outside `declarers`; it
+does not check audiences against the owner. The manifest check
+(`papaia-kit conformance manifest`) refuses it too and keeps the prefix rule
+(`<module>-<role>`, `svc-<module>-<purpose>`) for names without `modules`.
+`papaia-kit names list` prints `modules` for every entry.
+
 ## Removed names
 
 | Removed | Use instead |

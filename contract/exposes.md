@@ -397,7 +397,9 @@ The schema cannot compare values. The kit's manifest conformance check
   use no removed name; an add-on manifest names its module with a prefix
   outside the reserved namespaces; roles in `roles[]` and service account ids
   carry the module's own prefix, and service accounts ask only for the
-  module's own roles or `prefs-read`;
+  module's own roles or `prefs-read`; a registered name that lists its
+  declaring `modules` counts as the module's own for exactly those modules
+  ([names.md](names.md#owner-and-declaring-modules));
 - `resource.id_field` names a property of `input_schema`;
 - every `pattern` and every key of `patternProperties` in an embedded schema
   compiles as an ECMA-262 regular expression;

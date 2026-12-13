@@ -584,9 +584,15 @@ def test_cli_lists_the_register_with_owners(capsys: pytest.CaptureFixture[str]) 
     assert main(["names", "list"]) == 0
     listed = json.loads(capsys.readouterr().out)
     assert len(listed) == len(REGISTER)
-    assert {"name", "kind", "owner", "purpose", "token_exchange", "test_profile_only"} == set(
-        listed[0]
-    )
+    assert {
+        "name",
+        "kind",
+        "owner",
+        "purpose",
+        "token_exchange",
+        "test_profile_only",
+        "modules",
+    } == set(listed[0])
     assert all(row["owner"] for row in listed)
 
 

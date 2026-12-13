@@ -128,6 +128,25 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
     ("papaia-legal-hold", "papaia", "legal hold, two persons"),
 )
 
+# Names a repository owns but other modules declare: (name, kind) -> module
+# names. The Paperless add-ons `paperless` and `paperless-connect` serve the
+# audience `mcp-paperless` of the repository paperless-mcp-rbac.
+_PAPERLESS_ADDONS = frozenset({"paperless", "paperless-connect"})
+_DECLARED_BY: dict[tuple[str, Kind], frozenset[str]] = {
+    ("paperless-member", R): _PAPERLESS_ADDONS,
+    ("paperless-admin", R): _PAPERLESS_ADDONS,
+}
+
+# Roles of a component repository, declared by the modules above.
+_COMPONENT_ROLES: tuple[tuple[str, str, str], ...] = (
+    (
+        "paperless-member",
+        "paperless-mcp-rbac",
+        "work in the archive through the platform with own rights",
+    ),
+    ("paperless-admin", "paperless-mcp-rbac", "archive administration; part of papaia-admin"),
+)
+
 _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("svc-flow-events", "papaia-flow", "event runs, purpose invoice intake"),
     ("svc-flow-d1", "papaia-flow", "second purpose of the test inventory"),
@@ -167,6 +186,10 @@ def _base() -> tuple[Entry, ...]:
     ]
     entries += [Entry(n, S, o, p) for n, o, p in _SCOPES]
     entries += [Entry(n, R, o, p) for n, o, p in _ROLES]
+    entries += [
+        Entry(n, R, o, p, modules=_DECLARED_BY.get((n, R), frozenset()))
+        for n, o, p in _COMPONENT_ROLES
+    ]
     entries += [Entry(n, SA, o, p) for n, o, p in _SERVICE_ACCOUNTS]
     entries += [Entry(n, SV, o, p) for n, o, p in _SERVICES]
     entries += [Entry(n, NW, o, p) for n, o, p in _NETWORKS]
