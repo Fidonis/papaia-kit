@@ -26,6 +26,8 @@ OWNERS = frozenset(
         "qdrant-mcp-rbac",
         "mssql-mcp-rbac",
         "mediawiki-mcp-rbac",
+        "espocrm-mcp-rbac",
+        "espocrm",
     }
 )
 
@@ -56,6 +58,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("mcp-knowledge-map", "papaia-knowledge-map", "knowledge map MCP server"),
     ("mcp-mssql", "mssql-mcp-rbac", "SQL Server MCP server"),
     ("mcp-wiki", "mediawiki-mcp-rbac", "MediaWiki MCP server"),
+    ("mcp-espocrm", "espocrm-mcp-rbac", "EspoCRM MCP server"),
 )
 
 # Clients that are not resource servers, plus the clients above whose
@@ -126,6 +129,10 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
     ("papaia-operator", "papaia", "start, stop, backup, upgrade, emergency stop"),
     ("papaia-confirm", "papaia", "second person for approvals"),
     ("papaia-legal-hold", "papaia", "legal hold, two persons"),
+    # Roles of the add-on espocrm, named after the add-on; espocrm is no
+    # platform module, so it stays out of ROLE_MODULES.
+    ("espocrm-user", "espocrm", "work in the CRM through the platform with own rights"),
+    ("espocrm-admin", "espocrm", "CRM administration"),
 )
 
 # Names a repository owns but other modules declare: (name, kind) -> module

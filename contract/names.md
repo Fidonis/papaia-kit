@@ -57,6 +57,25 @@ the scope `aud-papaia-chat-relay`.
 | `papaia-chat-relay` | client | `papaia` | yes |
 | `aud-papaia-chat-relay` | scope | `papaia` | – |
 
+The register carries the names of the add-on `espocrm`: the audience and
+bearer-only client `mcp-espocrm` of its MCP server with the exchange scope
+`aud-mcp-espocrm`, built by `exchange_scope`, and the realm roles
+`espocrm-user` and `espocrm-admin`.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `mcp-espocrm` | audience | `espocrm-mcp-rbac` | – |
+| `mcp-espocrm` | client | `espocrm-mcp-rbac` | no |
+| `aud-mcp-espocrm` | scope | `espocrm-mcp-rbac` | – |
+| `espocrm-user` | role | `espocrm` | – |
+| `espocrm-admin` | role | `espocrm` | – |
+
+`espocrm-user` works in the CRM through the platform with own rights;
+`espocrm-admin` administers the CRM. `espocrm` is no entry of `ROLE_MODULES`:
+the two roles are valid because they are registered, any other `espocrm-…`
+role is rejected, and the add-on keeps its module name `espocrm` (a prefix in
+`ROLE_MODULES` belongs to `papaia-<module>` only).
+
 A client with token exchange is never an audience. The named exceptions are the
 chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
 `papaia-data-ui`, `flow-console`, `flow-engine` and the other exchanging clients

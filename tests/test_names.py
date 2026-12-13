@@ -331,6 +331,34 @@ def test_the_workplace_is_registered() -> None:
     assert "papaia-work" in OWNERS
 
 
+@pytest.mark.parametrize("kind", [Kind.AUDIENCE, Kind.CLIENT])
+def test_the_espocrm_mcp_server_is_a_bearer_only_resource_server(kind: Kind) -> None:
+    entry = lookup("mcp-espocrm", kind)
+    assert entry is not None
+    assert entry.owner == "espocrm-mcp-rbac"
+    assert not entry.token_exchange
+    assert not entry.test_profile_only
+    assert validate("mcp-espocrm", kind) == "mcp-espocrm"
+
+
+def test_the_espocrm_mcp_server_has_its_exchange_scope() -> None:
+    assert exchange_scope("mcp-espocrm") == "aud-mcp-espocrm"
+    assert _owner("aud-mcp-espocrm", Kind.SCOPE) == "espocrm-mcp-rbac"
+    assert validate("aud-mcp-espocrm", Kind.SCOPE) == "aud-mcp-espocrm"
+
+
+def test_the_espocrm_add_on_roles_are_registered() -> None:
+    for role in ("espocrm-user", "espocrm-admin"):
+        assert _owner(role, Kind.ROLE) == "espocrm"
+        assert validate(role, Kind.ROLE) == role
+    assert {"espocrm", "espocrm-mcp-rbac"} <= OWNERS
+    # The roles are valid because they are registered. A prefix in ROLE_MODULES
+    # belongs to papaia-<module> only, so the add-on keeps its name `espocrm`
+    # and an unregistered espocrm role stays rejected.
+    assert "espocrm" not in ROLE_MODULES
+    assert not is_valid("espocrm-reader", Kind.ROLE)
+
+
 def test_removed_list_names_each_successor() -> None:
     for removed in REMOVED:
         assert removed.successor

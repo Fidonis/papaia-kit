@@ -90,6 +90,13 @@ new outbox tables and their privileges (below).
   `paperless-admin` (owner `paperless-mcp-rbac`, modules `paperless` and
   `paperless-connect`), so the Paperless add-ons can declare them; see
   `contract/names.md`.
+- Naming register: the names of the add-on `espocrm` (#97), so the core's
+  realm sync and the conformance checks accept them without a hand-edited
+  register: the audience and bearer-only client `mcp-espocrm` with its
+  exchange scope `aud-mcp-espocrm` (owner `espocrm-mcp-rbac`) and the realm
+  roles `espocrm-user` and `espocrm-admin` (owner `espocrm`). `espocrm` is no
+  entry of `ROLE_MODULES`, so the add-on keeps its module name; see
+  `contract/names.md`.
 
 ### Checks
 
