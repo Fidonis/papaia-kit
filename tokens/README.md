@@ -66,6 +66,8 @@ The shadows `--pk-shadow-sm` (hovered card or tile) and `--pk-shadow-md`
 | `tailwind/preset.cjs` | Tailwind CSS 3 preset: daisyUI themes `fidonis-light`/`fidonis-dark` with the literal values, colours `pk-<role>` on the channel variables, font families, radii |
 | `fonts/*.woff2` | Manrope 500/700/800, IBM Plex Sans 400/500/600, IBM Plex Mono 400, with their license texts |
 | `icons/sprite.svg` | Symbols `pk-icon-<name>`: module symbols (`chat`, `studio`, `data`, `flow`, `assistant`, `me`, `manager`), shell symbols, state and action symbols (Lucide names such as `circle-check`, `circle-x`, `plus`, `trash-2`, `loader`); use `<svg><use href="…/sprite.svg#pk-icon-check"/></svg>` |
+| `icons/me.svg` | The symbol `me` as a single file, unchanged from the register, for the account row's CSS mask in `shell.css` |
+| `icons/brand-mark-{light,dark}.svg` | The platform's mark (from `ui/brand/`) the brand zone shows when an installation has no logo of its own; the dark variant has lighter ink squares. A mark of Fidonis GmbH, see `TRADEMARK.md` |
 | `icons/NOTICE.txt`, `icons/LICENSE-*.txt` | Every symbol with release, rights holder and license; the license texts |
 | `keycloak/papaia/login/` | Login theme: `theme.properties` (from `ui/keycloak/`), `resources/css/tokens.css`, `resources/css/papaia-login.css` (token mapping) and the fonts |
 | `proxy/{404,503}.{de,en}.html`, `signed-out.{de,en}.html` | Edge pages with the token values (without font files) and `ui/edge.css` embedded |

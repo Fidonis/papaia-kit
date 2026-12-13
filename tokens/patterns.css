@@ -522,9 +522,51 @@
   font-family: var(--pk-font-mono);
 }
 
+/* State pages (no access, not found, error): one centred block on a raised surface, the
+ * symbol on a tinted round ground, then the sentences and the one way back. */
 .pk-state-page {
-  max-width: 40rem;
-  padding-block: var(--pk-space-8);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pk-space-2);
+  max-width: 36rem;
+  margin: var(--pk-space-12) auto 0;
+  padding: var(--pk-space-10) var(--pk-space-8);
+  border: 1px solid var(--pk-color-border);
+  border-radius: var(--pk-radius-box);
+  background: var(--pk-color-surface-raised);
+  text-align: center;
+}
+
+.pk-state-page > * {
+  margin: 0;
+}
+
+.pk-state-page > .pk-icon:first-child {
+  box-sizing: content-box;
+  width: var(--pk-space-6);
+  height: var(--pk-space-6);
+  margin-block-end: var(--pk-space-2);
+  padding: var(--pk-space-3);
+  border-radius: 50%;
+  background: var(--pk-color-nav-active-bg);
+  color: var(--pk-color-secondary);
+}
+
+.pk-state-page > h1 {
+  font-family: var(--pk-font-brand);
+  font-size: var(--pk-text-xl);
+  line-height: var(--pk-text-xl-line-height);
+}
+
+.pk-state-page [data-pk-part="id"] {
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-sm);
+}
+
+.pk-state-page > :last-child:has(> .pk-btn) {
+  margin-block-start: var(--pk-space-4);
 }
 
 /* Pattern 9: the weekday stays its own element before the date. */
@@ -766,10 +808,12 @@
   box-shadow: var(--pk-shadow-sm);
 }
 
-/* Unavailable: dashed border on the sunken surface, symbol and sentence of the state. */
+/* Unavailable: a dashed outline on the page ground instead of a raised surface, symbol
+ * and sentence of the state. */
 .pk-card[data-pk-state="unavailable"] {
   border-style: dashed;
-  background: var(--pk-color-surface-sunken);
+  border-color: color-mix(in srgb, var(--pk-color-text-muted) 45%, transparent);
+  background: transparent;
 }
 
 .pk-card-status,
@@ -884,11 +928,13 @@
   font-weight: 600;
 }
 
-/* No access and stopped: no link, dashed border on the sunken surface; every text keeps
- * --pk-color-text (interface spec 2.6), the state is named by symbol and words. */
+/* No access and stopped: no link, a dashed outline on the page ground instead of a raised
+ * surface; every text keeps --pk-color-text (interface spec 2.6), the state is named by
+ * symbol and words. */
 .pk-tile:is([data-pk-state="no_access"], [data-pk-state="stopped"]) {
   border-style: dashed;
-  background: var(--pk-color-surface-sunken);
+  border-color: color-mix(in srgb, var(--pk-color-text-muted) 45%, transparent);
+  background: transparent;
 }
 
 .pk-tile[data-pk-state="no_access"] .pk-tile-symbol {
