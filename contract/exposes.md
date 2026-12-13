@@ -227,7 +227,8 @@ switcher shows; the module still checks rights on every request.
 
 `events[]` lists `{name, version, title, payload_schema, data_class_max}`.
 `name` is dotted lower case (`flow.run.finished`). A receiver rejects, counts
-and logs an event whose payload does not match `payload_schema`.
+and logs an event whose payload does not match `payload_schema`. How an event
+travels (envelope, signature, target, retries) is [events.md](events.md).
 
 ## Service accounts
 

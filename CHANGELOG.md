@@ -97,6 +97,17 @@ new outbox tables and their privileges (below).
   roles `espocrm-user` and `espocrm-admin` (owner `espocrm`). `espocrm` is no
   entry of `ROLE_MODULES`, so the add-on keeps its module name; see
   `contract/names.md`.
+- Event delivery (#76): `contract/events.md` states how a module delivers the
+  events of `exposes[].events[]`: CloudEvents 1.0 in structured JSON, signed
+  with the headers of Standard Webhooks (`webhook-id`, `webhook-timestamp`,
+  `webhook-signature: v1,...` over `<id>.<timestamp>.<body>`), target and
+  secret rendered by the core from its manifest's `events.send` and
+  `events.receive`, at least once with dedupe on `id`, the previous secret
+  valid while a rotation window is open. `papaia_kit.events` signs (`sign`,
+  `headers`), checks (`verify`, a list of secrets, 300 s tolerance) and builds
+  the event (`cloud_event`, `event_type`); `testing/vectors/events.v1.json`
+  holds the shared vectors for senders and receivers, the example of the
+  Standard Webhooks specification included. `exposes.v1` is unchanged.
 
 ### Checks
 
