@@ -811,6 +811,31 @@ def test_without_a_state_folder_there_is_no_update_hold(
     assert QuarantinePolicy(upgrade_underway=lambda: False).upgrade_is_underway() is False
 
 
+def test_without_an_update_signal_the_quarantine_warns_once(
+    db: Path,
+    ingest: FakeIngest,
+    clock: Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.delenv("PAPAIA_HALT_DIR", raising=False)
+    assert QuarantinePolicy().sees_updates() is False
+    assert QuarantinePolicy(state_dir="/srv/state").sees_updates() is True
+    assert QuarantinePolicy(upgrade_underway=lambda: False).sees_updates() is True
+    writer = make_writer(db, ingest, clock)
+    write(writer, db, 4)
+    spoil(db, 2)
+    spoil(db, 3)
+    with caplog.at_level(logging.WARNING, logger="papaia_kit.audit"):
+        drain(writer)
+    # Quarantined as before; the missing signal is said once per writer.
+    assert [entry[0] for entry in entries(db)] == [2, 3]
+    assert caplog.text.count("audit quarantine without an update signal") == 1
+    assert_gapless(ingest, 4)
+    monkeypatch.setenv("PAPAIA_HALT_DIR", "/srv/state")
+    assert QuarantinePolicy().sees_updates() is True
+
+
 def test_finished_upgrade_lets_the_quarantine_go_on(
     db: Path, ingest: FakeIngest, clock: Clock
 ) -> None:

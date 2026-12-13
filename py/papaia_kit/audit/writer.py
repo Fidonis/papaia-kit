@@ -103,6 +103,8 @@ _SKEW = timedelta(minutes=5)
 _MARKER_COLUMN = 2
 _QUARANTINE_TABLES = ("audit_outbox_quarantine", "audit_outbox_breaker")
 _GRANTS = "SELECT, INSERT and DELETE"
+# Logged once per writer when the quarantine cannot see a platform update.
+_NO_UPDATE_SIGNAL = "no_update_signal"
 
 
 class _UnacknowledgedError(Exception):
@@ -247,6 +249,14 @@ class _Core:
         """
         if self.quarantine.upgrade_is_underway():
             return "upgrade_underway"
+        if not self.quarantine.sees_updates() and _NO_UPDATE_SIGNAL not in self._reported:
+            self._reported.add(_NO_UPDATE_SIGNAL)
+            _log.warning(
+                "audit quarantine without an update signal: neither state_dir nor %s is "
+                "set, so a row refused during a platform update is quarantined, not held "
+                "(contract/audit.md)",
+                DIR_VARIABLE,
+            )
         if recent >= self.quarantine.max_per_hour:
             return "quarantine_limit"
         if used + _entry_bytes(entry) > self.quarantine.max_bytes:
@@ -397,6 +407,16 @@ class QuarantinePolicy:
                 return True
         folder = self.state_dir if self.state_dir is not None else os.environ.get(DIR_VARIABLE)
         return write_lock_active(Path(folder)) if folder else False
+
+    def sees_updates(self) -> bool:
+        """Whether an update can be seen at all: a callable, ``state_dir`` or the
+        folder ``PAPAIA_HALT_DIR`` names. Without one a row refused during an
+        update is quarantined instead of held."""
+        return (
+            self.upgrade_underway is not None
+            or self.state_dir is not None
+            or bool(os.environ.get(DIR_VARIABLE))
+        )
 
 
 def _count(value: object) -> bool:

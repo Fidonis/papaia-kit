@@ -25,9 +25,9 @@ Exit 0 fine, 1 warning, 2 file missing, unreadable or not an outbox.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
-import pwd
 import re
 import sqlite3
 import stat
@@ -153,7 +153,17 @@ class _NoIngest:
 
 def operator_account() -> str:
     """``sub`` of an operator's row: ``host:<login>`` of the account running the command,
-    ``host:uid-<n>`` when it has no usable name (as the core's papaia-ctl)."""
+    ``host:uid-<n>`` when it has no usable name (as the core's papaia-ctl). A host
+    without POSIX accounts (Windows) gives the login name, ``host:unknown`` without a
+    usable one; ``pwd`` is imported here so that the CLI starts there."""
+    try:
+        import pwd
+    except ImportError:
+        try:
+            login = getpass.getuser()
+        except (KeyError, OSError):
+            login = ""
+        return f"host:{login if _LOGIN.fullmatch(login) else 'unknown'}"
     uid = os.geteuid()
     try:
         name = pwd.getpwuid(uid).pw_name

@@ -52,8 +52,9 @@ new outbox tables and their privileges (below).
   the update: by default it reads the core's write lock `write-lock.json`
   (`papaia_kit.halt.write_lock_active`, failing closed) in
   `QuarantinePolicy(state_dir=...)` or else in the state folder
-  `PAPAIA_HALT_DIR` names; without either there is no update hold. A callable
-  given to the policy replaces that check.
+  `PAPAIA_HALT_DIR` names; without either there is no update hold, and the
+  writer logs that once (`no_update_signal`) when it first weighs a
+  quarantine. A callable given to the policy replaces that check.
 - The breaker keeps its record in the new table `audit_outbox_breaker`, so
   neither a restart nor an archive resets it. `resume_breaker(sub)` and
   `papaia-kit audit quarantine <file> --resume` reset it with one audit row in

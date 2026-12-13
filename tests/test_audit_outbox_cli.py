@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import stat
+import subprocess
+import sys
 from contextlib import closing
 from pathlib import Path
 
@@ -21,6 +24,27 @@ from tests.test_audit_quarantine import spoil
 from tests.test_audit_writer import event
 
 SOURCE = "mcp-paperless"
+
+
+def test_the_cli_starts_on_a_host_without_posix_accounts() -> None:
+    # `pwd` exists on POSIX hosts only: the kit's CLI starts without it (Windows), and
+    # the reset's account is the login name there.
+    code = (
+        "import sys\n"
+        "sys.modules['pwd'] = None\n"
+        "import papaia_kit.cli\n"
+        "from papaia_kit.audit.outbox_cli import operator_account\n"
+        "print(operator_account())\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "LOGNAME": "ops"},
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "host:ops"
 
 
 @pytest.fixture
