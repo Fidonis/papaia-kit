@@ -161,6 +161,10 @@
         "input_schema": {"$ref": "#/$defs/JsonSchema"},
         "output_schema": {"$ref": "#/$defs/JsonSchema"},
         "data_class_max": {"$ref": "#/$defs/DataClass"},
+        "data_class_declared": {
+          "$ref": "#/$defs/DataClass",
+          "description": "Present only when the operator lowered the class of this operation: the class the provider declared. data_class_max is then the effective class, always lower; every decision uses data_class_max."
+        },
         "resource": {
           "type": "object",
           "additionalProperties": false,
@@ -203,7 +207,11 @@
         "version": {"type": "integer", "minimum": 1},
         "title": {"$ref": "#/$defs/Text"},
         "payload_schema": {"$ref": "#/$defs/JsonSchema"},
-        "data_class_max": {"$ref": "#/$defs/DataClass"}
+        "data_class_max": {"$ref": "#/$defs/DataClass"},
+        "data_class_declared": {
+          "$ref": "#/$defs/DataClass",
+          "description": "Present only when the operator lowered the class of this event: the class the provider declared. data_class_max is then the effective class, always lower; every decision uses data_class_max."
+        }
       }
     },
     "Target": {

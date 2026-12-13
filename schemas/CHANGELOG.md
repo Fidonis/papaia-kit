@@ -8,6 +8,30 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0, the first release,
 ships every version below.
 
+## audit.v1 1.5.0 (kit 0.4.0)
+
+- Optional `detail` fields `class_old` and `class_new` (classes of the
+  scale, never null) and `operation_name` (pattern of
+  `platform-services.v1` `operations[].name`): a change of the class of a
+  catalog entry or operation by an operator ceiling, also a refused one.
+- `class_old` and `class_new` come together or not at all and only with
+  event `config_changed`; a row with result `allowed` must carry two
+  different values. `operation_name` needs both.
+- No field became required, so every row valid under 1.4.0 stays valid; a
+  row with the new fields is refused by a validator of 1.4.0.
+
+## platform-services.v1 (operator ceiling, kit 0.4.0)
+
+- Optional `data_class_declared` on `operations[]` and `events[]`: the
+  class the provider declared, present only when the operator lowered it.
+  `data_class_max` stays the effective class every consumer decides on.
+- The catalog reader refuses a file in which `data_class_declared` is not
+  higher than `data_class_max` (a ceiling never raises a class); JSON
+  Schema cannot compare two enum positions.
+- Every catalog valid before stays valid; a catalog with the new field is
+  refused by a reader of an older kit, so the core sets it only once every
+  module reads with kit 0.4.0 or later.
+
 ## platform-services.v1 (create operations, kit 0.1.0)
 
 - `operations[].resource.id_field` is required unless the operation is a

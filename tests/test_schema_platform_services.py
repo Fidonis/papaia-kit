@@ -134,6 +134,9 @@ VALID: list[tuple[str, KeyPath, object]] = [
     ("delegations without max_days", ("delegations", "max_days"), DROP),
     ("no delegations block", ("delegations",), DROP),
     ("no security profile with 365 days", ("security_profile",), DROP),
+    # operator ceiling: the provider's declaration next to the effective class
+    ("operation lowered by the operator", (*OP_READ, "data_class_declared"), "special"),
+    ("event lowered by the operator", (*EVENT, "data_class_declared"), "special"),
 ]
 
 
@@ -405,6 +408,8 @@ INVALID: list[tuple[str, KeyPath, object]] = [
     ("operation missing output schema", (*OP_READ, "output_schema"), DROP),
     ("operation unknown data class", (*OP_READ, "data_class_max"), "top_secret"),
     ("operation missing data class", (*OP_READ, "data_class_max"), DROP),
+    ("operation declared class off the scale", (*OP_READ, "data_class_declared"), "secret"),
+    ("operation declared class upper case", (*OP_READ, "data_class_declared"), "SPECIAL"),
     ("operation unknown rights check", (*OP_READ, "rights_check"), "client"),
     ("operation role hint too long", (*OP_READ, "role_hint"), "x" * 81),
     ("operation bad timeout", (*OP_READ, "timeout"), "30 seconds"),
@@ -418,6 +423,8 @@ INVALID: list[tuple[str, KeyPath, object]] = [
     ("event missing data class", (*EVENT, "data_class_max"), DROP),
     ("event bad name", (*EVENT, "name"), "Document Added!"),
     ("event unknown field", (*EVENT, "signature_key"), "k"),
+    ("event declared class off the scale", (*EVENT, "data_class_declared"), "secret"),
+    ("event declared class null", (*EVENT, "data_class_declared"), None),
     # ui entry
     ("ui kind without state", (*F, "state"), DROP),
     ("ui kind without ui list", (*F, "ui"), DROP),

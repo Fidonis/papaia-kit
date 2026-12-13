@@ -345,7 +345,7 @@ gaps and changes without access to the store.
 | `data_class` | no | one of the eight data classes |
 | `error_code` | no | module error code or error class |
 | `client_ip` | no | client address at the edge, for sign-in events |
-| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind`; for a delegation lifetime change `idle_days_old`, `idle_days_new`, `max_days_old`, `max_days_new`; for a four-eyes setting change `four_eyes_old`, `four_eyes_new`; the self-approval flag `selbstfreigabe` (below) |
+| `detail` | no | `objects` (database object names), `rows`, `bytes`, `count`, `duration_ms`, `spid`, `statement_hash`; for the erasure journal `seq`, `kind`, `delivered`, `renumbered`, `renumbered_from`, `trigger`, `by_kind`, `replayed_from`, `journal_end`, `journal_behind`; for a delegation lifetime change `idle_days_old`, `idle_days_new`, `max_days_old`, `max_days_new`; for a four-eyes setting change `four_eyes_old`, `four_eyes_new`; for a data class change `class_old`, `class_new`, `operation_name`; the self-approval flag `selbstfreigabe` (below) |
 | `token_iat` | server operation | `iat` of the presented token, seconds since the epoch |
 | `token_auth_time` | server operation | `auth_time` of the presented token (time of the sign-in); null when the token has none, for example a service account |
 | `token_remaining_s` | server operation | seconds from the check of the token to its `exp`; 0 when the token is past `exp` within the 30 s tolerance |
@@ -426,6 +426,26 @@ value it already has is no change and writes no row. An attempt to switch the
 setting off in profile `kritis` is refused, the value stays `on`, and the core
 writes the row with result `denied`, an `error_code` and `four_eyes_old: on`,
 `four_eyes_new: off`. A refusal for a missing right may omit the values.
+
+**Data class change rows** (since schema 1.5.0). When the operator lowers
+the class of a catalog entry or of one of its operations (an operator
+ceiling, `platform-services.md` 2.3), or takes a ceiling back, the core
+writes a `config_changed` row for every request, confirmation and
+revocation, and for every refused attempt. `detail` carries:
+
+| Field | Meaning |
+|---|---|
+| `class_old` | the class in effect before the change (the declared one when no ceiling applied) |
+| `class_new` | the class after the change; in a refused row or a waiting request the class asked for |
+| `operation_name` | the operation the ceiling names (`operations[].name` of the catalog); absent for the whole entry |
+| `statement_hash` | SHA-256 over the stored record of the ceiling, the justification included |
+
+`class_old` and `class_new` come together or not at all, only in a
+`config_changed` row, and in a row with result `allowed` they differ;
+`operation_name` needs both. The values are classes of the scale, never
+null. The justification itself stays with the operator's record:
+`statement_hash` binds the row to it without putting free text into the
+audit trail. `object_ref` names the entry, `data_class` the ceiling.
 
 **Self-approval flag.** While `approvals.four_eyes` is `off`, a module that
 lets the submitter approve their own object (an app version, a figure, a run

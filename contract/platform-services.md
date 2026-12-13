@@ -65,7 +65,7 @@ rights server-side on every call.
 | `azp` | no | Caller clients approved for this audience; rendered from approvals, never from manifests |
 | `identity` | yes | Non-empty set of `person`, `service` |
 | `operations` | for `mcp` | At most 200, see 2.3 |
-| `events` | no | `{name, version, title, payload_schema, data_class_max}`, triggers for flows |
+| `events` | no | `{name, version, title, payload_schema, data_class_max, data_class_declared?}`, triggers for flows; `data_class_declared` as in 2.3 |
 | `ui` | for `ui` | At least one surface, see 2.4 |
 | `downstream` | no | Catalog ids or `{kind: catalog_sources}` this entry may exchange onward to |
 | `standard_operations` | no | `describe_access`, `check_access` |
@@ -88,11 +88,24 @@ no account owners, no credential references and no backup or retention detail.
 | `effect` | yes | `read`, `write`, `send`, `delete`, `check` |
 | `retry` | yes | `safe`, `idempotent`, `at_most_once` |
 | `input_schema`, `output_schema` | yes | JSON Schema 2020-12 |
-| `data_class_max` | yes | Highest data class the operation returns or writes |
+| `data_class_max` | yes | Highest data class the operation returns or writes; the effective class, after an operator ceiling (below) |
+| `data_class_declared` | no | Set by the core only when the operator lowered the class: the class the provider declared, always higher than `data_class_max` |
 | `resource` | for `write`, `delete`, `check` | `{type, id_field}`: kind of the resource and the input field holding its id; only a create (`effect: write` with `retry: at_most_once`) may leave out `id_field`, same rule as `exposes.v1` |
 | `rights_check` | yes | `server` or `server_and_check_access` |
 | `role_hint` | no | ≤ 80 characters, display only |
 | `timeout` | no | digits followed by `ms`, `s` or `m` |
+
+**Operator ceiling.** A provider declares `data_class_max` without knowing
+what an installation holds. The operator may lower it for one entry or one
+operation (a ceiling, confirmed by a second person and audited by the core).
+The catalog then carries the lowered class in `data_class_max` and the
+provider's declaration in `data_class_declared`; an entry ceiling lowers its
+events the same way. A ceiling never raises a class: the reader refuses a
+file in which `data_class_declared` is not higher than `data_class_max`.
+Every decision (routes, limits, `class_exceeded`) uses `data_class_max`
+alone; `data_class_declared` is for display ("lowered by the operator")
+and for checks. Without a ceiling the field is absent. The core also lists
+each lowered entry in `platform_notices`.
 
 ### 2.4 User interface surface (`ui[]`)
 

@@ -31,6 +31,10 @@ name: alphabetically `employee` sorts before `internal`.
    `class_exceeded`, before the target is called.
 3. Where a class is not declared at all (an operation the server reports but the
    catalog does not list), the caller uses the highest class.
+4. An operator may lower the class a provider declared, never raise it
+   (`platform-services.md`, "Operator ceiling"). The catalog keeps the
+   declaration in `data_class_declared`; rule 2 applies to `data_class_max`,
+   the lowered class, alone.
 
 ## Older scales
 

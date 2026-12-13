@@ -15,6 +15,9 @@ new outbox tables and their privileges (below).
 
 ### For consumers
 
+- Operator ceilings: decide on `data_class_max` only; `data_class_declared`
+  is for display. The core writes the field once every module reads the
+  catalog with this release.
 - Migrations: a source that sets `source` adds both new tables,
   `audit_outbox_quarantine` and `audit_outbox_breaker`, in one migration
   (statements in `contract/audit.md`, equal to `outbox_ddl`); `ensure_schema()`
@@ -34,6 +37,14 @@ new outbox tables and their privileges (below).
 
 ### Contract
 
+- An operator may lower the data class of a catalog entry or operation
+  (#93): `platform-services.v1` gains the optional `data_class_declared` on
+  operations and events (the provider's declaration, while `data_class_max`
+  is the effective class), the catalog reader refuses a declaration that is
+  not higher than `data_class_max`, and `audit.v1` 1.5.0 gains the optional
+  `detail` fields `class_old`, `class_new` and `operation_name` for the
+  `config_changed` rows of such a change. Every catalog and row valid before
+  stays valid; a reader of an older kit refuses a catalog with the new field.
 - The audit writer quarantines a row `papaia-audit` refuses for good
   (`422 audit.invalid_submission`) instead of holding every later row of the
   source (#81): the row moves to the new outbox table
