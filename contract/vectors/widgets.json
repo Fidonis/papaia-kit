@@ -1,0 +1,1281 @@
+{
+  "format": "papaia.vectors.widgets/1",
+  "description": "Widgets of exposes.v1 (contract/exposes.md, Widgets). Each case replaces widgets[] of the entry entry_index (default 0) of base with widgets and merges entry into that entry (a null value removes the field). schema says whether the section validates against exposes.v1; places lists the JSON pointers the manifest check widgets reports for a valid section, in order.",
+  "base": {
+    "name": "archive",
+    "exposes": [
+      {
+        "id": "archive.documents",
+        "kind": "mcp",
+        "title": {
+          "de": "Archiv",
+          "en": "Archive"
+        },
+        "address": {
+          "service": "archive-mcp",
+          "port": 8000,
+          "path": "/mcp"
+        },
+        "audience": "mcp-archive",
+        "identity": [
+          "person"
+        ],
+        "standard_operations": [
+          "describe_access",
+          "check_access"
+        ],
+        "operations": [
+          {
+            "name": "search_documents",
+            "version": 1,
+            "title": {
+              "de": "Titel search_documents",
+              "en": "Title search_documents"
+            },
+            "via": "tools",
+            "effect": "read",
+            "retry": "safe",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "query": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "page_size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "output_schema": {
+              "type": "object"
+            },
+            "data_class_max": "confidential",
+            "rights_check": "server"
+          },
+          {
+            "name": "count_inbox",
+            "version": 1,
+            "title": {
+              "de": "Titel count_inbox",
+              "en": "Title count_inbox"
+            },
+            "via": "tools",
+            "effect": "read",
+            "retry": "safe",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {}
+            },
+            "output_schema": {
+              "type": "object"
+            },
+            "data_class_max": "confidential",
+            "rights_check": "server"
+          },
+          {
+            "name": "upload_document",
+            "version": 1,
+            "title": {
+              "de": "Titel upload_document",
+              "en": "Title upload_document"
+            },
+            "via": "tools",
+            "effect": "write",
+            "retry": "at_most_once",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "title"
+              ]
+            },
+            "output_schema": {
+              "type": "object"
+            },
+            "data_class_max": "confidential",
+            "rights_check": "server",
+            "resource": {
+              "type": "document"
+            }
+          },
+          {
+            "name": "describe_access",
+            "version": 1,
+            "title": {
+              "de": "Titel describe_access",
+              "en": "Title describe_access"
+            },
+            "via": "tools",
+            "effect": "read",
+            "retry": "safe",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {}
+            },
+            "output_schema": {
+              "type": "object"
+            },
+            "data_class_max": "internal",
+            "rights_check": "server"
+          },
+          {
+            "name": "check_access",
+            "version": 1,
+            "title": {
+              "de": "Titel check_access",
+              "en": "Title check_access"
+            },
+            "via": "tools",
+            "effect": "check",
+            "retry": "safe",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "resources": {
+                  "type": "array",
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "resources"
+              ]
+            },
+            "output_schema": {
+              "type": "object"
+            },
+            "data_class_max": "internal",
+            "rights_check": "server",
+            "resource": {
+              "type": "document",
+              "id_field": "resources"
+            }
+          }
+        ],
+        "widgets": []
+      },
+      {
+        "id": "archive.web",
+        "kind": "ui",
+        "title": {
+          "de": "Archiv",
+          "en": "Archive"
+        },
+        "identity": [
+          "person"
+        ],
+        "ui": [
+          {
+            "id": "archive",
+            "title": {
+              "de": "Archiv",
+              "en": "Archive"
+            },
+            "summary": {
+              "de": "Dokumente ablegen und finden",
+              "en": "File and find documents"
+            },
+            "icon": "documents",
+            "order": 50,
+            "host_key": "archive",
+            "path": "/",
+            "visible_for_roles": [
+              "archive-member"
+            ],
+            "targets": {
+              "documents": {
+                "pattern": "/documents"
+              },
+              "document": {
+                "pattern": "/documents/{document_id}"
+              }
+            }
+          }
+        ],
+        "roles": [
+          {
+            "name": "archive-member",
+            "title": {
+              "de": "Archiv nutzen",
+              "en": "Use the archive"
+            }
+          },
+          {
+            "name": "archive-admin",
+            "title": {
+              "de": "Archiv verwalten",
+              "en": "Manage the archive"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "list widget with every field",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": []
+    },
+    {
+      "name": "count widget with defaults for input and refresh",
+      "widgets": [
+        {
+          "id": "count",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "count_inbox",
+          "content_type": "count",
+          "visible_for_roles": [
+            "archive-member"
+          ]
+        }
+      ],
+      "schema": true,
+      "places": []
+    },
+    {
+      "name": "title in one language",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": []
+    },
+    {
+      "name": "link into a surface of another module is not checked here",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "crm",
+            "target": "anything"
+          }
+        }
+      ],
+      "schema": true,
+      "places": []
+    },
+    {
+      "name": "two widgets on one operation",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "inbox-admin",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-admin"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": []
+    },
+    {
+      "name": "operation not in the entry",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "list_tasks",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/operation"
+      ]
+    },
+    {
+      "name": "operation that writes",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "upload_document",
+          "input": {
+            "title": "x"
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/operation"
+      ]
+    },
+    {
+      "name": "operation that checks",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "check_access",
+          "input": {
+            "resources": []
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/operation"
+      ]
+    },
+    {
+      "name": "input without a required argument",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/input"
+      ]
+    },
+    {
+      "name": "left-out input without a required argument",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/input"
+      ]
+    },
+    {
+      "name": "input argument of the wrong type",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": "five"
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/input/page_size"
+      ]
+    },
+    {
+      "name": "input argument the operation does not declare",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "owner": "someone"
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/input"
+      ]
+    },
+    {
+      "name": "role not declared in the manifest",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-reader"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/visible_for_roles/0"
+      ]
+    },
+    {
+      "name": "duplicate widget id in one entry",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/1/id"
+      ]
+    },
+    {
+      "name": "title link to a target with a placeholder",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "document"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/link_target/target"
+      ]
+    },
+    {
+      "name": "item link to a target without placeholder",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "documents"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/link_target/item_target"
+      ]
+    },
+    {
+      "name": "link to a target the surface does not declare",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "inbox"
+          }
+        }
+      ],
+      "schema": true,
+      "places": [
+        "exposes/0/widgets/0/link_target/target"
+      ]
+    },
+    {
+      "name": "refresh below one minute",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 30,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "refresh above one day",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 86401,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "unknown content type",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "html",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "no role",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "link with an address",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "url": "/documents"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "title with a link",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Siehe https://example.org"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "unknown widget field",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          },
+          "query": "select"
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "more than ten widgets",
+      "widgets": [
+        {
+          "id": "w0",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w1",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w2",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w3",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w4",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w5",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w6",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w7",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w8",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w9",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        },
+        {
+          "id": "w10",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "schema": false
+    },
+    {
+      "name": "empty widget list",
+      "widgets": [],
+      "schema": false
+    },
+    {
+      "name": "widgets on an entry that serves no person",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "entry": {
+        "identity": [
+          "service"
+        ],
+        "standard_operations": null
+      },
+      "schema": false
+    },
+    {
+      "name": "widgets on a user interface entry",
+      "widgets": [
+        {
+          "id": "inbox",
+          "title": {
+            "de": "Neu im Posteingang",
+            "en": "New in the inbox"
+          },
+          "operation": "search_documents",
+          "input": {
+            "query": "tag:inbox",
+            "page_size": 5
+          },
+          "content_type": "list",
+          "refresh": 300,
+          "visible_for_roles": [
+            "archive-member"
+          ],
+          "link_target": {
+            "module": "archive",
+            "target": "documents",
+            "item_target": "document"
+          }
+        }
+      ],
+      "entry_index": 1,
+      "schema": false
+    }
+  ]
+}

@@ -70,6 +70,7 @@ rights server-side on every call.
 | `downstream` | no | Catalog ids or `{kind: catalog_sources}` this entry may exchange onward to |
 | `standard_operations` | no | `describe_access`, `check_access` |
 | `roles` | no | Realm roles the entry declares: `{name, title, description?}` |
+| `widgets` | no | For `mcp` and `rest` entries with `person` only: views of reading operations of the entry, see 2.8 |
 
 Manifest fields that serve the core alone stay out of the catalog: `storage`,
 `delegation`, `header_identity`, `service_accounts`, `volumes`, `export`,
@@ -269,3 +270,27 @@ because no released producer exists. The draft fields map as follows:
 | `consumable`, `reason` | `state` and the consumer rules in section 4 |
 | `digest` | `content_hash` per entry |
 | `data_owner_group`, `classification_hint`, `links` | not carried over; no counterpart in the shared contract |
+
+### 2.8 Widgets (`widgets[]`)
+
+Rendered from `exposes[].widgets[]` (`exposes.md`, Widgets). The core copies
+each widget and fills what the manifest may leave out, so a reader needs no
+defaults of its own.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | Unique within the entry |
+| `title` | yes | `{de, en}`; a language the manifest left out is filled from the other |
+| `operation` | yes | `name` of an operation of the same entry with effect `read` |
+| `input` | yes | Fixed arguments of the operation (manifest default `{}`), at most 32 members |
+| `content_type` | yes | `count` or `list`: the shape of the answer the renderer reads |
+| `refresh` | yes | Seconds between two calls for the same person, 60–86400 (manifest default 300) |
+| `visible_for_roles` | yes | Role names, at least one; display only |
+| `link_target` | no | `{module, target, item_target?}`: a switcher id and target names of its surface |
+
+A module that renders widgets (Work) calls the operation as the viewing
+person with a token for the entry's `audience`, never with a service
+identity, keeps an answer for one person at most `refresh` seconds and shows
+a widget only when the person's roles share a role with `visible_for_roles`.
+The target checks rights on every call. Widgets that the manifest check
+refused never reach the catalog: the core renders only manifests that pass it.

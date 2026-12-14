@@ -31,6 +31,30 @@ ships every version below.
 - Every catalog valid before stays valid; a catalog with the new field is
   refused by a reader of an older kit, so the core sets it only once every
   module reads with kit 0.4.0 or later.
+## exposes.v1 1.4.0 (kit 0.4.0)
+
+- Optional `widgets[]` on entries of kind `mcp` and `rest` whose `identity`
+  lists `person` (`$defs/Widget`, `$defs/WidgetLink`): `id`, `title`,
+  `operation`, `input` (default `{}`), `content_type` (`count`, `list`),
+  `refresh` (60–86400 seconds, default 300), `visible_for_roles` and
+  `link_target` (`{module, target, item_target?}`). An entry with widgets
+  needs `operations`; `ui` and `me` entries carry none.
+- What the schema cannot compare is the manifest check `widgets`: the
+  operation is one of the same entry with effect `read`, `input` fits its
+  `input_schema`, ids are unique within the entry and the roles are declared
+  in the manifest.
+- Additive: every manifest valid under 1.3.0 stays valid. A manifest with
+  widgets is refused by a validator of 1.3.0.
+
+## platform-services.v1 (widgets, kit 0.4.0)
+
+- Optional `widgets[]` in an entry (`$defs/Widget`), rendered from
+  `exposes[].widgets[]` with `input` and `refresh` filled in, so both are
+  required in the catalog. Allowed only on `mcp` and `rest` entries with
+  `operations` and `person` in `identity`.
+- Every catalog valid before stays valid. A reader of an older kit refuses a
+  catalog with widgets (unknown field), so the modules take up this kit
+  before the core renders widgets.
 
 ## platform-services.v1 (create operations, kit 0.1.0)
 

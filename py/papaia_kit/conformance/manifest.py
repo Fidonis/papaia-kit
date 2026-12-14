@@ -20,6 +20,8 @@ from typing import Any
 
 import yaml
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+from referencing.exceptions import Unresolvable
 
 from papaia_kit._resources import contract_dir, schemas_dir
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
@@ -41,6 +43,7 @@ MANIFEST_CHECKS = (
     "unique-ids",
     "names",
     "id-field",
+    "widgets",
     "patterns",
     "delegation",
     "accounts",
@@ -261,6 +264,7 @@ def check_manifest_documents(
             "unique-ids": _unique_ids(label, entries, seen_ids),
             "names": _names(document, entries, core_profile=core_profile),
             "id-field": _id_fields(entries),
+            "widgets": _widgets(entries),
             "patterns": _patterns(entries),
             "delegation": _delegation(document, entries),
             "accounts": _accounts(entries),
@@ -475,9 +479,7 @@ def _names(
             if isinstance(role, dict):
                 found.append((f"{at}/name", role.get("name"), Kind.ROLE))
                 owned.append((f"{at}/name", role.get("name"), f"{prefix}-", Kind.ROLE))
-        for at, surface in _items(entry, "ui", where):
-            if isinstance(surface, dict):
-                found += [(r, n, Kind.ROLE) for r, n in _items(surface, "visible_for_roles", at)]
+        found += _visibility_roles(entry, where)
         for at, account in _items(entry, "service_accounts", where):
             if not isinstance(account, dict):
                 continue
@@ -532,6 +534,17 @@ def _not_declarable(module: str, name: str, kind: Kind, start: str) -> str:
     return f"does not belong to module {module!r} (expected prefix {start!r})"
 
 
+def _visibility_roles(entry: Mapping[str, Any], where: str) -> list[tuple[str, object, Kind]]:
+    """Roles in ``visible_for_roles`` of the entry's surfaces and widgets."""
+    return [
+        (r, n, Kind.ROLE)
+        for key in ("ui", "widgets")
+        for at, item in _items(entry, key, where)
+        if isinstance(item, dict)
+        for r, n in _items(item, "visible_for_roles", at)
+    ]
+
+
 def _operations(
     entries: list[tuple[str, dict[str, Any]]],
 ) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -553,6 +566,145 @@ def _id_fields(entries: list[tuple[str, dict[str, Any]]]) -> list[str]:
         if not isinstance(properties, dict) or field not in properties:
             failures.append(
                 _short(f"{where}/resource/id_field: {field!r} is not a property of input_schema")
+            )
+    return failures
+
+
+def _declared_roles(entries: list[tuple[str, dict[str, Any]]]) -> set[str]:
+    return {
+        role["name"]
+        for where, entry in entries
+        for _, role in _items(entry, "roles", where)
+        if isinstance(role, dict) and isinstance(role.get("name"), str)
+    }
+
+
+def _surface_targets(
+    entries: list[tuple[str, dict[str, Any]]],
+) -> dict[str, dict[str, Any]]:
+    """Targets per switcher id of the ``ui[]`` surfaces this manifest declares."""
+    found: dict[str, dict[str, Any]] = {}
+    for where, entry in entries:
+        for _, surface in _items(entry, "ui", where):
+            if isinstance(surface, dict) and isinstance(surface.get("id"), str):
+                targets = surface.get("targets")
+                found[surface["id"]] = targets if isinstance(targets, dict) else {}
+    return found
+
+
+_PLACEHOLDER = re.compile(r"\{[a-z][a-z0-9_]{0,63}\}")
+
+
+def _placeholders(targets: Mapping[str, Any], name: object) -> int | None:
+    """Number of placeholders of target ``name``, ``None`` when it is not declared."""
+    target = targets.get(name) if isinstance(name, str) else None
+    pattern = target.get("pattern") if isinstance(target, dict) else None
+    return len(_PLACEHOLDER.findall(pattern)) if isinstance(pattern, str) else None
+
+
+def _input_failures(where: str, value: object, schema: object) -> list[str]:
+    """The fixed ``input`` of a widget against the ``input_schema`` of its operation.
+
+    Only a schema that passes the meta-schema is used; a broken one is reported by
+    the schema check. References stay inside the document (the schema check
+    rejects any other), so nothing is fetched.
+    """
+    if not isinstance(schema, dict):
+        return []
+    try:
+        Draft202012Validator.check_schema(schema)
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda e: [str(p) for p in e.absolute_path],
+        )
+    except (SchemaError, Unresolvable, re.error):  # the schema check reports these
+        return []
+    return [
+        _short(
+            "/".join([f"{where}/input", *(_pointer(p) for p in e.absolute_path)])
+            + f": does not fit input_schema ({e.validator})"
+        )
+        for e in errors
+    ]
+
+
+def _widgets(entries: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """Widgets read an operation of their own entry with arguments that fit it.
+
+    Checks what ``exposes.v1`` cannot: the operation is declared in the same entry
+    with effect ``read``, ``input`` (default ``{}``) fits its ``input_schema``, the
+    widget ids of an entry are unique, every role in ``visible_for_roles`` is
+    declared in ``roles[]`` of this manifest, and a ``link_target`` into a surface
+    of this manifest names a target without placeholder (``target``) and one with
+    exactly one (``item_target``). A link into another module's surface is
+    checked by the catalog consumer, which sees every module.
+    """
+    roles = _declared_roles(entries)
+    surfaces = _surface_targets(entries)
+    failures: list[str] = []
+    for where, entry in entries:
+        operations = {
+            op["name"]: op
+            for _, op in _items(entry, "operations", where)
+            if isinstance(op, dict) and isinstance(op.get("name"), str)
+        }
+        seen: set[str] = set()
+        for at, widget in _items(entry, "widgets", where):
+            if not isinstance(widget, dict):
+                continue
+            widget_id = widget.get("id")
+            if isinstance(widget_id, str):
+                if widget_id in seen:
+                    failures.append(f"{at}/id: {widget_id!r} is declared twice in this entry")
+                seen.add(widget_id)
+            name = widget.get("operation")
+            operation = operations.get(name) if isinstance(name, str) else None
+            if isinstance(name, str) and operation is None:
+                failures.append(
+                    _short(f"{at}/operation: {name!r} is not an operation of this entry")
+                )
+            elif operation is not None:
+                if operation.get("effect") != "read":
+                    failures.append(
+                        _short(
+                            f"{at}/operation: {name!r} has effect "
+                            f"{operation.get('effect')!r}; a widget reads only"
+                        )
+                    )
+                failures += _input_failures(
+                    at, widget.get("input", {}), operation.get("input_schema")
+                )
+            failures += [
+                _short(f"{r}: {n!r} is not a role declared in roles[] of this manifest")
+                for r, n in _items(widget, "visible_for_roles", at)
+                if isinstance(n, str) and n not in roles
+            ]
+            failures += _link_failures(at, widget.get("link_target"), surfaces)
+    return failures
+
+
+def _link_failures(where: str, link: object, surfaces: Mapping[str, dict[str, Any]]) -> list[str]:
+    if not isinstance(link, dict) or link.get("module") not in surfaces:
+        return []
+    targets = surfaces[link["module"]]
+    failures = []
+    for key, wanted in (("target", 0), ("item_target", 1)):
+        if key not in link:
+            continue
+        count = _placeholders(targets, link[key])
+        if count is None:
+            failures.append(
+                _short(
+                    f"{where}/link_target/{key}: {link[key]!r} is not a target of "
+                    f"surface {link['module']!r}"
+                )
+            )
+        elif count != wanted:
+            failures.append(
+                _short(
+                    f"{where}/link_target/{key}: target {link[key]!r} has {count} "
+                    f"placeholders, {wanted} expected"
+                )
             )
     return failures
 

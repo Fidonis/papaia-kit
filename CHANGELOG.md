@@ -119,8 +119,24 @@ new outbox tables and their privileges (below).
   the event (`cloud_event`, `event_type`); `testing/vectors/events.v1.json`
   holds the shared vectors for senders and receivers, the example of the
   Standard Webhooks specification included. `exposes.v1` is unchanged.
+- Catalog widgets (#102, decision record `docs/adr/0001`): an entry of kind
+  `mcp` or `rest` that serves persons may declare `widgets[]`, views of one of
+  its reading operations with fixed `input`, a `content_type` (`count`,
+  `list`), a `refresh` of 60 to 86400 seconds, `visible_for_roles` and a
+  `link_target` into a surface's targets. Work renders them as the viewing
+  person without code of its own for the module (`contract/exposes.md`,
+  Widgets). `exposes.v1` 1.4.0 and `platform-services.v1` carry the field;
+  both changes are additive, but a reader of an older kit refuses a catalog
+  with widgets, so modules take up this kit before the core renders them.
 
 ### Checks
+
+- The manifest suite has the new check `widgets`: the operation is a `read`
+  operation of the same entry, `input` validates against its
+  `input_schema`, widget ids are unique per entry, the roles are declared in
+  the manifest's `roles[]` and a link into a surface of the same manifest
+  names fitting targets. The roles of `widgets[].visible_for_roles` also go
+  through the check `names`.
 
 - `tests/test_audit_postgres.py` runs the outbox, the quarantine, the breaker
   and the privileges of `contract/audit.md` on a real PostgreSQL, sync and
