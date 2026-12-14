@@ -20,6 +20,8 @@ const INPUTS = join(KIT_DIR, "contract", "shell", "inputs");
 const PINNED = renderShellInput(KIT_DIR, join(INPUTS, "panel-anna-de-light.json"));
 const RAIL = renderShellInput(KIT_DIR, join(INPUTS, "panel-anna-en-dark-collapsed.json"));
 const PLAIN = renderShellInput(KIT_DIR, join(INPUTS, "rs-anna-de-light.json"));
+// The pinned reference with its link to all items, shown in the rail.
+const RAIL_WITH_MORE = PINNED.replace('data-pk-sidebar="pinned"', 'data-pk-sidebar="collapsed"');
 
 let browser: Browser;
 
@@ -93,6 +95,19 @@ test("rail: the panel shows its symbol only and opens with the rail on keyboard 
     assert.ok(await page.locator("#pk-panel-title .pk-icon").isVisible());
     await page.locator('[data-pk-zone="switcher"] summary').focus();
     assert.notEqual(await hidden(), "none");
+  });
+});
+
+test("rail: the panel's link to all items hides and returns with the rail", async () => {
+  assert.notEqual(RAIL_WITH_MORE, PINNED, "the reference is pinned");
+  await withPage(RAIL_WITH_MORE, 900, async (page) => {
+    await page.mouse.move(1200, 450);
+    assert.equal(await page.locator(".pk-panel-more").isVisible(), false);
+    const title = await page.locator("#pk-panel-title .pk-icon").boundingBox();
+    const rail = await page.locator(".pk-sidebar").boundingBox();
+    assert.ok(title && rail && Math.abs(title.x + title.width / 2 - (rail.x + rail.width / 2)) <= 2, "panel symbol on the rail's centre");
+    await page.locator('[data-pk-zone="switcher"] summary').focus();
+    assert.ok(await page.locator(".pk-panel-more").isVisible());
   });
 });
 

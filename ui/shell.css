@@ -837,7 +837,9 @@ div.pk-switcher > .pk-label {
   /* In the rail the panel shows its symbol only; it opens with the rail, on hover or
    * keyboard focus, like every other part of the sidebar. */
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-panel-body, .pk-panel-more) {
-    display: none;
+    /* The button rules live in the later layer pk.patterns and would win over a normal
+     * declaration here; an important one in this earlier layer wins over them. */
+    display: none !important;
   }
 
   /* Navigation in the rail: every row a centred square with its symbol or its letter; the
