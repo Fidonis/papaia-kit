@@ -129,7 +129,10 @@ From top to bottom:
 
 1. Sidebar: `button[name=sidebar]` with value `collapsed` („Seitenleiste
    einklappen“) or `pinned` („Seitenleiste ausklappen“); the server sets the
-   `pk_sidebar` cookie.
+   `pk_sidebar` cookie for the domain of `pk_ui` (the platform domain the core
+   names; host-only without one), so every module opens the sidebar the way the
+   person left it: `papaia_kit.ui.prefs.sidebar_set_cookie`, one year, `HttpOnly`,
+   `SameSite=Lax`. It is a setting of the browser, never a preference in `prefs`.
 2. Appearance: `button[name=appearance]`. Its label names the action, the
    appearance the switch turns on, never the one that shows: value `dark`
    („Dunkler Modus“ / “Dark mode”, moon symbol) while the light appearance

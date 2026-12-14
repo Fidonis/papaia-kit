@@ -32,6 +32,7 @@ from papaia_kit.ui.prefs import (
     parse_ui_cookie,
     rendering,
     return_target,
+    sidebar_set_cookie,
     ui_set_cookie,
     welcome_change,
     write_preferences,
@@ -307,6 +308,22 @@ def test_set_cookie_attributes() -> None:
     for domain in ("", "example.test; HttpOnly", ".example.test", "exa mple.test", "a" * 300):
         with pytest.raises(ValueError, match="domain"):
             ui_set_cookie(prefs, domain=domain)
+
+
+def test_sidebar_cookie_is_set_for_the_domain_of_pk_ui() -> None:
+    assert sidebar_set_cookie("collapsed", domain="example.test") == (
+        "pk_sidebar=collapsed; Domain=example.test; Path=/; Max-Age=31536000; HttpOnly; "
+        "Secure; SameSite=Lax"
+    )
+    assert sidebar_set_cookie("pinned", domain=None, secure=False) == (
+        "pk_sidebar=pinned; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"
+    )
+    for value in ("", "open", None, "pinned; Domain=evil.test"):
+        with pytest.raises(ValueError, match="sidebar"):
+            sidebar_set_cookie(value, domain=None)
+    for domain in ("", ".example.test", "example.test; Secure"):
+        with pytest.raises(ValueError, match="domain"):
+            sidebar_set_cookie("pinned", domain=domain)
 
 
 # --- writing ----------------------------------------------------------------------------
