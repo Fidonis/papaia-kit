@@ -145,6 +145,9 @@ def test_cloud_event_is_structured_cloudevents() -> None:
     [
         ("Paperless", "document.added", 1),
         ("paperless.documents", "Document", 1),
+        ("paperless.documents", "document", 1),
+        ("paperless.documents", "document." + "a" * 120, 1),
+        ("a" * 129, "document.added", 1),
         ("paperless.documents", "document.added", 0),
         ("paperless.documents", "document.added", True),
         ("a/b", "document.added", 1),
@@ -153,6 +156,14 @@ def test_cloud_event_is_structured_cloudevents() -> None:
 def test_event_type_refuses_names_outside_exposes(entry: Any, name: Any, version: Any) -> None:
     with pytest.raises(ValueError):
         events.event_type(entry, name, version)
+
+
+@pytest.mark.parametrize(
+    "entry", ["crm_api", "1password.vault", "paperless.documents-v2", "a" * 128, "x"]
+)
+def test_event_type_takes_every_catalog_id_of_exposes(entry: str) -> None:
+    # CatalogId of exposes.v1: ^[a-z0-9][a-z0-9._-]{0,127}$
+    assert events.event_type(entry, "document.added", 1) == f"{entry}/document.added@1"
 
 
 def test_cloud_event_needs_a_time_zone_and_a_header_safe_id() -> None:

@@ -54,8 +54,11 @@ _VERSION = "v1"
 _ID = re.compile(r"[!-~]{1,255}")
 # Unix seconds, ASCII digits only (str.isdigit also takes other scripts' digits).
 _STAMP = re.compile(r"[0-9]{1,12}")
-_NAME = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*")
-_ENTRY = re.compile(r"[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*")
+# The patterns of exposes.v1: an event name is dotted lower case with at least two
+# segments (at most 128 characters), an entry id a CatalogId. The helpers must accept
+# every value the schema accepts, or a valid manifest could not send its event.
+_NAME = re.compile(r"(?=.{1,128}$)[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+")
+_ENTRY = re.compile(r"[a-z0-9][a-z0-9._-]{0,127}")
 
 
 class EventSignatureError(ValueError):
