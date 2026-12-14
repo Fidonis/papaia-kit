@@ -95,13 +95,13 @@ ellipsis.
 
 ## 4 Brand (Ä-30)
 
-The brand links to the entry page, the overview of Mein Bereich (`public_url`
-of `me` from the catalog), with the accessible name
+The brand links to the start page of the current module, `/` of the own
+module, with the accessible name
 `<installation> <suffix>, Übersicht` (English: `<installation> <suffix>,
 overview`; without a suffix `<installation>, Übersicht`). The accessible name
 starts with the visible text of the link, name and suffix (WCAG 2.5.3, label in
-name). Without `me` in the catalog, and without a catalog (Flow standalone), it
-links to `/` of the own module. The first `nav` row of every module is
+name). Mein Bereich stays one step away in the account menu. The first `nav`
+row of every module is
 „Übersicht“ (overview of the module).
 
 ## 5 Switcher (PLT-25-A1…A3, Ä-51)
@@ -235,7 +235,7 @@ Optional enhancement, no dependencies, no stored state:
 | `rs-dora-en-light` | Dora, platform administrator: Chat, Mein Bereich, Manager; stored language `de` |
 | `no-data-anna-de-light` | catalog without `data` |
 | `notice-anna-de-dark` | catalog with `platform_notices` (zone `notice`) |
-| `no-me-anna-de-light` | catalog without `me`: brand → `/`, three menu entries |
+| `no-me-anna-de-light` | catalog without `me`: three menu entries |
 | `standalone-flow-de-light` | no catalog (Flow standalone): name only, Mein Bereich → `/me` |
 | `panel-anna-de-light` | module panel with the four day groups, a group with its own label, a current row, row actions and „Alle“ |
 | `panel-anna-en-dark-collapsed` | module panel in English, dark, in the collapsed rail |
@@ -316,4 +316,13 @@ The footer ends with the releases a person names when asking for help:
   catalog carries the platform's release for core modules, not theirs.
 - Versions that do not start with a digit (`unversioned`) are left out. With
   neither part the paragraph is left out.
+
+## 14 Product name in the brand zone
+
+While the installation keeps the platform's product name (`branding.name` is
+`papAIa`), `span.pk-brand-name` adds the product name of the rendering module:
+`work` → „papAIa Work“, `me` → „papAIa Me“, likewise `flow`, `manager`,
+`chat`, `studio`. Other modules, and every installation with a name of its own,
+show the installation's name alone. The accessible name of the brand link
+starts with the same text (section 3).
 

@@ -185,11 +185,14 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
         "sidebar": doc["sidebar"],
         "module": module,
         "brand": {
-            "name": installation,
+            "name": _brand_name(installation, doc["module"]["id"]),
             "suffix": branding.get("suffix"),
             "logo": _logo(branding),
-            "href": me.public_url if me else "/",
-            "label": texts["brand_label"].format(name=_brand_text(branding)),
+            # The start page of the current module; Mein Bereich is in the account menu.
+            "href": "/",
+            "label": texts["brand_label"].format(
+                name=_brand_text(branding, _brand_name(installation, doc["module"]["id"]))
+            ),
         },
         "switcher": _switcher(doc, catalog, module, lang, texts),
         "nav": _nav(doc, catalog, lang, texts),
@@ -267,14 +270,37 @@ def _version_line(
     return " · ".join(parts) or None
 
 
-def _brand_text(branding: Mapping[str, Any]) -> str:
+# The product name of the platform and the product names of its own modules: an
+# installation that keeps the product name shows which product it is in ("papAIa Work").
+PRODUCT_BRAND = "papAIa"
+PRODUCTS = {
+    "work": "Work",
+    "me": "Me",
+    "flow": "Flow",
+    "manager": "Manager",
+    "chat": "Chat",
+    "studio": "Studio",
+}
+
+
+def _brand_name(installation: str, module_id: str) -> str:
+    """The name in the brand zone: the installation's, with the module's product name
+    after it while the installation keeps the platform's product name."""
+    product = PRODUCTS.get(module_id)
+    return (
+        f"{installation} {product}" if installation == PRODUCT_BRAND and product else installation
+    )
+
+
+def _brand_text(branding: Mapping[str, Any], name: str | None = None) -> str:
     """The visible text of the brand link: the name, then the suffix if there is one.
 
     The accessible name of the link starts with exactly this text (WCAG 2.5.3, label in
     name), so a speech user who reads the visible words out reaches the link.
     """
+    shown = name or str(branding["name"])
     suffix = branding.get("suffix")
-    return f"{branding['name']} {suffix}" if suffix else str(branding["name"])
+    return f"{shown} {suffix}" if suffix else shown
 
 
 def _logo(branding: Mapping[str, Any]) -> str | None:

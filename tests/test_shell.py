@@ -190,10 +190,10 @@ def test_text_from_the_input_is_escaped() -> None:
 # --- brand (Ä-30) ----------------------------------------------------------------------------
 
 
-def test_brand_links_to_the_me_overview_with_its_accessible_name() -> None:
+def test_brand_links_to_the_start_page_of_the_current_module_with_its_accessible_name() -> None:
     brand = _dom(_input("rs-anna-de-light")).find(zone("brand"))
     link = brand.find(tag("a"))
-    assert link.attrs["href"] == "https://me.example.test/"
+    assert link.attrs["href"] == "/"
     assert link.attrs["aria-label"] == "Musterfirma Testinstallation, Übersicht"
     logo = link.find(tag("img"))
     assert logo.attrs["alt"] == ""
@@ -1032,3 +1032,33 @@ def test_rejects_a_module_version_that_is_not_a_release() -> None:
     doc = _input("rs-anna-de-light")
     doc["module"]["version"] = "latest"
     _rejects(doc, "version")
+
+
+# --- product name in the brand zone (section 14) ------------------------------------------
+
+
+def _with_product_branding(document: dict[str, Any], module_id: str) -> dict[str, Any]:
+    changed = copy.deepcopy(document)
+    changed["catalog"]["branding"] = {"name": "papAIa", "suffix": "by Fidonis GmbH"}
+    changed["module"]["id"] = module_id
+    return changed
+
+
+@pytest.mark.parametrize(("module_id", "shown"), [("work", "papAIa Work"), ("me", "papAIa Me")])
+def test_brand_names_the_product_while_the_installation_keeps_the_product_name(
+    module_id: str, shown: str
+) -> None:
+    link = _dom(_with_product_branding(_input("rs-anna-de-light"), module_id)).find(zone("brand"))
+    a = link.find(tag("a"))
+    assert a.find(attr("class", "pk-brand-name")).text() == shown
+    assert a.attrs["aria-label"] == f"{shown} by Fidonis GmbH, Übersicht"
+
+
+def test_brand_keeps_an_installation_name_of_its_own_alone() -> None:
+    brand = _dom(_input("rs-anna-de-light")).find(zone("brand"))
+    assert brand.find(attr("class", "pk-brand-name")).text() == "Musterfirma"
+
+
+def test_brand_leaves_out_modules_without_a_product_name() -> None:
+    doc = _with_product_branding(_input("rs-anna-de-light"), "crm")
+    assert _dom(doc).find(zone("brand")).find(attr("class", "pk-brand-name")).text() == "papAIa"
