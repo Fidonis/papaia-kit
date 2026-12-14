@@ -1001,11 +1001,11 @@ def _with_core_version(document: dict[str, Any], service_id: str, version: str) 
 
 
 def test_version_line_names_platform_and_module() -> None:
-    assert _version_line(_input("rs-anna-de-light")) == "papaia 1.0.0 · Flow 0.4.0"
+    assert _version_line(_input("rs-anna-de-light")) == "papAIa 1.0.0 · Flow 0.4.0"
 
 
 def test_version_line_without_a_module_version_names_the_platform() -> None:
-    assert _version_line(_input("rs-carla-de-light")) == "papaia 1.0.0"
+    assert _version_line(_input("rs-carla-de-light")) == "papAIa 1.0.0"
 
 
 def test_version_line_without_a_catalog_names_the_module() -> None:
@@ -1107,3 +1107,13 @@ def test_row_symbol_from_the_input_and_unknown_ones_fall_back_to_the_letter(
     else:
         assert not leads
         assert row.find(attr("class", "pk-nav-mark")).text()
+
+
+def test_version_line_names_a_platform_module_by_its_product_name() -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    doc["module"] = {
+        **doc["module"],
+        "id": "work",
+        "title": {"de": "Arbeitsplatz", "en": "Workplace"},
+    }
+    assert _version_line(doc) == "papAIa 1.0.0 · Work 0.4.0"

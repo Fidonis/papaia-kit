@@ -307,7 +307,8 @@ and its document is the same as without the zone.
 ## 13 Version line
 
 The footer ends with the releases a person names when asking for help:
-`p.pk-version` with `papaia <platform> · <module title> <module>`.
+`p.pk-version` with `papAIa <platform> · <module> <release>`, the module named by its
+product name (`Work`, `Me`, `Flow`, `Manager`, `Chat`, `Studio`), any other by its title.
 
 - **Platform.** The version of the core's own catalog entries (provider
   `core:…`), when they all carry the same one; without a catalog, or with

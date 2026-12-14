@@ -240,7 +240,6 @@ def _module(doc: Mapping[str, Any], catalog: Catalog | None, lang: str) -> dict[
     }
 
 
-PRODUCT = "papaia"
 # The symbol a switcher entry shows when its catalog entry names one the sprite lacks
 # (an add-on's own symbol name): an entry never stands without a symbol.
 FALLBACK_ICON = "layout-grid"
@@ -289,10 +288,11 @@ def _version_line(
     parts = []
     platform = _platform_version(catalog)
     if platform:
-        parts.append(f"{PRODUCT} {platform}")
+        parts.append(f"{PRODUCT_BRAND} {platform}")
     own = doc["module"].get("version")
     if own and _SHOWN_VERSION.fullmatch(own):
-        parts.append(f"{module['title']} {own}")
+        # The product name of a platform module ("Work"), else the module's title.
+        parts.append(f"{PRODUCTS.get(doc['module']['id'], module['title'])} {own}")
     return " · ".join(parts) or None
 
 
