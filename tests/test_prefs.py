@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from papaia_kit.audit import validate_event
+from papaia_kit.errors import ErrorClass
 from papaia_kit.ui.prefs import (
     COOKIE_NAME,
     ME_PATH,
@@ -500,3 +501,7 @@ def test_welcome_seen_round_trip() -> None:
 )
 def test_return_target_only_same_origin(referer: str | None, expected: str) -> None:
     assert return_target(referer, origin="https://flow.example.test") == expected
+
+
+def test_a_revoked_identity_keeps_its_own_code() -> None:
+    assert PreferencesError(ErrorClass.IDENTITY_REVOKED, "exchange").code == "PK-IDENTITY-001"
