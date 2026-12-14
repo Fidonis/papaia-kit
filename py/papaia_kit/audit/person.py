@@ -1,7 +1,7 @@
 """The person route of ``papaia-audit``: a person's own operations, without values.
 
 ``person_operations`` is the reference of the selection, the projection and the
-order that ``GET /api/audit/me/operations`` applies (``contract/audit.md``,
+order that ``GET /v1/me/operations`` of ``papaia-audit`` applies (``contract/audit.md``,
 "Person route"); the shared vectors
 ``testing/vectors/audit-person-operations.v1.json`` hold the same cases.
 ``validate_person_page`` checks an answer of the route against
@@ -25,11 +25,14 @@ __all__ = [
     "PERSON_EFFECTS",
     "PERSON_PAGE_MAX",
     "PERSON_ROUTE",
+    "PERSON_ROUTE_CALLER",
     "person_operations",
     "validate_person_page",
 ]
 
-PERSON_ROUTE = "/api/audit/me/operations"
+PERSON_ROUTE = "/v1/me/operations"
+# The only caller of the route, as for ``/v1/me/reads``: it forwards the person's token.
+PERSON_ROUTE_CALLER = "papaia-me"
 # Effects the route answers. Reads and checks are not part of a person's
 # activity: the trail holds them only as rejections or calls under a service
 # account, and the route never turns into a read log.
@@ -74,7 +77,7 @@ def _order(row: Mapping[str, Any]) -> tuple[str, str, int]:
 
 
 def person_operations(rows: Iterable[Mapping[str, Any]], sub: str) -> list[dict[str, Any]]:
-    """The items of the person route for ``sub`` over stored rows, newest first.
+    """The ``operations`` of the person route for ``sub`` over stored rows, newest first.
 
     Selected are rows with ``event: operation``, ``role: server``,
     ``identity_kind: person``, the given ``sub`` and an effect in
@@ -83,7 +86,7 @@ def person_operations(rows: Iterable[Mapping[str, Any]], sub: str) -> list[dict[
     ``object_type`` (the type of ``object_ref``, never its id) and
     ``data_class``. The order is ``time``, then ``source``, then ``seq``, each
     descending. A route serves the list in pages of at most
-    ``PERSON_PAGE_MAX`` items.
+    ``PERSON_PAGE_MAX`` operations with ``next_page_token``.
     """
     if not sub:
         raise ValueError("sub is empty: the route takes the person from the token")

@@ -503,18 +503,21 @@ so that the personal area can show them in its activity
 [`../testing/vectors/audit-person-operations.v1.json`](../testing/vectors/audit-person-operations.v1.json).
 
 ```http
-GET /api/audit/me/operations?limit=50&after=<next of the previous page>
+GET /v1/me/operations?limit=100&page_token=<next_page_token of the previous page>
 Authorization: Bearer <token of the person for audience papaia-audit>
 ```
 
-**Who.** The route accepts only a person's token for the audience
-`papaia-audit`: a token without `sub`, a service token (service account,
-`client_credentials`) or a token of another audience is refused with `401`.
-The person is the `sub` of the token and nothing else: the route takes no
-`sub`, no other selection and no filter, and refuses any query parameter but
-`limit` and `after` with `400`. No role is needed; the route never answers
-rows of another person, also not for `papaia-auditor`, whose queries stay in
-the manager.
+**Who.** The route follows `GET /v1/me/reads`, which the audit service already
+serves to the personal area: it is reached only by the caller `papaia-me`,
+known by the source of its client certificate, which forwards the person's
+own token for the audience `papaia-audit`. Any other caller gets `404`, as
+for every route it does not reach. A token without `sub`, a service token
+(service account, `client_credentials`) or a token of another audience is
+refused with `401`. The person is the `sub` of the token and nothing else:
+the route takes no `sub`, no source and no other selection, and refuses any
+query parameter but `limit` and `page_token` with `400`. No role is needed;
+the route never answers rows of another person, also not for
+`papaia-auditor`, whose queries use `/v1/events` with a ticket.
 
 **Which rows.** Stored rows with
 
@@ -528,14 +531,16 @@ the manager.
 - `effect` `write`, `send` or `delete`, with any `result` (`allowed`,
   `denied`, `error`).
 
-**Reads.** The trail records a read only as a rejection or as a call under a
-service account (see [Who writes what](#who-writes-what)); it never records
-a person's successful reads. The route leaves out every row with effect
-`read` or `check`, refused ones included, so the activity shows what the
-person changed or sent and never becomes a record of what they looked at.
-Recording reads is a separate decision; until then the route answers none.
+**Reads.** The contract asks for a row of a read only on a rejection or a
+call under a service account (see [Who writes what](#who-writes-what)); a
+module may write more, but a person's successful reads are not recorded
+completely. The route leaves out every row with effect `read` or `check`,
+refused ones and those a module wrote on its own included, so the activity
+shows what the person changed or sent and never becomes an incomplete record
+of what they looked at. Recording reads is a separate decision; until then
+the route answers none.
 
-**Which fields.** Each item is a projection of one row (`$defs/person_operation`):
+**Which fields.** Each entry of `operations` is a projection of one row (`$defs/person_operation`):
 
 | Field | From the row |
 |---|---|
@@ -549,29 +554,31 @@ Recording reads is a separate decision; until then the route answers none.
 Nothing else leaves the trail through this route: not `object_ref.id` (the
 id of an object may name another person, a customer or a document title),
 `detail`, `error_code`, `context`, `azp`, `aud`, the origin fields,
-`client_ip`, the token times, `source`, `seq` or the hashes. An item carries
+`client_ip`, the token times, `source`, `seq` or the hashes. An entry carries
 no `sub`: it is always the caller's own.
 
-An answer with one item:
+An answer with one entry:
 
 ```json
-{"items": [{"time": "2026-12-01T09:00:00.000Z", "catalog_id": "paperless.documents",
-            "operation": "add_note", "effect": "write", "result": "allowed",
-            "correlation_id": "c1-note", "object_type": "document",
-            "data_class": "confidential"}],
- "next": null}
+{"operations": [{"time": "2026-12-01T09:00:00.000Z", "catalog_id": "paperless.documents",
+                 "operation": "add_note", "effect": "write", "result": "allowed",
+                 "correlation_id": "c1-note", "object_type": "document",
+                 "data_class": "confidential"}],
+ "next_page_token": null}
 ```
 
 **Order and paging.** Newest first by `time`, then by `source` and `seq`,
-each descending. `limit` is 1 to 100 (default 50). The answer is
-`{items, next}`: `next` is an opaque page token (at most 256 characters out
-of `A-Z`, `a-z`, `0-9`, `_`, `-`) that the caller passes as `after` for the
-following page, or `null` on the last page. A page token is bound to the
-`sub` it was issued for; one of another person, a changed or an expired one
-is refused with `400`, never answered with another person's rows. Rows
-stored while a person pages may appear on a later first page; paging never
-repeats or skips a row that was stored before the first page was read. The
-route answers no totals.
+each descending. `limit` is 1 to 100 (default 100). The answer is
+`{operations, next_page_token}`: `next_page_token` is an opaque page token
+(at most 256 characters out of `A-Z`, `a-z`, `0-9`, `.`, `_`, `-`) that the
+caller passes as `page_token` for the following, older page, or `null` on
+the last page. The audit service may build it as on `/v1/events` (time,
+source and `seq` of the last row of the page); a consumer never reads its
+content. A malformed page token is refused with `400`; since the route
+selects by the token's `sub` alone, a page token never leads to another
+person's rows. Rows stored while a person pages may appear on a later first
+page; paging never repeats or skips a row that was stored before the first
+page was read. The route answers no totals.
 
 **Its own trail.** A call of the route is a read of the person's own data and
 writes no row; a refused call writes one, as every rejection. The route reads

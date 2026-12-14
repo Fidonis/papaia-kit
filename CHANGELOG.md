@@ -130,15 +130,17 @@ new outbox tables and their privileges (below).
   with widgets, so modules take up this kit before the core renders them.
 - A person sees their own module operations in the activity of the
   personal area (#103, decision record `docs/adr/0002`): `papaia-audit`
-  answers `GET /api/audit/me/operations` with the caller's own rows of
+  answers `GET /v1/me/operations`, like `/v1/me/reads` only to the caller
+  `papaia-me` with the person's own token, with the person's own rows of
   effect `write`, `send` or `delete` (server rows, person identity, `sub`
-  from the token only), as a projection without values and object ids, in
-  pages of at most 100 with an opaque page token (`contract/audit.md`, Person
-  route). Reads and checks stay out. Mein Bereich merges them with the
-  module entries (`contract/me-contract.md`, Activity). Schema `audit.v1`
-  1.5.0 adds `$defs/person_operation` and `$defs/person_operations_page`;
-  `papaia_kit.audit.person` holds the reference selection
-  (`person_operations`) and the check of an answer
+  from the token only), as a projection without values, object ids, `azp`
+  or `error_code`, in pages of `limit` 1 to 100 with `page_token` and
+  `next_page_token` (`contract/audit.md`, Person route). Reads and checks
+  stay out. Mein Bereich merges them with the module entries
+  (`contract/me-contract.md`, Activity). Schema `audit.v1` 1.5.0 adds
+  `$defs/person_operation` and `$defs/person_operations_page`
+  (`operations`, `next_page_token`); `papaia_kit.audit.person` holds the
+  reference selection (`person_operations`) and the check of an answer
   (`validate_person_page`), the shared vectors are
   `testing/vectors/audit-person-operations.v1.json`.
 

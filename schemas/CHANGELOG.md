@@ -87,13 +87,13 @@ ships every version below.
 ## audit.v1 1.5.0 (kit 0.4.0)
 
 - New definitions for the person route of `papaia-audit`
-  (`GET /api/audit/me/operations`, `contract/audit.md`, Person route):
-  `$defs/person_operation`, one operation of the person without values
-  (`time`, `catalog_id`, `operation`, `effect` `write`/`send`/`delete`,
-  `result`, `correlation_id`, optional `object_type` and `data_class`), and
-  `$defs/person_operations_page` (`items`, at most 100, and the page token
-  `next` or `null`). Object ids, `detail`, `error_code` and `sub` are
-  rejected in an item.
+  (`GET /v1/me/operations`, caller `papaia-me`, `contract/audit.md`, Person
+  route): `$defs/person_operation`, one operation of the person without
+  values (`time`, `catalog_id`, `operation`, `effect`
+  `write`/`send`/`delete`, `result`, `correlation_id`, optional
+  `object_type` and `data_class`), and `$defs/person_operations_page`
+  (`operations`, at most 100, and `next_page_token` or `null`). Object ids,
+  `detail`, `azp`, `error_code` and `sub` are rejected in an operation.
 - The event itself is unchanged: every row valid under 1.4.0 stays valid,
   and no row valid under 1.5.0 is refused by a validator of 1.4.0.
 

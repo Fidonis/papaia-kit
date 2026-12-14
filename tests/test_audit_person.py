@@ -20,6 +20,7 @@ from papaia_kit.audit.person import (
     PERSON_EFFECTS,
     PERSON_PAGE_MAX,
     PERSON_ROUTE,
+    PERSON_ROUTE_CALLER,
     person_operations,
     validate_person_page,
 )
@@ -70,22 +71,22 @@ def test_every_row_of_the_selection_is_a_valid_stored_row(vector: Json) -> None:
 
 
 def test_selection_matches_the_vector() -> None:
-    assert person_operations(ROWS, SELECTION["sub"]) == SELECTION["items"]
+    assert person_operations(ROWS, SELECTION["sub"]) == SELECTION["operations"]
 
 
 def test_selection_in_pages_keeps_the_order() -> None:
     items = person_operations(ROWS, SELECTION["sub"])
     size = SELECTION["page_size"]
     pages = [items[i : i + size] for i in range(0, len(items), size)]
-    assert [item for page in pages for item in page] == SELECTION["items"]
+    assert [item for page in pages for item in page] == SELECTION["operations"]
     for index, page in enumerate(pages):
         last = index == len(pages) - 1
-        body = {"items": page, "next": None if last else f"page-{index + 2}"}
+        body = {"operations": page, "next_page_token": None if last else f"page.{index + 2}"}
         assert RAW.is_valid(body)
 
 
 def test_selected_items_are_valid_pages() -> None:
-    validate_person_page({"items": SELECTION["items"], "next": None})
+    validate_person_page({"operations": SELECTION["operations"], "next_page_token": None})
 
 
 def test_selection_never_answers_another_person() -> None:
@@ -98,9 +99,9 @@ def test_selection_leaves_out_reads_checks_callers_and_service_accounts() -> Non
     chosen = {item["correlation_id"] for item in person_operations(ROWS, SELECTION["sub"])}
     left_out = {"c5-read", "c6-check", "c7-other", "c8-svc", "c9-setting"}
     assert chosen.isdisjoint(left_out)
-    assert {item["effect"] for item in SELECTION["items"]} <= PERSON_EFFECTS
+    assert {item["effect"] for item in SELECTION["operations"]} <= PERSON_EFFECTS
     # The caller's row of c1-note is left out; the server's row stands for both.
-    assert [i["correlation_id"] for i in SELECTION["items"]].count("c1-note") == 1
+    assert [i["correlation_id"] for i in SELECTION["operations"]].count("c1-note") == 1
 
 
 def test_selection_carries_no_values() -> None:
@@ -141,13 +142,13 @@ def test_problems_name_place_and_rule_not_values() -> None:
     with pytest.raises(AuditEventError) as raised:
         validate_person_page(vector["page"])
     assert "a/b" not in str(raised.value)
-    assert raised.value.problems == ("$.next: anyOf",)
+    assert raised.value.problems == ("$.next_page_token: anyOf",)
 
 
 def test_page_limit_matches_the_schema() -> None:
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
     page = schema["$defs"]["person_operations_page"]
-    assert page["properties"]["items"]["maxItems"] == PERSON_PAGE_MAX
+    assert page["properties"]["operations"]["maxItems"] == PERSON_PAGE_MAX
     item = schema["$defs"]["person_operation"]
     assert item["properties"]["effect"]["enum"] == sorted(
         PERSON_EFFECTS, key=["write", "send", "delete"].index
@@ -156,7 +157,8 @@ def test_page_limit_matches_the_schema() -> None:
 
 def test_contract_text_states_the_route_and_its_rules() -> None:
     assert re.search(r"^## Person route$", AUDIT_MD, re.MULTILINE)
-    assert f"GET {PERSON_ROUTE}" in AUDIT_MD
+    assert f"GET {PERSON_ROUTE}?limit=100&page_token=" in AUDIT_MD
+    assert f"only by the caller `{PERSON_ROUTE_CALLER}`" in AUDIT_MD
     for phrase in (
         "`role: server`",
         "`identity_kind: person`",

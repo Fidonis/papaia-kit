@@ -1,7 +1,7 @@
 {
   "format": "papaia.vectors.audit-person-operations/1",
   "schema": "audit.v1.schema.json#/$defs/person_operations_page",
-  "description": "Person route of papaia-audit (contract/audit.md, Person route). selection: the stored rows, the sub of the token and the items the route answers for it, in order; pages of page_size split these items in order. valid and invalid: answers checked against the schema.",
+  "description": "Person route GET /v1/me/operations of papaia-audit (contract/audit.md, Person route). selection: the stored rows, the sub of the token and the operations the route answers for it, in order; pages of page_size split these operations in order. valid and invalid: answers checked against the schema.",
   "selection": {
     "sub": "4c0a9e1d-2b7f-4f53-9d0e-6a1c2b3d4e5f",
     "rows": [
@@ -251,7 +251,7 @@
       }
     ],
     "page_size": 2,
-    "items": [
+    "operations": [
       {
         "time": "2026-12-01T10:00:00.000Z",
         "catalog_id": "paperless.documents",
@@ -293,7 +293,7 @@
     {
       "name": "page of the selection",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T10:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -330,20 +330,20 @@
             "correlation_id": "c4-sql"
           }
         ],
-        "next": null
+        "next_page_token": null
       }
     },
     {
       "name": "empty last page",
       "page": {
-        "items": [],
-        "next": null
+        "operations": [],
+        "next_page_token": null
       }
     },
     {
       "name": "page with a page token",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T10:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -363,7 +363,7 @@
             "data_class": "confidential"
           }
         ],
-        "next": "page-2-of-the-selection"
+        "next_page_token": "1764579600000.paperless.41"
       }
     }
   ],
@@ -371,7 +371,7 @@
     {
       "name": "object id",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -387,14 +387,14 @@
             }
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "the route never answers the id of an object"
     },
     {
       "name": "detail",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -409,14 +409,14 @@
             }
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "no detail of the row"
     },
     {
       "name": "error code",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -429,14 +429,14 @@
             "error_code": "PK-AUTH-002"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "error codes stay in the trail"
     },
     {
       "name": "subject",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -449,14 +449,14 @@
             "sub": "4c0a9e1d-2b7f-4f53-9d0e-6a1c2b3d4e5f"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "the item never names a person"
     },
     {
       "name": "read",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -468,14 +468,14 @@
             "data_class": "confidential"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "reads are not part of the activity"
     },
     {
       "name": "check",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -487,14 +487,14 @@
             "data_class": "confidential"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "checks are not part of the activity"
     },
     {
       "name": "missing correlation id",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -505,14 +505,14 @@
             "data_class": "confidential"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "required field"
     },
     {
       "name": "null catalog id",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": null,
@@ -524,37 +524,37 @@
             "data_class": "confidential"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
       "reason": "every item names its catalog entry"
     },
     {
       "name": "page token with a slash",
       "page": {
-        "items": [],
-        "next": "a/b"
+        "operations": [],
+        "next_page_token": "a/b"
       },
-      "reason": "the page token is opaque, out of [A-Za-z0-9_-] only"
+      "reason": "the page token is opaque, out of [A-Za-z0-9._-] only"
     },
     {
       "name": "page token too long",
       "page": {
-        "items": [],
-        "next": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "operations": [],
+        "next_page_token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
       "reason": "at most 256 characters"
     },
     {
-      "name": "missing next",
+      "name": "missing next_page_token",
       "page": {
-        "items": []
+        "operations": []
       },
-      "reason": "next is null on the last page, never left out"
+      "reason": "next_page_token is null on the last page, never left out"
     },
     {
-      "name": "too many items",
+      "name": "too many operations",
       "page": {
-        "items": [
+        "operations": [
           {
             "time": "2026-12-01T09:00:00.000Z",
             "catalog_id": "paperless.documents",
@@ -1566,18 +1566,26 @@
             "data_class": "confidential"
           }
         ],
-        "next": null
+        "next_page_token": null
       },
-      "reason": "at most 100 items per page"
+      "reason": "at most 100 operations per page"
     },
     {
       "name": "unknown top-level field",
       "page": {
-        "items": [],
-        "next": null,
+        "operations": [],
+        "next_page_token": null,
         "total": 4
       },
       "reason": "no counts beyond the page"
+    },
+    {
+      "name": "items instead of operations",
+      "page": {
+        "items": [],
+        "next_page_token": null
+      },
+      "reason": "the list is named operations, as the other me routes name theirs"
     }
   ]
 }

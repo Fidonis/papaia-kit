@@ -23,3 +23,4 @@ in the core repository and cited as "core ADR NNNN".
 | # | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-catalog-widgets-read-one-operation-as-the-person.md) | Let catalog entries declare widgets that read one operation as the person | Proposed | 2026-12-14 |
+| [0002](0002-show-a-persons-own-operations-from-the-audit-trail.md) | Show a person's own module operations from the audit trail in the activity of the personal area | Proposed | 2026-12-14 |
