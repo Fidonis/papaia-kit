@@ -247,6 +247,19 @@ FALLBACK_ICON = "layout-grid"
 _SYMBOL = re.compile(r'<symbol id="pk-icon-([a-z0-9-]+)"')
 
 
+OVERVIEW_SYMBOL = "house"
+
+
+def _known_symbol(name: str | None) -> str | None:
+    """A row symbol the sprite has; an unknown one falls back to the row's letter."""
+    return name if name and name in _sprite_symbols() else None
+
+
+def _mark(label: str) -> str:
+    """The letter a row shows in the rail without a symbol: the first letter or digit."""
+    return next((c.upper() for c in label if c.isalnum()), "·")
+
+
 @cache
 def _sprite_symbols() -> frozenset[str]:
     sprite = ui_dist_dir() / "icons" / "sprite.svg"
@@ -360,6 +373,8 @@ def _nav(
                     "href": item["href"],
                     "current": item["href"] == current,
                     "icon": other.icon if other else None,
+                    "symbol": _known_symbol(item.get("symbol")),
+                    "mark": _mark(item["label"]),
                     "suffix": texts["in_module"].format(module=other.title[lang])
                     if other
                     else None,
@@ -367,7 +382,13 @@ def _nav(
             )
         groups.append({"id": f"pk-nav-g{index}", "label": group["label"], "rows": items})
     return {
-        "overview": {"label": texts["overview"], "href": "/", "current": current == "/"},
+        "overview": {
+            "label": texts["overview"],
+            "href": "/",
+            "current": current == "/",
+            "symbol": OVERVIEW_SYMBOL,
+            "mark": _mark(texts["overview"]),
+        },
         "groups": groups,
     }
 

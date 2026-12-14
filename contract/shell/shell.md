@@ -329,3 +329,16 @@ starts with the same text (section 3).
 A switcher entry whose catalog `icon` names no symbol of the sprite (an
 add-on's own name) shows `layout-grid`, so no entry stands without a symbol.
 
+## 15 Row symbols and the rail
+
+Every `nav` row starts with its symbol: „Übersicht“ with `house`, a module row
+with `nav.groups[].items[].symbol` of the input (`svg.pk-icon[data-pk-nav-symbol]`).
+A row without a symbol, or with one the sprite lacks, carries
+`span.pk-nav-mark[aria-hidden=true]` with the first letter or digit of its
+label; it shows only in the 64 px rail. In the rail every row is a centred
+square with its symbol or letter, the current one on `nav-active-bg`; group
+headings, the symbol of another module, the panel's „Alle“ and its rows are
+hidden, a hairline keeps the groups apart. Hover and keyboard focus open the
+rail as before. In the open sidebar the row symbols show only when every row has
+one, so that the labels stay aligned.
+

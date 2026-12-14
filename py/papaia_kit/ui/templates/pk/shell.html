@@ -3,6 +3,11 @@
 <svg class="pk-icon" aria-hidden="true" focusable="false"{% if mark %} {{ mark }}=""{% endif %}><use href="{{ pk.sprite }}#pk-icon-{{ name }}"></use></svg>
 {%- endmacro %}
 
+{#- The start of a navigation row: its symbol, or the letter the 64 px rail shows. -#}
+{% macro nav_lead(pk, row) -%}
+{% if row.symbol %}{{ icon(pk, row.symbol, "data-pk-nav-symbol") }}{% else %}<span class="pk-nav-mark" aria-hidden="true">{{ row.mark }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro csrf(pk) -%}
 <input type="hidden" name="pk_csrf" value="{{ pk.csrf }}">
 {%- endmacro %}
@@ -89,7 +94,7 @@
       {% endif %}
       <nav class="pk-nav" data-pk-zone="nav" aria-label="{{ pk.module.title }}">
         <ul>
-          <li><a href="{{ pk.nav.overview.href }}"{% if pk.nav.overview.current %} aria-current="page"{% endif %}><span class="pk-label">{{ pk.nav.overview.label }}</span></a></li>
+          <li><a href="{{ pk.nav.overview.href }}"{% if pk.nav.overview.current %} aria-current="page"{% endif %}>{{ nav_lead(pk, pk.nav.overview) }}<span class="pk-label">{{ pk.nav.overview.label }}</span></a></li>
         </ul>
         {% for group in pk.nav.groups %}
         <h2 id="{{ group.id }}" class="pk-nav-group">{{ group.label }}</h2>
@@ -97,6 +102,7 @@
           {% for item in group.rows %}
           <li>
             <a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>
+              {{ nav_lead(pk, item) }}
               <span class="pk-label">{{ item.label }}{% if item.suffix %} <span class="pk-in-module">{{ item.suffix }}</span>{% endif %}</span>
               {% if item.icon %}
               {{ icon(pk, item.icon) }}

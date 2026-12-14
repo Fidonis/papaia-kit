@@ -309,7 +309,7 @@ def test_nav_starts_with_the_overview_and_marks_the_current_row() -> None:
 def test_nav_row_into_another_module_names_it() -> None:
     nav = _dom(_input("rs-anna-de-light")).find(zone("nav"))
     row = nav.find(attr("href", "https://me.example.test/reminders"))
-    assert row.text() == "Erinnerungen (in Mein Bereich)"
+    assert row.find(attr("class", "pk-label")).text() == "Erinnerungen (in Mein Bereich)"
     assert row.find_all(tag("use"))[0].attrs["href"] == (
         f"/_kit/{__version__}/icons/sprite.svg#pk-icon-me"
     )
@@ -1074,3 +1074,36 @@ def test_switcher_entry_with_an_unknown_symbol_shows_the_fallback() -> None:
     hrefs = [str(u.attrs["href"]) for u in switcher.find(tag("ul")).find_all(tag("use"))]
     assert not any(h.endswith("#pk-icon-briefcase-unknown") for h in hrefs)
     assert any(h.endswith("#pk-icon-layout-grid") for h in hrefs)
+
+
+# --- row symbols and the rail (section 15) ---------------------------------------------------
+
+
+def test_overview_row_starts_with_the_house_symbol() -> None:
+    nav = _dom(_input("rs-anna-de-light")).find(zone("nav"))
+    first = nav.find_all(tag("a"))[0]
+    lead = first.find(attr("data-pk-nav-symbol"))
+    assert str(lead.find(tag("use")).attrs["href"]).endswith("#pk-icon-house")
+
+
+def test_row_without_a_symbol_carries_its_letter_hidden_from_assistive_technology() -> None:
+    nav = _dom(_input("rs-anna-de-light")).find(zone("nav"))
+    row = nav.find(attr("href", "https://me.example.test/reminders"))
+    mark = row.find(attr("class", "pk-nav-mark"))
+    assert (mark.text(), mark.attrs["aria-hidden"]) == ("E", "true")
+
+
+@pytest.mark.parametrize(("symbol", "shown"), [("mail", "mail"), ("not-a-symbol", None)])
+def test_row_symbol_from_the_input_and_unknown_ones_fall_back_to_the_letter(
+    symbol: str, shown: str | None
+) -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    item = doc["nav"]["groups"][0]["items"][0]
+    item["symbol"] = symbol
+    row = _dom(doc).find(zone("nav")).find(attr("href", item["href"]))
+    leads = row.find_all(attr("data-pk-nav-symbol"))
+    if shown:
+        assert str(leads[0].find(tag("use")).attrs["href"]).endswith(f"#pk-icon-{shown}")
+    else:
+        assert not leads
+        assert row.find(attr("class", "pk-nav-mark")).text()

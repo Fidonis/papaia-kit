@@ -298,8 +298,21 @@ div.pk-switcher > .pk-label {
   overflow-y: auto;
 }
 
-.pk-nav a .pk-icon {
+/* The symbol of another module stands at the end of its row; the row's own symbol at the
+ * start. */
+.pk-nav a .pk-icon:not([data-pk-nav-symbol]) {
   margin-left: auto;
+}
+
+/* The letter of a row without a symbol shows only in the 64 px rail. */
+.pk-nav-mark {
+  display: none;
+}
+
+/* In the open sidebar row symbols show only when every row has one, so the labels stay on
+ * one line; the rail always shows them. */
+.pk-nav:has(.pk-nav-mark) a > [data-pk-nav-symbol] {
+  display: none;
 }
 
 .pk-nav-group {
@@ -825,6 +838,47 @@ div.pk-switcher > .pk-label {
    * keyboard focus, like every other part of the sidebar. */
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-panel-body, .pk-panel-more) {
     display: none;
+  }
+
+  /* Navigation in the rail: every row a centred square with its symbol or its letter; the
+   * symbol of another module and the group headings are hidden, a hairline keeps the
+   * groups apart. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-nav a, .pk-switcher > summary, div.pk-switcher, .pk-footer button, .pk-account > summary, .pk-brand a) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-switcher [data-pk-chevron] {
+    display: none;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav a > .pk-icon:not([data-pk-nav-symbol]) {
+    display: none;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav a > [data-pk-nav-symbol] {
+    display: block;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav-mark {
+    display: grid;
+    place-items: center;
+    width: var(--pk-space-5);
+    height: var(--pk-space-5);
+    font-family: var(--pk-font-brand);
+    font-size: var(--pk-text-xs);
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav > .pk-nav-group + ul {
+    margin-top: var(--pk-space-2);
+    padding-top: var(--pk-space-2);
+    border-top: 1px solid var(--pk-color-border);
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-panel-head, .pk-panel-title) {
+    justify-content: center;
   }
 
   .pk-shell[data-pk-sidebar="collapsed"] .pk-switcher[open] > ul {

@@ -430,6 +430,10 @@
                     "module": {
                       "$ref": "#/$defs/Identifier",
                       "description": "Switcher id of another module this row leads to; adds its symbol and '(in <module>)'."
+                    },
+                    "symbol": {
+                      "$ref": "#/$defs/Icon",
+                      "description": "Symbol at the start of the row, in the sidebar and in the 64 px rail; without it the rail shows the label's first letter."
                     }
                   }
                 }
