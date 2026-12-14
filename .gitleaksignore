@@ -77,9 +77,3 @@ e0f762f7506d6864d443923c0c67911ec0090426:testing/vectors/module-context.v1.json:
 
 # A key-shaped correlation id the quarantine tests must refuse.
 ace96b3df03dd1e0a6457113b74160f027614ed3:tests/test_audit_quarantine.py:aws-access-token:281
-
-# The published test secrets of the event delivery vectors (contract/events.md).
-45bb1e3dcb15aa957ae83283fb3c246b06bb29fd:testing/vectors/events.v1.json:generic-api-key:7
-45bb1e3dcb15aa957ae83283fb3c246b06bb29fd:testing/vectors/events.v1.json:generic-api-key:15
-45bb1e3dcb15aa957ae83283fb3c246b06bb29fd:testing/vectors/events.v1.json:generic-api-key:23
-45bb1e3dcb15aa957ae83283fb3c246b06bb29fd:testing/vectors/events.v1.json:generic-api-key:31
