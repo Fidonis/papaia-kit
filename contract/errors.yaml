@@ -25,6 +25,9 @@ codes:
   PK-HALT-001: upstream_unavailable
   PK-INTERNAL-001: internal_error
   PK-REVIEW-SELF: forbidden_or_not_found
+  # Language, appearance and time zone cannot be stored: the module may not write to the
+  # core service prefs (its write pairing waits for approval). Not an outage.
+  PK-PREFS-001: forbidden_or_not_found
   # Connection register: refusals that name their reason carry an own hint
   # and stay in the class of a refusal; a person whose request is refused
   # learns nothing more than the register itself tells.

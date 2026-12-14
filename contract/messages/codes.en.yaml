@@ -86,6 +86,10 @@ codes:
   PK-INTERNAL-001:
     what: Something went wrong unexpectedly.
     todo: Try again later.
+  PK-PREFS-001:
+    what: This setting cannot be saved here yet, because the connection to My area has not been approved.
+    consequence: not_executed
+    todo: Ask {contact}.
   PK-REVIEW-SELF:
     what: You cannot review your own version.
     consequence: not_changed

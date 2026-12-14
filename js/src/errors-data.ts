@@ -124,6 +124,7 @@ export const ERROR_DATA: ErrorData = {
     "PK-HALT-001": "upstream_unavailable",
     "PK-INTERNAL-001": "internal_error",
     "PK-REVIEW-SELF": "forbidden_or_not_found",
+    "PK-PREFS-001": "forbidden_or_not_found",
     "CONNECT-CONSENT-MISSING": "forbidden_or_not_found",
     "CONNECT-FOUR-EYES": "forbidden_or_not_found",
     "CONNECT-TARGET-NOT-APPROVED": "forbidden_or_not_found",
@@ -374,6 +375,11 @@ export const ERROR_DATA: ErrorData = {
         "what": "Etwas ist unerwartet schiefgegangen.",
         "todo": "Versuchen Sie es später erneut."
       },
+      "PK-PREFS-001": {
+        "what": "Diese Einstellung kann hier noch nicht gespeichert werden, weil die Anbindung an Mein Bereich nicht freigegeben ist.",
+        "todo": "Fragen Sie {contact}.",
+        "consequence": "not_executed"
+      },
       "PK-REVIEW-SELF": {
         "what": "Sie können Ihre eigene Version nicht prüfen.",
         "todo": "Bitten Sie eine zweite Person mit der Rolle {role} um die Prüfung.",
@@ -578,6 +584,11 @@ export const ERROR_DATA: ErrorData = {
       "PK-INTERNAL-001": {
         "what": "Something went wrong unexpectedly.",
         "todo": "Try again later."
+      },
+      "PK-PREFS-001": {
+        "what": "This setting cannot be saved here yet, because the connection to My area has not been approved.",
+        "todo": "Ask {contact}.",
+        "consequence": "not_executed"
       },
       "PK-REVIEW-SELF": {
         "what": "You cannot review your own version.",
