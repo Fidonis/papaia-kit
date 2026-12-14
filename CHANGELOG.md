@@ -9,6 +9,23 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Contract
 
+- **Task sources from the catalog** (#109). `papaia_kit.tasks.collect()` no
+  longer asks only Flow, Data and Studio: every installed add-on whose catalog
+  entry declares the task routes (`list_tasks`, `GET /api/v1/me/tasks`,
+  effect `read`) is a source as well, named after the add-on, with the
+  entry's audience, address and title. New: `task_sources(catalog)`,
+  `serves_tasks(entry)`, `LIST_TASKS`, `TaskSource.label_en`,
+  `TaskSource.entry`, `TaskSource.title(lang)`, `Collected.sources` and
+  `Collected.label(name, lang)`; `collect(sources=...)` now defaults to the
+  catalog's sources, and the hint line names a source in the language asked.
+  A built-in source prefers the entry of its audience that declares the task
+  routes. The rules stay: own open tasks only, decided by the source; an item
+  in another source's name makes the source unavailable. `contract/tasks.md`
+  describes how a module declares the routes; `task-item.v1` 1.0.1 names the
+  add-on in the description of `source`. Consumers (Mein Bereich, Studio,
+  Flow) pick up the new sources with the kit release; to show an add-on's
+  items by name they use `Collected.label`.
+
 - Naming register: the module roles of the add-on `paperless` (#106),
   `paperless-member` and `paperless-admin` (owner `paperless`), so the core's
   realm sync creates them and the add-on's gate and tile see their holders, and

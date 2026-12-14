@@ -5,9 +5,10 @@ Python: `papaia_kit.tasks`.
 
 The list "Meine Aufgaben" is one list with one count everywhere: the overview
 of Mein Bereich, Studio and Flow show the same items and the same number.
-Flow (through its module relay), Data and Studio are the task sources; each
-keeps its own tasks and serves them in one format. The list is merged in
-exactly one place, `papaia_kit.tasks.collect()`.
+Flow (through its module relay), Data and Studio are the built-in task
+sources; every installed add-on whose catalog entry declares the task routes
+is a source as well. Each keeps its own tasks and serves them in one format.
+The list is merged in exactly one place, `papaia_kit.tasks.collect()`.
 
 ## Routes of a task source
 
@@ -26,13 +27,49 @@ exactly one place, `papaia_kit.tasks.collect()`.
   counter can poll `summary` and fetch the list only when it changed.
 - `overdue` is never larger than `open`. Counts are JSON integers.
 
+### Declaring the routes
+
+A module other than Flow, Data and Studio becomes a task source by declaring
+the routes in its `exposes` (`contract/exposes.md`): an entry with an
+`address` and an `audience` whose `operations` contain `list_tasks` over REST,
+`GET /api/v1/me/tasks` with the effect `read`. The summary route belongs to
+the same pair and is declared next to it (for example `list_tasks_summary`,
+`GET /api/v1/me/tasks/summary`, effect `read`). The paths are taken on the
+entry's address, so the routes need an entry of their own when the module's
+other interface lies below a path such as `/mcp`; that entry may share the
+audience and the service of the module's other entry. The calling module needs
+a pairing with the audience (effect `r`), like for any other call.
+
+```yaml
+exposes:
+  - id: crm.tasks
+    kind: rest
+    title: {de: "CRM", en: "CRM"}
+    address: {service: crm-api, port: 8000}
+    audience: mcp-crm
+    identity: [person, service]  # as the audience's other entry; the routes admit persons only
+    operations:
+      - name: list_tasks
+        version: 1
+        title: {de: "Meine Aufgaben", en: "My tasks"}
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: personal
+        rights_check: server
+```
+
 ## Item
 
 | Field | Required | Content |
 |---|---|---|
 | `format` | yes | `papaia.task-item/1` |
 | `id` | yes | Stable within the source, for example `flow:run:42:run_approval` |
-| `source` | yes | Module that owns the task and answered for it: `flow`, `data`, `studio` |
+| `source` | yes | Module that owns the task and answered for it: `flow`, `data`, `studio`, or the name of the add-on that declares the routes (`espocrm`, ...) |
 | `kind` | yes | Kind of task within the source (`run_approval`, `kpi_review`, ...) |
 | `title` | yes | `{"de", "en"}`, one line each, at most 200 characters |
 | `href` | yes | Target address: path in the source's user interface, relative to its public address; never a URL |
@@ -72,14 +109,28 @@ result = pk_tasks.collect(
 result.tasks  # read-only items, sorted
 result.count  # the number in the counter
 result.hints()  # hint lines, German; hints("en") in English
+result.label(item["source"])  # display name of a source; label(name, "en")
 ```
 
-1. **Sources.** `SOURCES` names Flow (`flow`, audience `flow`), Data (`data`,
-   audience `papaia-data`) and Studio (`studio`, audience `papaia-studio`).
-   For each, the collector takes the catalog entry with that `audience` and an
-   `address`. A source without such an entry is not installed: it is skipped
-   without a hint and without an error. An entry with `state: stopped` is not
-   called and counts as unavailable.
+1. **Sources.** `task_sources(catalog)` gives the sources of an installation;
+   `collect` uses it unless the caller passes `sources`.
+   - Built-in: `SOURCES` names Flow (`flow`, audience `flow`), Data (`data`,
+     audience `papaia-data`) and Studio (`studio`, audience `papaia-studio`).
+     For each, the collector takes the catalog entry with that `audience` and
+     an `address`, an entry that declares the task routes first.
+   - From the catalog: every other entry that declares the task routes
+     (`serves_tasks`: `list_tasks`, `GET /api/v1/me/tasks`, effect `read`, with
+     an `address` and an `audience`) adds a source. Its name, and the `source`
+     of its items, is the add-on's name (the entry's `provider`); its audience
+     and address are the entry's; its display name is the entry's `title`.
+     These sources follow the built-in ones, ordered by name. An entry whose
+     audience is a built-in source's adds nothing; an entry of a core profile,
+     a name that is no valid `source` or a name already taken adds no source;
+     of several such entries of one add-on the first counts.
+   A source without an entry is not installed: it is skipped without a hint
+   and without an error. An entry with `state: stopped` is not called and
+   counts as unavailable. `result.sources` lists the sources of the call, and
+   `result.label(name, lang)` gives the display name of an item's `source`.
 2. **Own module.** The calling module passes its own tasks as `LocalSource`
    (decoded bodies of its own routes for the person it has checked). They are
    checked like a remote answer and not fetched over HTTP.

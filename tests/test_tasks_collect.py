@@ -1,4 +1,5 @@
-"""``papaia_kit.tasks.collect``: one list, one count from Flow, Data and Studio (PLT-81, RE-71)."""
+"""``papaia_kit.tasks.collect``: one list, one count from Flow, Data, Studio and the
+add-ons whose catalog entry declares the task routes (PLT-81, RE-71)."""
 
 from __future__ import annotations
 
@@ -22,9 +23,12 @@ from papaia_kit.tasks import (
     TASKS_PATH,
     Collected,
     LocalSource,
+    TaskSource,
     UrllibGetTransport,
     collect,
     hint_line,
+    serves_tasks,
+    task_sources,
 )
 from tests.exchange_issuer import TOKEN_ENDPOINT, ClientSpec, IssuerDouble, read_jwt
 
@@ -36,6 +40,7 @@ ADDRESSES = {
     "flow": "http://flow-module-relay:8080",
     "papaia-data": "http://papaia-data:8000/",
     "papaia-studio": "http://papaia-studio-gateway:8000",
+    "mcp-espocrm": "http://espocrm-mcp:8000/",
 }
 
 
@@ -133,6 +138,68 @@ def _catalog(*entries: dict[str, Any]) -> Catalog:
     return parse_services(json.dumps(document).encode())
 
 
+def _list_tasks(**changes: Any) -> dict[str, Any]:
+    operation: dict[str, Any] = {
+        "name": "list_tasks",
+        "version": 1,
+        "title": {"de": "Meine Aufgaben", "en": "My tasks"},
+        "via": "rest",
+        "method": "GET",
+        "path": TASKS_PATH,
+        "effect": "read",
+        "retry": "safe",
+        "input_schema": {"type": "object", "additionalProperties": False},
+        "output_schema": {"type": "object"},
+        "data_class_max": "personal",
+        "rights_check": "server",
+    }
+    operation.update(changes)
+    # None removes a field (an MCP tool has neither method nor path).
+    return {key: value for key, value in operation.items() if value is not None}
+
+
+def _addon_entry(
+    entry_id: str,
+    provider: str,
+    audience: str = "mcp-espocrm",
+    *,
+    address: str | None = None,
+    kind: str = "rest",
+    operations: list[dict[str, Any]] | None = None,
+    state: str | None = None,
+) -> dict[str, Any]:
+    """An add-on entry; by default the CRM's entry that declares the task routes."""
+    entry: dict[str, Any] = {
+        "id": entry_id,
+        "provider": provider,
+        "version": "0.1.0",
+        "kind": kind,
+        "title": {"de": "CRM-Aufgaben", "en": "CRM tasks"},
+        "identity": ["person", "service"],
+        "trust": "addon",
+        "address": address if address is not None else ADDRESSES[audience],
+        "audience": audience,
+        "azp": [ME],
+        "operations": [_list_tasks()] if operations is None else operations,
+    }
+    if state is not None:
+        entry["state"] = state
+    entry["content_hash"] = content_hash(entry)
+    return entry
+
+
+# The CRM declares its tools (MCP, address ending in /mcp) and, in a second entry of
+# the same audience and server, the task routes.
+CRM_TOOLS = _addon_entry(
+    "espocrm.crm",
+    "espocrm",
+    address="http://espocrm-mcp:8000/mcp",
+    kind="mcp",
+    operations=[_list_tasks(name="find_account", via="tools", method=None, path=None)],
+)
+CRM_TASKS = _addon_entry("espocrm.tasks", "espocrm")
+
+
 FULL = (
     _entry("flow.tasks", "flow"),
     _entry("data.api", "papaia-data"),
@@ -151,7 +218,9 @@ def issuer(clock: Clock) -> IssuerDouble:
     double.clients = {
         ME: ClientSpec(
             secret=ME_SECRET,
-            scopes=frozenset({"aud-flow", "aud-papaia-data", "aud-papaia-studio"}),
+            scopes=frozenset(
+                {"aud-flow", "aud-papaia-data", "aud-papaia-studio", "aud-mcp-espocrm"}
+            ),
         )
     }
     return double
@@ -349,12 +418,12 @@ def test_a_source_missing_from_the_catalog_is_neither_called_nor_hinted(
 def test_only_the_two_task_routes_are_called(
     issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
 ) -> None:
-    _collect(issuer, exchange, modules)
+    _collect(issuer, exchange, modules, catalog=_catalog(*FULL, CRM_TOOLS, CRM_TASKS))
     allowed = {
         ADDRESSES[a].rstrip("/") + path for a in ADDRESSES for path in (TASKS_PATH, SUMMARY_PATH)
     }
     assert {c.url for c in modules.calls} == allowed
-    assert len(modules.calls) == 6
+    assert len(modules.calls) == 8
     assert TASKS_PATH == "/api/v1/me/tasks"
     assert SUMMARY_PATH == "/api/v1/me/tasks/summary"
 
@@ -549,6 +618,155 @@ def test_arguments_are_checked(
     with pytest.raises((TypeError, ValueError)):
         _collect(issuer, exchange, modules, **kwargs)
     assert modules.calls == []
+
+
+def test_an_addon_entry_with_the_task_routes_is_a_source(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    modules.tasks[("mcp-espocrm", ANNA)] = [
+        _item("espocrm", 1, "2026-11-21T08:00:00Z"),
+        _item("espocrm", 2, None, "2026-11-18T08:00:00Z"),
+    ]
+    catalog = _catalog(*FULL, CRM_TOOLS, CRM_TASKS)
+    result = _collect(issuer, exchange, modules, catalog=catalog)
+    assert [t["id"] for t in result.tasks] == [
+        "studio:task:1",
+        "espocrm:task:1",  # due 21 Nov
+        "data:task:1",
+        "flow:task:1",
+        "studio:task:2",
+        "flow:task:2",
+        "espocrm:task:2",  # no due date, created 18 Nov
+    ]
+    assert result.count == 7
+    assert result.revisions["espocrm"] == "r2"
+    # The routes are read on the address of the entry that declares them, never
+    # below the tool server's /mcp.
+    crm = sorted(c.url for c in modules.calls if c.url.startswith("http://espocrm-mcp:8000"))
+    assert crm == [
+        "http://espocrm-mcp:8000" + TASKS_PATH,
+        "http://espocrm-mcp:8000" + SUMMARY_PATH,
+    ]
+    assert [s.name for s in result.sources] == ["flow", "data", "studio", "espocrm"]
+    assert result.label("espocrm") == "CRM-Aufgaben"
+    assert result.label("espocrm", "en") == "CRM tasks"
+    assert result.label("flow") == "Flow"
+    assert result.label("unknown") == "unknown"
+
+
+def test_an_unavailable_addon_source_gets_its_hint(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    modules.tasks[("mcp-espocrm", ANNA)] = [_item("espocrm", 1, None)]
+    modules.down.add("mcp-espocrm")
+    result = _collect(issuer, exchange, modules, catalog=_catalog(*FULL, CRM_TOOLS, CRM_TASKS))
+    assert [s.name for s in result.unavailable] == ["espocrm"]
+    assert result.count == 5
+    assert "espocrm" not in {t["source"] for t in result.tasks}
+    assert result.hints() == (
+        "CRM-Aufgaben ist gerade nicht erreichbar. "
+        "Aufgaben aus CRM-Aufgaben sind gerade nicht abrufbar.",
+    )
+    assert result.hints("en") == (
+        "CRM tasks is not reachable right now. Tasks from CRM tasks cannot be retrieved right now.",
+    )
+
+
+def test_a_stopped_addon_source_gets_the_hint_and_no_call(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    stopped = _addon_entry("espocrm.tasks", "espocrm", state="stopped")
+    result = _collect(issuer, exchange, modules, catalog=_catalog(*FULL, stopped))
+    assert [s.name for s in result.unavailable] == ["espocrm"]
+    assert not any(c.url.startswith("http://espocrm-mcp:8000") for c in modules.calls)
+    assert all(r.form["audience"] != "mcp-espocrm" for r in issuer.requests)
+
+
+def test_an_addon_source_answering_in_another_name_is_refused(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    # The CRM must not place items that look like Flow's, nor Flow items like the CRM's.
+    modules.tasks[("mcp-espocrm", ANNA)] = [_item("flow", 77, None)]
+    modules.tasks[("flow", ANNA)] = [_item("espocrm", 78, None)]
+    result = _collect(issuer, exchange, modules, catalog=_catalog(*FULL, CRM_TASKS))
+    assert [s.name for s in result.unavailable] == ["flow", "espocrm"]
+    assert not {"flow:task:77", "espocrm:task:78"} & {t["id"] for t in result.tasks}
+    assert result.count == 3
+
+
+def test_an_entry_of_a_builtin_audience_adds_no_source_but_is_preferred(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    # Flow declares its task routes; another of its entries comes first in the file.
+    other = _addon_entry(
+        "flow.mcp", "flow", "flow", address="http://flow-mcp:9000/mcp", operations=[]
+    )
+    routes = _addon_entry("flow.relay", "flow-relay", "flow")
+    catalog = _catalog(other, routes, *FULL[1:])
+    assert task_sources(catalog) == SOURCES
+    result = _collect(issuer, exchange, modules, catalog=catalog)
+    assert result.unavailable == ()
+    assert {c.url for c in modules.calls if "flow" in c.url} == {
+        ADDRESSES["flow"] + TASKS_PATH,
+        ADDRESSES["flow"] + SUMMARY_PATH,
+    }
+
+
+def test_task_sources_take_only_valid_addon_entries() -> None:
+    catalog = _catalog(
+        *FULL,
+        _addon_entry("zeta.tasks", "zeta", "mcp-zeta", address="http://zeta:8000"),
+        _addon_entry("alpha.tasks", "alpha", "mcp-alpha", address="http://alpha:8000"),
+        _addon_entry("alpha.more", "alpha", "mcp-alpha2", address="http://alpha2:8000"),
+        _addon_entry("core.tasks", "core:work", "papaia-work", address="http://work:8000"),
+        _addon_entry("bad.tasks", "bad_name", "mcp-bad", address="http://bad:8000"),
+        _addon_entry("flow.clash", "flow", "mcp-flowish", address="http://flowish:8000"),
+        _addon_entry(
+            "post.tasks",
+            "post",
+            "mcp-post",
+            address="http://post:8000",
+            operations=[_list_tasks(method="POST")],
+        ),
+        _addon_entry(
+            "path.tasks",
+            "path",
+            "mcp-path",
+            address="http://path:8000",
+            operations=[_list_tasks(path="/api/v1/tasks")],
+        ),
+        _addon_entry(
+            "tool.tasks",
+            "tool",
+            "mcp-tool",
+            address="http://tool:8000/mcp",
+            kind="mcp",
+            operations=[_list_tasks(via="tools", method=None, path=None)],
+        ),
+    )
+    sources = task_sources(catalog)
+    assert sources[:3] == SOURCES
+    assert sources[3:] == (
+        TaskSource("alpha", "CRM-Aufgaben", "mcp-alpha", label_en="CRM tasks", entry="alpha.tasks"),
+        TaskSource("zeta", "CRM-Aufgaben", "mcp-zeta", label_en="CRM tasks", entry="zeta.tasks"),
+    )
+    assert serves_tasks(catalog.entries["alpha.more"])
+    assert not serves_tasks(catalog.entries["post.tasks"])
+    assert not serves_tasks(catalog.entries["tool.tasks"])
+    with pytest.raises(TypeError):
+        task_sources("catalog")  # type: ignore[arg-type]
+
+
+def test_explicit_sources_replace_the_catalog_ones(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    modules.tasks[("mcp-espocrm", ANNA)] = [_item("espocrm", 1, None)]
+    catalog = _catalog(*FULL, CRM_TASKS)
+    result = _collect(issuer, exchange, modules, catalog=catalog, sources=SOURCES)
+    assert "espocrm" not in {t["source"] for t in result.tasks}
+    assert result.sources == SOURCES
+    with pytest.raises(ValueError, match="distinct"):
+        _collect(issuer, exchange, modules, catalog=catalog, sources=(SOURCES[0], SOURCES[0]))
 
 
 def test_subject_token_must_be_a_string(exchange: ExchangeClient, modules: FakeModules) -> None:

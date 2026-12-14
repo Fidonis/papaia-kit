@@ -8,6 +8,13 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0, the first release,
 ships every version below.
 
+## task-item.v1 1.0.1 (unreleased)
+
+- Documentation only: the description of `#/$defs/Source` names, besides
+  `flow`, `data` and `studio`, the add-on whose catalog entry declares the
+  task routes (its name), and that a source answers only with its own name.
+  The pattern is unchanged; every document valid before stays valid.
+
 ## platform-services.v1 (create operations, kit 0.1.0)
 
 - `operations[].resource.id_field` is required unless the operation is a
