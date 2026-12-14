@@ -821,6 +821,8 @@ def test_without_an_update_signal_the_quarantine_warns_once(
     monkeypatch.delenv("PAPAIA_HALT_DIR", raising=False)
     assert QuarantinePolicy().sees_updates() is False
     assert QuarantinePolicy(state_dir="/srv/state").sees_updates() is True
+    # An empty folder names no folder, for the hold and for the warning alike.
+    assert QuarantinePolicy(state_dir="").sees_updates() is False
     assert QuarantinePolicy(upgrade_underway=lambda: False).sees_updates() is True
     writer = make_writer(db, ingest, clock)
     write(writer, db, 4)

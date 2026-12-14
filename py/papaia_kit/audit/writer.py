@@ -406,18 +406,18 @@ class QuarantinePolicy:
                 return bool(self.upgrade_underway())
             except Exception:  # an unreadable update state counts as an update
                 return True
-        folder = self.state_dir if self.state_dir is not None else os.environ.get(DIR_VARIABLE)
+        folder = self._state_folder()
         return write_lock_active(Path(folder)) if folder else False
 
     def sees_updates(self) -> bool:
         """Whether an update can be seen at all: a callable, ``state_dir`` or the
         folder ``PAPAIA_HALT_DIR`` names. Without one a row refused during an
         update is quarantined instead of held."""
-        return (
-            self.upgrade_underway is not None
-            or self.state_dir is not None
-            or bool(os.environ.get(DIR_VARIABLE))
-        )
+        return self.upgrade_underway is not None or bool(self._state_folder())
+
+    def _state_folder(self) -> str | os.PathLike[str] | None:
+        # One reading for the hold and for the warning: an empty folder is none.
+        return self.state_dir if self.state_dir is not None else os.environ.get(DIR_VARIABLE)
 
 
 def _count(value: object) -> bool:
