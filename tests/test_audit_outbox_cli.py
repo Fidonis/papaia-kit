@@ -26,9 +26,17 @@ from tests.test_audit_writer import event
 SOURCE = "mcp-paperless"
 
 
-def test_the_cli_starts_on_a_host_without_posix_accounts() -> None:
+_LOGIN_VARIABLES = ("LOGNAME", "USER", "LNAME", "USERNAME")
+
+
+@pytest.mark.parametrize(
+    ("login", "account"),
+    [("ops", "host:ops"), (None, "host:unknown"), ("not a login", "host:unknown")],
+)
+def test_the_cli_starts_on_a_host_without_posix_accounts(login: str | None, account: str) -> None:
     # `pwd` exists on POSIX hosts only: the kit's CLI starts without it (Windows), and
-    # the reset's account is the login name there.
+    # the reset's account is the login name there, or `host:unknown` without a usable one
+    # (Python 3.12's getpass falls back to pwd again and raises ImportError).
     code = (
         "import sys\n"
         "sys.modules['pwd'] = None\n"
@@ -36,15 +44,18 @@ def test_the_cli_starts_on_a_host_without_posix_accounts() -> None:
         "from papaia_kit.audit.outbox_cli import operator_account\n"
         "print(operator_account())\n"
     )
+    env = {key: value for key, value in os.environ.items() if key not in _LOGIN_VARIABLES}
+    if login is not None:
+        env["LOGNAME"] = login
     done = subprocess.run(
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, "LOGNAME": "ops"},
+        env=env,
     )
     assert done.returncode == 0, done.stderr
-    assert done.stdout.strip() == "host:ops"
+    assert done.stdout.strip() == account
 
 
 @pytest.fixture

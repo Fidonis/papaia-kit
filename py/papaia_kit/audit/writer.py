@@ -252,9 +252,10 @@ class _Core:
         if not self.quarantine.sees_updates() and _NO_UPDATE_SIGNAL not in self._reported:
             self._reported.add(_NO_UPDATE_SIGNAL)
             _log.warning(
-                "audit quarantine without an update signal: neither state_dir nor %s is "
+                "audit quarantine without an update signal (%s): neither state_dir nor %s is "
                 "set, so a row refused during a platform update is quarantined, not held "
                 "(contract/audit.md)",
+                _NO_UPDATE_SIGNAL,
                 DIR_VARIABLE,
             )
         if recent >= self.quarantine.max_per_hour:

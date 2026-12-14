@@ -831,6 +831,7 @@ def test_without_an_update_signal_the_quarantine_warns_once(
     # Quarantined as before; the missing signal is said once per writer.
     assert [entry[0] for entry in entries(db)] == [2, 3]
     assert caplog.text.count("audit quarantine without an update signal") == 1
+    assert "no_update_signal" in caplog.text
     assert_gapless(ingest, 4)
     monkeypatch.setenv("PAPAIA_HALT_DIR", "/srv/state")
     assert QuarantinePolicy().sees_updates() is True

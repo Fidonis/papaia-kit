@@ -157,11 +157,13 @@ def operator_account() -> str:
     without POSIX accounts (Windows) gives the login name, ``host:unknown`` without a
     usable one; ``pwd`` is imported here so that the CLI starts there."""
     try:
-        import pwd
+        import pwd  # noqa: PLC0415 - POSIX hosts only; a module-level import stops the CLI on Windows
     except ImportError:
         try:
             login = getpass.getuser()
-        except (KeyError, OSError):
+        except (ImportError, KeyError, OSError):
+            # Python 3.12 falls back to pwd when no LOGNAME/USER/LNAME/USERNAME is set and
+            # raises ImportError then; 3.13 raises OSError.
             login = ""
         return f"host:{login if _LOGIN.fullmatch(login) else 'unknown'}"
     uid = os.geteuid()
