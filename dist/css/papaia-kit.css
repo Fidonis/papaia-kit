@@ -727,6 +727,12 @@
   letter-spacing: -0.015em;
 }
 
+/* The module's product after the platform's name ("papAIa Work") takes the colour of
+ * links and the current row, so the product in which a person is stands out. */
+.pk-brand-product {
+  color: var(--pk-color-secondary);
+}
+
 .pk-brand-suffix {
   font-size: var(--pk-text-xs);
   line-height: var(--pk-text-xs-line-height);

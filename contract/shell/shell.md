@@ -320,9 +320,12 @@ The footer ends with the releases a person names when asking for help:
 ## 14 Product name in the brand zone
 
 While the installation keeps the platform's product name (`branding.name` is
-`papAIa`), `span.pk-brand-name` adds the product name of the rendering module:
-`work` → „papAIa Work“, `me` → „papAIa Me“, likewise `flow`, `manager`,
-`chat`, `studio`. Other modules, and every installation with a name of its own,
+`papAIa`), `span.pk-brand-name` adds the product name of the rendering module
+in `span.pk-brand-product` (colour `secondary`): `work` → „papAIa Work“,
+`me` → „papAIa Me“, likewise `flow`, `manager`, `chat`, `studio`. Other modules, and every installation with a name of its own,
 show the installation's name alone. The accessible name of the brand link
 starts with the same text (section 3).
+
+A switcher entry whose catalog `icon` names no symbol of the sprite (an
+add-on's own name) shows `layout-grid`, so no entry stands without a symbol.
 

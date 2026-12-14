@@ -53,7 +53,7 @@
           <img class="pk-brand-logo" src="{{ pk.brand.logo }}" alt="">
           {% endif %}
           <span class="pk-brand-text">
-            <span class="pk-brand-name">{{ pk.brand.name }}</span>
+            <span class="pk-brand-name">{{ pk.brand.name }}{% if pk.brand.product %} <span class="pk-brand-product">{{ pk.brand.product }}</span>{% endif %}</span>
             {% if pk.brand.suffix %}
             <span class="pk-brand-suffix">{{ pk.brand.suffix }}</span>
             {% endif %}

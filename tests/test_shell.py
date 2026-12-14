@@ -1051,6 +1051,7 @@ def test_brand_names_the_product_while_the_installation_keeps_the_product_name(
     link = _dom(_with_product_branding(_input("rs-anna-de-light"), module_id)).find(zone("brand"))
     a = link.find(tag("a"))
     assert a.find(attr("class", "pk-brand-name")).text() == shown
+    assert a.find(attr("class", "pk-brand-product")).text() == shown.rsplit(maxsplit=1)[-1]
     assert a.attrs["aria-label"] == f"{shown} by Fidonis GmbH, Übersicht"
 
 
@@ -1062,3 +1063,14 @@ def test_brand_keeps_an_installation_name_of_its_own_alone() -> None:
 def test_brand_leaves_out_modules_without_a_product_name() -> None:
     doc = _with_product_branding(_input("rs-anna-de-light"), "crm")
     assert _dom(doc).find(zone("brand")).find(attr("class", "pk-brand-name")).text() == "papAIa"
+
+
+def test_switcher_entry_with_an_unknown_symbol_shows_the_fallback() -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    service = next(s for s in doc["catalog"]["services"] if s.get("ui"))
+    service["ui"][0]["icon"] = "briefcase-unknown"
+    service["content_hash"] = content_hash(service)
+    switcher = _dom(doc).find(zone("switcher"))
+    hrefs = [str(u.attrs["href"]) for u in switcher.find(tag("ul")).find_all(tag("use"))]
+    assert not any(h.endswith("#pk-icon-briefcase-unknown") for h in hrefs)
+    assert any(h.endswith("#pk-icon-layout-grid") for h in hrefs)

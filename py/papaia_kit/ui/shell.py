@@ -27,7 +27,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from markupsafe import Markup
 
-from papaia_kit import __version__
+from papaia_kit import __version__, ui_dist_dir
 from papaia_kit._resources import contract_dir
 from papaia_kit.catalog import Catalog, CatalogError, Surface, parse_services, visible_modules
 from papaia_kit.ui import messages
@@ -185,13 +185,14 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
         "sidebar": doc["sidebar"],
         "module": module,
         "brand": {
-            "name": _brand_name(installation, doc["module"]["id"]),
+            "name": installation,
+            "product": _brand_product(installation, doc["module"]["id"]),
             "suffix": branding.get("suffix"),
             "logo": _logo(branding),
             # The start page of the current module; Mein Bereich is in the account menu.
             "href": "/",
             "label": texts["brand_label"].format(
-                name=_brand_text(branding, _brand_name(installation, doc["module"]["id"]))
+                name=_brand_text(branding, _brand_product(installation, doc["module"]["id"]))
             ),
         },
         "switcher": _switcher(doc, catalog, module, lang, texts),
@@ -240,6 +241,18 @@ def _module(doc: Mapping[str, Any], catalog: Catalog | None, lang: str) -> dict[
 
 
 PRODUCT = "papaia"
+# The symbol a switcher entry shows when its catalog entry names one the sprite lacks
+# (an add-on's own symbol name): an entry never stands without a symbol.
+FALLBACK_ICON = "layout-grid"
+_SYMBOL = re.compile(r'<symbol id="pk-icon-([a-z0-9-]+)"')
+
+
+@cache
+def _sprite_symbols() -> frozenset[str]:
+    sprite = ui_dist_dir() / "icons" / "sprite.svg"
+    return frozenset(_SYMBOL.findall(sprite.read_text(encoding="utf-8")))
+
+
 # A version as entries and modules name it; "unversioned" and the like are left out.
 _SHOWN_VERSION = re.compile(r"[0-9][0-9A-Za-z.+-]{0,39}")
 
@@ -283,22 +296,19 @@ PRODUCTS = {
 }
 
 
-def _brand_name(installation: str, module_id: str) -> str:
-    """The name in the brand zone: the installation's, with the module's product name
-    after it while the installation keeps the platform's product name."""
-    product = PRODUCTS.get(module_id)
-    return (
-        f"{installation} {product}" if installation == PRODUCT_BRAND and product else installation
-    )
+def _brand_product(installation: str, module_id: str) -> str | None:
+    """The module's product name after the brand name, while the installation keeps the
+    platform's product name; None otherwise."""
+    return PRODUCTS.get(module_id) if installation == PRODUCT_BRAND else None
 
 
-def _brand_text(branding: Mapping[str, Any], name: str | None = None) -> str:
+def _brand_text(branding: Mapping[str, Any], product: str | None = None) -> str:
     """The visible text of the brand link: the name, then the suffix if there is one.
 
     The accessible name of the link starts with exactly this text (WCAG 2.5.3, label in
     name), so a speech user who reads the visible words out reaches the link.
     """
-    shown = name or str(branding["name"])
+    shown = f"{branding['name']} {product}" if product else str(branding["name"])
     suffix = branding.get("suffix")
     return f"{shown} {suffix}" if suffix else shown
 
@@ -322,7 +332,7 @@ def _switcher(
     entries = [
         {
             "title": s.title[lang],
-            "icon": s.icon,
+            "icon": s.icon if s.icon in _sprite_symbols() else FALLBACK_ICON,
             "href": s.public_url,
             "new_tab": s.opens_in == "new_tab",
             "current": s.id == module["id"],
