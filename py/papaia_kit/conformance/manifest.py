@@ -25,11 +25,10 @@ from papaia_kit._resources import contract_dir, schemas_dir
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
 from papaia_kit.conformance.result import Case, SuiteResult, case
 from papaia_kit.names import (
-    MAX_NAME_LENGTH,
     ROLE_MODULES,
     InvalidName,
     Kind,
-    successor,
+    lookup,
     validate,
 )
 
@@ -427,21 +426,38 @@ def _module_name_failure(name: object) -> str | None:
     return None
 
 
-def _own_role(name: str, prefix: str | None) -> bool:
-    """A role ``<module>-<role>`` of the manifest's own module.
+def _role_failure(where: str, name: str) -> str | None:
+    """A role the register does not list; a removed role names its successor.
 
-    The register lists the role prefixes of the platform modules; an add-on
-    module names its roles after itself (architecture V-12), so its own prefix
-    is accepted here unless the name was removed.
+    The core's realm sync creates and maps only registered roles and stops at
+    any other one, so a role that follows the naming rule (``flow-foo``) or
+    carries the module's own prefix (``paperless-reader``) fails here as well
+    until the register lists it.
     """
-    if prefix is None or not name.startswith(f"{prefix}-") or len(name) > MAX_NAME_LENGTH:
-        return False
-    if not _NAME_SEGMENTS.fullmatch(name):
-        return False
+    if lookup(name, Kind.ROLE) is not None:
+        return None
     try:
-        return successor(name, Kind.ROLE) is None
-    except InvalidName:
-        return False
+        validate(name, Kind.ROLE)
+    except InvalidName as exc:
+        if exc.successor is not None:
+            return _short(f"{where}: {exc}")
+    return _short(f"{where}: {name!r} is not a registered role")
+
+
+def _register_failures(found: list[tuple[str, object, Kind]]) -> Iterator[str]:
+    """Names that break the register; a role must be registered."""
+    for where, name, kind in found:
+        if not isinstance(name, str):
+            continue  # absent or of the wrong type: the schema check reports it
+        if kind is Kind.ROLE:
+            failure = _role_failure(where, name)
+            if failure is not None:
+                yield failure
+            continue
+        try:
+            validate(name, kind)
+        except InvalidName as exc:
+            yield _short(f"{where}: {exc}")
 
 
 def _names(
@@ -455,7 +471,8 @@ def _names(
     found: list[tuple[str, object, Kind]] = []
     # Names the core creates for this module: they carry the module's own prefix.
     owned: list[tuple[str, object, str]] = []
-    # Roles a service account of this module asks for.
+    # Roles this module declares, and roles a service account of it asks for.
+    declared_roles: list[tuple[str, object]] = []
     account_roles: list[tuple[str, object]] = []
     for where, entry in entries:
         found.append((f"{where}/audience", entry.get("audience"), Kind.AUDIENCE))
@@ -463,6 +480,7 @@ def _names(
             if isinstance(role, dict):
                 found.append((f"{at}/name", role.get("name"), Kind.ROLE))
                 owned.append((f"{at}/name", role.get("name"), f"{prefix}-"))
+                declared_roles.append((f"{at}/name", role.get("name")))
         for at, surface in _items(entry, "ui", where):
             if isinstance(surface, dict):
                 found += [(r, n, Kind.ROLE) for r, n in _items(surface, "visible_for_roles", at)]
@@ -475,16 +493,7 @@ def _names(
             found += [(r, n, Kind.ROLE) for r, n in roles]
             account_roles += roles
             found += [(r, n, Kind.AUDIENCE) for r, n in _items(account, "audiences", at)]
-    failures = list(module.failures)
-    for where, name, kind in found:
-        if not isinstance(name, str):
-            continue  # absent or of the wrong type: the schema check reports it
-        if kind is Kind.ROLE and _own_role(name, prefix):
-            continue
-        try:
-            validate(name, kind)
-        except InvalidName as exc:
-            failures.append(_short(f"{where}: {exc}"))
+    failures = [*module.failures, *_register_failures(found)]
     if module.failures or core_profile:
         # A core profile is the platform's own declaration: its names are checked
         # against the register only. An add-on without a valid module name owns
@@ -498,6 +507,19 @@ def _names(
         for where, name, start in owned
         if isinstance(name, str) and not name.startswith(start)
     ]
+    # A declared role belongs to the module the register names as its owner (a
+    # role without the own prefix is reported above already).
+    for where, name in declared_roles:
+        if not isinstance(name, str) or not name.startswith(f"{prefix}-"):
+            continue
+        registered = lookup(name, Kind.ROLE)
+        if registered is not None and registered.owner != module.name:
+            failures.append(
+                _short(
+                    f"{where}: {name!r} is registered for {registered.owner!r}, "
+                    f"not for module {module.name!r}"
+                )
+            )
     failures += [
         _short(
             f"{where}: {name!r} is not a role a service account of module {module.name!r} "

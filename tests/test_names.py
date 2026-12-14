@@ -226,8 +226,11 @@ def test_test_client_is_registered_for_the_test_profile_only() -> None:
     assert client.owner == "papaia-kit"
     assert client.test_profile_only
     assert client.token_exchange
+    probe_user = lookup("probe-user", Kind.ROLE)
+    assert probe_user is not None
+    assert probe_user.owner == "probe"
     others = [e for e in REGISTER if e.test_profile_only]
-    assert others == [client]
+    assert others == [client, probe_user]
 
 
 # Keycloak objects every realm carries; listed as built-in, never managed. The
@@ -329,6 +332,21 @@ def test_the_workplace_is_registered() -> None:
         assert validate(role, Kind.ROLE) == role
     assert "work" in ROLE_MODULES
     assert "papaia-work" in OWNERS
+
+
+def test_the_paperless_add_on_roles_are_registered() -> None:
+    for role in ("paperless-member", "paperless-admin"):
+        entry = lookup(role, Kind.ROLE)
+        assert entry is not None
+        assert entry.owner == "paperless"
+        assert not entry.test_profile_only
+        assert validate(role, Kind.ROLE) == role
+    assert "paperless" in OWNERS
+    # The roles are valid because they are registered. A prefix in ROLE_MODULES
+    # belongs to papaia-<module> only, so the add-on keeps its name `paperless`
+    # and an unregistered paperless role stays rejected.
+    assert "paperless" not in ROLE_MODULES
+    assert not is_valid("paperless-reader", Kind.ROLE)
 
 
 def test_removed_list_names_each_successor() -> None:

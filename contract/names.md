@@ -57,6 +57,27 @@ the scope `aud-papaia-chat-relay`.
 | `papaia-chat-relay` | client | `papaia` | yes |
 | `aud-papaia-chat-relay` | scope | `papaia` | – |
 
+The register carries the module roles of the add-on `paperless`:
+`paperless-member` and `paperless-admin`, which the realm sync creates and puts
+on the name list of the add-on's gate, and which `ui[].visible_for_roles` of its
+interface names. It also carries the role `probe-user` of the kit's probe
+add-on (owner `probe`, `test_profile_only = true`).
+
+| Name | Kind | Owner | Test profile only |
+|---|---|---|---|
+| `paperless-member` | role | `paperless` | no |
+| `paperless-admin` | role | `paperless` | no |
+| `probe-user` | role | `probe` | yes |
+
+`paperless-member` uses the archive through its tools with own rights;
+`paperless-admin` does the same, and Paperless itself grants the administration
+rights. `paperless` is no entry of `ROLE_MODULES`: the two roles are valid
+because they are registered, any other `paperless-…` role is rejected, and the
+add-on keeps its module name `paperless` (a prefix in `ROLE_MODULES` belongs to
+`papaia-<module>` only). A module role that is not registered is never created:
+the core's realm sync stops at it, and `papaia-kit conformance manifest` reports
+it ([`conformance.md`](conformance.md)).
+
 A client with token exchange is never an audience. The named exceptions are the
 chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
 `papaia-data-ui`, `flow-console`, `flow-engine` and the other exchanging clients

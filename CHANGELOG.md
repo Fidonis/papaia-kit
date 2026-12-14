@@ -7,6 +7,23 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Contract
+
+- Naming register: the module roles of the add-on `paperless` (#106),
+  `paperless-member` and `paperless-admin` (owner `paperless`), so the core's
+  realm sync creates them and the add-on's gate and tile see their holders, and
+  the role `probe-user` of the probe add-on (owner `probe`, test profile only).
+  `paperless` is no entry of `ROLE_MODULES`; see `contract/names.md`.
+
+### Checks
+
+- `conformance manifest` fails on a role the register does not list, in
+  `roles[]`, `ui[].visible_for_roles` and `service_accounts[].roles`, and on a
+  role in `roles[]` registered for another module. A role with the module's
+  own prefix is no longer accepted on its prefix alone: the core's realm sync
+  stops at any unregistered role. A probe manifest under a fresh id now fails
+  on its role until the register lists it.
+
 ## [0.3.1] - 2026-12-11
 
 Fix release for the side panel of 0.3.0: the launcher of a closed panel

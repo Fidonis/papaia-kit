@@ -23,6 +23,8 @@ OWNERS = frozenset(
         "papaia-work",
         "papaia-knowledge-map",
         "paperless-mcp-rbac",
+        "paperless",
+        "probe",
         "qdrant-mcp-rbac",
         "mssql-mcp-rbac",
         "mediawiki-mcp-rbac",
@@ -126,6 +128,15 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
     ("papaia-operator", "papaia", "start, stop, backup, upgrade, emergency stop"),
     ("papaia-confirm", "papaia", "second person for approvals"),
     ("papaia-legal-hold", "papaia", "legal hold, two persons"),
+    # Roles of the add-on paperless, named after the add-on; paperless is no
+    # platform module, so it stays out of ROLE_MODULES.
+    ("paperless-member", "paperless", "use the archive through its tools with own rights"),
+    ("paperless-admin", "paperless", "as paperless-member; Paperless grants the admin rights"),
+)
+
+# Roles that exist only in the realm of the test profile. (name, owner, purpose)
+_TEST_ROLES: tuple[tuple[str, str, str], ...] = (
+    ("probe-user", "probe", "use the notes of the kit's probe add-on; test profile only"),
 )
 
 _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
@@ -167,6 +178,7 @@ def _base() -> tuple[Entry, ...]:
     ]
     entries += [Entry(n, S, o, p) for n, o, p in _SCOPES]
     entries += [Entry(n, R, o, p) for n, o, p in _ROLES]
+    entries += [Entry(n, R, o, p, test_profile_only=True) for n, o, p in _TEST_ROLES]
     entries += [Entry(n, SA, o, p) for n, o, p in _SERVICE_ACCOUNTS]
     entries += [Entry(n, SV, o, p) for n, o, p in _SERVICES]
     entries += [Entry(n, NW, o, p) for n, o, p in _NETWORKS]

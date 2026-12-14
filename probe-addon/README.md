@@ -93,7 +93,10 @@ PYTHONPATH=probe-addon uv run --locked python -m probe_mcp manifest --id t3x9 \
 
 With `--id t3x9` the add-on is `probe-t3x9`, its entries are `probe-t3x9.notes`
 and `probe-t3x9.me`, the audience is `mcp-probe-t3x9`, the role
-`probe-t3x9-user` and the event `probe_t3x9.note.deleted`.
+`probe-t3x9-user` and the event `probe_t3x9.note.deleted`. The core creates
+only registered roles, so `conformance manifest` fails on the fresh role until
+the naming register lists it; the shipped role `probe-user` is registered for
+the test profile only.
 
 ## Known limits
 

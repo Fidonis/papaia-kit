@@ -203,7 +203,9 @@ def test_example_manifest_of_the_contract_is_a_subset_of_the_probe() -> None:
     assert {op["name"] for op in example["exposes"][0]["operations"]} <= set(declared.operations)
 
 
-def test_fresh_id_renders_names_no_module_knows(tmp_path: Path) -> None:
+def test_fresh_id_renders_names_no_module_knows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     rendered = render(load_manifest(MANIFEST), "t3x9")
     target = tmp_path / "papaia-app.yaml"
     target.write_text(yaml.safe_dump(rendered, allow_unicode=True, sort_keys=False))
@@ -215,7 +217,14 @@ def test_fresh_id_renders_names_no_module_knows(tmp_path: Path) -> None:
     assert probe.role == "probe-t3x9-user"
     assert probe.event["name"] == "probe_t3x9.note.deleted"
     assert rendered["personal_settings"]["endpoint"]["audience"] == "mcp-probe-t3x9"
-    assert kit_main(["conformance", "manifest", str(target), "--compose", str(COMPOSE)]) == 0
+    # Audience, ids and event follow the rules alone; the core creates only
+    # registered roles, so the fresh role fails until the register lists it.
+    capsys.readouterr()
+    assert kit_main(["conformance", "manifest", str(target), "--compose", str(COMPOSE)]) == 1
+    captured = capsys.readouterr()
+    out = captured.out + captured.err
+    assert "10 checks, 1 failed" in out
+    assert "names: exposes/0/roles/0/name: 'probe-t3x9-user' is not a registered role" in out
 
 
 @pytest.mark.parametrize("probe_id", ["", "T1", "a", "1ab", "a-b", "a" * 17])
