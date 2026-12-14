@@ -31,6 +31,7 @@ ships every version below.
 - Every catalog valid before stays valid; a catalog with the new field is
   refused by a reader of an older kit, so the core sets it only once every
   module reads with kit 0.4.0 or later.
+
 ## exposes.v1 1.4.0 (kit 0.4.0)
 
 - Optional `widgets[]` on entries of kind `mcp` and `rest` whose `identity`
