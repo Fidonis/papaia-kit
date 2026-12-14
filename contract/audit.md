@@ -568,7 +568,7 @@ An answer with one entry:
 ```
 
 **Order and paging.** Newest first by `time`, then by `source` and `seq`,
-each descending. `limit` is 1 to 100 (default 100). The answer is
+each descending. `limit` is 1 to 100 (default 50). The answer is
 `{operations, next_page_token}`: `next_page_token` is an opaque page token
 (at most 256 characters out of `A-Z`, `a-z`, `0-9`, `.`, `_`, `-`) that the
 caller passes as `page_token` for the following, older page, or `null` on
