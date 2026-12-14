@@ -682,6 +682,20 @@ def test_a_stopped_addon_source_gets_the_hint_and_no_call(
     assert all(r.form["audience"] != "mcp-espocrm" for r in issuer.requests)
 
 
+def test_an_addon_source_without_pairing_is_unavailable_not_a_sign_out(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    # The add-on is installed, the caller is not paired with its audience: the
+    # issuer refuses the exchange. That concerns the source, not the person.
+    issuer.clients[ME] = ClientSpec(
+        secret=ME_SECRET, scopes=frozenset({"aud-flow", "aud-papaia-data", "aud-papaia-studio"})
+    )
+    result = _collect(issuer, exchange, modules, catalog=_catalog(*FULL, CRM_TASKS))
+    assert [s.name for s in result.unavailable] == ["espocrm"]
+    assert result.count == 5
+    assert not any(c.url.startswith("http://espocrm-mcp:8000") for c in modules.calls)
+
+
 def test_an_addon_source_answering_in_another_name_is_refused(
     issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
 ) -> None:
