@@ -63,7 +63,10 @@
 
 /* --- running text, lists and links ------------------------------------------------ */
 
-:where(.pk-body #pk-main, dialog.pk-dialog) :is(p, dl, blockquote, ul:not([class]), ol:not([class])) {
+/* Running text in the content area takes the full width of its container, like
+ * tables and cards next to it. Only a dialog is a narrow column by design and
+ * keeps the measure. */
+:where(dialog.pk-dialog) :is(p, dl, blockquote, ul:not([class]), ol:not([class])) {
   max-width: var(--pk-measure);
 }
 

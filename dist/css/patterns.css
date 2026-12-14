@@ -678,9 +678,8 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 
-/* Lead: the intro paragraph of a page or section. */
+/* Lead: the intro paragraph of a page or section, as wide as its container. */
 .pk-lead {
-  max-width: var(--pk-measure);
   color: var(--pk-color-text-muted);
   font-size: var(--pk-text-lg);
   line-height: var(--pk-text-lg-line-height);
@@ -714,7 +713,6 @@
 
 .pk-section-description {
   grid-column: 1 / -1;
-  max-width: var(--pk-measure);
   color: var(--pk-color-text-muted);
 }
 

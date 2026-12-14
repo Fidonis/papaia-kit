@@ -393,7 +393,10 @@
 
 /* --- running text, lists and links ------------------------------------------------ */
 
-:where(.pk-body #pk-main, dialog.pk-dialog) :is(p, dl, blockquote, ul:not([class]), ol:not([class])) {
+/* Running text in the content area takes the full width of its container, like
+ * tables and cards next to it. Only a dialog is a narrow column by design and
+ * keeps the measure. */
+:where(dialog.pk-dialog) :is(p, dl, blockquote, ul:not([class]), ol:not([class])) {
   max-width: var(--pk-measure);
 }
 
@@ -2199,9 +2202,8 @@ div.pk-switcher > .pk-label {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 
-/* Lead: the intro paragraph of a page or section. */
+/* Lead: the intro paragraph of a page or section, as wide as its container. */
 .pk-lead {
-  max-width: var(--pk-measure);
   color: var(--pk-color-text-muted);
   font-size: var(--pk-text-lg);
   line-height: var(--pk-text-lg-line-height);
@@ -2235,7 +2237,6 @@ div.pk-switcher > .pk-label {
 
 .pk-section-description {
   grid-column: 1 / -1;
-  max-width: var(--pk-measure);
   color: var(--pk-color-text-muted);
 }
 

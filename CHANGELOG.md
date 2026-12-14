@@ -15,8 +15,23 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   the role `probe-user` of the probe add-on (owner `probe`, test profile only).
   `paperless` is no entry of `ROLE_MODULES`; see `contract/names.md`.
 
+### Design
+
+- **Running text takes the full width of the content area.** Paragraphs,
+  description lists, blockquotes and lists without class in `#pk-main`, the
+  lead `.pk-lead` and `.pk-section-description` no longer stop at
+  `--pk-measure` (72ch), so a wide screen shows no empty band next to the
+  text while tables and cards beside it run to the edge. Only text in a
+  dialog (`dialog.pk-dialog`) keeps the measure; the field widths
+  (`--pk-field-max`, `--pk-field-max-wide`) and the edge pages are unchanged,
+  and the variable `--pk-measure` stays. The change is visual on screens
+  wider than the measure (`contract/base.md`, `contract/patterns/README.md`).
+
 ### Checks
 
+- The design review drops the check `measure` (a paragraph in `#pk-main` at
+  most 80 characters wide): it contradicts full-width text and would fail
+  every page with a longer paragraph (`contract/design-review.md`).
 - `conformance manifest` fails on a role the register does not list, in
   `roles[]`, `ui[].visible_for_roles` and `service_accounts[].roles`, and on a
   role in `roles[]` registered for another module. A role with the module's

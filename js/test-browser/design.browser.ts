@@ -100,7 +100,6 @@ const seeded: [string, (h: string) => string, string][] = [
     inMain('<div class="seed"><p>Oben</p><p class="b">Unten</p></div>', "#pk-main .seed>p{margin:0}#pk-main .seed>p.b{margin-top:13px}"),
     "spacing-scale",
   ],
-  ["a paragraph of 120 characters and more", inMain(`<p class="seed">${WIDE}</p>`, "#pk-main .seed{max-width:none}"), "measure"],
   [
     "a second primary button in the header",
     (h) => h.replace('<div class="pk-actions">', '<div class="pk-actions"><a class="pk-btn" data-pk-variant="primary" href="/second">Zweite</a>'),
@@ -160,6 +159,29 @@ test("numeric table cells (.pk-num) are aligned to the end, text cells to the st
         await site.close();
       }
     }
+  }
+});
+
+test("a long paragraph in the content area takes the full width without a finding", async () => {
+  const site = await startReferenceSite(KIT_DIR, html.list!.de, KIT_VERSION, inMain(`<p class="seed">${WIDE}</p>`, ""), PATH);
+  try {
+    const context = await browser.newContext({ viewport: DESIGN_VIEWPORTS.desktop, reducedMotion: "reduce" });
+    try {
+      const page = await openPage(context, `${site.url}${PATH}`, "light");
+      const widths = await page.evaluate(() => {
+        const p = document.querySelector<HTMLElement>("#pk-main .seed")!;
+        const main = document.querySelector<HTMLElement>("#pk-main")!;
+        const pad = parseFloat(getComputedStyle(main).paddingLeft) + parseFloat(getComputedStyle(main).paddingRight);
+        return { maxWidth: getComputedStyle(p).maxWidth, paragraph: p.getBoundingClientRect().width, content: main.clientWidth - pad };
+      });
+      assert.equal(widths.maxWidth, "none");
+      assert.ok(Math.abs(widths.paragraph - widths.content) < 1, JSON.stringify(widths));
+      assert.deepEqual(checkDesign(await page.evaluate(collectDesign)).map((f) => f.check), []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await site.close();
   }
 });
 

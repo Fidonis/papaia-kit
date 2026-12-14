@@ -48,6 +48,8 @@ CONTRACT = contract_dir()
 DIST = REPO_ROOT / "dist"
 SNAPSHOT = REPO_ROOT / "tests" / "fixtures" / "tokens" / "variables-manager.json"
 SCOPE = ":where(.pk-body #pk-main, dialog.pk-dialog)"
+DIALOG_SCOPE = ":where(dialog.pk-dialog)"
+MEASURED = ":is(p, dl, blockquote, ul:not([class]), ol:not([class]))"
 NEW_VARIABLES = {
     "--pk-color-primary-hover",
     "--pk-color-primary-active",
@@ -114,7 +116,7 @@ def test_every_base_rule_is_scoped_to_the_content_area() -> None:
     """The shell and a module's own classes are never touched."""
     selectors = _selectors((REPO_ROOT / "ui" / "base.css").read_text(encoding="utf-8"))
     assert len(selectors) > 30
-    outside = [s for s in selectors if not s.startswith(SCOPE)]
+    outside = [s for s in selectors if not s.startswith((SCOPE, DIALOG_SCOPE))]
     assert outside == []
 
 
@@ -123,6 +125,38 @@ def test_base_uses_kit_variables_only() -> None:
     text = build.kit_only_css(REPO_ROOT / "ui" / "base.css")
     assert "var(--pk-measure)" in text
     assert "var(--pk-field-max)" in text
+
+
+def _rules(css: str) -> list[tuple[list[str], str]]:
+    text = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    return [
+        (_top_level_split(m.group(1).strip()), m.group(2))
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)
+        if not m.group(1).strip().startswith("@")
+    ]
+
+
+def test_running_text_takes_the_full_width_of_the_content_area() -> None:
+    """Text in #pk-main has no measure; only a dialog keeps the narrow column."""
+    rules = _rules((REPO_ROOT / "ui" / "base.css").read_text(encoding="utf-8"))
+    measured = [
+        sel for sels, body in rules if "max-width: var(--pk-measure)" in body for sel in sels
+    ]
+    assert measured == [f"{DIALOG_SCOPE} {MEASURED}"]
+    # Field widths are the one cap left in the content area.
+    capped_in_main = [
+        sel
+        for sels, body in rules
+        if "max-width" in body
+        for sel in sels
+        if sel.startswith(SCOPE) and not re.search(r"\b(input|select|textarea)\b", sel)
+    ]
+    assert capped_in_main == []
+    patterns = _rules((REPO_ROOT / "tokens" / "patterns.css").read_text(encoding="utf-8"))
+    for name in (".pk-lead", ".pk-section-description"):
+        bodies = [body for sels, body in patterns if name in sels]
+        assert bodies, name
+        assert all("max-width" not in body for body in bodies), name
 
 
 def test_base_refuses_a_literal_colour(tmp_path: Path) -> None:

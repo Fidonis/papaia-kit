@@ -29,7 +29,7 @@ over the base layer. Values come only through `var(--pk-*)`; literal colours,
 |---|---|
 | `h2`, `h3`, `h4` | Brand font, colour `text`; `h2` = `.pk-h2` (`--pk-text-xl`, 700), `h3` = `.pk-h3` (`--pk-text-lg`, 600), `h4` `--pk-text-base`, 600 |
 | Flow | In the content area, a dialog and the plain grouping elements (`section`, `article`, `form`, `fieldset`, `details`, `blockquote`, `div` without class): blocks 1rem apart, 2rem before a heading, 0.75rem after one; the first child has no top margin. A `div` with a class (a flex or grid row) is not a flow container. |
-| `p`, `dl`, `blockquote`, lists without class | At most `--pk-measure` (72ch) wide |
+| `p`, `dl`, `blockquote`, lists without class | In the content area the full width of their container, like tables and cards; in a dialog at most `--pk-measure` (72ch) wide |
 | `ul`, `ol` without class | Indent 1.5rem, items 0.25rem apart |
 | `a[href]` | `--pk-color-secondary`, visited the same colour, underline 1px with offset 0.2em, 2px on hover |
 | `code`, `kbd`, `samp`, `pre` | Kit mono font `--pk-font-mono` |
@@ -65,7 +65,7 @@ the manager, PLT-24-A1, stays equal).
 
 | Variable | Value |
 |---|---|
-| `--pk-measure` | `72ch` (token `measure`) |
+| `--pk-measure` | `72ch` (token `measure`); line length of text in a dialog |
 | `--pk-field-max`, `--pk-field-max-wide` | `32rem`, `40rem` (tokens `field.max`, `field.max-wide`) |
 | `--pk-color-primary-hover`, `--pk-color-primary-active` | `primary`, one and two OKLCH lightness steps of 0.06 (lighter for a fill darker than L 0.4, else darker) |
 | `--pk-color-error-hover` | `error`, one step |

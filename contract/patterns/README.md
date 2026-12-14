@@ -215,7 +215,7 @@ example inside the shell (fixture of `js/test-browser/components.browser.ts`).
 | `.pk-stack` | Vertical, `data-pk-gap="sm|md|lg"` = 0.5, 1, 2rem (`md` without the attribute) |
 | `.pk-cluster` | Wrapping row, gap 0.5rem, centred on the cross axis |
 | `.pk-grid` | As many columns as fit, each at least `data-pk-min="sm|md|lg"` = 12, 16, 22rem (`md` without the attribute), gap 1rem, never wider than its container |
-| `.pk-lead` | Intro paragraph: `--pk-text-lg`, `text-muted`, at most `--pk-measure` |
+| `.pk-lead` | Intro paragraph: `--pk-text-lg`, `text-muted`, the full width of its container |
 
 States: `stack`, `cluster`, `grid`, `lead`.
 
@@ -224,7 +224,8 @@ States: `stack`, `cluster`, `grid`, `lead`.
 `<section aria-labelledby>` with `div.pk-section-head`: the `h2` (with `id`) on
 the left; on the right optionally a count `span.pk-section-count` with
 `<data value>` and at most one action (`.pk-btn`); optionally a description
-`p.pk-section-description` below in `text-muted`. Below 640px the parts stack.
+`p.pk-section-description` below in `text-muted`, the full width of the
+section. Below 640px the parts stack.
 On the landing page each section has one `h2` (UXB-P16). States: `default`
 (count and action), `described`.
 
