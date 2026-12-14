@@ -493,6 +493,90 @@ of the schema or a common content field name (`payload`, `content`, `token`,
 `title`, `query` and similar); any other key may itself be a secret used as a
 key and appears as `<redacted>`.
 
+## Person route
+
+`papaia-audit` answers a person the person's own operations, without values,
+so that the personal area can show them in its activity
+(`me-contract.md`, Activity). Python: `papaia_kit.audit.person`
+(`person_operations`, `validate_person_page`). Schema:
+`audit.v1.schema.json#/$defs/person_operations_page`. Vectors:
+[`../testing/vectors/audit-person-operations.v1.json`](../testing/vectors/audit-person-operations.v1.json).
+
+```http
+GET /api/audit/me/operations?limit=50&after=<next of the previous page>
+Authorization: Bearer <token of the person for audience papaia-audit>
+```
+
+**Who.** The route accepts only a person's token for the audience
+`papaia-audit`: a token without `sub`, a service token (service account,
+`client_credentials`) or a token of another audience is refused with `401`.
+The person is the `sub` of the token and nothing else: the route takes no
+`sub`, no other selection and no filter, and refuses any query parameter but
+`limit` and `after` with `400`. No role is needed; the route never answers
+rows of another person, also not for `papaia-auditor`, whose queries stay in
+the manager.
+
+**Which rows.** Stored rows with
+
+- `event: operation`,
+- `role: server`, so each operation appears once: the caller's row of the
+  same call (same `correlation_id`) is left out, and a call that never reached
+  its server is not an operation on the person's data,
+- `identity_kind: person` and `sub` equal to the token's `sub`, so calls under
+  a service account are left out; a step a flow runs with the person's
+  delegation is the person's own,
+- `effect` `write`, `send` or `delete`, with any `result` (`allowed`,
+  `denied`, `error`).
+
+**Reads.** The trail records a read only as a rejection or as a call under a
+service account (see [Who writes what](#who-writes-what)); it never records
+a person's successful reads. The route leaves out every row with effect
+`read` or `check`, refused ones included, so the activity shows what the
+person changed or sent and never becomes a record of what they looked at.
+Recording reads is a separate decision; until then the route answers none.
+
+**Which fields.** Each item is a projection of one row (`$defs/person_operation`):
+
+| Field | From the row |
+|---|---|
+| `time` | `time` |
+| `catalog_id`, `operation`, `effect` | the same fields; the personal area takes titles from the catalog |
+| `result` | `result` |
+| `correlation_id` | `correlation_id`, the reference the person can quote |
+| `object_type` | `object_ref.type`, when the row has one |
+| `data_class` | `data_class`, when the row has one |
+
+Nothing else leaves the trail through this route: not `object_ref.id` (the
+id of an object may name another person, a customer or a document title),
+`detail`, `error_code`, `context`, `azp`, `aud`, the origin fields,
+`client_ip`, the token times, `source`, `seq` or the hashes. An item carries
+no `sub`: it is always the caller's own.
+
+An answer with one item:
+
+```json
+{"items": [{"time": "2026-12-01T09:00:00.000Z", "catalog_id": "paperless.documents",
+            "operation": "add_note", "effect": "write", "result": "allowed",
+            "correlation_id": "c1-note", "object_type": "document",
+            "data_class": "confidential"}],
+ "next": null}
+```
+
+**Order and paging.** Newest first by `time`, then by `source` and `seq`,
+each descending. `limit` is 1 to 100 (default 50). The answer is
+`{items, next}`: `next` is an opaque page token (at most 256 characters out
+of `A-Z`, `a-z`, `0-9`, `_`, `-`) that the caller passes as `after` for the
+following page, or `null` on the last page. A page token is bound to the
+`sub` it was issued for; one of another person, a changed or an expired one
+is refused with `400`, never answered with another person's rows. Rows
+stored while a person pages may appear on a later first page; paging never
+repeats or skips a row that was stored before the first page was read. The
+route answers no totals.
+
+**Its own trail.** A call of the route is a read of the person's own data and
+writes no row; a refused call writes one, as every rejection. The route reads
+only what the retention of the trail still holds.
+
 ## Correlation id
 
 - Header `X-Papaia-Correlation-Id`: 1 to 64 characters out of `A-Z`, `a-z`,

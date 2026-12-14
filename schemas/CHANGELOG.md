@@ -84,6 +84,19 @@ ships every version below.
   no manifest of the add-on and module repositories is affected: all of
   their operations without `id_field` are creates.
 
+## audit.v1 1.5.0 (kit 0.4.0)
+
+- New definitions for the person route of `papaia-audit`
+  (`GET /api/audit/me/operations`, `contract/audit.md`, Person route):
+  `$defs/person_operation`, one operation of the person without values
+  (`time`, `catalog_id`, `operation`, `effect` `write`/`send`/`delete`,
+  `result`, `correlation_id`, optional `object_type` and `data_class`), and
+  `$defs/person_operations_page` (`items`, at most 100, and the page token
+  `next` or `null`). Object ids, `detail`, `error_code` and `sub` are
+  rejected in an item.
+- The event itself is unchanged: every row valid under 1.4.0 stays valid,
+  and no row valid under 1.5.0 is refused by a validator of 1.4.0.
+
 ## audit.v1 1.4.0 (kit 0.1.0)
 
 - Event type `four_eyes_changed`: a change of the installation's four-eyes

@@ -27,6 +27,42 @@
   "required": ["source", "seq", "prev_hash", "hash"],
   "unevaluatedProperties": false,
   "$defs": {
+    "person_operation": {
+      "description": "One operation of the person as the person route of papaia-audit answers it: the projection of a stored row with event operation, role server, identity_kind person, the person's own sub and effect write, send or delete. It carries no values, no object id and no detail (contract/audit.md, Person route).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time", "catalog_id", "operation", "effect", "result", "correlation_id"],
+      "properties": {
+        "time": {"$ref": "#/$defs/body/properties/time"},
+        "catalog_id": {"allOf": [{"$ref": "#/$defs/body/properties/catalog_id"}, {"type": "string"}]},
+        "operation": {"allOf": [{"$ref": "#/$defs/body/properties/operation"}, {"type": "string"}]},
+        "effect": {"enum": ["write", "send", "delete"]},
+        "result": {"$ref": "#/$defs/body/properties/result"},
+        "correlation_id": {"$ref": "#/$defs/correlation_id"},
+        "object_type": {"$ref": "#/$defs/object_ref/properties/type"},
+        "data_class": {"allOf": [{"$ref": "#/$defs/body/properties/data_class"}, {"type": "string"}]}
+      }
+    },
+    "person_operations_page": {
+      "description": "Answer of GET /api/audit/me/operations: the person's own operations, newest first, at most 100, and the opaque page token of the next page or null (contract/audit.md, Person route).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "next"],
+      "properties": {
+        "items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/person_operation"}},
+        "next": {
+          "anyOf": [
+            {
+              "allOf": [
+                {"$ref": "#/$defs/token_free"},
+                {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[A-Za-z0-9_-]+$(?!\\n)"}
+              ]
+            },
+            {"type": "null"}
+          ]
+        }
+      }
+    },
     "submission": {
       "description": "Event as a source hands it to its audit writer and delivers it to papaia-audit. Fields assigned by papaia-audit are not allowed here.",
       "$ref": "#/$defs/body",
