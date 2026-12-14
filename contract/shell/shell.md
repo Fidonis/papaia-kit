@@ -186,6 +186,9 @@ Optional enhancement, no dependencies, no stored state:
   shown appearance (`data-theme`, otherwise `prefers-color-scheme`, also when
   it changes while the page is open); the script reads only that media query;
 - `--pk-page-header-height` for scroll padding and the toast position;
+- a navigation longer than the sidebar scrolls by itself; at the start and after
+  `pkShell.update({navCurrent})` the script brings the current row into its
+  scrolled area, also in the 64 px rail, and never scrolls the page;
 - `window.pkShell.update({title, navCurrent, panelCurrent, focus})` for route
   changes in a React console: `h1`, `<title>`, current `nav` row, current row of
   the module panel (`null`: none), focus on `h1` (not with `focus: false`),

@@ -813,6 +813,13 @@ div.pk-switcher > .pk-label {
     z-index: 40;
   }
 
+  /* The labels and group headings the rail hides visually are positioned absolutely; the
+   * navigation is their containing block, so they stay inside its own scrolled area and
+   * the sidebar does not scroll a second time. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar > .pk-nav {
+    position: relative;
+  }
+
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-label,
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-brand-text,
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav-group {

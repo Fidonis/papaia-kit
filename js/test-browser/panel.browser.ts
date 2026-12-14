@@ -111,6 +111,51 @@ test("rail: the panel's link to all items hides and returns with the rail", asyn
   });
 });
 
+test("a long navigation shows its current row, and the rail scrolls only once", async () => {
+  const RAIL_PLAIN = PLAIN.replace('data-pk-sidebar="pinned"', 'data-pk-sidebar="collapsed"');
+  for (const html of [PLAIN, RAIL_PLAIN]) {
+    await withPage(html, 900, async (page) => {
+      await page.mouse.move(1200, 300);
+      const nav = page.locator(".pk-sidebar > .pk-nav");
+      // A navigation as long as the manager's: its groups four times, the hrefs made unique.
+      await nav.evaluate((el) => {
+        const groups = [...el.children];
+        for (let i = 1; i < 4; i += 1) {
+          for (const group of groups) {
+            const copy = group.cloneNode(true) as Element;
+            copy.querySelectorAll("a").forEach((a) => {
+              a.removeAttribute("aria-current");
+              a.setAttribute("href", `${a.getAttribute("href")}?copy=${i}`);
+            });
+            copy.querySelectorAll("[id]").forEach((n) => n.setAttribute("id", `${n.id}-${i}`));
+            el.append(copy);
+          }
+        }
+      });
+      // A window in which the navigation keeps more than its 10 rem but not all its rows.
+      const { rest, rows } = await nav.evaluate((el) => ({
+        rest: el.parentElement!.clientHeight - el.clientHeight,
+        rows: el.scrollHeight,
+      }));
+      await page.setViewportSize({ width: 1440, height: Math.round(rest + Math.max(200, rows - 120)) });
+      assert.ok(await nav.evaluate((el) => el.scrollHeight > el.clientHeight), "the navigation overflows");
+      const last = await page.locator('[data-pk-zone="nav"] a').last().getAttribute("href");
+      await page.evaluate(
+        (href) => (window as unknown as { pkShell: { update: (s: object) => void } }).pkShell.update({ navCurrent: href, focus: false }),
+        last,
+      );
+      const visible = await page.evaluate(() => {
+        const row = document.querySelector('[data-pk-zone="nav"] [aria-current="page"]')!.getBoundingClientRect();
+        const box = document.querySelector(".pk-sidebar > .pk-nav")!.getBoundingClientRect();
+        return row.top >= box.top && row.bottom <= box.bottom;
+      });
+      assert.ok(visible, "the current row is in the scrolled area");
+      const aside = await page.locator(".pk-sidebar").evaluate((el) => el.scrollHeight - el.clientHeight);
+      assert.ok(aside <= 1, `the sidebar itself does not scroll (${aside} px)`);
+    });
+  }
+});
+
 test("the actions button shows on hover of its row, its menu closes with Escape", async () => {
   await withPage(PINNED, 900, async (page) => {
     const row = page.locator(".pk-panel-row").nth(1);

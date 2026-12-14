@@ -320,6 +320,7 @@
           row.removeAttribute("aria-current");
         }
       });
+      revealCurrent();
     }
     if (state && (typeof state.panelCurrent === "string" || state.panelCurrent === null)) {
       var panelRows = document.querySelectorAll("[data-pk-panel-body] .pk-panel-row > a");
@@ -337,6 +338,25 @@
       if (state && typeof state.title === "string") {
         announce(state.title);
       }
+    }
+  }
+
+  /* A long navigation scrolls by itself (shell.md section 15): the current row is brought
+   * into the scrolled area at the start and after a route change, so the person sees where
+   * they are, also in the 64 px rail. Only the navigation scrolls, never the page. */
+  function revealCurrent() {
+    var row = document.querySelector('.pk-sidebar [data-pk-zone="nav"] [aria-current="page"]');
+    var box = row && row.parentElement;
+    while (box && !box.classList.contains("pk-sidebar")) {
+      if (box.scrollHeight > box.clientHeight + 1) {
+        var top = row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        var bottom = top + row.offsetHeight;
+        if (top < 0 || bottom > box.clientHeight) {
+          box.scrollTop += top - Math.max(0, (box.clientHeight - row.offsetHeight) / 2);
+        }
+        return;
+      }
+      box = box.parentElement;
     }
   }
 
@@ -378,6 +398,7 @@
     trackHeader();
     enhanceAppearance();
     watchMenus();
+    revealCurrent();
   }
 
   /* A console closes the drawer after its router followed a link inside it; with
