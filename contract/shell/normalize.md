@@ -22,6 +22,8 @@ equal character by character.
    - the `content` of `meta[name=papaia-kit]` → `{kit}`;
    - in `href`, `src` and `action`: `/_kit/<version>/` → `/_kit/{kit}/` and a
      checksum `?v=<hex>` → `?v={hash}`.
+   - the text of the version line `p.pk-version` › `span` → `{version}`
+     (shell.md section 13: it names the rendering module's own release).
 5. **Module content** is removed: all children of `nav[data-pk-zone=nav]`, of
    `[data-pk-panel-body]` in the module panel and of `main#pk-main`. The
    elements themselves and their attributes stay.

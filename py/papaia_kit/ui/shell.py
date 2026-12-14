@@ -14,6 +14,7 @@ nothing; every module checks rights server-side on every request.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -194,6 +195,7 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
         "nav": _nav(doc, catalog, lang, texts),
         "panel": _panel(doc, lang, texts),
         "footer": {
+            "version": _version_line(doc, catalog, module),
             "sidebar": {
                 "value": "pinned" if collapsed else "collapsed",
                 "label": texts["sidebar_expand" if collapsed else "sidebar_collapse"],
@@ -232,6 +234,37 @@ def _module(doc: Mapping[str, Any], catalog: Catalog | None, lang: str) -> dict[
         "title": title[lang],
         "icon": surface.icon if surface else given["icon"],
     }
+
+
+PRODUCT = "papaia"
+# A version as entries and modules name it; "unversioned" and the like are left out.
+_SHOWN_VERSION = re.compile(r"[0-9][0-9A-Za-z.+-]{0,39}")
+
+
+def _platform_version(catalog: Catalog | None) -> str | None:
+    """The release of the core: the version its own entries (provider ``core:…``) carry,
+    when they all carry the same one."""
+    if catalog is None:
+        return None
+    found = {e.version for e in catalog.entries.values() if e.provider.startswith("core:")}
+    if len(found) != 1:
+        return None
+    (version,) = found
+    return version if _SHOWN_VERSION.fullmatch(version) else None
+
+
+def _version_line(
+    doc: Mapping[str, Any], catalog: Catalog | None, module: Mapping[str, str]
+) -> str | None:
+    """The last line of the footer: platform and module release, as far as known."""
+    parts = []
+    platform = _platform_version(catalog)
+    if platform:
+        parts.append(f"{PRODUCT} {platform}")
+    own = doc["module"].get("version")
+    if own and _SHOWN_VERSION.fullmatch(own):
+        parts.append(f"{module['title']} {own}")
+    return " · ".join(parts) or None
 
 
 def _brand_text(branding: Mapping[str, Any]) -> str:

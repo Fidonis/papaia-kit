@@ -284,6 +284,14 @@ div.pk-switcher > .pk-label {
   padding: var(--pk-space-4) var(--pk-space-3);
 }
 
+/* Without a module panel a long navigation scrolls by itself, so the footer with the
+ * version line stays in view; only below 10 rem of navigation the whole sidebar scrolls. */
+.pk-sidebar:not(:has(.pk-panel)) > .pk-nav {
+  flex: 1 1 auto;
+  min-height: 10rem;
+  overflow-y: auto;
+}
+
 .pk-nav a .pk-icon {
   margin-left: auto;
 }
@@ -430,6 +438,18 @@ div.pk-switcher > .pk-label {
   margin: 0;
 }
 
+/* The last line of the sidebar: the releases of platform and module, small and muted, so
+ * that a person can name them when asking for help. */
+.pk-version {
+  margin: var(--pk-space-2) 0 0;
+  padding: 0 var(--pk-space-3);
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-xs);
+  line-height: var(--pk-text-xs-line-height);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .pk-account {
   position: relative;
 }
@@ -448,15 +468,6 @@ div.pk-switcher > .pk-label {
   background: currentColor;
   -webkit-mask: url("../icons/me.svg") center / contain no-repeat;
   mask: url("../icons/me.svg") center / contain no-repeat;
-}
-
-/* The label stays on one line; a long name ends in an ellipsis, the summary's aria-label
- * carries it in full. */
-.pk-account > summary > .pk-label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .pk-account summary::-webkit-details-marker {
@@ -769,6 +780,10 @@ div.pk-switcher > .pk-label {
 
   .pk-shell[data-pk-sidebar="collapsed"] {
     grid-template-columns: var(--pk-sidebar-rail) minmax(0, 1fr);
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-version {
+    display: none;
   }
 
   /* The rail keeps every accessible name; labels are hidden only visually. */

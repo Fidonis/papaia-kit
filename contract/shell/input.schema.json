@@ -5,71 +5,164 @@
   "description": "Input of render_shell() and of every module command render-shell --input (contract/shell/shell.md). Unknown fields are rejected. The catalog is checked again by the catalog reader.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "module", "catalog", "person", "locale", "theme", "sidebar", "csrf_token", "page", "nav"],
+  "required": [
+    "format",
+    "module",
+    "catalog",
+    "person",
+    "locale",
+    "theme",
+    "sidebar",
+    "csrf_token",
+    "page",
+    "nav"
+  ],
   "properties": {
-    "format": {"const": "papaia.shell-input/1"},
+    "format": {
+      "const": "papaia.shell-input/1"
+    },
     "module": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "icon"],
-      "description": "The rendering module. A catalog entry with the same switcher id wins over title and icon given here.",
+      "required": [
+        "id",
+        "title",
+        "icon"
+      ],
+      "description": "The rendering module. A catalog entry with the same switcher id wins over title and icon given here. `version` is the module's own release, which the catalog does not carry for core modules.",
       "properties": {
-        "id": {"$ref": "#/$defs/Identifier"},
-        "title": {"$ref": "#/$defs/Text"},
-        "icon": {"$ref": "#/$defs/Icon"}
+        "id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "icon": {
+          "$ref": "#/$defs/Icon"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9][0-9A-Za-z.+-]{0,39}$",
+          "description": "The module's own version, shown in the footer after the platform version."
+        }
       }
     },
     "catalog": {
       "description": "Content of platform/services.json, or null for a module running without a platform (Flow standalone).",
-      "oneOf": [{"type": "null"}, {"type": "object"}]
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object"
+        }
+      ]
     },
     "branding": {
       "description": "Only used when the catalog is null or carries no branding.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1, "maxLength": 60},
-        "suffix": {"type": "string", "minLength": 1, "maxLength": 60}
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "suffix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        }
       }
     },
     "person": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["display_name", "roles"],
+      "required": [
+        "display_name",
+        "roles"
+      ],
       "properties": {
-        "display_name": {"$ref": "#/$defs/Label"},
+        "display_name": {
+          "$ref": "#/$defs/Label"
+        },
         "roles": {
           "type": "array",
           "maxItems": 256,
           "uniqueItems": true,
-          "items": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)"},
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)"
+          },
           "description": "roles claim of the ID token of the module's own client; display only."
         }
       }
     },
-    "locale": {"enum": ["de", "en"], "description": "Language the page is rendered in."},
+    "locale": {
+      "enum": [
+        "de",
+        "en"
+      ],
+      "description": "Language the page is rendered in."
+    },
     "language_setting": {
-      "enum": ["browser", "de", "en"],
+      "enum": [
+        "browser",
+        "de",
+        "en"
+      ],
       "description": "Stored preference (prefs locale); marks the current entry of the language menu. Default: browser."
     },
-    "theme": {"enum": ["light", "dark", "system"]},
-    "sidebar": {"enum": ["pinned", "collapsed"], "description": "Value of the pk_sidebar cookie."},
-    "csrf_token": {"type": "string", "minLength": 16, "maxLength": 512, "pattern": "^[A-Za-z0-9._~+/=-]+$(?!\\n)"},
+    "theme": {
+      "enum": [
+        "light",
+        "dark",
+        "system"
+      ]
+    },
+    "sidebar": {
+      "enum": [
+        "pinned",
+        "collapsed"
+      ],
+      "description": "Value of the pk_sidebar cookie."
+    },
+    "csrf_token": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9._~+/=-]+$(?!\\n)"
+    },
     "page": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title"],
+      "required": [
+        "title"
+      ],
       "properties": {
-        "title": {"$ref": "#/$defs/Label"},
+        "title": {
+          "$ref": "#/$defs/Label"
+        },
         "back": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["module", "href"],
+          "required": [
+            "module",
+            "href"
+          ],
           "description": "Resolved return target (resolve_from); href must lie below the public_url of that module.",
           "properties": {
-            "module": {"$ref": "#/$defs/Identifier"},
-            "href": {"$ref": "#/$defs/Href"}
+            "module": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "href": {
+              "$ref": "#/$defs/Href"
+            }
           }
         },
         "breadcrumb": {
@@ -78,20 +171,33 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["label"],
+            "required": [
+              "label"
+            ],
             "properties": {
-              "label": {"$ref": "#/$defs/Label"},
-              "href": {"$ref": "#/$defs/Href"}
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
+              "href": {
+                "$ref": "#/$defs/Href"
+              }
             }
           }
         },
         "primary_action": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["label", "href"],
+          "required": [
+            "label",
+            "href"
+          ],
           "properties": {
-            "label": {"$ref": "#/$defs/Label"},
-            "href": {"$ref": "#/$defs/Href"}
+            "label": {
+              "$ref": "#/$defs/Label"
+            },
+            "href": {
+              "$ref": "#/$defs/Href"
+            }
           }
         },
         "more_actions": {
@@ -102,12 +208,23 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["label", "href"],
+            "required": [
+              "label",
+              "href"
+            ],
             "properties": {
-              "label": {"$ref": "#/$defs/Label"},
-              "href": {"$ref": "#/$defs/Href"},
-              "post": {"type": "boolean"},
-              "destructive": {"type": "boolean"}
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
+              "href": {
+                "$ref": "#/$defs/Href"
+              },
+              "post": {
+                "type": "boolean"
+              },
+              "destructive": {
+                "type": "boolean"
+              }
             }
           }
         }
@@ -118,28 +235,61 @@
       "additionalProperties": false,
       "description": "The module's own stylesheets and scripts (a React console's build), written into the head after the kit's; own paths only, never another host, never inline. theme_sync adds the kit's theme-sync.js, side_panel the kit's side-panel.js (split view, side panel, composer).",
       "properties": {
-        "styles": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/OwnPath"}},
-        "scripts": {"type": "array", "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/OwnPath"}},
-        "theme_sync": {"type": "boolean"},
-        "side_panel": {"type": "boolean"}
+        "styles": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/OwnPath"
+          }
+        },
+        "scripts": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/OwnPath"
+          }
+        },
+        "theme_sync": {
+          "type": "boolean"
+        },
+        "side_panel": {
+          "type": "boolean"
+        }
       }
     },
     "panel": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["label", "icon", "groups"],
+      "required": [
+        "label",
+        "icon",
+        "groups"
+      ],
       "description": "Module panel between nav and footer: a list the module keeps current while the page is open (conversations, recent runs). At most 50 rows in all groups together. Without script the rows and their action menus work as links and forms; with script the module owns the children of [data-pk-panel-body].",
       "properties": {
-        "label": {"$ref": "#/$defs/Label"},
-        "icon": {"$ref": "#/$defs/Icon"},
+        "label": {
+          "$ref": "#/$defs/Label"
+        },
+        "icon": {
+          "$ref": "#/$defs/Icon"
+        },
         "more": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["label", "href"],
+          "required": [
+            "label",
+            "href"
+          ],
           "description": "Link to the page with the whole list (\"Alle\").",
           "properties": {
-            "label": {"$ref": "#/$defs/Label"},
-            "href": {"$ref": "#/$defs/Href"}
+            "label": {
+              "$ref": "#/$defs/Label"
+            },
+            "href": {
+              "$ref": "#/$defs/Href"
+            }
           }
         },
         "groups": {
@@ -148,12 +298,34 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["items"],
+            "required": [
+              "items"
+            ],
             "description": "A group with a label of its own, or a period whose label is a fixed kit text (today, yesterday, the last 7 days, older); exactly one of both.",
-            "oneOf": [{"required": ["label"]}, {"required": ["period"]}],
+            "oneOf": [
+              {
+                "required": [
+                  "label"
+                ]
+              },
+              {
+                "required": [
+                  "period"
+                ]
+              }
+            ],
             "properties": {
-              "label": {"$ref": "#/$defs/Label"},
-              "period": {"enum": ["today", "yesterday", "week", "older"]},
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
+              "period": {
+                "enum": [
+                  "today",
+                  "yesterday",
+                  "week",
+                  "older"
+                ]
+              },
               "items": {
                 "type": "array",
                 "minItems": 1,
@@ -161,11 +333,20 @@
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["label", "href"],
+                  "required": [
+                    "label",
+                    "href"
+                  ],
                   "properties": {
-                    "label": {"$ref": "#/$defs/Label"},
-                    "href": {"$ref": "#/$defs/Href"},
-                    "current": {"type": "boolean"},
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "href": {
+                      "$ref": "#/$defs/Href"
+                    },
+                    "current": {
+                      "type": "boolean"
+                    },
                     "actions": {
                       "type": "array",
                       "minItems": 1,
@@ -174,12 +355,23 @@
                       "items": {
                         "type": "object",
                         "additionalProperties": false,
-                        "required": ["label", "href"],
+                        "required": [
+                          "label",
+                          "href"
+                        ],
                         "properties": {
-                          "label": {"$ref": "#/$defs/Label"},
-                          "href": {"$ref": "#/$defs/Href"},
-                          "post": {"type": "boolean"},
-                          "destructive": {"type": "boolean"}
+                          "label": {
+                            "$ref": "#/$defs/Label"
+                          },
+                          "href": {
+                            "$ref": "#/$defs/Href"
+                          },
+                          "post": {
+                            "type": "boolean"
+                          },
+                          "destructive": {
+                            "type": "boolean"
+                          }
                         }
                       }
                     }
@@ -194,19 +386,29 @@
     "nav": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["current", "groups"],
+      "required": [
+        "current",
+        "groups"
+      ],
       "description": "Navigation of the module after the fixed first entry (overview, '/').",
       "properties": {
-        "current": {"$ref": "#/$defs/Href"},
+        "current": {
+          "$ref": "#/$defs/Href"
+        },
         "groups": {
           "type": "array",
           "maxItems": 12,
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["label", "items"],
+            "required": [
+              "label",
+              "items"
+            ],
             "properties": {
-              "label": {"$ref": "#/$defs/Label"},
+              "label": {
+                "$ref": "#/$defs/Label"
+              },
               "items": {
                 "type": "array",
                 "minItems": 1,
@@ -214,10 +416,17 @@
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["label", "href"],
+                  "required": [
+                    "label",
+                    "href"
+                  ],
                   "properties": {
-                    "label": {"$ref": "#/$defs/Label"},
-                    "href": {"$ref": "#/$defs/Href"},
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "href": {
+                      "$ref": "#/$defs/Href"
+                    },
                     "module": {
                       "$ref": "#/$defs/Identifier",
                       "description": "Switcher id of another module this row leads to; adds its symbol and '(in <module>)'."
@@ -232,16 +441,34 @@
     }
   },
   "$defs": {
-    "Identifier": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$(?!\\n)"},
-    "Icon": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$(?!\\n)"},
-    "Label": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)"},
+    "Identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$(?!\\n)"
+    },
+    "Icon": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$(?!\\n)"
+    },
+    "Label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$(?!\\n)"
+    },
     "Text": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["de", "en"],
+      "required": [
+        "de",
+        "en"
+      ],
       "properties": {
-        "de": {"$ref": "#/$defs/Label"},
-        "en": {"$ref": "#/$defs/Label"}
+        "de": {
+          "$ref": "#/$defs/Label"
+        },
+        "en": {
+          "$ref": "#/$defs/Label"
+        }
       }
     },
     "OwnPath": {

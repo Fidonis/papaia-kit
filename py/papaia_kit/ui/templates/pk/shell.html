@@ -188,6 +188,9 @@
             </li>
           </ul>
         </details>
+        {% if pk.footer.version %}
+        <p class="pk-version"><span class="pk-label">{{ pk.footer.version }}</span></p>
+        {% endif %}
       </div>
       <a class="pk-drawer-close" href="#pk-main">{{ pk.texts.drawer_close }}</a>
     </aside>

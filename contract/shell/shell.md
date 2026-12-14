@@ -84,7 +84,7 @@ Measures are those of the manager (interface spec 2.1); all values come from
 | `switcher` | with catalog: `details.pk-switcher` › `summary[aria-label="Modul wechseln, aktuell: <module>"]` (symbol, name, chevron) and `ul` › `li` › `a`; without catalog: `div.pk-switcher` with symbol and name only | container padding 0.5 rem × 0.75 rem, border bottom 1 px; button width 14.5 rem (232 px), min height 2.5 rem, padding 0.625 rem × 0.75 rem, radius `--pk-radius-btn`; the list opens in the flow below the button and pushes `nav` down, in the 64 px rail as an overlay to its right |
 | `nav` | `nav.pk-nav[aria-label="<module>"]` › `ul` with the fixed first row „Übersicht“ (`/`), then per group `h2#pk-nav-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-nav-g<n>"]` | padding 1 rem × 0.75 rem, row gap 0.125 rem; row padding 0.625 rem × 0.75 rem, radius 0.5 rem, 0.875 rem / 1.25 rem, 500; current row `aria-current="page"`, `nav-active-bg`, `secondary`, 600; group heading 0.75 rem, uppercase, `text-muted` |
 | `panel` | only with `panel` in the input (section 12): `section.pk-panel[aria-labelledby=pk-panel-title]` › `div.pk-panel-head` (`h2#pk-panel-title.pk-panel-title` with symbol and label, optional `a.pk-btn.pk-panel-more[data-pk-variant=ghost][data-pk-size=sm]`), `div.pk-panel-body[data-pk-panel-body]` › per group `h3#pk-panel-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-panel-g<n>"]` › `li.pk-panel-row` (`a`, optional `details.pk-menu`) | border top 1 px, padding 0 × 0.75 rem 0.75 rem, at least 12 rem high; title row as a `nav` row, 600; rows as `nav` rows; only the body scrolls, brand, switcher and `nav` stay at the top and the footer at the bottom (on a short screen the whole sidebar scrolls) |
-| `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account` | border top 1 px, padding 0.75 rem; rows as `nav` |
+| `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account`, optional `p.pk-version` › `span.pk-label` (section 13) | border top 1 px, padding 0.75 rem; rows as `nav`; the version line 0.75 rem `text-muted`, hidden in the 64 px rail |
 | `page-header` | `header.pk-page-header` › `div.pk-page-header-inner` › `a.pk-menu-button[href="#pk-sidebar"][aria-controls=pk-sidebar]`, `div.pk-page-heading` (`nav.pk-breadcrumb[aria-label=Brotkrume]` › `ol`, `h1`), `div.pk-actions` | padding 1.25 rem × 2 rem (below 1024 px: 1 rem); border bottom 1 px; `surface-raised`; inner row at most 1680 px minus the padding of `main`, centred, so that it starts and ends with the content of `main`; sticky only from 1024 px width and 600 px height; `h1` Manrope 700 1.5 rem / 2 rem; at most one `a.pk-btn[data-pk-variant=primary]` (`page.primary_action`); every further action in the menu `details.pk-menu` „Weitere Aktionen“ / “More actions” (`page.more_actions`, at most 8: links, or with `post` buttons in forms with `pk_csrf`; `destructive` in the error colour; component `menu` of `contract/patterns/`) |
 | `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; at most 1680 px, centred like `main`; look of the inline alert `.pk-alert`: `--pk-color-<level>-subtle`, accent bar and symbol in the level colour |
 | content | `main#pk-main[tabindex=-1]` | padding 1.5 rem × 2 rem (below 1024 px: 1 rem); at most 1680 px including the padding, centred in the space beside the sidebar; page ground `surface-page` |
@@ -303,3 +303,17 @@ and its document is the same as without the zone.
 - **Normalisation.** The children of `[data-pk-panel-body]` are module content
   (`normalize.md`, rule 5); the zone, its head and the empty body stay in the
   comparison.
+
+## 13 Version line
+
+The footer ends with the releases a person names when asking for help:
+`p.pk-version` with `papaia <platform> · <module title> <module>`.
+
+- **Platform.** The version of the core's own catalog entries (provider
+  `core:…`), when they all carry the same one; without a catalog, or with
+  differing versions, it is left out.
+- **Module.** `module.version` of the input, the module's own release; the
+  catalog carries the platform's release for core modules, not theirs.
+- Versions that do not start with a digit (`unversioned`) are left out. With
+  neither part the paragraph is left out.
+
