@@ -7,6 +7,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Build
+
+- The release build backend is hatchling 1.33.0; its new dependency tomlkit
+  0.15.3 is pinned with sha256 in `release/build-constraints.txt`. The wheel
+  holds the same files; its metadata version is 2.5 instead of 2.4.
+
 ## [0.4.0] - 2026-12-15
 
 A minor release that is visual: the shell comes back to the look of the
