@@ -73,7 +73,15 @@ def test_valid_vectors_pass_every_other_check() -> None:
         if not vector["schema"] or vector["places"]:
             continue
         result = check_manifest_documents([("m.yaml", _document(vector))])
-        assert result.ok, (vector["name"], [(c.name, c.failures) for c in result.cases if not c.ok])
+        failed = [(c.name, c.failures) for c in result.cases if not c.ok]
+        # The vectors' module `archive` is fictitious: the register lists none of
+        # its roles, so the check `names` reports them and nothing else fails.
+        assert [name for name, _ in failed] in ([], ["names"]), (vector["name"], failed)
+        for _, failures in failed:
+            assert all(
+                re.search(r"'archive-(member|admin)' is not a registered role$", f)
+                for f in failures
+            ), (vector["name"], failures)
 
 
 def test_message_names_the_operation_effect() -> None:
