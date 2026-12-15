@@ -832,7 +832,7 @@ def test_sources_for_keep_modules_without_or_with_open_surfaces() -> None:
         _catalog(*FULL, CRM_TASKS)
     )
     # A hidden surface of another module leaves the CRM in place.
-    other = _ui_entry("paperless.web", "paperless", "paperless", ["paperless-member"])
+    other = _ui_entry("paperless.web", "paperless", "paperless", ["paperless-user"])
     names = [s.name for s in task_sources_for(_catalog(*FULL, CRM_TASKS, other), [])]
     assert names == ["flow", "data", "studio", "espocrm"]
 

@@ -106,10 +106,10 @@ roles:
 
 | Name | Kind | Owner | Modules |
 |---|---|---|---|
-| `paperless-member` | role | `paperless-mcp-rbac` | `paperless`, `paperless-connect` |
+| `paperless-user` | role | `paperless-mcp-rbac` | `paperless`, `paperless-connect` |
 | `paperless-admin` | role | `paperless-mcp-rbac` | `paperless`, `paperless-connect` |
 
-`paperless-member` works in the archive through the platform with own rights;
+`paperless-user` works in the archive through the platform with own rights;
 `paperless-admin` administers the archive and, by the `-admin` convention, is
 part of `papaia-admin`. `paperless` is no entry of `ROLE_MODULES`: the roles are
 valid because they are registered, and the add-ons keep their own module names.

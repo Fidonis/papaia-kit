@@ -499,7 +499,7 @@ def paperless_roles(*names: str) -> Json:
 
 
 def test_registered_roles_of_the_add_on_pass() -> None:
-    assert failed(run(paperless_roles("paperless-member", "paperless-admin")), "names") == []
+    assert failed(run(paperless_roles("paperless-user", "paperless-admin")), "names") == []
 
 
 @pytest.mark.parametrize(

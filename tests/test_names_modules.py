@@ -31,7 +31,7 @@ from papaia_kit.names._model import MODULE_NAME
 from tests.conftest import REPO_ROOT
 from tests.schema_helpers import EXAMPLES
 
-PAPERLESS_ROLES = ("paperless-member", "paperless-admin")
+PAPERLESS_ROLES = ("paperless-user", "paperless-admin")
 PAPERLESS_ADDONS = ("paperless", "paperless-connect")
 ROLE_NAME = json.loads(
     (REPO_ROOT / "schemas" / "exposes.v1.schema.json").read_text(encoding="utf-8")
@@ -96,7 +96,7 @@ def test_an_exchange_scope_follows_the_modules_of_its_audience() -> None:
 @pytest.mark.parametrize(
     ("name", "kind", "expected"),
     [
-        ("paperless-member", Kind.ROLE, PAPERLESS_ADDONS),
+        ("paperless-user", Kind.ROLE, PAPERLESS_ADDONS),
         ("flow-admin", Kind.ROLE, ("papaia-flow",)),
         ("svc-flow-events", Kind.SERVICE_ACCOUNT, ("papaia-flow",)),
         ("mcp-wiki", Kind.AUDIENCE, ("mediawiki-mcp-rbac",)),
@@ -111,17 +111,17 @@ def test_declarers_name_the_modules_or_the_owner(
 
 def test_declarers_of_an_unregistered_name_are_none() -> None:
     assert declarers("probe-reader", Kind.ROLE) is None
-    assert declarers("paperless-member", Kind.SERVICE_ACCOUNT) is None
+    assert declarers("paperless-user", Kind.SERVICE_ACCOUNT) is None
     assert may_declare("probe", "probe-reader", Kind.ROLE) is False
 
 
 @pytest.mark.parametrize(
     ("module", "name", "allowed"),
     [
-        ("paperless", "paperless-member", True),
+        ("paperless", "paperless-user", True),
         ("paperless-connect", "paperless-admin", True),
-        ("paperless-mcp-rbac", "paperless-member", False),
-        ("papaia-flow", "paperless-member", False),
+        ("paperless-mcp-rbac", "paperless-user", False),
+        ("papaia-flow", "paperless-user", False),
         ("papaia-flow", "flow-admin", True),
         ("papaia-studio", "flow-admin", False),
     ],
@@ -149,7 +149,7 @@ def test_an_entry_refuses_modules_that_are_no_module_names(modules: Any) -> None
 def test_cli_lists_the_modules(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["names", "list", "--kind", "role"]) == 0
     rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)}
-    assert rows["paperless-member"]["modules"] == list(PAPERLESS_ADDONS)
+    assert rows["paperless-user"]["modules"] == list(PAPERLESS_ADDONS)
     assert rows["flow-admin"]["modules"] == []
 
 
@@ -182,9 +182,9 @@ def test_a_listed_module_declares_the_role(module: str) -> None:
 
 @pytest.mark.parametrize("module", ["paperless-mcp-rbac", "paperless-archive", "probe"])
 def test_another_module_is_refused_with_the_listed_modules(module: str) -> None:
-    (message,) = names_failures(check(manifest(module, "paperless-member")))
+    (message,) = names_failures(check(manifest(module, "paperless-user")))
     assert message == (
-        "exposes/0/roles/0/name: 'paperless-member' belongs to paperless-mcp-rbac and may be "
+        "exposes/0/roles/0/name: 'paperless-user' belongs to paperless-mcp-rbac and may be "
         f"declared only by paperless, paperless-connect, not by module {module!r}"
     )
 
@@ -206,8 +206,8 @@ def test_a_service_account_of_a_listed_module_holds_the_role() -> None:
             "id": "svc-paperless-connect-sync",
             "title": {"de": "Abgleich", "en": "Sync"},
             "purpose": {"de": "Abgleich", "en": "Sync"},
-            "roles": ["paperless-member"],
+            "roles": ["paperless-user"],
         }
     ]
     failures = names_failures(check(document))
-    assert not [f for f in failures if "paperless-member" in f], failures
+    assert not [f for f in failures if "paperless-user" in f], failures

@@ -141,14 +141,14 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
 # audience `mcp-paperless` of the repository paperless-mcp-rbac.
 _PAPERLESS_ADDONS = frozenset({"paperless", "paperless-connect"})
 _DECLARED_BY: dict[tuple[str, Kind], frozenset[str]] = {
-    ("paperless-member", R): _PAPERLESS_ADDONS,
+    ("paperless-user", R): _PAPERLESS_ADDONS,
     ("paperless-admin", R): _PAPERLESS_ADDONS,
 }
 
 # Roles of a component repository, declared by the modules above.
 _COMPONENT_ROLES: tuple[tuple[str, str, str], ...] = (
     (
-        "paperless-member",
+        "paperless-user",
         "paperless-mcp-rbac",
         "work in the archive through the platform with own rights",
     ),

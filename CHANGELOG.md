@@ -148,7 +148,7 @@ paperless.
   accountable repository. `declarers(name, kind)` returns the allowed modules
   (or `(owner,)`), `may_declare(module, name, kind)` answers for one module;
   the manifest check refuses a declaration by another module, and `papaia-kit
-  names list` prints `modules`. New roles `paperless-member` and
+  names list` prints `modules`. New roles `paperless-user` and
   `paperless-admin` (owner `paperless-mcp-rbac`, modules `paperless` and
   `paperless-connect`), so the Paperless add-ons can declare them; see
   `contract/names.md`.
@@ -257,7 +257,7 @@ paperless.
   `roles[]`, `ui[].visible_for_roles`, `widgets[].visible_for_roles` and
   `service_accounts[].roles`, and on a role in `roles[]` registered for
   another module (a role whose entry lists `modules` goes by that list,
-  as for `paperless-member`). A role with the module's
+  as for `paperless-user`). A role with the module's
   own prefix is no longer accepted on its prefix alone: the core's realm sync
   stops at any unregistered role. A probe manifest under a fresh id now fails
   on its role until the register lists it.
