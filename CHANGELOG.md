@@ -7,10 +7,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
-Planned as 0.4.0, a minor release that is visual: the shell comes back to
-the look of the manager before the shared shell (brand with the module's
-product, symbols in every navigation row, a version line in the footer), so
-every module of a suite that renders the kit's shell moves to 0.4.0 together
+## [0.4.0] - 2026-12-15
+
+A minor release that is visual: the shell comes back to the look of the
+manager before the shared shell (brand with the module's product, symbols in
+every navigation row, a version line in the footer), so every module of a
+suite that renders the kit's shell moves to 0.4.0 together
 (`contract/versions.yaml`, `visual: true`). The audit writer gains public API
 (the quarantine of rows `papaia-audit` refuses for good, its circuit breaker
 and reset, the outbox status and the `papaia-kit audit` commands); a writer

@@ -89,17 +89,19 @@ def test_matrix_marks_exactly_the_releases_with_a_visual_changelog_entry() -> No
         assert release.visual is marked, release.text
 
 
-def test_the_releases_are_the_rows_and_0_3_0_and_0_3_1_are_visual() -> None:
+def test_the_releases_are_the_rows_and_those_since_0_3_0_are_visual() -> None:
     # The two local patch cuts after 0.1.0 were folded into it by owner decision of
     # 25.11.2026 (tests/test_first_release.py); 0.1.1 is the first release after it,
     # 0.2.0 the release for the workplace, 0.3.0 the release for the side panel
-    # (visual: the centred page column), 0.3.1 its fix (visual: the launcher's row).
+    # (visual: the centred page column), 0.3.1 its fix (visual: the launcher's row),
+    # 0.4.0 the release that brings the shell back to the look of the manager (visual).
     assert load_matrix() == (
         Release.parse("0.1.0", visual=False),
         Release.parse("0.1.1", visual=False),
         Release.parse("0.2.0", visual=False),
         Release.parse("0.3.0", visual=True),
         Release.parse("0.3.1", visual=True),
+        Release.parse("0.4.0", visual=True),
     )
 
 
@@ -212,7 +214,7 @@ def test_the_shipped_matrix_passes_a_suite_on_the_first_release() -> None:
     assert check_bom(entries, load_matrix()) == []
 
 
-@pytest.mark.parametrize("other", ["0.0.9", "0.4.0", "1.0.0"])
+@pytest.mark.parametrize("other", ["0.0.9", "0.5.0", "1.0.0"])
 def test_the_shipped_matrix_refuses_every_version_it_does_not_know(other: str) -> None:
     for renders_ui in (True, False):
         (problem,) = check_bom([("a", "0.1.0", True), ("b", other, renders_ui)], load_matrix())
@@ -236,6 +238,15 @@ def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_3_1() -> None:
     assert "0.3.1 is visual" in problem
     assert "move a to kit 0.3.1" in problem
     assert check_bom([("a", "0.3.0", False), ("b", "0.3.1", True)], load_matrix()) == []
+
+
+def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_4_0() -> None:
+    # 0.4.0 changes the shell every module renders: no module that renders kit UI stays
+    # on 0.3.1 next to one on 0.4.0, a module without kit UI (an MCP server) does.
+    (problem,) = check_bom([("a", "0.3.1", True), ("b", "0.4.0", True)], load_matrix())
+    assert "0.4.0 is visual" in problem
+    assert "move a to kit 0.4.0" in problem
+    assert check_bom([("a", "0.3.1", False), ("b", "0.4.0", True)], load_matrix()) == []
 
 
 # --- the input --------------------------------------------------------------------
@@ -322,7 +333,7 @@ def test_pk_check_bom_passes_one_version(
 
 
 def test_papaia_kit_bom_check_is_the_same_command(tmp_path: Path) -> None:
-    refused = _write(tmp_path, _bom(("a", "0.1.0"), ("b", "0.4.0")), "refused.yaml")
+    refused = _write(tmp_path, _bom(("a", "0.1.0"), ("b", "0.5.0")), "refused.yaml")
     passed = _write(tmp_path, _bom(("a", "0.1.0")), "passed.yaml")
     assert main(["bom", "check", str(refused)]) == 1
     assert main(["bom", "check", str(passed)]) == 0
