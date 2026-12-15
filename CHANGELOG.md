@@ -7,14 +7,29 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
-Planned as 0.4.0, a minor release: the audit writer gains public API (the
-quarantine of rows `papaia-audit` refuses for good, its circuit breaker and
-reset, the outbox status and the `papaia-kit audit` commands). A writer
-without the new option `source` behaves as in 0.3.1; one with it needs the two
-new outbox tables and their privileges (below).
+Planned as 0.4.0, a minor release that is visual: the shell comes back to
+the look of the manager before the shared shell (brand with the module's
+product, symbols in every navigation row, a version line in the footer), so
+every module of a suite that renders the kit's shell moves to 0.4.0 together
+(`contract/versions.yaml`, `visual: true`). The audit writer gains public API
+(the quarantine of rows `papaia-audit` refuses for good, its circuit breaker
+and reset, the outbox status and the `papaia-kit audit` commands); a writer
+without the new option `source` behaves as in 0.3.1, one with it needs the two
+new outbox tables and their privileges (below). Task sources come from the
+catalog, and the naming register carries the names of the add-ons espocrm and
+paperless.
 
 ### For consumers
 
+- Shell (breaking for modules that render the shell themselves or compare
+  against `expected/`): the brand links to `/` of the rendering module, the
+  brand zone carries `span.pk-brand-product`, every navigation row starts
+  with a symbol (`nav.groups[].items[].symbol`, else its first letter in
+  `span.pk-nav-mark`), and the footer ends with `p.pk-version` (normalised to
+  `{version}`). Pass `module.version` to fill the line; update golden
+  documents from `contract/shell/expected/`.
+- Sidebar state across modules: set `pk_sidebar` with
+  `papaia_kit.ui.prefs.sidebar_set_cookie`, which uses the domain of `pk_ui`.
 - Operator ceilings: decide on `data_class_max` only; `data_class_declared`
   is for display. The core writes the field once every module reads the
   catalog with this release.
@@ -36,6 +51,12 @@ new outbox tables and their privileges (below).
   (`PAPAIA_HALT_DIR`, as for the halt) or `QuarantinePolicy(state_dir=...)`.
 
 ### Contract
+
+- Error catalogue: `PK-PREFS-001` (`forbidden_or_not_found`) for a setting
+  that cannot be saved yet because the module's write pairing with `prefs`
+  waits for approval; the person asks the contact point. The preferences
+  client maps a refused exchange of a revoked identity to `PK-IDENTITY-001`
+  instead of `PK-INTERNAL-001`.
 
 - **Task sources from the catalog** (#109). `papaia_kit.tasks.collect()` no
   longer asks only Flow, Data and Studio: every installed add-on whose catalog
@@ -175,6 +196,34 @@ new outbox tables and their privileges (below).
   `testing/vectors/audit-person-operations.v1.json`.
 
 ### Design
+
+- **Shell in the look of the manager** (`contract/shell/shell.md`): the
+  platform's mark where an installation has no logo, module symbols on a
+  tinted square in the switcher, muted rows that take full colour on hover
+  and a tint when current, a hairline above every navigation group, a round
+  person symbol in the account row. An add-on symbol the sprite lacks shows
+  `layout-grid`.
+- **Brand** (section 14, breaking): while the installation keeps the
+  platform's product name, the brand names the rendering module's product
+  after it ("papAIa Work", "papAIa Me", …) in its own element
+  `span.pk-brand-product` in the colour `secondary`; an installation with a
+  name of its own shows that name alone. The brand links to `/` of the
+  rendering module instead of the overview of Mein Bereich.
+- **Navigation symbols** (breaking): every navigation row starts with its
+  symbol, the overview with `house`, a module row with the new optional
+  input `symbol`, otherwise with its first letter (`span.pk-nav-mark`, hidden
+  from assistive technology, shown only in the rail). In the 64 px rail all
+  rows, the switcher, the footer buttons and the brand share one centre
+  line, and the panel's link to all items is hidden.
+- **Version line** (section 13, breaking): the sidebar ends with
+  `p.pk-version`, for example "papAIa 1.13.0 · Work 0.3.0": the platform's
+  release from the core's catalog entries and the module's release from the
+  new optional input `module.version`; the 64 px rail hides it.
+- The current navigation row is scrolled into the navigation's view at the
+  start and after `pkShell.update({navCurrent})`, and the rail scrolls once.
+- The sidebar's collapsed state is shared across the modules of a platform
+  domain (`papaia_kit.ui.prefs.sidebar_set_cookie`, section 7); it stays a
+  setting of the browser, never a preference in prefs.
 
 - **Running text takes the full width of the content area.** Paragraphs,
   description lists, blockquotes and lists without class in `#pk-main`, the
