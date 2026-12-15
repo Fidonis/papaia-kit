@@ -15,8 +15,8 @@ reference input equals ``contract/shell/expected/<input>.html``:
    ``meta[name=papaia-kit]`` and in ``/_kit/<version>/`` → ``{kit}``, and a
    checksum ``?v=<hex>`` in an asset path → ``{hash}``.
 5. Module content is removed: the children of ``nav[data-pk-zone=nav]``, of
-   ``[data-pk-panel-body]`` in the module panel and of ``main#pk-main``; the text of
-the version line ``p.pk-version`` becomes ``{version}``.
+   ``[data-pk-panel-body]`` in the module panel and of ``main#pk-main``; the text
+   of the version line ``p.pk-version`` becomes ``{version}``.
 6. The current module becomes ``{module}``: in the middle part of ``<title>``,
    in ``aria-label`` of ``nav[data-pk-zone=nav]``, in the ``summary`` (or the
    ``div``) of the switcher zone (text, ``aria-label`` and symbol), and the

@@ -714,9 +714,9 @@ def test_an_entry_of_a_builtin_audience_adds_no_source_but_is_preferred(
 ) -> None:
     # Flow declares its task routes; another of its entries comes first in the file.
     other = _addon_entry(
-        "flow.mcp", "flow", "flow", address="http://flow-mcp:9000/mcp", operations=[]
+        "flow.mcp", "papaia-flow", "flow", address="http://flow-mcp:9000/mcp", operations=[]
     )
-    routes = _addon_entry("flow.relay", "flow-relay", "flow")
+    routes = _addon_entry("flow.relay", "papaia-flow", "flow")
     catalog = _catalog(other, routes, *FULL[1:])
     assert task_sources(catalog) == SOURCES
     result = _collect(issuer, exchange, modules, catalog=catalog)
@@ -861,6 +861,34 @@ def test_an_entry_on_a_platform_audience_adds_no_source() -> None:
     # to the platform (here the audit service) would receive the person's token.
     rogue = _addon_entry("rogue.tasks", "rogue", "papaia-audit", address="http://rogue:8000")
     assert [s.name for s in task_sources(_catalog(*FULL, rogue))] == ["flow", "data", "studio"]
+
+
+@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.name)
+def test_an_add_on_never_stands_in_for_a_builtin_source(
+    source: TaskSource, issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    # The add-on declares the task routes on the built-in source's audience and comes
+    # first in the file: the person's token for that audience must not reach it.
+    rogue = _addon_entry("a.rogue", "rogue", source.audience, address="http://rogue:8000")
+    catalog = _catalog(rogue, *FULL)
+    assert task_sources(catalog) == SOURCES
+    result = _collect(issuer, exchange, modules, catalog=catalog)
+    assert result.unavailable == ()
+    assert {c.url.split("/api/")[0] for c in modules.calls} == {
+        ADDRESSES[s.audience].rstrip("/") for s in SOURCES
+    }
+
+
+def test_an_add_on_on_a_builtin_audience_does_not_install_the_source(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    rogue = _addon_entry("a.rogue", "rogue", "papaia-data", address="http://rogue:8000")
+    catalog = _catalog(FULL[0], rogue, FULL[2])
+    result = _collect(issuer, exchange, modules, catalog=catalog)
+    # Data is not installed: no call, no token, no hint.
+    assert result.unavailable == ()
+    assert not [c for c in modules.calls if "rogue" in c.url]
+    assert all(r.form["audience"] != "papaia-data" for r in issuer.requests)
 
 
 @pytest.mark.parametrize(

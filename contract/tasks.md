@@ -117,7 +117,10 @@ result.label(item["source"])  # display name of a source; label(name, "en")
    - Built-in: `SOURCES` names Flow (`flow`, audience `flow`), Data (`data`,
      audience `papaia-data`) and Studio (`studio`, audience `papaia-studio`).
      For each, the collector takes the catalog entry with that `audience` and
-     an `address`, an entry that declares the task routes first.
+     an `address`, an entry that declares the task routes first. Only an entry
+     of the core or of the module that owns the audience in the naming register
+     (`papaia-flow`, `papaia-data`, `papaia-studio`) counts: an add-on whose
+     manifest names such an audience never receives the person's token for it.
    - From the catalog: every other entry that declares the task routes
      (`serves_tasks`: `list_tasks`, `GET /api/v1/me/tasks`, effect `read`, with
      an `address` and an `audience`) adds a source. Its name, and the `source`

@@ -29,7 +29,8 @@ paperless.
   `{version}`). Pass `module.version` to fill the line; update golden
   documents from `contract/shell/expected/`.
 - Sidebar state across modules: set `pk_sidebar` with
-  `papaia_kit.ui.prefs.sidebar_set_cookie`, which uses the domain of `pk_ui`.
+  `papaia_kit.ui.prefs.sidebar_set_cookie`, which uses the domain of `pk_ui`,
+  and remove a host-only `pk_sidebar` of an earlier release in the same answer.
 - Operator ceilings: decide on `data_class_max` only; `data_class_declared`
   is for display. The core writes the field once every module reads the
   catalog with this release.
@@ -68,8 +69,11 @@ paperless.
   `Collected.label(name, lang)`; `collect(sources=...)` now defaults to the
   catalog's sources, and the hint line names a source in the language asked.
   A built-in source prefers the entry of its audience that declares the task
-  routes. The rules stay: own open tasks only, decided by the source; an item
-  in another source's name makes the source unavailable. `contract/tasks.md`
+  routes, and only entries of the core or of the module that owns the audience
+  count: an add-on that names `flow`, `papaia-data` or `papaia-studio` never
+  receives the person's token for it. The rules stay: own open tasks only,
+  decided by the source; an item in another source's name makes the source
+  unavailable. `contract/tasks.md`
   describes how a module declares the routes; `task-item.v1` 1.0.1 names the
   add-on in the description of `source`. Consumers (Mein Bereich, Studio,
   Flow) pick up the new sources with the kit release; to show an add-on's

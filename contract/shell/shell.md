@@ -133,6 +133,9 @@ From top to bottom:
    names; host-only without one), so every module opens the sidebar the way the
    person left it: `papaia_kit.ui.prefs.sidebar_set_cookie`, one year, `HttpOnly`,
    `SameSite=Lax`. It is a setting of the browser, never a preference in `prefs`.
+   A module that set the cookie host-only before removes that one in the same answer
+   (`pk_sidebar=; Path=/; Max-Age=0` without `Domain`, ahead of the new cookie):
+   the browser sends both, and the old one can hide the new one.
 2. Appearance: `button[name=appearance]`. Its label names the action, the
    appearance the switch turns on, never the one that shows: value `dark`
    („Dunkler Modus“ / “Dark mode”, moon symbol) while the light appearance
@@ -331,7 +334,7 @@ While the installation keeps the platform's product name (`branding.name` is
 in `span.pk-brand-product` (colour `secondary`): `work` → „papAIa Work“,
 `me` → „papAIa Me“, likewise `flow`, `manager`, `chat`, `studio`. Other modules, and every installation with a name of its own,
 show the installation's name alone. The accessible name of the brand link
-starts with the same text (section 3).
+starts with the same text (section 4).
 
 A switcher entry whose catalog `icon` names no symbol of the sprite (an
 add-on's own name) shows `layout-grid`, so no entry stands without a symbol.

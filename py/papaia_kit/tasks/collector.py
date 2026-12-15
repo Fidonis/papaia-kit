@@ -137,12 +137,22 @@ def serves_tasks(entry: Entry) -> bool:
     )
 
 
-def _platform_audience(audience: str) -> bool:
-    """Whether the naming register gives ``audience`` to a component of the
-    platform (owner ``papaia`` or ``papaia-*``): such an audience is never an
+def _platform_owner(audience: str) -> str | None:
+    """The component of the platform (``papaia`` or ``papaia-*``) the naming
+    register gives ``audience`` to, else None: such an audience is never an
     add-on's, so a catalog entry naming it adds no task source."""
     entry = _register_lookup(audience, "audience")
-    return entry is not None and (entry.owner == "papaia" or entry.owner.startswith("papaia-"))
+    if entry is None or not (entry.owner == "papaia" or entry.owner.startswith("papaia-")):
+        return None
+    return entry.owner
+
+
+def _may_serve(entry: Entry, audience: str) -> bool:
+    """Whether ``entry`` may receive a person's token for ``audience``: an audience
+    of the platform is served by the core or by the component that owns it, never by
+    an add-on whose manifest names it."""
+    owner = _platform_owner(audience)
+    return owner is None or entry.provider == owner or entry.provider.startswith("core:")
 
 
 def task_sources(catalog: Catalog) -> tuple[TaskSource, ...]:
@@ -167,7 +177,7 @@ def task_sources(catalog: Catalog) -> tuple[TaskSource, ...]:
     for entry in catalog.entries.values():
         if not serves_tasks(entry) or entry.data["audience"] in builtin:
             continue
-        if _platform_audience(str(entry.data["audience"])):
+        if _platform_owner(str(entry.data["audience"])) is not None:
             # A person's token for a platform audience never goes to an add-on.
             log.info("task source not added: entry=%s reason=platform_audience", entry.id)
             continue
@@ -370,8 +380,9 @@ def _entry(catalog: Catalog, source: TaskSource) -> Entry | None:
     """The catalog entry that serves ``source`` over HTTP, if the installation has one.
 
     A source from the catalog names its entry. A built-in source is found by its
-    audience; an entry that declares the task routes goes before another entry
-    of the same audience.
+    audience among the entries of the module that owns it (:func:`_may_serve`); an
+    entry that declares the task routes goes before another entry of the same
+    audience.
     """
     if source.entry is not None:
         named = catalog.entry(source.entry)
@@ -381,7 +392,9 @@ def _entry(catalog: Catalog, source: TaskSource) -> Entry | None:
     candidates = [
         entry
         for entry in catalog.entries.values()
-        if entry.data.get("audience") == source.audience and "address" in entry.data
+        if entry.data.get("audience") == source.audience
+        and "address" in entry.data
+        and _may_serve(entry, source.audience)
     ]
     return next((e for e in candidates if serves_tasks(e)), candidates[0] if candidates else None)
 
