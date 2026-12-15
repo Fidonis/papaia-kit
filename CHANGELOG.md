@@ -25,6 +25,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   add-on in the description of `source`. Consumers (Mein Bereich, Studio,
   Flow) pick up the new sources with the kit release; to show an add-on's
   items by name they use `Collected.label`.
+  New as well: `task_sources_for(catalog, roles)`, the catalog's sources
+  without those whose module the person does not see in the switcher (every
+  surface of the module hidden for the `roles` claim). A caller that passes it
+  as `sources` shows no "not reachable" hint for a module the person has no
+  role for; the source still checks the person on every call.
 
 - Naming register: the module roles of the add-on `paperless` (#106),
   `paperless-member` and `paperless-admin` (owner `paperless`), so the core's

@@ -131,6 +131,13 @@ result.label(item["source"])  # display name of a source; label(name, "en")
    and without an error. An entry with `state: stopped` is not called and
    counts as unavailable. `result.sources` lists the sources of the call, and
    `result.label(name, lang)` gives the display name of an item's `source`.
+   - For a person: `task_sources_for(catalog, roles)` gives the same list
+     without the sources whose module, the `provider` of the source's entry,
+     has switcher surfaces that are all hidden for `roles` (the `roles` claim
+     the switcher uses, `catalog.link_state`). The person has no tasks there,
+     and a call would only bring back a refusal and the outage hint. A caller
+     showing 'Meine Aufgaben' passes it as `sources`. Display only: every
+     source still checks the person on every call.
 2. **Own module.** The calling module passes its own tasks as `LocalSource`
    (decoded bodies of its own routes for the person it has checked). They are
    checked like a remote answer and not fetched over HTTP.

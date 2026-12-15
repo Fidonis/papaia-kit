@@ -20,14 +20,14 @@ import datetime as dt
 import http.client
 import logging
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import partial
 from types import MappingProxyType
 from typing import Any, Final, Protocol
 
-from papaia_kit.catalog import Catalog, Entry, State
+from papaia_kit.catalog import Catalog, Entry, LinkState, State, link_state
 from papaia_kit.errors import ErrorClass, normalize_correlation_id
 from papaia_kit.exchange import ExchangedToken, ExchangeError
 from papaia_kit.tasks._items import (
@@ -169,6 +169,44 @@ def task_sources(catalog: Catalog) -> tuple[TaskSource, ...]:
             entry=entry.id,
         )
     return SOURCES + tuple(found[name] for name in sorted(found))
+
+
+def task_sources_for(catalog: Catalog, roles: Iterable[str]) -> tuple[TaskSource, ...]:
+    """The task sources of :func:`task_sources` whose module the person may see.
+
+    A source is left out when its module, the ``provider`` of its catalog entry,
+    has switcher surfaces and every one of them is hidden for ``roles``
+    (:func:`~papaia_kit.catalog.link_state`: ``visible_for_roles`` set, none of
+    them held). Such a module has no tasks for the person, and calling it would
+    only bring back a refusal and the hint that it is not reachable. A source
+    whose module has no surface, or that the catalog does not list, stays.
+    ``roles`` is the same ``roles`` claim the switcher uses. Display only, like
+    the switcher: every source still checks the person on every call.
+    """
+    if isinstance(roles, str | bytes):
+        raise TypeError("roles must be a collection of role names, not a single string")
+    held = frozenset(roles)
+    if not all(isinstance(role, str) for role in held):
+        raise TypeError("every role must be a string")
+    sources = task_sources(catalog)
+    kept: list[TaskSource] = []
+    for source in sources:
+        entry = _entry(catalog, source)
+        surfaces = (
+            ()
+            if entry is None
+            else tuple(
+                s
+                for s in catalog.surfaces
+                if (owner := catalog.entry(s.entry_id)) is not None
+                and owner.provider == entry.provider
+            )
+        )
+        if surfaces and all(link_state(catalog, s.id, held) is LinkState.HIDDEN for s in surfaces):
+            log.info("task source left out: source=%s reason=no_module_role", source.name)
+            continue
+        kept.append(source)
+    return tuple(kept)
 
 
 @dataclass(frozen=True)

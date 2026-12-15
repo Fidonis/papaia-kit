@@ -29,6 +29,7 @@ from papaia_kit.tasks import (
     hint_line,
     serves_tasks,
     task_sources,
+    task_sources_for,
 )
 from tests.exchange_issuer import TOKEN_ENDPOINT, ClientSpec, IssuerDouble, read_jwt
 
@@ -781,6 +782,78 @@ def test_explicit_sources_replace_the_catalog_ones(
     assert result.sources == SOURCES
     with pytest.raises(ValueError, match="distinct"):
         _collect(issuer, exchange, modules, catalog=catalog, sources=(SOURCES[0], SOURCES[0]))
+
+
+def _ui_entry(entry_id: str, provider: str, surface: str, roles: list[str]) -> dict[str, Any]:
+    """A module's switcher entry; ``roles`` is its ``visible_for_roles``."""
+    entry: dict[str, Any] = {
+        "id": entry_id,
+        "provider": provider,
+        "version": "1.0.0",
+        "kind": "ui",
+        "state": "running",
+        "trust": "addon",
+        "title": {"de": surface, "en": surface},
+        "identity": ["person"],
+        "ui": [
+            {
+                "id": surface,
+                "title": {"de": surface, "en": surface},
+                "icon": surface,
+                "order": 40,
+                "public_url": f"https://{surface}.example.org/",
+                "visible_for_roles": roles,
+                "opens_in": "new_tab",
+            }
+        ],
+    }
+    entry["content_hash"] = content_hash(entry)
+    return entry
+
+
+CRM_UI = _ui_entry("espocrm.web", "espocrm", "crm", ["espocrm-user", "espocrm-admin"])
+
+
+def test_sources_for_leave_out_a_module_the_person_does_not_see() -> None:
+    catalog = _catalog(*FULL, CRM_TOOLS, CRM_TASKS, CRM_UI)
+    assert [s.name for s in task_sources_for(catalog, [])] == ["flow", "data", "studio"]
+    assert [s.name for s in task_sources_for(catalog, ["espocrm-admin"])] == [
+        "flow",
+        "data",
+        "studio",
+        "espocrm",
+    ]
+
+
+def test_sources_for_keep_modules_without_or_with_open_surfaces() -> None:
+    # The built-in entries of FULL have no surface; a surface without roles is open.
+    open_ui = _ui_entry("espocrm.web", "espocrm", "crm", [])
+    assert task_sources_for(_catalog(*FULL, CRM_TASKS, open_ui), []) == task_sources(
+        _catalog(*FULL, CRM_TASKS)
+    )
+    # A hidden surface of another module leaves the CRM in place.
+    other = _ui_entry("paperless.web", "paperless", "paperless", ["paperless-member"])
+    names = [s.name for s in task_sources_for(_catalog(*FULL, CRM_TASKS, other), [])]
+    assert names == ["flow", "data", "studio", "espocrm"]
+
+
+def test_a_left_out_source_gets_no_call_and_no_hint(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    modules.tasks[("mcp-espocrm", ANNA)] = [_item("espocrm", 1, None)]
+    catalog = _catalog(*FULL, CRM_TASKS, CRM_UI)
+    sources = task_sources_for(catalog, ["flow-member"])
+    result = _collect(issuer, exchange, modules, catalog=catalog, sources=sources)
+    assert result.hints() == ()
+    assert "espocrm" not in {t["source"] for t in result.tasks}
+    assert not any(c.url.startswith("http://espocrm-mcp:8000") for c in modules.calls)
+    assert all(r.form["audience"] != "mcp-espocrm" for r in issuer.requests)
+
+
+@pytest.mark.parametrize("roles", ["espocrm-user", b"espocrm-user", [1]])
+def test_sources_for_check_the_roles(roles: Any) -> None:
+    with pytest.raises(TypeError):
+        task_sources_for(_catalog(*FULL), roles)
 
 
 def test_subject_token_must_be_a_string(exchange: ExchangeClient, modules: FakeModules) -> None:

@@ -38,6 +38,7 @@ from papaia_kit.tasks.collector import (
     hint_line,
     serves_tasks,
     task_sources,
+    task_sources_for,
 )
 from papaia_kit.tasks.transport import GetTransport, UrllibGetTransport
 
@@ -66,5 +67,6 @@ __all__ = [
     "parse_task_list",
     "serves_tasks",
     "task_sources",
+    "task_sources_for",
     "validate_task_item",
 ]
