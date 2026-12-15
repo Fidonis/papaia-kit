@@ -61,6 +61,7 @@ reports only the case `load`.
 | `unique-ids` | Every entry `id` is declared once across all files |
 | `names` | See [Module name and own names](#module-name-and-own-names) |
 | `id-field` | `resource.id_field` names a property of `input_schema` |
+| `widgets` | Each widget (`widgets[]`) names an operation of its own entry with effect `read`; its `input` (default `{}`) validates against that operation's `input_schema`; widget ids are unique within the entry; every role in `visible_for_roles` is declared in `roles[]` of the same manifest; a `link_target` into a surface of the same manifest names a `target` without placeholder and an `item_target` with exactly one |
 | `patterns` | Every `pattern` and every key of `patternProperties` in `input_schema`, `output_schema` and `payload_schema` compiles as an ECMA-262 regular expression |
 | `delegation` | `delegation` lists only purposes the module holds: `flow.*` only in the manifest `papaia-flow` (client `flow-engine`), `assist.*` only in `papaia-assist` (client `assist-gate`); a file without `name` (core profile) holds none |
 | `accounts` | `deputy_sub` differs from `owner_sub`; `max_idle_days` is not greater than `max_age_days` |
@@ -90,7 +91,7 @@ The check `names` fails when:
   `prefs`, `work`) while `name` is not exactly `papaia-<module>`; so `papaia`, `studio`
   and `flow-extra` are rejected, `papaia-studio` and `paperless` are accepted;
 - an audience, a role (`roles[]`, `ui[].visible_for_roles`,
-  `service_accounts[].roles`), a service account or one of its audiences does
+  `widgets[].visible_for_roles`, `service_accounts[].roles`), a service account or one of its audiences does
   not follow the naming register ([`names.md`](names.md)) or is a removed
   name; the message names the successor;
 - a role (`roles[]`, `ui[].visible_for_roles`, `service_accounts[].roles`) is

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
 
-from papaia_kit.audit.outbox import MAX_ACK_BYTES
+from papaia_kit.audit.outbox import MAX_ACK_BYTES, ingest_error_code
 
 INGEST_URL = "https://papaia-audit:8443/v1/ingest"
 CONTENT_TYPE = "application/x-ndjson"
@@ -31,13 +31,26 @@ __all__ = [
 class IngestError(Exception):
     """A batch was not acknowledged. ``reason`` is one of :data:`IngestFailure`.
 
-    The message never carries the request or response body.
+    For an answer of papaia-audit other than ``200`` (``rejected``), ``status``
+    is its HTTP status and ``code`` the reason code of its body
+    (``audit.invalid_submission``, ...) or ``None``; both are ``None`` when no
+    answer arrived. :func:`~papaia_kit.audit.outbox.refusal_action` decides on
+    them. The message never carries the request or response body.
     """
 
-    def __init__(self, reason: IngestFailure, detail: str = "") -> None:
+    def __init__(
+        self,
+        reason: IngestFailure,
+        detail: str = "",
+        *,
+        status: int | None = None,
+        code: str | None = None,
+    ) -> None:
         self.reason: IngestFailure = reason
-        # A status number or an exception class name; never a body.
+        # A status number, a reason code or an exception class name; never a body.
         self.detail = detail
+        self.status = status
+        self.code = code
         super().__init__(f"{reason}: {detail}" if detail else reason)
 
 
@@ -114,7 +127,10 @@ class HttpsIngestTransport:
         finally:
             conn.close()
         if response.status != http.HTTPStatus.OK:
-            raise IngestError("rejected", f"status {response.status}")
+            # papaia-audit names the cause of a refusal by its reason code alone.
+            code = ingest_error_code(payload)
+            detail = f"status {response.status}" + (f" {code}" if code else "")
+            raise IngestError("rejected", detail, status=response.status, code=code)
         if len(payload) > MAX_ACK_BYTES:
             raise IngestError("bad_response", "acknowledgement too large")
         return payload

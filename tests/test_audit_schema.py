@@ -17,6 +17,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
 import papaia_kit
+from papaia_kit import data_classes
 from papaia_kit.audit import (
     AUDIT_FORMAT,
     AUDIT_SCHEMA_ID,
@@ -661,7 +662,8 @@ def test_four_eyes_event_is_a_minor_revision() -> None:
     # event name and optional detail fields only, so every row valid under
     # 1.3.0 stays valid.
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
-    assert schema["x-papaia-schema-version"] == "1.4.0"
+    version = tuple(int(part) for part in schema["x-papaia-schema-version"].split("."))
+    assert version >= (1, 4, 0)
     assert "four_eyes_changed" in schema["$defs"]["event"]["enum"]
     detail = schema["$defs"]["detail"]
     assert "required" not in detail
@@ -933,3 +935,79 @@ def test_vectors_ship_with_the_package() -> None:
     shipped = Path(papaia_kit.vectors_dir())
     assert (shipped / "audit.v1.json").is_file()
     assert (shipped / "correlation-id.json").is_file()
+
+
+# ------------------------------------------- data class change (operator ceiling)
+
+
+CLASS_DETAIL_FIELDS = ("class_old", "class_new")
+
+
+def test_data_class_change_is_a_minor_revision() -> None:
+    # Optional detail fields only, so every row valid under 1.4.0 stays valid.
+    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+    assert schema["x-papaia-schema-version"] == "1.5.0"
+    detail = schema["$defs"]["detail"]
+    assert "required" not in detail
+    for name in CLASS_DETAIL_FIELDS:
+        assert detail["properties"][name]["$ref"] == "#/$defs/data_class_value", name
+    assert tuple(schema["$defs"]["data_class_value"]["enum"]) == data_classes.ids()
+    assert "config_changed" in schema["$defs"]["event"]["enum"]
+
+
+@pytest.mark.parametrize("value", data_classes.ids())
+def test_allowed_class_change_must_change_the_class(value: str) -> None:
+    row = _resolve(VALID["data_class_lowered"])
+    row["detail"] = {"class_old": value, "class_new": value}
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+def test_a_refused_class_change_may_name_the_class_in_effect() -> None:
+    row = _resolve(VALID["data_class_change_refused_same_person"])
+    row["detail"] = {"class_old": "confidential", "class_new": "confidential"}
+    validate_event(row)
+
+
+@pytest.mark.parametrize(("old", "new"), [("professional_secret", "public"), ("public", "special")])
+def test_a_class_change_goes_either_way(old: str, new: str) -> None:
+    # Lowered by a ceiling, raised back to the declaration when it is revoked.
+    row = _resolve(VALID["data_class_lowered"])
+    row["detail"] = {"class_old": old, "class_new": new}
+    validate_event(row)
+
+
+@pytest.mark.parametrize("missing", CLASS_DETAIL_FIELDS)
+def test_class_values_come_as_a_pair(missing: str) -> None:
+    for base in ("data_class_lowered", "data_class_change_refused_same_person"):
+        row = _resolve(VALID[base])
+        del row["detail"][missing]
+        with pytest.raises(AuditEventError):
+            validate_event(row)
+
+
+def test_operation_name_comes_only_with_the_classes() -> None:
+    row = _resolve(VALID["data_class_lowered"])
+    row["detail"] = {"operation_name": "search_documents"}
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+@pytest.mark.parametrize("name", CLASS_DETAIL_FIELDS)
+def test_class_values_belong_to_config_changed_only(name: str) -> None:
+    row = _resolve(VALID["four_eyes_change"])
+    row["detail"] = {"class_old": "special", "class_new": "internal"}
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+    del row["detail"][name]
+    with pytest.raises(AuditEventError):
+        validate_event(row)
+
+
+def test_class_change_keeps_the_justification_out() -> None:
+    # The justification stays with the operator's record; statement_hash binds it.
+    row = _resolve(VALID["data_class_lowered"])
+    assert set(row["detail"]) == {"class_old", "class_new", "operation_name", "statement_hash"}
+    row["detail"]["justification"] = "archive holds invoices only"
+    with pytest.raises(AuditEventError):
+        validate_event(row)

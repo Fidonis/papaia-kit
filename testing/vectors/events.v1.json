@@ -1,0 +1,277 @@
+{
+  "format": "papaia.event-vectors/1",
+  "description": "Test vectors of event delivery (contract/events.md): the Standard Webhooks signature over '<webhook-id>.<webhook-timestamp>.<body>' with the base64-decoded secret. 'sign' gives the webhook-signature a provider sends for each input; 'verify' gives the receiver's answer for secrets, headers and body at the time 'now' (Unix seconds) with the default tolerance of 300 seconds. Bodies are the exact UTF-8 text of the request body.",
+  "sign": [
+    {
+      "name": "standard_webhooks_reference",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "id": "msg_p5jXN8AQM9LWM0D4loKWxJek",
+      "timestamp": 1614265330,
+      "body": "{\"test\": 2432232314}",
+      "signature": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+    },
+    {
+      "name": "core_secret_cloud_event",
+      "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+      "timestamp": 1765620000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+    },
+    {
+      "name": "utf8_body",
+      "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+      "timestamp": 1765620000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4712,\"title\":\"Rechnung März\"}}",
+      "signature": "v1,GZHYsEB5vB8AUljkIJaXy91cXTVuX7kbzIC1R+kaOv8="
+    },
+    {
+      "name": "prefixed_secret",
+      "secret": "whsec_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+      "timestamp": 1765620000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+    }
+  ],
+  "verify": [
+    {
+      "name": "current_secret",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": true
+    },
+    {
+      "name": "previous_secret_in_rotation",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,Lp6EBnjFbkE5nVEwuMBHJZg6z0Slo6r0XYDTsR267Mc="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": true
+    },
+    {
+      "name": "previous_secret_after_rotation",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,Lp6EBnjFbkE5nVEwuMBHJZg6z0Slo6r0XYDTsR267Mc="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "one_of_several_signatures",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,4JBV2wXr+SvkDtBDdjOf0Oh7kDc11csAl/QDgpaZt/w= v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": true
+    },
+    {
+      "name": "other_version_ignored",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v2,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "wrong_secret",
+      "secrets": [
+        "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "body_changed",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4712}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "id_changed",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6d1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "timestamp_at_the_tolerance",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620300,
+      "valid": true
+    },
+    {
+      "name": "timestamp_too_old",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620301,
+      "valid": false
+    },
+    {
+      "name": "timestamp_too_far_ahead",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765619699,
+      "valid": false
+    },
+    {
+      "name": "timestamp_not_whole_seconds",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000.0",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "signature_missing",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000"
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "header_names_in_other_case",
+      "secrets": [
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "Webhook-Id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "Webhook-Timestamp": "1765620000",
+        "Webhook-Signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": true
+    },
+    {
+      "name": "unusable_secret_skipped",
+      "secrets": [
+        "not base64!",
+        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      ],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": true
+    },
+    {
+      "name": "no_secret",
+      "secrets": [],
+      "headers": {
+        "webhook-id": "3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90",
+        "webhook-timestamp": "1765620000",
+        "webhook-signature": "v1,BekRQlc7gcf0G1nJ1pP7gvaCYOrb1dVlJWsPdrjoqCU="
+      },
+      "body": "{\"specversion\":\"1.0\",\"id\":\"3f6c1d2e-8a4b-4c7d-9e10-2b5a6f7c8d90\",\"source\":\"paperless.documents\",\"type\":\"paperless.documents/document.added@1\",\"time\":\"2025-12-13T10:00:00.000Z\",\"datacontenttype\":\"application/json\",\"data\":{\"document_id\":4711}}",
+      "now": 1765620000,
+      "valid": false
+    },
+    {
+      "name": "standard_webhooks_reference",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "headers": {
+        "webhook-id": "msg_p5jXN8AQM9LWM0D4loKWxJek",
+        "webhook-timestamp": "1614265330",
+        "webhook-signature": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+      },
+      "body": "{\"test\": 2432232314}",
+      "now": 1614265330,
+      "valid": true
+    }
+  ]
+}

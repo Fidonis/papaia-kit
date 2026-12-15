@@ -149,6 +149,7 @@ declares the generations it needs in `requires.addon_api`. The catalog adds a
 | `operations` | `mcp`, `rest`; not allowed for `ui` | capability description, see [Operations](#operations) |
 | `events` | no | events the entry emits, see [Events](#events) |
 | `ui` | `ui` only | navigation surfaces, see [User interface](#user-interface) |
+| `widgets` | no; `mcp` and `rest` with `person` only | views of reading operations for a start page, see [Widgets](#widgets) |
 | `downstream` | no | catalog ids, or `{kind: catalog_sources}`, the entry may reach by chained exchange |
 | `standard_operations` | `mcp` with `person` | subset of `describe_access`, `check_access` |
 | `roles` | no | realm roles `{name, title, description}` the core creates; `name` is `<module>-<role>` |
@@ -223,11 +224,113 @@ never absolute URLs. The core adds `public_url` and the state
 (`running`/`stopped`) in the catalog. `visible_for_roles` decides only what the
 switcher shows; the module still checks rights on every request.
 
+## Widgets
+
+An entry of kind `mcp` or `rest` whose `identity` lists `person` MAY declare
+up to 10 widgets in `widgets[]`: views of one of its reading operations that a
+start page (Work) renders without code of its own for the module, such as "new
+in the inbox" of a document archive or "my open opportunities" of a CRM.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | `^[a-z0-9][a-z0-9_-]{0,62}$`, unique within the entry; the widget is known as `<entry id>/<widget id>` |
+| `title` | yes | plain text `{de, en}`, at most 80 characters per language, like every other title |
+| `operation` | yes | `name` of an operation of the same entry with effect `read` |
+| `input` | no (default `{}`) | fixed arguments of the operation, a JSON object with at most 32 members; it MUST validate against the operation's `input_schema` |
+| `content_type` | yes | `count` or `list`, see below |
+| `refresh` | no (default `300`) | seconds between two calls for the same person, 60 to 86400 |
+| `visible_for_roles` | yes | 1 to 20 roles, each declared in `roles[]` of the same manifest |
+| `link_target` | no | `{module, target, item_target}`: a surface (switcher id) and names in its `targets`; never an address |
+
+**Data source.** The renderer calls the operation as the person who looks at
+the start page, with a token for the entry's `audience`, exactly like any
+other call of that operation (see [Identity propagation](#identity-propagation)).
+It never calls a widget with a service identity, never shares one answer
+between persons and keeps an answer at most `refresh` seconds. The target
+checks rights on every call, so two persons with the same widget see
+different content. The answer carries the operation's `data_class_max`; the
+renderer handles it at that class. A widget call is a read and writes no
+audit row of its own (see [Audit](#audit)); a refused call does, as every
+rejection.
+
+**Input.** `input` is fixed in the manifest. It holds no person, no secret
+and no value that depends on the viewer: who the person is comes from the
+token alone.
+
+**Content type.** The value names the shape of the operation's answer the
+renderer reads; any further member is ignored:
+
+| `content_type` | Answer | Shown as |
+|---|---|---|
+| `count` | object with `count` (integer ≥ 0) | one number with the title |
+| `list` | object with `items` (array): each item `{title, key?, time?}`; `title` plain text of at most 200 characters, `key` matching `[A-Za-z0-9-]{1,64}`, `time` an RFC 3339 time | at most 10 items, in the order of the answer |
+
+An answer that does not have this shape, an error or a timeout of the
+operation is shown as the widget's error state ("not reachable right now");
+the renderer never shows raw output.
+
+**Visibility.** The renderer shows a widget when the person's roles share a
+role with `visible_for_roles`. Like `ui[].visible_for_roles`, this decides
+only what the start page shows; the target still checks rights on every call.
+
+**Link.** `link_target.module` is the switcher id of a surface in the catalog
+(`ui[].id`), `target` a name in its `targets` whose pattern has no placeholder
+(the title links there), and the optional `item_target` a target with exactly
+one placeholder, which the renderer fills with an item's `key`. The address is
+built like a return address of the catalog reader (`catalog-reader.md`,
+Return path); a missing or stopped surface, an unknown target or a `key` that
+does not fit leaves the title or item without link.
+
+**Rendering into the catalog.** The core copies `widgets[]` into the entry of
+`services.json`, fills the defaults of `input` and `refresh` and both
+languages of `title` (see [`platform-services.md`](platform-services.md)).
+
+```yaml
+exposes:
+  - id: crm.api
+    kind: rest
+    title: {de: "Kundenkontakte", en: "Customer contacts"}
+    address: {service: crm-api, port: 8080, path: /api}
+    audience: papaia-crm
+    identity: [person]
+    operations:
+      - name: list_opportunities
+        version: 1
+        title: {de: "Verkaufschancen auflisten", en: "List opportunities"}
+        via: rest
+        method: GET
+        path: /opportunities
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties:
+            assigned: {enum: [me, team]}
+            stage: {enum: [open, won, lost]}
+        output_schema: {type: object}
+        data_class_max: partner_contact
+        rights_check: server
+    widgets:
+      - id: open-opportunities
+        title: {de: "Meine offenen Verkaufschancen", en: "My open opportunities"}
+        operation: list_opportunities
+        input: {assigned: me, stage: open}
+        content_type: list
+        refresh: 600
+        visible_for_roles: [crm-sales]
+        link_target: {module: crm, target: opportunities, item_target: opportunity}
+    roles:
+      - name: crm-sales
+        title: {de: "Vertrieb", en: "Sales"}
+```
+
 ## Events
 
 `events[]` lists `{name, version, title, payload_schema, data_class_max}`.
 `name` is dotted lower case (`flow.run.finished`). A receiver rejects, counts
-and logs an event whose payload does not match `payload_schema`.
+and logs an event whose payload does not match `payload_schema`. How an event
+travels (envelope, signature, target, retries) is [events.md](events.md).
 
 ## Service accounts
 
@@ -398,8 +501,14 @@ The schema cannot compare values. The kit's manifest conformance check
   module itself; an add-on manifest names its module with a prefix
   outside the reserved namespaces; roles in `roles[]` and service account ids
   carry the module's own prefix, and service accounts ask only for the
-  module's own roles or `prefs-read`;
+  module's own roles or `prefs-read`; a registered name that lists its
+  declaring `modules` counts as the module's own for exactly those modules
+  ([names.md](names.md#owner-and-declaring-modules));
 - `resource.id_field` names a property of `input_schema`;
+- every widget names a `read` operation of its own entry, its `input` fits
+  that operation's `input_schema`, its id is unique within the entry, its
+  roles are declared in `roles[]` of the manifest, and a `link_target` into a
+  surface of the same manifest names fitting targets (see [Widgets](#widgets));
 - every `pattern` and every key of `patternProperties` in an embedded schema
   compiles as an ECMA-262 regular expression;
 - `delegation` is declared only by the holder of each of its purposes

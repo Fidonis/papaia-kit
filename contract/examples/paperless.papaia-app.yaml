@@ -152,6 +152,16 @@ exposes:
           properties:
             document_id: {type: integer}
         data_class_max: internal
+    # A start page shows this view without code of its own for the add-on.
+    widgets:
+      - id: inbox
+        title: {de: "Neu im Posteingang", en: "New in the inbox"}
+        operation: search_documents
+        input: {query: "tag:inbox", page_size: 5}
+        content_type: list
+        refresh: 300
+        visible_for_roles: [paperless-member, paperless-admin]
+        link_target: {module: paperless, target: documents, item_target: document}
 
   - id: paperless.web
     kind: ui
@@ -170,6 +180,7 @@ exposes:
         path: /
         visible_for_roles: [paperless-member, paperless-admin]
         targets:
+          documents: {pattern: /documents}
           document: {pattern: "/documents/{document_id}/details"}
         admin_url: /admin/
         opens_in: new_tab

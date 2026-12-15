@@ -7,6 +7,34 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+Planned as 0.4.0, a minor release: the audit writer gains public API (the
+quarantine of rows `papaia-audit` refuses for good, its circuit breaker and
+reset, the outbox status and the `papaia-kit audit` commands). A writer
+without the new option `source` behaves as in 0.3.1; one with it needs the two
+new outbox tables and their privileges (below).
+
+### For consumers
+
+- Operator ceilings: decide on `data_class_max` only; `data_class_declared`
+  is for display. The core writes the field once every module reads the
+  catalog with this release.
+- Migrations: a source that sets `source` adds both new tables,
+  `audit_outbox_quarantine` and `audit_outbox_breaker`, in one migration
+  (statements in `contract/audit.md`, equal to `outbox_ddl`); `ensure_schema()`
+  does it for a source without migrations.
+- Grants: the writer's role needs `SELECT, INSERT, DELETE` on both tables,
+  next to `SELECT, UPDATE` on `audit_outbox_state` and `SELECT, INSERT,
+  DELETE` on `audit_outbox`. Without them only a row that would be
+  quarantined waits (`quarantine_unavailable`); the status reports no
+  quarantine.
+- Adapter capabilities: an async connection needs `execute()` and
+  `commit()` as before. `rollback()` is optional: without it the delivery
+  goes on, but a writer with `source` quarantines nothing
+  (`quarantine_unavailable`, logged once) and `resume_breaker()` refuses,
+  since a failed statement could not be undone.
+- The update hold needs the core's `state/` folder mounted read-only
+  (`PAPAIA_HALT_DIR`, as for the halt) or `QuarantinePolicy(state_dir=...)`.
+
 ### Contract
 
 - **Task sources from the catalog** (#109). `papaia_kit.tasks.collect()` no
@@ -35,11 +63,116 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `collect(require_https=True)` (security profile kritis) calls no source
   whose address is not `https://`.
 
-- Naming register: the module roles of the add-on `paperless` (#106),
-  `paperless-member` and `paperless-admin` (owner `paperless`), so the core's
-  realm sync creates them and the add-on's gate and tile see their holders, and
-  the role `probe-user` of the probe add-on (owner `probe`, test profile only).
-  `paperless` is no entry of `ROLE_MODULES`; see `contract/names.md`.
+- Naming register: the role `probe-user` of the kit's probe add-on (owner
+  `probe`, test profile only), so the probe add-on's manifest passes the
+  stricter role check below; see `contract/names.md`.
+
+- An operator may lower the data class of a catalog entry or operation
+  (#93): `platform-services.v1` gains the optional `data_class_declared` on
+  operations and events (the provider's declaration, while `data_class_max`
+  is the effective class), the catalog reader refuses a declaration that is
+  not higher than `data_class_max`, and `audit.v1` 1.5.0 gains the optional
+  `detail` fields `class_old`, `class_new` and `operation_name` for the
+  `config_changed` rows of such a change. Every catalog and row valid before
+  stays valid; a reader of an older kit refuses a catalog with the new field.
+- The audit writer quarantines a row `papaia-audit` refuses for good
+  (`422 audit.invalid_submission`) instead of holding every later row of the
+  source (#81): the row moves to the new outbox table
+  `audit_outbox_quarantine` and a marker row takes its `source_seq`, so the
+  chain stays gapless and records the replacement, never the content. The
+  marker is the row the core's deliveries send (`quarantine_marker`; operation
+  `audit_outbox.quarantine` on `<source>.audit_outbox`, `detail` with the
+  SHA-256 and length of the refused line), and the shared vector
+  `outbox_quarantine_marker` holds every ingest to it. Every other refusal
+  holds the outbox as before, `audit.unsupported_format` included
+  (`refusal_action`). The writers quarantine only with the new option
+  `source`; without it nothing changes.
+- A platform update in progress, a breaker (3 quarantines per hour) and a cap
+  (64 MiB) hold the refused row instead of quarantining it
+  (`QuarantinePolicy`). The update hold applies only where the writer can see
+  the update: by default it reads the core's write lock `write-lock.json`
+  (`papaia_kit.halt.write_lock_active`, failing closed) in
+  `QuarantinePolicy(state_dir=...)` or else in the state folder
+  `PAPAIA_HALT_DIR` names; without either there is no update hold, and the
+  writer logs that once (`no_update_signal`) when it first weighs a
+  quarantine. A callable given to the policy replaces that check.
+- The breaker keeps its record in the new table `audit_outbox_breaker`, so
+  neither a restart nor an archive resets it. `resume_breaker(sub)` and
+  `papaia-kit audit quarantine <file> --resume` reset it with one audit row in
+  the same transaction (`resume_row`, operation `audit_quarantine.resume`, as
+  the core's `papaia-ctl audit quarantine --resume`); the CLI takes the source
+  from the outbox's rows and refuses a `--source` that differs.
+  `unbacked_resumes()` names a reset without that row.
+- `ensure_schema()` and `outbox_ddl` create the two new tables; a source that
+  builds its schema by migrations adds them and grants its role `SELECT,
+  INSERT, DELETE` on both before it sets `source` (`contract/audit.md` has the
+  statements). A missing table or privilege holds only a row that would be
+  quarantined (`quarantine_unavailable`, the log names the table); every
+  other row is delivered.
+- `IngestError` carries the HTTP `status` and the reason `code` of a refusal;
+  the warning names the code (`status 422 audit.unsupported_format`).
+- `OutboxStatus` reports the quarantine (`quarantined`,
+  `quarantine_waiting`) and `age_seconds()` of the oldest row;
+  `quarantine_entries()` lists the quarantine and `archive_quarantine(store)`
+  files the entries whose marker was acknowledged.
+- `papaia-kit audit status <file>` prints depth, age of the oldest row and
+  quarantine of a SQLite outbox (`--json`), exit 1 when the oldest row waited
+  longer than `--warn-minutes`, the quarantine holds an entry or a breaker
+  reset has no audit row, for `doctor` checks and alerting; `papaia-kit audit
+  quarantine <file> [--archive <dir> | --resume]` lists, files and resumes the
+  quarantine.
+- Register: owner and declaring modules (#75). A register entry may list the
+  module names allowed to declare it (`Entry.modules`); without the field only
+  the module named like `owner` may, as before, and `owner` stays the
+  accountable repository. `declarers(name, kind)` returns the allowed modules
+  (or `(owner,)`), `may_declare(module, name, kind)` answers for one module;
+  the manifest check refuses a declaration by another module, and `papaia-kit
+  names list` prints `modules`. New roles `paperless-member` and
+  `paperless-admin` (owner `paperless-mcp-rbac`, modules `paperless` and
+  `paperless-connect`), so the Paperless add-ons can declare them; see
+  `contract/names.md`.
+- Naming register: the names of the add-on `espocrm` (#97), so the core's
+  realm sync and the conformance checks accept them without a hand-edited
+  register: the audience and bearer-only client `mcp-espocrm` with its
+  exchange scope `aud-mcp-espocrm` (owner `espocrm-mcp-rbac`) and the realm
+  roles `espocrm-user` and `espocrm-admin` (owner `espocrm`). `espocrm` is no
+  entry of `ROLE_MODULES`, so the add-on keeps its module name; see
+  `contract/names.md`.
+- Event delivery (#76): `contract/events.md` states how a module delivers the
+  events of `exposes[].events[]`: CloudEvents 1.0 in structured JSON, signed
+  with the headers of Standard Webhooks (`webhook-id`, `webhook-timestamp`,
+  `webhook-signature: v1,...` over `<id>.<timestamp>.<body>`), target and
+  secret rendered by the core from its manifest's `events.send` and
+  `events.receive`, at least once with dedupe on `id`, the previous secret
+  valid while a rotation window is open. `papaia_kit.events` signs (`sign`,
+  `headers`), checks (`verify`, a list of secrets, 300 s tolerance) and builds
+  the event (`cloud_event`, `event_type`); `testing/vectors/events.v1.json`
+  holds the shared vectors for senders and receivers, the example of the
+  Standard Webhooks specification included. `exposes.v1` is unchanged.
+- Catalog widgets (#102, decision record `docs/adr/0001`): an entry of kind
+  `mcp` or `rest` that serves persons may declare `widgets[]`, views of one of
+  its reading operations with fixed `input`, a `content_type` (`count`,
+  `list`), a `refresh` of 60 to 86400 seconds, `visible_for_roles` and a
+  `link_target` into a surface's targets. Work renders them as the viewing
+  person without code of its own for the module (`contract/exposes.md`,
+  Widgets). `exposes.v1` 1.4.0 and `platform-services.v1` carry the field;
+  both changes are additive, but a reader of an older kit refuses a catalog
+  with widgets, so modules take up this kit before the core renders them.
+- A person sees their own module operations in the activity of the
+  personal area (#103, decision record `docs/adr/0002`): `papaia-audit`
+  answers `GET /v1/me/operations`, like `/v1/me/reads` only to the caller
+  `papaia-me` with the person's own token, with the person's own rows of
+  effect `write`, `send` or `delete` (server rows, person identity, `sub`
+  from the token only), as a projection without values, object ids, `azp`
+  or `error_code`, in pages of `limit` 1 to 100 with `page_token` and
+  `next_page_token` (`contract/audit.md`, Person route). Reads and checks
+  stay out. Mein Bereich merges them with the module entries
+  (`contract/me-contract.md`, Activity). Schema `audit.v1` 1.5.0 adds
+  `$defs/person_operation` and `$defs/person_operations_page`
+  (`operations`, `next_page_token`); `papaia_kit.audit.person` holds the
+  reference selection (`person_operations`) and the check of an answer
+  (`validate_person_page`), the shared vectors are
+  `testing/vectors/audit-person-operations.v1.json`.
 
 ### Design
 
@@ -55,12 +188,27 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Checks
 
+- The manifest suite has the new check `widgets`: the operation is a `read`
+  operation of the same entry, `input` validates against its
+  `input_schema`, widget ids are unique per entry, the roles are declared in
+  the manifest's `roles[]` and a link into a surface of the same manifest
+  names fitting targets. The roles of `widgets[].visible_for_roles` also go
+  through the check `names`.
+
+- `tests/test_audit_postgres.py` runs the outbox, the quarantine, the breaker
+  and the privileges of `contract/audit.md` on a real PostgreSQL, sync and
+  async, when `PAPAIA_KIT_TEST_POSTGRES_DSN` names a database
+  (`make test-postgres`, with psycopg outside the lock file); `make test`
+  skips it without one.
+
 - The design review drops the check `measure` (a paragraph in `#pk-main` at
   most 80 characters wide): it contradicts full-width text and would fail
   every page with a longer paragraph (`contract/design-review.md`).
 - `conformance manifest` fails on a role the register does not list, in
-  `roles[]`, `ui[].visible_for_roles` and `service_accounts[].roles`, and on a
-  role in `roles[]` registered for another module. A role with the module's
+  `roles[]`, `ui[].visible_for_roles`, `widgets[].visible_for_roles` and
+  `service_accounts[].roles`, and on a role in `roles[]` registered for
+  another module (a role whose entry lists `modules` goes by that list,
+  as for `paperless-member`). A role with the module's
   own prefix is no longer accepted on its prefix alone: the core's realm sync
   stops at any unregistered role. A probe manifest under a fresh id now fails
   on its role until the register lists it.

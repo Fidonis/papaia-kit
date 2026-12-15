@@ -10,9 +10,10 @@ a single value:
 - what JSON Schema cannot express: unique entry ids, unique switcher ids, unique
   group ids, per entry a ``content_hash`` that matches the entry (an entry
   without an RFC 8785 canonical form, such as a lone surrogate or an integer a
-  double cannot hold, is invalid), and a delegation lifetime whose
+  double cannot hold, is invalid), a delegation lifetime whose
   ``idle_days`` is not greater than its ``max_days`` once the profile defaults
-  are applied.
+  are applied, and a ``data_class_declared`` (operator lowered the class) that
+  is higher than the ``data_class_max`` of its operation or event.
 
 A file that fails any check raises :class:`CatalogError`; its messages name the
 place and the rule, never the offending value, so they can be logged as they are.
@@ -33,6 +34,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from papaia_kit import data_classes
 from papaia_kit._resources import schemas_dir
 from papaia_kit.catalog.canonical import content_hash
 from papaia_kit.catalog.delegations import DelegationLifetime, resolve_lifetime
@@ -183,6 +185,7 @@ def parse_services(data: bytes) -> Catalog:
         else:
             if raw["content_hash"] != expected:
                 problems.append(f"{where}/content_hash: does not match the entry")
+        problems.extend(_lowered_classes(raw, where))
         frozen = _freeze(raw)
         state = State(raw["state"]) if "state" in raw else None
         entries[raw["id"]] = Entry(
@@ -228,6 +231,19 @@ def parse_services(data: bytes) -> Catalog:
         data=_freeze(document),
         delegation_lifetime=lifetime,
     )
+
+
+def _lowered_classes(entry: Mapping[str, Any], where: str) -> list[str]:
+    """An operator may only lower a class: a declared class must be the higher one."""
+    problems: list[str] = []
+    for kind in ("operations", "events"):
+        for index, item in enumerate(entry.get(kind, ())):
+            declared = item.get("data_class_declared")
+            if declared is not None and not data_classes.exceeds(declared, item["data_class_max"]):
+                problems.append(
+                    f"{where}/{kind}/{index}/data_class_declared: not higher than data_class_max"
+                )
+    return problems
 
 
 def parse_groups(data: bytes) -> GroupList:

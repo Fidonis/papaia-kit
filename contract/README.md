@@ -10,6 +10,7 @@ disagree, the schema wins and the prose is corrected.
 | `catalog-reader.md` | Consumer behaviour for both files (reader of `papaia_kit.catalog`) |
 | [`exposes.md`](exposes.md): manifest section `exposes:`, service accounts, backup of volumes, storage declaration, `/healthz` | `exposes.v1`, `healthz.v1` |
 | [`conformance.md`](conformance.md): conformance suites `manifest`, `catalog-consumer`, `halt`, `recording`, `realm`, `server`; recording format of provider suites | `recording.v1` |
+| [`events.md`](events.md): event delivery between modules: CloudEvents envelope, Standard Webhooks signature, binding through the core's manifest, at least once with dedupe on `id`; helpers `papaia_kit.events` | `testing/vectors/events.v1.json` (`papaia.event-vectors/1`) |
 | [`exchange.md`](exchange.md): token exchange client `papaia_kit.exchange`, one audience per token, chain only as declared | none |
 | [`me-contract.md`](me-contract.md): personal-area contract version 2, declaration `personal_settings:` and module API (groups, fields, collections, data, deletion receipts, 412/428, idempotency key, fresh sign-in) | `me-contract.v2` |
 | [`tasks.md`](tasks.md): task item, task routes of a source, the collector `papaia_kit.tasks.collect()` | `task-item.v1` |

@@ -8,12 +8,70 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0, the first release,
 ships every version below.
 
-## task-item.v1 1.0.1 (unreleased)
+## task-item.v1 1.0.1 (kit 0.4.0)
 
 - Documentation only: the description of `#/$defs/Source` names, besides
   `flow`, `data` and `studio`, the add-on whose catalog entry declares the
   task routes (its name), and that a source answers only with its own name.
   The pattern is unchanged; every document valid before stays valid.
+
+## audit.v1 1.5.0 (kit 0.4.0)
+
+- Optional `detail` fields `class_old` and `class_new` (classes of the
+  scale, never null) and `operation_name` (pattern of
+  `platform-services.v1` `operations[].name`): a change of the class of a
+  catalog entry or operation by an operator ceiling, also a refused one.
+- `class_old` and `class_new` come together or not at all and only with
+  event `config_changed`; a row with result `allowed` must carry two
+  different values. `operation_name` needs both.
+- New definitions for the person route of `papaia-audit`
+  (`GET /v1/me/operations`, caller `papaia-me`, `contract/audit.md`, Person
+  route): `$defs/person_operation`, one operation of the person without
+  values (`time`, `catalog_id`, `operation`, `effect`
+  `write`/`send`/`delete`, `result`, `correlation_id`, optional
+  `object_type` and `data_class`), and `$defs/person_operations_page`
+  (`operations`, at most 100, and `next_page_token` or `null`). Object ids,
+  `detail`, `azp`, `error_code` and `sub` are rejected in an operation. The
+  person route adds no field to the stored event.
+- No field became required, so every row valid under 1.4.0 stays valid; a
+  row with the new fields is refused by a validator of 1.4.0.
+
+## platform-services.v1 (operator ceiling, kit 0.4.0)
+
+- Optional `data_class_declared` on `operations[]` and `events[]`: the
+  class the provider declared, present only when the operator lowered it.
+  `data_class_max` stays the effective class every consumer decides on.
+- The catalog reader refuses a file in which `data_class_declared` is not
+  higher than `data_class_max` (a ceiling never raises a class); JSON
+  Schema cannot compare two enum positions.
+- Every catalog valid before stays valid; a catalog with the new field is
+  refused by a reader of an older kit, so the core sets it only once every
+  module reads with kit 0.4.0 or later.
+
+## exposes.v1 1.4.0 (kit 0.4.0)
+
+- Optional `widgets[]` on entries of kind `mcp` and `rest` whose `identity`
+  lists `person` (`$defs/Widget`, `$defs/WidgetLink`): `id`, `title`,
+  `operation`, `input` (default `{}`), `content_type` (`count`, `list`),
+  `refresh` (60–86400 seconds, default 300), `visible_for_roles` and
+  `link_target` (`{module, target, item_target?}`). An entry with widgets
+  needs `operations`; `ui` and `me` entries carry none.
+- What the schema cannot compare is the manifest check `widgets`: the
+  operation is one of the same entry with effect `read`, `input` fits its
+  `input_schema`, ids are unique within the entry and the roles are declared
+  in the manifest.
+- Additive: every manifest valid under 1.3.0 stays valid. A manifest with
+  widgets is refused by a validator of 1.3.0.
+
+## platform-services.v1 (widgets, kit 0.4.0)
+
+- Optional `widgets[]` in an entry (`$defs/Widget`), rendered from
+  `exposes[].widgets[]` with `input` and `refresh` filled in, so both are
+  required in the catalog. Allowed only on `mcp` and `rest` entries with
+  `operations` and `person` in `identity`.
+- Every catalog valid before stays valid. A reader of an older kit refuses a
+  catalog with widgets (unknown field), so the modules take up this kit
+  before the core renders widgets.
 
 ## platform-services.v1 (create operations, kit 0.1.0)
 

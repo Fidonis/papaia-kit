@@ -223,7 +223,7 @@ def test_fresh_id_renders_names_no_module_knows(
     assert kit_main(["conformance", "manifest", str(target), "--compose", str(COMPOSE)]) == 1
     captured = capsys.readouterr()
     out = captured.out + captured.err
-    assert "10 checks, 1 failed" in out
+    assert "11 checks, 1 failed" in out
     assert "names: exposes/0/roles/0/name: 'probe-t3x9-user' is not a registered role" in out
 
 

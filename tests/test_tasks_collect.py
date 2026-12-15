@@ -863,6 +863,19 @@ def test_an_entry_on_a_platform_audience_adds_no_source() -> None:
     assert [s.name for s in task_sources(_catalog(*FULL, rogue))] == ["flow", "data", "studio"]
 
 
+@pytest.mark.parametrize(
+    ("provider", "audience"),
+    [("paperless", "mcp-paperless"), ("espocrm", "mcp-espocrm")],
+)
+def test_an_add_on_audience_of_a_component_repository_is_a_source(
+    provider: str, audience: str
+) -> None:
+    # The register gives these audiences to the component repositories
+    # paperless-mcp-rbac and espocrm-mcp-rbac, not to the platform.
+    entry = _addon_entry(f"{provider}.tasks", provider, audience, address="https://a.example/")
+    assert [s.name for s in task_sources(_catalog(*FULL, entry))][-1] == provider
+
+
 def test_require_https_leaves_a_clear_text_source_out_with_its_hint(
     issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
 ) -> None:

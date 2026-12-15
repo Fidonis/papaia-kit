@@ -334,19 +334,32 @@ def test_the_workplace_is_registered() -> None:
     assert "papaia-work" in OWNERS
 
 
-def test_the_paperless_add_on_roles_are_registered() -> None:
-    for role in ("paperless-member", "paperless-admin"):
-        entry = lookup(role, Kind.ROLE)
-        assert entry is not None
-        assert entry.owner == "paperless"
-        assert not entry.test_profile_only
+@pytest.mark.parametrize("kind", [Kind.AUDIENCE, Kind.CLIENT])
+def test_the_espocrm_mcp_server_is_a_bearer_only_resource_server(kind: Kind) -> None:
+    entry = lookup("mcp-espocrm", kind)
+    assert entry is not None
+    assert entry.owner == "espocrm-mcp-rbac"
+    assert not entry.token_exchange
+    assert not entry.test_profile_only
+    assert validate("mcp-espocrm", kind) == "mcp-espocrm"
+
+
+def test_the_espocrm_mcp_server_has_its_exchange_scope() -> None:
+    assert exchange_scope("mcp-espocrm") == "aud-mcp-espocrm"
+    assert _owner("aud-mcp-espocrm", Kind.SCOPE) == "espocrm-mcp-rbac"
+    assert validate("aud-mcp-espocrm", Kind.SCOPE) == "aud-mcp-espocrm"
+
+
+def test_the_espocrm_add_on_roles_are_registered() -> None:
+    for role in ("espocrm-user", "espocrm-admin"):
+        assert _owner(role, Kind.ROLE) == "espocrm"
         assert validate(role, Kind.ROLE) == role
-    assert "paperless" in OWNERS
+    assert {"espocrm", "espocrm-mcp-rbac"} <= OWNERS
     # The roles are valid because they are registered. A prefix in ROLE_MODULES
-    # belongs to papaia-<module> only, so the add-on keeps its name `paperless`
-    # and an unregistered paperless role stays rejected.
-    assert "paperless" not in ROLE_MODULES
-    assert not is_valid("paperless-reader", Kind.ROLE)
+    # belongs to papaia-<module> only, so the add-on keeps its name `espocrm`
+    # and an unregistered espocrm role stays rejected.
+    assert "espocrm" not in ROLE_MODULES
+    assert not is_valid("espocrm-reader", Kind.ROLE)
 
 
 def test_removed_list_names_each_successor() -> None:
@@ -602,9 +615,15 @@ def test_cli_lists_the_register_with_owners(capsys: pytest.CaptureFixture[str]) 
     assert main(["names", "list"]) == 0
     listed = json.loads(capsys.readouterr().out)
     assert len(listed) == len(REGISTER)
-    assert {"name", "kind", "owner", "purpose", "token_exchange", "test_profile_only"} == set(
-        listed[0]
-    )
+    assert {
+        "name",
+        "kind",
+        "owner",
+        "purpose",
+        "token_exchange",
+        "test_profile_only",
+        "modules",
+    } == set(listed[0])
     assert all(row["owner"] for row in listed)
 
 

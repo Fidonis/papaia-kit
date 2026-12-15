@@ -171,6 +171,8 @@ class IngestServer:
     def __init__(self, pki: Pki, status: int = 200, *, misnamed: bool = False) -> None:
         self.requests: list[dict[str, Any]] = []
         self.status = status
+        # Body of an answer other than 200 (papaia-audit's refusal); None: the ack.
+        self.refusal: bytes | None = None
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -195,6 +197,8 @@ class IngestServer:
                         ]
                     }
                 ).encode()
+                if outer.status != 200 and outer.refusal is not None:
+                    reply = outer.refusal
                 self.send_response(outer.status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(reply)))
@@ -323,6 +327,56 @@ def test_rejected_status_is_an_error(pki: Pki, server: IngestServer) -> None:
     with pytest.raises(IngestError) as raised:
         transport(pki, server.url).send(json.dumps({"source_seq": 1}).encode() + b"\n")
     assert raised.value.reason == "rejected"
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "code", "detail"),
+    [
+        (
+            422,
+            b'{"error_code": "audit.invalid_submission"}',
+            "audit.invalid_submission",
+            "status 422 audit.invalid_submission",
+        ),
+        (
+            422,
+            b'{"error_code": "audit.unsupported_format"}',
+            "audit.unsupported_format",
+            "status 422 audit.unsupported_format",
+        ),
+        (422, b'{"error_code": "row 3: sub=4c0a9e1d is invalid"}', None, "status 422"),
+        (422, b"<html>proxy error</html>", None, "status 422"),
+        (
+            503,
+            b'{"error_code": "audit.unavailable"}',
+            "audit.unavailable",
+            "status 503 audit.unavailable",
+        ),
+        (403, b"", None, "status 403"),
+    ],
+)
+def test_refusal_carries_status_and_reason_code(
+    pki: Pki, server: IngestServer, *, status: int, body: bytes, code: str | None, detail: str
+) -> None:
+    server.status = status
+    server.refusal = body
+    with pytest.raises(IngestError) as raised:
+        transport(pki, server.url).send(json.dumps({"source_seq": 1}).encode() + b"\n")
+    error = raised.value
+    assert (error.reason, error.status, error.code, error.detail) == (
+        "rejected",
+        status,
+        code,
+        detail,
+    )
+    assert "4c0a9e1d" not in str(error)
+
+
+def test_failure_without_an_answer_has_no_status(pki: Pki) -> None:
+    sender = transport(pki, "https://127.0.0.1:9/v1/ingest", timeout=1.0)
+    with pytest.raises(IngestError) as raised:
+        sender.send(b"{}\n")
+    assert (raised.value.status, raised.value.code) == (None, None)
 
 
 def test_unreachable_service_is_an_error(pki: Pki) -> None:
