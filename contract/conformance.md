@@ -94,14 +94,17 @@ The check `names` fails when:
   `widgets[].visible_for_roles`, `service_accounts[].roles`), a service account or one of its audiences does
   not follow the naming register ([`names.md`](names.md)) or is a removed
   name; the message names the successor;
-- a role (`roles[]`, `ui[].visible_for_roles`, `service_accounts[].roles`) is
-  not registered: the core's realm sync creates and maps only registered roles,
-  so a role with the module's own prefix (`paperless-reader`) or one that
-  follows the rule of its kind (`flow-guest`) fails until the register lists it;
+- a role (`roles[]`, `ui[].visible_for_roles`, `widgets[].visible_for_roles`,
+  `service_accounts[].roles`) is not registered: the core's realm sync creates
+  and maps only registered roles, so a role with the module's own prefix
+  (`paperless-reader`) or one that follows the rule of its kind (`flow-guest`)
+  fails until the register lists it;
 - in an add-on manifest, a role in `roles[]` is registered for another owner
-  than the module (`name`);
+  than the module (`name`), unless its register entry lists the module in
+  `modules` ([names.md](names.md#owner-and-declaring-modules));
 - in an add-on manifest, a role in `roles[]` lacks the own prefix
-  `<module>-`, or a service account id lacks `svc-<module>-`;
+  `<module>-` and its register entry does not list the module in `modules`,
+  or a service account id lacks `svc-<module>-`;
 - in an add-on manifest, a service account asks for a role other than its
   module's own (`<module>-<role>`) or a shared one (`prefs-read`): platform
   roles `papaia-*`, `user` and the roles of other modules are rejected.
