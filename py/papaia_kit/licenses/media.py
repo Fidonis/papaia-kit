@@ -34,6 +34,12 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _URL = re.compile(r"^https://[A-Za-z0-9.-]+/[A-Za-z0-9._~/@%+-]*$")
 
 SPRITE = "sprite.svg"
+# Symbols the shell stylesheet uses as a CSS mask, shipped beside the sprite as single files
+# ``dist/icons/<symbol>.svg`` (tools/build.py).
+MASK_SYMBOLS = ("me",)
+# The platform's own mark, the shell's brand where an installation has no logo
+# (``dist/icons/brand-<file>``, drawn in ``ui/brand/``); a mark of Fidonis, not a third party's.
+BRAND_MARKS = ("mark-light.svg", "mark-dark.svg")
 ICON_NOTICE = "NOTICE.txt"
 LOGIN_THEME_FONTS = "dist/keycloak/papaia/login/resources/fonts/"
 
@@ -231,4 +237,15 @@ def render_assets(register: Register) -> list[str]:
             f"`dist/icons/{license_.shipped_name}` | {_cell(icon.holder)} | "
             f"{_cell(icon.release)} | {_cell(icon.source)} |"
         )
+    singles = ", ".join(f"`dist/icons/{name}.svg` (`pk-icon-{name}`)" for name in MASK_SYMBOLS)
+    marks = " and ".join(f"`dist/icons/brand-{name}`" for name in BRAND_MARKS)
+    lines += [
+        "",
+        f"Single files of sprite symbols, for CSS masks: {singles}; same license as the",
+        "symbol above.",
+        "",
+        f"{marks} are the platform's own mark, the brand of the shell where an",
+        "installation has no logo of its own. They are a mark of Fidonis GmbH, no third-party",
+        "asset; their use is governed by `TRADEMARK.md`.",
+    ]
     return [*lines, ""]

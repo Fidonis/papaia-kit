@@ -215,27 +215,6 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     });
   }
 
-  // Paragraphs: widest line in characters of the paragraph's own font ("0", the ch unit).
-  const paragraphs: { where: string; chars: number }[] = [];
-  const canvas = document.createElement("canvas").getContext("2d");
-  for (const p of main ? main.querySelectorAll("p") : []) {
-    if (!shown(p) || !canvas) continue;
-    const style = getComputedStyle(p);
-    canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const ch = canvas.measureText("0").width;
-    const range = document.createRange();
-    range.selectNodeContents(p);
-    const lines = new Map<number, { left: number; right: number }>();
-    for (const r of range.getClientRects()) {
-      if (r.width === 0) continue;
-      const key = Math.round(r.top);
-      const line = lines.get(key);
-      lines.set(key, line ? { left: Math.min(line.left, r.left), right: Math.max(line.right, r.right) } : { left: r.left, right: r.right });
-    }
-    const widest = Math.max(0, ...[...lines.values()].map((l) => l.right - l.left));
-    if (ch > 0 && widest > 0) paragraphs.push({ where: describe(p), chars: widest / ch });
-  }
-
   // Text boxes in #pk-main: every element with a text node of its own, its width, the width of
   // its parent and the number of lines its text runs over. Visually hidden texts (clipped to
   // 1 px for screen readers) are not drawn and not measured. Table cells share the width of
@@ -309,7 +288,6 @@ export function collectDesign(): import("./design.ts").DesignSnapshot {
     gaps,
     targets,
     primaryInHeader: document.querySelectorAll('[data-pk-zone="page-header"] [data-pk-variant="primary"]').length,
-    paragraphs,
     textBoxes,
     outlines,
     appearanceSwitches,

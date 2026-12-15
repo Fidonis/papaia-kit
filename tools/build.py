@@ -26,7 +26,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from papaia_kit.licenses import media as media_register
-from papaia_kit.licenses.media import MAX_REGISTER_BYTES, License, Media, MediaError
+from papaia_kit.licenses.media import (
+    BRAND_MARKS,
+    MASK_SYMBOLS,
+    MAX_REGISTER_BYTES,
+    License,
+    Media,
+    MediaError,
+)
 from papaia_kit.ui.edge import EDGE_PAGES, EdgePageError, render_edge_page
 from papaia_kit.ui.tokens import THEMES, TokenError, TokenSet, load_tokens
 
@@ -198,6 +205,42 @@ def sprite(tokens: Path, media: Sequence[Media]) -> bytes:
         parts.append(symbol(source, icon.symbol or "", icon.file))
     parts.append("</svg>\n")
     return "".join(parts).encode("utf-8")
+
+
+def mask_icons(tokens: Path, media: Sequence[Media]) -> dict[str, bytes]:
+    """``icons/<symbol>.svg`` for every symbol of ``MASK_SYMBOLS``, unchanged from its source."""
+    by_symbol = {m.symbol: m for m in media if m.kind == "icon"}
+    out = {}
+    for name in MASK_SYMBOLS:
+        entry = by_symbol.get(name)
+        if entry is None:
+            raise BuildError(f"{name}: mask symbol has no icon in media.yaml")
+        out[f"icons/{name}.svg"] = (tokens / entry.file).read_bytes()
+    return out
+
+
+# The brand mark has fixed colours, so it is not a symbol of the sprite: one <svg> of
+# rotated squares with literal fills and nothing else (no script, link, style or text).
+_MARK_ROOT = re.compile(
+    rf'^<svg xmlns="{re.escape(SVG_NS)}" viewBox="0 0 72 72" width="72" height="72">\n'
+    r"((?:  <rect [^<>]*/>\n)+)</svg>\n$"
+)
+_MARK_RECT = re.compile(
+    r'^  <rect x="[0-9.]+" y="[0-9.]+" width="[0-9.]+" height="[0-9.]+" rx="[0-9.]+" '
+    r'transform="rotate\([0-9. ]+\)" fill="#[0-9a-f]{6}"/>$'
+)
+
+
+def brand_marks(root: Path) -> dict[str, bytes]:
+    """``icons/brand-<mark>.svg`` from ``ui/brand/``: rotated squares with literal fills only."""
+    out = {}
+    for name in BRAND_MARKS:
+        text = _source_text(root / "ui" / "brand" / name)
+        found = _MARK_ROOT.match(text)
+        if found is None or not all(_MARK_RECT.match(line) for line in found.group(1).splitlines()):
+            raise BuildError(f"ui/brand/{name}: only <rect> squares with a fill are accepted")
+        out[f"icons/brand-{name}"] = text.encode("utf-8")
+    return out
 
 
 def icon_notice(media: Sequence[Media], licenses: Mapping[str, License]) -> bytes:
@@ -416,6 +459,8 @@ def generate(root: Path) -> dict[str, bytes]:
         ).encode("utf-8"),
     }
     out.update(edge_pages(tokens, root))
+    out.update(mask_icons(source, media))
+    out.update(brand_marks(root))
     for name in MAIL_TEMPLATES:
         out[f"mail/{name}"] = _source_text(root / "ui" / "mail" / name).encode("utf-8")
     for name, entry in sorted(fonts.items()):

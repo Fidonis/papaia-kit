@@ -238,3 +238,38 @@ def test_services_file_is_not_a_groups_file() -> None:
         parse_groups(_bytes(SERVICES))
     with pytest.raises(CatalogError):
         parse_services(_bytes(GROUPS))
+
+
+def _lowered(kind: str, declared: str) -> dict[str, Any]:
+    document = copy.deepcopy(SERVICES)
+    entry = next(e for e in document["services"] if e.get(kind))
+    entry[kind][0]["data_class_max"] = "internal"
+    entry[kind][0]["data_class_declared"] = declared
+    return document
+
+
+def _place(document: dict[str, Any], kind: str) -> str:
+    index = next(i for i, e in enumerate(document["services"]) if e.get(kind))
+    return f"services/{index}/{kind}/0/data_class_declared"
+
+
+@pytest.mark.parametrize("kind", ["operations", "events"])
+def test_a_class_lowered_by_the_operator_is_read(kind: str) -> None:
+    document = _rehash(_lowered(kind, "professional_secret"))
+    catalog = parse_services(_bytes(document))
+    entry_id = next(e["id"] for e in document["services"] if e.get(kind))
+    item = catalog.entries[entry_id].data[kind][0]
+    assert (item["data_class_max"], item["data_class_declared"]) == (
+        "internal",
+        "professional_secret",
+    )
+
+
+@pytest.mark.parametrize("kind", ["operations", "events"])
+@pytest.mark.parametrize("declared", ["internal", "public"])
+def test_a_declared_class_not_above_the_effective_one_is_refused(kind: str, declared: str) -> None:
+    # An operator only ever lowers a class; equal or lower is no ceiling but a raise.
+    document = _rehash(_lowered(kind, declared))
+    assert _problems(_bytes(document)) == (
+        f"{_place(document, kind)}: not higher than data_class_max",
+    )

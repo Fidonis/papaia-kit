@@ -128,18 +128,15 @@
     ],
     "paragraph": [
       "font-family",
-      "color",
-      "max-width"
+      "color"
     ],
     "list-unordered": [
       "font-family",
-      "color",
-      "max-width"
+      "color"
     ],
     "list-ordered": [
       "font-family",
-      "color",
-      "max-width"
+      "color"
     ],
     "list-item": [
       "font-family",

@@ -101,6 +101,38 @@ jobs:
       - name: Tests
         run: make test
 
+  test-postgres:
+    name: Audit outbox tests on PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # postgres:16.16, pinned by digest: the outbox SQL runs against a real server
+    # (transactions, grants, missing tables), which the SQLite suite only simulates.
+    services:
+      postgres:
+        image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_PASSWORD: kit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Tests
+        run: make test-postgres PAPAIA_KIT_TEST_POSTGRES_DSN=postgresql://postgres:kit@127.0.0.1:5432/postgres
+
   licenses:
     name: License check
     runs-on: ubuntu-latest

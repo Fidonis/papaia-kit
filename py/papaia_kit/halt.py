@@ -47,6 +47,8 @@ __all__ = [
     "HALT_FILE",
     "MAX_FILE_BYTES",
     "POLL_SECONDS",
+    "WRITE_LOCK_FILE",
+    "WRITE_LOCK_SCHEMA",
     "Action",
     "HaltGuard",
     "HaltPoller",
@@ -54,6 +56,7 @@ __all__ = [
     "PlatformHalted",
     "parse",
     "read",
+    "write_lock_active",
 ]
 
 HALT_FILE: Final = "halt.json"
@@ -69,6 +72,14 @@ HALTED_STATUS: Final = 503
 DIR_VARIABLE: Final = "PAPAIA_HALT_DIR"
 _SINCE_MAX: Final = 2**63 - 1
 _FIELDS: Final = frozenset({"active", "since", "reason", "by"})
+#: The write lock of a staged platform update, next to the halt file (the core's
+#: ``papaia-ctl upgrade``; its reference reader is ``read_lock`` of the core).
+WRITE_LOCK_FILE: Final = "write-lock.json"
+WRITE_LOCK_SCHEMA: Final = "papaia.write-lock/1"
+_WRITE_LOCK_MAX: Final = 64 * 1024
+_WRITE_LOCK_FIELDS: Final = frozenset(
+    {"schema", "active", "since", "upgrade_id", "from", "to", "message"}
+)
 _WRITER = re.compile(r"[a-z][a-z0-9-]{0,62}(/[a-z0-9][a-z0-9_.-]{0,62})?")
 
 logger = logging.getLogger("papaia_kit.halt")
@@ -168,6 +179,57 @@ def read(path: Path, *, expected: bool = False) -> HaltState:
         return parse(b"".join(chunks))
     except OSError as exc:
         return HaltState(True, problem=f"unreadable ({type(exc).__name__})")
+    finally:
+        os.close(fd)
+
+
+def write_lock_active(folder: Path) -> bool:
+    """Whether the core's write lock ``write-lock.json`` in the state ``folder`` is on.
+
+    ``folder`` is the mounted state folder (``PAPAIA_HALT_DIR``). As the
+    core reads it, failing closed: no file in an existing folder is no lock;
+    a missing folder, a file that cannot be read, is no regular file, is
+    larger than 64 KiB or does not have exactly the fields of
+    ``papaia.write-lock/1`` counts as on. Only a valid file with ``active``
+    false is off.
+    """
+    try:
+        data = _read_small(folder / WRITE_LOCK_FILE, _WRITE_LOCK_MAX)
+    except FileNotFoundError:
+        return not folder.is_dir()
+    except OSError:
+        return True
+    try:
+        document = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return True
+    if (
+        len(data) > _WRITE_LOCK_MAX
+        or not isinstance(document, dict)
+        or set(document) != _WRITE_LOCK_FIELDS
+        or document["schema"] != WRITE_LOCK_SCHEMA
+        or not isinstance(document["active"], bool)
+    ):
+        return True
+    return bool(document["active"])
+
+
+def _read_small(path: Path, limit: int) -> bytes:
+    """Up to ``limit + 1`` bytes of the regular file ``path``, without following a link;
+    a named pipe in its place does not block (OSError)."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError("not a regular file")
+        chunks: list[bytes] = []
+        size = 0
+        while size <= limit:
+            chunk = os.read(fd, limit + 1 - size)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        return b"".join(chunks)
     finally:
         os.close(fd)
 

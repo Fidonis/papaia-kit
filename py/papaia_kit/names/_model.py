@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
+
+# A module name as a manifest's `name` carries it (`paperless`, `papaia-flow`).
+MODULE_NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 
 
 class Kind(StrEnum):
@@ -36,6 +40,23 @@ class Entry:
     # Exists only in the realm of the test profile, never in a product realm
     # (security 1.2, PLT-21-A5).
     test_profile_only: bool = False
+    # The modules that may declare this name in their manifest, by module name.
+    # Empty: only the module named like `owner`. `owner` stays the accountable
+    # repository either way.
+    modules: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        modules: object = self.modules  # checked at run time: data may come from anywhere
+        if not isinstance(modules, frozenset) or not all(
+            isinstance(m, str) and MODULE_NAME.fullmatch(m) for m in modules
+        ):
+            raise ValueError(f"{self.name}: modules must be a frozenset of module names")
+
+    @property
+    def declarers(self) -> tuple[str, ...]:
+        """The module names that may declare this name: ``modules`` sorted, or
+        ``(owner,)`` without them."""
+        return tuple(sorted(self.modules)) if self.modules else (self.owner,)
 
 
 @dataclass(frozen=True, slots=True)

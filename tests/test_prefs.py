@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from papaia_kit.audit import validate_event
+from papaia_kit.errors import ErrorClass
 from papaia_kit.ui.prefs import (
     COOKIE_NAME,
     ME_PATH,
@@ -32,6 +33,7 @@ from papaia_kit.ui.prefs import (
     parse_ui_cookie,
     rendering,
     return_target,
+    sidebar_set_cookie,
     ui_set_cookie,
     welcome_change,
     write_preferences,
@@ -309,6 +311,22 @@ def test_set_cookie_attributes() -> None:
             ui_set_cookie(prefs, domain=domain)
 
 
+def test_sidebar_cookie_is_set_for_the_domain_of_pk_ui() -> None:
+    assert sidebar_set_cookie("collapsed", domain="example.test") == (
+        "pk_sidebar=collapsed; Domain=example.test; Path=/; Max-Age=31536000; HttpOnly; "
+        "Secure; SameSite=Lax"
+    )
+    assert sidebar_set_cookie("pinned", domain=None, secure=False) == (
+        "pk_sidebar=pinned; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"
+    )
+    for value in ("", "open", None, "pinned; Domain=evil.test"):
+        with pytest.raises(ValueError, match="sidebar"):
+            sidebar_set_cookie(value, domain=None)
+    for domain in ("", ".example.test", "example.test; Secure"):
+        with pytest.raises(ValueError, match="domain"):
+            sidebar_set_cookie("pinned", domain=domain)
+
+
 # --- writing ----------------------------------------------------------------------------
 
 
@@ -483,3 +501,7 @@ def test_welcome_seen_round_trip() -> None:
 )
 def test_return_target_only_same_origin(referer: str | None, expected: str) -> None:
     assert return_target(referer, origin="https://flow.example.test") == expected
+
+
+def test_a_revoked_identity_keeps_its_own_code() -> None:
+    assert PreferencesError(ErrorClass.IDENTITY_REVOKED, "exchange").code == "PK-IDENTITY-001"

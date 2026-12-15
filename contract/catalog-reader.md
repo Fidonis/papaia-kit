@@ -19,10 +19,12 @@ A file is accepted only when all of these hold. Otherwise it is **invalid**.
 | Unique ids | Entry `id`, switcher `ui[].id` across the whole catalog, group `id` |
 | Entry hash | Each entry has an RFC 8785 canonical form, and its `content_hash` equals `sha256:` + SHA-256 of the canonical form of the entry without `content_hash` |
 | Delegation lifetime | `delegations.idle_days` is not greater than `delegations.max_days`, after missing values take the defaults of the security profile (90 / 180, `kritis` 7 / 30) |
+| Lowered class | A `data_class_declared` of an operation or event is higher than its `data_class_max` on the data class scale (an operator ceiling only lowers) |
 
 Error messages name the place and the rule (`services/3/content_hash: does not
 match the entry`, `services/3/content_hash: entry has no canonical form`,
 `delegations/idle_days: greater than max_days`,
+`services/0/operations/2/data_class_declared: not higher than data_class_max`,
 `file: duplicate member name`, `file: nesting too deep`), never the offending
 value or member name, and are bounded to 20 per file, so they can be logged and
 shown by `doctor` as they are. Any other failure of the check itself counts as

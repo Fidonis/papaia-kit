@@ -20,16 +20,17 @@ from typing import Any
 
 import yaml
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+from referencing.exceptions import Unresolvable
 
 from papaia_kit._resources import contract_dir, schemas_dir
 from papaia_kit.conformance.ecma_regex import ecma_pattern_error
 from papaia_kit.conformance.result import Case, SuiteResult, case
 from papaia_kit.names import (
-    MAX_NAME_LENGTH,
     ROLE_MODULES,
     InvalidName,
     Kind,
-    successor,
+    lookup,
     validate,
 )
 
@@ -40,6 +41,7 @@ MANIFEST_CHECKS = (
     "unique-ids",
     "names",
     "id-field",
+    "widgets",
     "patterns",
     "delegation",
     "accounts",
@@ -260,6 +262,7 @@ def check_manifest_documents(
             "unique-ids": _unique_ids(label, entries, seen_ids),
             "names": _names(document, entries, core_profile=core_profile),
             "id-field": _id_fields(entries),
+            "widgets": _widgets(entries),
             "patterns": _patterns(entries),
             "delegation": _delegation(document, entries),
             "accounts": _accounts(entries),
@@ -427,21 +430,48 @@ def _module_name_failure(name: object) -> str | None:
     return None
 
 
-def _own_role(name: str, prefix: str | None) -> bool:
-    """A role ``<module>-<role>`` of the manifest's own module.
+def _role_failure(where: str, name: str) -> str | None:
+    """A role the register does not list; a removed role names its successor.
 
-    The register lists the role prefixes of the platform modules; an add-on
-    module names its roles after itself (architecture V-12), so its own prefix
-    is accepted here unless the name was removed.
+    The core's realm sync creates and maps only registered roles and stops at
+    any other one, so a role that follows the naming rule (``flow-foo``) or
+    carries the module's own prefix (``paperless-reader``) fails here as well
+    until the register lists it.
     """
-    if prefix is None or not name.startswith(f"{prefix}-") or len(name) > MAX_NAME_LENGTH:
-        return False
-    if not _NAME_SEGMENTS.fullmatch(name):
-        return False
+    if lookup(name, Kind.ROLE) is not None:
+        return None
     try:
-        return successor(name, Kind.ROLE) is None
-    except InvalidName:
-        return False
+        validate(name, Kind.ROLE)
+    except InvalidName as exc:
+        if exc.successor is not None:
+            return _short(f"{where}: {exc}")
+    return _short(f"{where}: {name!r} is not a registered role")
+
+
+def _register_failures(found: list[tuple[str, object, Kind]]) -> Iterator[str]:
+    """Names that break the register; a role must be registered."""
+    for where, name, kind in found:
+        if not isinstance(name, str):
+            continue  # absent or of the wrong type: the schema check reports it
+        if kind is Kind.ROLE:
+            failure = _role_failure(where, name)
+            if failure is not None:
+                yield failure
+            continue
+        try:
+            validate(name, kind)
+        except InvalidName as exc:
+            yield _short(f"{where}: {exc}")
+
+
+def _declarable(module: str, name: str, kind: Kind, start: str) -> bool:
+    """Whether ``module`` may declare ``name``: a registered entry that lists its
+    ``modules`` admits exactly those (a module named like the prefix included only
+    when listed); any other name needs the module's own prefix ``start``."""
+    entry = lookup(name, kind)
+    if entry is not None and entry.modules:
+        return module in entry.modules
+    return name.startswith(start)
 
 
 def _names(
@@ -453,51 +483,55 @@ def _names(
     module = _module(document, core_profile=core_profile)
     prefix = module.prefix
     found: list[tuple[str, object, Kind]] = []
-    # Names the core creates for this module: they carry the module's own prefix.
-    owned: list[tuple[str, object, str]] = []
-    # Roles a service account of this module asks for.
+    # Names the core creates for this module: they carry the module's own prefix,
+    # unless the register names the modules that declare them.
+    owned: list[tuple[str, object, str, Kind]] = []
+    # Roles this module declares, and roles a service account of it asks for.
+    declared_roles: list[tuple[str, object]] = []
     account_roles: list[tuple[str, object]] = []
     for where, entry in entries:
         found.append((f"{where}/audience", entry.get("audience"), Kind.AUDIENCE))
         for at, role in _items(entry, "roles", where):
             if isinstance(role, dict):
                 found.append((f"{at}/name", role.get("name"), Kind.ROLE))
-                owned.append((f"{at}/name", role.get("name"), f"{prefix}-"))
-        for at, surface in _items(entry, "ui", where):
-            if isinstance(surface, dict):
-                found += [(r, n, Kind.ROLE) for r, n in _items(surface, "visible_for_roles", at)]
+                owned.append((f"{at}/name", role.get("name"), f"{prefix}-", Kind.ROLE))
+                declared_roles.append((f"{at}/name", role.get("name")))
+        found += _visibility_roles(entry, where)
         for at, account in _items(entry, "service_accounts", where):
             if not isinstance(account, dict):
                 continue
             found.append((f"{at}/id", account.get("id"), Kind.SERVICE_ACCOUNT))
-            owned.append((f"{at}/id", account.get("id"), f"svc-{prefix}-"))
+            owned.append((f"{at}/id", account.get("id"), f"svc-{prefix}-", Kind.SERVICE_ACCOUNT))
             roles = list(_items(account, "roles", at))
             found += [(r, n, Kind.ROLE) for r, n in roles]
             account_roles += roles
             found += [(r, n, Kind.AUDIENCE) for r, n in _items(account, "audiences", at)]
-    failures = list(module.failures)
-    for where, name, kind in found:
-        if not isinstance(name, str):
-            continue  # absent or of the wrong type: the schema check reports it
-        if kind is Kind.ROLE and _own_role(name, prefix):
-            continue
-        try:
-            validate(name, kind)
-        except InvalidName as exc:
-            failures.append(_short(f"{where}: {exc}"))
+    failures = [*module.failures, *_register_failures(found)]
     if module.failures or core_profile:
         # A core profile is the platform's own declaration: its names are checked
         # against the register only. An add-on without a valid module name owns
         # no names; the failure above already fails the check.
         return failures
+    own = module.name or ""
     failures += [
-        _short(
-            f"{where}: {name!r} does not belong to module {module.name!r} "
-            f"(expected prefix {start!r})"
-        )
-        for where, name, start in owned
-        if isinstance(name, str) and not name.startswith(start)
+        _short(f"{where}: {name!r} {_not_declarable(own, name, kind, start)}")
+        for where, name, start, kind in owned
+        if isinstance(name, str) and not _declarable(own, name, kind, start)
     ]
+    # A declared role belongs to the module the register names as its owner (a
+    # role without the own prefix is reported above already); a role whose entry
+    # names its declaring modules is checked by _declarable above.
+    for where, name in declared_roles:
+        if not isinstance(name, str) or not name.startswith(f"{prefix}-"):
+            continue
+        registered = lookup(name, Kind.ROLE)
+        if registered is not None and not registered.modules and registered.owner != module.name:
+            failures.append(
+                _short(
+                    f"{where}: {name!r} is registered for {registered.owner!r}, "
+                    f"not for module {module.name!r}"
+                )
+            )
     failures += [
         _short(
             f"{where}: {name!r} is not a role a service account of module {module.name!r} "
@@ -506,10 +540,31 @@ def _names(
         )
         for where, name in account_roles
         if isinstance(name, str)
-        and not name.startswith(f"{prefix}-")
         and name not in SHARED_SERVICE_ACCOUNT_ROLES
+        and not _declarable(own, name, Kind.ROLE, f"{prefix}-")
     ]
     return failures
+
+
+def _not_declarable(module: str, name: str, kind: Kind, start: str) -> str:
+    entry = lookup(name, kind)
+    if entry is not None and entry.modules:
+        return (
+            f"belongs to {entry.owner} and may be declared only by "
+            f"{', '.join(entry.declarers)}, not by module {module!r}"
+        )
+    return f"does not belong to module {module!r} (expected prefix {start!r})"
+
+
+def _visibility_roles(entry: Mapping[str, Any], where: str) -> list[tuple[str, object, Kind]]:
+    """Roles in ``visible_for_roles`` of the entry's surfaces and widgets."""
+    return [
+        (r, n, Kind.ROLE)
+        for key in ("ui", "widgets")
+        for at, item in _items(entry, key, where)
+        if isinstance(item, dict)
+        for r, n in _items(item, "visible_for_roles", at)
+    ]
 
 
 def _operations(
@@ -533,6 +588,145 @@ def _id_fields(entries: list[tuple[str, dict[str, Any]]]) -> list[str]:
         if not isinstance(properties, dict) or field not in properties:
             failures.append(
                 _short(f"{where}/resource/id_field: {field!r} is not a property of input_schema")
+            )
+    return failures
+
+
+def _declared_roles(entries: list[tuple[str, dict[str, Any]]]) -> set[str]:
+    return {
+        role["name"]
+        for where, entry in entries
+        for _, role in _items(entry, "roles", where)
+        if isinstance(role, dict) and isinstance(role.get("name"), str)
+    }
+
+
+def _surface_targets(
+    entries: list[tuple[str, dict[str, Any]]],
+) -> dict[str, dict[str, Any]]:
+    """Targets per switcher id of the ``ui[]`` surfaces this manifest declares."""
+    found: dict[str, dict[str, Any]] = {}
+    for where, entry in entries:
+        for _, surface in _items(entry, "ui", where):
+            if isinstance(surface, dict) and isinstance(surface.get("id"), str):
+                targets = surface.get("targets")
+                found[surface["id"]] = targets if isinstance(targets, dict) else {}
+    return found
+
+
+_PLACEHOLDER = re.compile(r"\{[a-z][a-z0-9_]{0,63}\}")
+
+
+def _placeholders(targets: Mapping[str, Any], name: object) -> int | None:
+    """Number of placeholders of target ``name``, ``None`` when it is not declared."""
+    target = targets.get(name) if isinstance(name, str) else None
+    pattern = target.get("pattern") if isinstance(target, dict) else None
+    return len(_PLACEHOLDER.findall(pattern)) if isinstance(pattern, str) else None
+
+
+def _input_failures(where: str, value: object, schema: object) -> list[str]:
+    """The fixed ``input`` of a widget against the ``input_schema`` of its operation.
+
+    Only a schema that passes the meta-schema is used; a broken one is reported by
+    the schema check. References stay inside the document (the schema check
+    rejects any other), so nothing is fetched.
+    """
+    if not isinstance(schema, dict):
+        return []
+    try:
+        Draft202012Validator.check_schema(schema)
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda e: [str(p) for p in e.absolute_path],
+        )
+    except (SchemaError, Unresolvable, re.error):  # the schema check reports these
+        return []
+    return [
+        _short(
+            "/".join([f"{where}/input", *(_pointer(p) for p in e.absolute_path)])
+            + f": does not fit input_schema ({e.validator})"
+        )
+        for e in errors
+    ]
+
+
+def _widgets(entries: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """Widgets read an operation of their own entry with arguments that fit it.
+
+    Checks what ``exposes.v1`` cannot: the operation is declared in the same entry
+    with effect ``read``, ``input`` (default ``{}``) fits its ``input_schema``, the
+    widget ids of an entry are unique, every role in ``visible_for_roles`` is
+    declared in ``roles[]`` of this manifest, and a ``link_target`` into a surface
+    of this manifest names a target without placeholder (``target``) and one with
+    exactly one (``item_target``). A link into another module's surface is
+    checked by the catalog consumer, which sees every module.
+    """
+    roles = _declared_roles(entries)
+    surfaces = _surface_targets(entries)
+    failures: list[str] = []
+    for where, entry in entries:
+        operations = {
+            op["name"]: op
+            for _, op in _items(entry, "operations", where)
+            if isinstance(op, dict) and isinstance(op.get("name"), str)
+        }
+        seen: set[str] = set()
+        for at, widget in _items(entry, "widgets", where):
+            if not isinstance(widget, dict):
+                continue
+            widget_id = widget.get("id")
+            if isinstance(widget_id, str):
+                if widget_id in seen:
+                    failures.append(f"{at}/id: {widget_id!r} is declared twice in this entry")
+                seen.add(widget_id)
+            name = widget.get("operation")
+            operation = operations.get(name) if isinstance(name, str) else None
+            if isinstance(name, str) and operation is None:
+                failures.append(
+                    _short(f"{at}/operation: {name!r} is not an operation of this entry")
+                )
+            elif operation is not None:
+                if operation.get("effect") != "read":
+                    failures.append(
+                        _short(
+                            f"{at}/operation: {name!r} has effect "
+                            f"{operation.get('effect')!r}; a widget reads only"
+                        )
+                    )
+                failures += _input_failures(
+                    at, widget.get("input", {}), operation.get("input_schema")
+                )
+            failures += [
+                _short(f"{r}: {n!r} is not a role declared in roles[] of this manifest")
+                for r, n in _items(widget, "visible_for_roles", at)
+                if isinstance(n, str) and n not in roles
+            ]
+            failures += _link_failures(at, widget.get("link_target"), surfaces)
+    return failures
+
+
+def _link_failures(where: str, link: object, surfaces: Mapping[str, dict[str, Any]]) -> list[str]:
+    if not isinstance(link, dict) or link.get("module") not in surfaces:
+        return []
+    targets = surfaces[link["module"]]
+    failures = []
+    for key, wanted in (("target", 0), ("item_target", 1)):
+        if key not in link:
+            continue
+        count = _placeholders(targets, link[key])
+        if count is None:
+            failures.append(
+                _short(
+                    f"{where}/link_target/{key}: {link[key]!r} is not a target of "
+                    f"surface {link['module']!r}"
+                )
+            )
+        elif count != wanted:
+            failures.append(
+                _short(
+                    f"{where}/link_target/{key}: target {link[key]!r} has {count} "
+                    f"placeholders, {wanted} expected"
+                )
             )
     return failures
 

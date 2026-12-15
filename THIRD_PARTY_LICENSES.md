@@ -144,6 +144,13 @@ symbols next to the sprite.
 | `pk-icon-warning` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/triangle-alert.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 | `pk-icon-work` | ISC | `dist/icons/LICENSE-ISC-Lucide.txt` | Lucide Contributors | lucide-static 1.69.0, icons/briefcase.svg | https://registry.npmjs.org/lucide-static/-/lucide-static-1.69.0.tgz |
 
+Single files of sprite symbols, for CSS masks: `dist/icons/me.svg` (`pk-icon-me`); same license as the
+symbol above.
+
+`dist/icons/brand-mark-light.svg` and `dist/icons/brand-mark-dark.svg` are the platform's own mark, the brand of the shell where an
+installation has no logo of its own. They are a mark of Fidonis GmbH, no third-party
+asset; their use is governed by `TRADEMARK.md`.
+
 ## Third-party services
 
 None.

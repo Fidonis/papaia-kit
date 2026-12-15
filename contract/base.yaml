@@ -68,7 +68,7 @@ elements:
       margin-top: 0.75rem
   - name: paragraph
     state: rest
-    not_default: [font-family, color, max-width]
+    not_default: [font-family, color]
     expect:
       color: var(--pk-color-text)
       font-family: var(--pk-font-body)
@@ -78,7 +78,7 @@ elements:
       margin-bottom: "0"
   - name: list-unordered
     state: rest
-    not_default: [font-family, color, max-width]
+    not_default: [font-family, color]
     expect:
       color: var(--pk-color-text)
       font-family: var(--pk-font-body)
@@ -88,7 +88,7 @@ elements:
       list-style-type: disc
   - name: list-ordered
     state: rest
-    not_default: [font-family, color, max-width]
+    not_default: [font-family, color]
     expect:
       margin-top: 0.75rem
       padding-left: 1.5rem

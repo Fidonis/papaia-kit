@@ -15,7 +15,8 @@ reference input equals ``contract/shell/expected/<input>.html``:
    ``meta[name=papaia-kit]`` and in ``/_kit/<version>/`` → ``{kit}``, and a
    checksum ``?v=<hex>`` in an asset path → ``{hash}``.
 5. Module content is removed: the children of ``nav[data-pk-zone=nav]``, of
-   ``[data-pk-panel-body]`` in the module panel and of ``main#pk-main``.
+   ``[data-pk-panel-body]`` in the module panel and of ``main#pk-main``; the text
+   of the version line ``p.pk-version`` becomes ``{version}``.
 6. The current module becomes ``{module}``: in the middle part of ``<title>``,
    in ``aria-label`` of ``nav[data-pk-zone=nav]``, in the ``summary`` (or the
    ``div``) of the switcher zone (text, ``aria-label`` and symbol), and the
@@ -99,12 +100,23 @@ def _module_name(root: _Node) -> str | None:
     return None
 
 
-def _rewrite(node: _Node, module: str | None, *, in_switcher: bool) -> None:
-    zone = _get(node, "data-pk-zone")
-    if zone == "nav" or (node.tag == "main" and _get(node, "id") == "pk-main"):
+def _strip_module_content(node: _Node) -> None:
+    """Rules 4 and 5: the version line's text and the module's own content."""
+    if _get(node, "data-pk-zone") == "nav" or (
+        node.tag == "main" and _get(node, "id") == "pk-main"
+    ):
         node.children = []
     if _has(node, "data-pk-panel-body"):
         node.children = []
+    if node.tag == "p" and _get(node, "class") == "pk-version":
+        for child in node.children:
+            if isinstance(child, _Node):
+                child.children = ["{version}"]
+
+
+def _rewrite(node: _Node, module: str | None, *, in_switcher: bool) -> None:
+    zone = _get(node, "data-pk-zone")
+    _strip_module_content(node)
     if node.tag == "title" and module:
         node.children = [_title(_text(node), module)]
     if zone == "nav" and module:

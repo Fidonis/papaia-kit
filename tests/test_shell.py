@@ -18,6 +18,7 @@ import yaml
 from markupsafe import Markup
 
 from papaia_kit import __version__, contract_dir, ui_dist_dir
+from papaia_kit.catalog.canonical import content_hash
 from papaia_kit.cli import main
 from papaia_kit.ui.shell import (
     INPUT_FORMAT,
@@ -189,10 +190,10 @@ def test_text_from_the_input_is_escaped() -> None:
 # --- brand (Ä-30) ----------------------------------------------------------------------------
 
 
-def test_brand_links_to_the_me_overview_with_its_accessible_name() -> None:
+def test_brand_links_to_the_start_page_of_the_current_module_with_its_accessible_name() -> None:
     brand = _dom(_input("rs-anna-de-light")).find(zone("brand"))
     link = brand.find(tag("a"))
-    assert link.attrs["href"] == "https://me.example.test/"
+    assert link.attrs["href"] == "/"
     assert link.attrs["aria-label"] == "Musterfirma Testinstallation, Übersicht"
     logo = link.find(tag("img"))
     assert logo.attrs["alt"] == ""
@@ -308,7 +309,7 @@ def test_nav_starts_with_the_overview_and_marks_the_current_row() -> None:
 def test_nav_row_into_another_module_names_it() -> None:
     nav = _dom(_input("rs-anna-de-light")).find(zone("nav"))
     row = nav.find(attr("href", "https://me.example.test/reminders"))
-    assert row.text() == "Erinnerungen (in Mein Bereich)"
+    assert row.find(attr("class", "pk-label")).text() == "Erinnerungen (in Mein Bereich)"
     assert row.find_all(tag("use"))[0].attrs["href"] == (
         f"/_kit/{__version__}/icons/sprite.svg#pk-icon-me"
     )
@@ -387,13 +388,14 @@ def test_standalone_flow_links_my_area_to_its_own_page() -> None:
     assert items[1].find(tag("a")).attrs["href"] == "/me"
 
 
-def test_footer_order_sidebar_appearance_account() -> None:
+def test_footer_order_sidebar_appearance_account_version() -> None:
     footer = _dom(_input("rs-anna-de-light")).find(zone("footer"))
     children = [c for c in footer.children if isinstance(c, Element)]
     assert [c.attrs.get("action") or c.attrs.get("class") for c in children] == [
         "/_kit/sidebar",
         "/_kit/appearance",
         "pk-account",
+        "pk-version",
     ]
     appearance = children[1].find(tag("button"))
     assert (appearance.attrs["value"], appearance.text()) == ("dark", "Dunkler Modus")
@@ -980,3 +982,138 @@ def test_generated_shell_texts_for_typescript_are_current() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.main(["--root", str(REPO_ROOT), "--check"]) == 0
+
+
+# --- version line (section 13) ---------------------------------------------------------------
+
+
+def _version_line(document: dict[str, Any]) -> str | None:
+    found = _dom(document).find(zone("footer")).find_all(attr("class", "pk-version"))
+    return found[0].text() if found else None
+
+
+def _with_core_version(document: dict[str, Any], service_id: str, version: str) -> dict[str, Any]:
+    changed = copy.deepcopy(document)
+    service = next(s for s in changed["catalog"]["services"] if s["id"] == service_id)
+    service["version"] = version
+    service["content_hash"] = content_hash(service)
+    return changed
+
+
+def test_version_line_names_platform_and_module() -> None:
+    assert _version_line(_input("rs-anna-de-light")) == "papAIa 1.0.0 · Flow 0.4.0"
+
+
+def test_version_line_without_a_module_version_names_the_platform() -> None:
+    assert _version_line(_input("rs-carla-de-light")) == "papAIa 1.0.0"
+
+
+def test_version_line_without_a_catalog_names_the_module() -> None:
+    assert _version_line(_input("standalone-flow-de-light")) == "Flow 0.4.0"
+
+
+def test_version_line_leaves_out_a_platform_without_one_release() -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    other = next(s for s in doc["catalog"]["services"] if not s["provider"].startswith("core:"))
+    other["provider"] = "core:other"
+    other["version"] = "9.9.9"
+    other["content_hash"] = content_hash(other)
+    assert _version_line(doc) == "Flow 0.4.0"
+
+
+def test_version_line_leaves_out_unversioned_entries_and_is_absent_without_parts() -> None:
+    doc = _input("rs-carla-de-light")
+    for service in [s for s in doc["catalog"]["services"] if s["provider"].startswith("core:")]:
+        doc = _with_core_version(doc, service["id"], "unversioned")
+    assert _version_line(doc) is None
+
+
+def test_rejects_a_module_version_that_is_not_a_release() -> None:
+    doc = _input("rs-anna-de-light")
+    doc["module"]["version"] = "latest"
+    _rejects(doc, "version")
+
+
+# --- product name in the brand zone (section 14) ------------------------------------------
+
+
+def _with_product_branding(document: dict[str, Any], module_id: str) -> dict[str, Any]:
+    changed = copy.deepcopy(document)
+    changed["catalog"]["branding"] = {"name": "papAIa", "suffix": "by Fidonis GmbH"}
+    changed["module"]["id"] = module_id
+    return changed
+
+
+@pytest.mark.parametrize(("module_id", "shown"), [("work", "papAIa Work"), ("me", "papAIa Me")])
+def test_brand_names_the_product_while_the_installation_keeps_the_product_name(
+    module_id: str, shown: str
+) -> None:
+    link = _dom(_with_product_branding(_input("rs-anna-de-light"), module_id)).find(zone("brand"))
+    a = link.find(tag("a"))
+    assert a.find(attr("class", "pk-brand-name")).text() == shown
+    assert a.find(attr("class", "pk-brand-product")).text() == shown.rsplit(maxsplit=1)[-1]
+    assert a.attrs["aria-label"] == f"{shown} by Fidonis GmbH, Übersicht"
+
+
+def test_brand_keeps_an_installation_name_of_its_own_alone() -> None:
+    brand = _dom(_input("rs-anna-de-light")).find(zone("brand"))
+    assert brand.find(attr("class", "pk-brand-name")).text() == "Musterfirma"
+
+
+def test_brand_leaves_out_modules_without_a_product_name() -> None:
+    doc = _with_product_branding(_input("rs-anna-de-light"), "crm")
+    assert _dom(doc).find(zone("brand")).find(attr("class", "pk-brand-name")).text() == "papAIa"
+
+
+def test_switcher_entry_with_an_unknown_symbol_shows_the_fallback() -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    service = next(s for s in doc["catalog"]["services"] if s.get("ui"))
+    service["ui"][0]["icon"] = "briefcase-unknown"
+    service["content_hash"] = content_hash(service)
+    switcher = _dom(doc).find(zone("switcher"))
+    hrefs = [str(u.attrs["href"]) for u in switcher.find(tag("ul")).find_all(tag("use"))]
+    assert not any(h.endswith("#pk-icon-briefcase-unknown") for h in hrefs)
+    assert any(h.endswith("#pk-icon-layout-grid") for h in hrefs)
+
+
+# --- row symbols and the rail (section 15) ---------------------------------------------------
+
+
+def test_overview_row_starts_with_the_house_symbol() -> None:
+    nav = _dom(_input("rs-anna-de-light")).find(zone("nav"))
+    first = nav.find_all(tag("a"))[0]
+    lead = first.find(attr("data-pk-nav-symbol"))
+    assert str(lead.find(tag("use")).attrs["href"]).endswith("#pk-icon-house")
+
+
+def test_row_without_a_symbol_carries_its_letter_hidden_from_assistive_technology() -> None:
+    nav = _dom(_input("rs-anna-de-light")).find(zone("nav"))
+    row = nav.find(attr("href", "https://me.example.test/reminders"))
+    mark = row.find(attr("class", "pk-nav-mark"))
+    assert (mark.text(), mark.attrs["aria-hidden"]) == ("E", "true")
+
+
+@pytest.mark.parametrize(("symbol", "shown"), [("mail", "mail"), ("not-a-symbol", None)])
+def test_row_symbol_from_the_input_and_unknown_ones_fall_back_to_the_letter(
+    symbol: str, shown: str | None
+) -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    item = doc["nav"]["groups"][0]["items"][0]
+    item["symbol"] = symbol
+    row = _dom(doc).find(zone("nav")).find(attr("href", item["href"]))
+    leads = row.find_all(attr("data-pk-nav-symbol"))
+    if shown:
+        assert str(leads[0].find(tag("use")).attrs["href"]).endswith(f"#pk-icon-{shown}")
+    else:
+        assert not leads
+        assert row.find(attr("class", "pk-nav-mark")).text()
+
+
+def test_version_line_names_a_platform_module_by_its_product_name() -> None:
+    doc = copy.deepcopy(_input("rs-anna-de-light"))
+    doc["module"] = {
+        **doc["module"],
+        "id": "work",
+        "title": {"de": "Arbeitsplatz", "en": "Workplace"},
+    }
+    assert _version_line(doc) == "papAIa 1.0.0 · Work 0.4.0"

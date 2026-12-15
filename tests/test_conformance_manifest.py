@@ -488,7 +488,48 @@ def with_roles(*names: str) -> Json:
 
 
 def test_add_on_names_its_roles_after_itself() -> None:
-    assert run(with_roles("probe-reader", "probe-admin")).ok
+    assert run(with_roles("probe-user")).ok
+
+
+def paperless_roles(*names: str) -> Json:
+    document = with_roles(*names)
+    document["name"] = "paperless"
+    document["exposes"][0]["id"] = "paperless.notes"
+    return document
+
+
+def test_registered_roles_of_the_add_on_pass() -> None:
+    assert failed(run(paperless_roles("paperless-user", "paperless-admin")), "names") == []
+
+
+@pytest.mark.parametrize(
+    ("module", "role"),
+    [("probe", "probe-reader"), ("paperless", "paperless-reader"), ("papaia-flow", "flow-foo")],
+)
+def test_a_role_the_register_does_not_know_fails(module: str, role: str) -> None:
+    document = paperless_roles(role) if module == "paperless" else with_roles(role)
+    document["name"] = module
+    (message,) = failed(run(document), "names")
+    assert message == f"exposes/0/roles/0/name: {role!r} is not a registered role"
+
+
+def test_an_unregistered_role_visible_for_a_surface_fails() -> None:
+    document = flow()
+    document["exposes"][1]["ui"][0]["visible_for_roles"] = ["flow-member", "flow-guest"]
+    assert failed(run(document), "names") == [
+        "exposes/1/ui/0/visible_for_roles/1: 'flow-guest' is not a registered role"
+    ]
+
+
+def test_a_registered_role_of_another_owner_fails() -> None:
+    # The prefix fits, but the register gives prefs-read to papaia-me.
+    document = with_roles("prefs-read")
+    document["name"] = "papaia-prefs"
+    (message,) = failed(run(document), "names")
+    assert message == (
+        "exposes/0/roles/0/name: 'prefs-read' is registered for 'papaia-me', "
+        "not for module 'papaia-prefs'"
+    )
 
 
 @pytest.mark.parametrize("role", ["studio-member", "papaia-admin", "flow-admin"])
@@ -602,6 +643,12 @@ def with_account_roles(name: str, *roles: str) -> Json:
     return document
 
 
+def test_service_account_may_not_hold_an_unregistered_role() -> None:
+    assert failed(run(with_account_roles("probe", "probe-reader")), "names") == [
+        "exposes/0/service_accounts/0/roles/0: 'probe-reader' is not a registered role"
+    ]
+
+
 @pytest.mark.parametrize("role", ["papaia-admin", "papaia-auditor", "flow-admin", "user"])
 def test_service_account_may_not_hold_platform_or_foreign_roles(role: str) -> None:
     messages = failed(run(with_account_roles("probe", role)), "names")
@@ -613,7 +660,7 @@ def test_service_account_may_not_hold_platform_or_foreign_roles(role: str) -> No
 
 @pytest.mark.parametrize(
     ("name", "role"),
-    [("probe", "probe-reader"), ("probe", "prefs-read"), ("papaia-flow", "flow-admin")],
+    [("probe", "probe-user"), ("probe", "prefs-read"), ("papaia-flow", "flow-admin")],
 )
 def test_service_account_may_hold_own_roles_and_shared_ones(name: str, role: str) -> None:
     assert failed(run(with_account_roles(name, role)), "names") == []

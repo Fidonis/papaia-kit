@@ -93,6 +93,29 @@
 .pk-brand-logo {
   height: var(--pk-space-8);
   width: auto;
+  max-width: 9rem;
+  object-fit: contain;
+}
+
+/* Without a logo of its own the installation shows the platform's mark, as the manager
+ * always did: the gold square keeps its colour, the three ink squares lighten in the dark
+ * appearance so the mark stays legible on the dark ground. */
+.pk-brand a:not(:has(.pk-brand-logo))::before {
+  content: "";
+  flex: none;
+  width: var(--pk-space-8);
+  height: var(--pk-space-8);
+  background: url("../icons/brand-mark-light.svg") center / contain no-repeat;
+}
+
+:root[data-theme="dark"] .pk-brand a:not(:has(.pk-brand-logo))::before {
+  background-image: url("../icons/brand-mark-dark.svg");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .pk-brand a:not(:has(.pk-brand-logo))::before {
+    background-image: url("../icons/brand-mark-dark.svg");
+  }
 }
 
 .pk-brand-text {
@@ -105,11 +128,20 @@
   font-family: var(--pk-font-brand);
   font-weight: 800;
   font-size: var(--pk-text-base);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+/* The module's product after the platform's name ("papAIa Work") takes the colour of
+ * links and the current row, so the product in which a person is stands out. */
+.pk-brand-product {
+  color: var(--pk-color-secondary);
 }
 
 .pk-brand-suffix {
   font-size: var(--pk-text-xs);
   line-height: var(--pk-text-xs-line-height);
+  font-weight: 500;
   color: var(--pk-color-text-muted);
 }
 
@@ -143,10 +175,37 @@ div.pk-switcher {
 }
 
 .pk-switcher > summary:hover {
-  background: var(--pk-color-border);
+  background: var(--pk-color-surface-page);
+}
+
+/* The symbol of the current module sits on a tinted square, as on the module tiles; the
+ * square grows from the symbol's padding, so the row keeps its measures. */
+.pk-switcher > summary > .pk-icon:first-child,
+div.pk-switcher > .pk-icon:first-child {
+  box-sizing: content-box;
+  width: var(--pk-space-4);
+  height: var(--pk-space-4);
+  margin-block: calc(-1 * var(--pk-space-1));
+  padding: var(--pk-space-1-5);
+  border-radius: var(--pk-radius-btn);
+  background: var(--pk-color-nav-active-bg);
+  color: var(--pk-color-secondary);
+}
+
+.pk-switcher > summary > .pk-label,
+div.pk-switcher > .pk-label {
+  font-family: var(--pk-font-brand);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .pk-switcher [data-pk-chevron] {
+  color: var(--pk-color-text-muted);
+}
+
+.pk-switcher [data-pk-chevron] {
+  width: var(--pk-space-4);
+  height: var(--pk-space-4);
   margin-left: auto;
   transition: transform var(--pk-duration-base);
 }
@@ -188,7 +247,7 @@ div.pk-switcher {
   border: 0;
   border-radius: var(--pk-radius-btn);
   background: none;
-  color: var(--pk-color-text);
+  color: var(--pk-color-text-muted);
   font: inherit;
   font-size: var(--pk-text-sm);
   line-height: var(--pk-text-sm-line-height);
@@ -196,6 +255,7 @@ div.pk-switcher {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--pk-duration-base), color var(--pk-duration-base);
 }
 
 .pk-switcher a:hover,
@@ -204,6 +264,13 @@ div.pk-switcher {
 .pk-account a:hover,
 .pk-account summary:hover {
   background: var(--pk-color-border);
+  color: var(--pk-color-text);
+}
+
+/* Inside the opened menus the entries read as choices, in full colour. */
+.pk-switcher ul a,
+.pk-account > ul :is(a, button, summary) {
+  color: var(--pk-color-text);
 }
 
 .pk-switcher a[aria-current="page"],
@@ -224,17 +291,51 @@ div.pk-switcher {
   padding: var(--pk-space-4) var(--pk-space-3);
 }
 
-.pk-nav a .pk-icon {
+/* Without a module panel a long navigation scrolls by itself, so the footer with the
+ * version line stays in view; only below 10 rem of navigation the whole sidebar scrolls. */
+.pk-sidebar:not(:has(.pk-panel)) > .pk-nav {
+  flex: 1 1 auto;
+  min-height: 10rem;
+  overflow-y: auto;
+}
+
+/* The symbol of another module stands at the end of its row; the row's own symbol at the
+ * start. */
+.pk-nav a .pk-icon:not([data-pk-nav-symbol]) {
   margin-left: auto;
 }
 
+/* The letter of a row without a symbol shows only in the 64 px rail. */
+.pk-nav-mark {
+  display: none;
+}
+
+/* In the open sidebar row symbols show only when every row has one, so the labels stay on
+ * one line; the rail always shows them. */
+.pk-nav:has(.pk-nav-mark) a > [data-pk-nav-symbol] {
+  display: none;
+}
+
 .pk-nav-group {
-  margin: var(--pk-space-4) 0 var(--pk-space-1);
+  margin: var(--pk-space-3) 0 var(--pk-space-1);
   padding: 0 var(--pk-space-3);
   font-size: var(--pk-text-xs);
   line-height: var(--pk-text-xs-line-height);
   font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--pk-color-text-muted);
+}
+
+/* Each group of the navigation opens with a hairline across the column; it stays in the
+ * rail, where the heading is hidden, and carries the grouping there on its own. */
+.pk-nav > .pk-nav-group {
+  margin-top: var(--pk-space-3);
+  padding-top: var(--pk-space-3);
+  border-top: 1px solid var(--pk-color-border);
+}
+
+.pk-nav a .pk-icon {
   color: var(--pk-color-text-muted);
 }
 
@@ -311,7 +412,7 @@ div.pk-switcher {
   box-sizing: border-box;
   padding: var(--pk-space-2-5) var(--pk-space-3);
   border-radius: var(--pk-radius-btn);
-  color: var(--pk-color-text);
+  color: var(--pk-color-text-muted);
   font-size: var(--pk-text-sm);
   line-height: var(--pk-text-sm-line-height);
   font-weight: 500;
@@ -320,6 +421,7 @@ div.pk-switcher {
 
 .pk-panel-row > a:hover {
   background: var(--pk-color-border);
+  color: var(--pk-color-text);
 }
 
 .pk-panel-row > a[aria-current="page"] {
@@ -356,12 +458,36 @@ div.pk-switcher {
   margin: 0;
 }
 
+/* The last line of the sidebar: the releases of platform and module, small and muted, so
+ * that a person can name them when asking for help. */
+.pk-version {
+  margin: var(--pk-space-2) 0 0;
+  padding: 0 var(--pk-space-3);
+  color: var(--pk-color-text-muted);
+  font-size: var(--pk-text-xs);
+  line-height: var(--pk-text-xs-line-height);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .pk-account {
   position: relative;
 }
 
 .pk-account summary {
   list-style: none;
+}
+
+/* The account row starts with a round person symbol, the place of the avatar in the
+ * manager; the symbol is a mask, so it takes the row's colour in both appearances. */
+.pk-account > summary::before {
+  content: "";
+  flex: none;
+  width: var(--pk-space-5);
+  height: var(--pk-space-5);
+  background: currentColor;
+  -webkit-mask: url("../icons/me.svg") center / contain no-repeat;
+  mask: url("../icons/me.svg") center / contain no-repeat;
 }
 
 .pk-account summary::-webkit-details-marker {
@@ -371,7 +497,7 @@ div.pk-switcher {
 /* The menu opens upwards, above the footer. */
 .pk-account > ul {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% + var(--pk-space-1));
   left: 0;
   right: 0;
   padding: var(--pk-space-1);
@@ -428,6 +554,7 @@ div.pk-switcher {
   font-weight: 700;
   font-size: var(--pk-text-2xl);
   line-height: var(--pk-text-2xl-line-height);
+  letter-spacing: -0.015em;
 }
 
 .pk-menu-button {
@@ -459,8 +586,25 @@ div.pk-switcher {
   line-height: var(--pk-text-sm-line-height);
 }
 
+.pk-breadcrumb {
+  color: var(--pk-color-text-muted);
+}
+
 .pk-breadcrumb a {
   color: var(--pk-color-secondary);
+  text-decoration: none;
+}
+
+.pk-breadcrumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* A chevron between the steps of the path. */
+.pk-breadcrumb li + li::before {
+  content: "›" / "";
+  margin-inline-end: var(--pk-space-2);
+  color: var(--pk-color-text-muted);
 }
 
 .pk-actions {
@@ -658,11 +802,22 @@ div.pk-switcher {
     grid-template-columns: var(--pk-sidebar-rail) minmax(0, 1fr);
   }
 
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-version {
+    display: none;
+  }
+
   /* The rail keeps every accessible name; labels are hidden only visually. */
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar {
     width: var(--pk-sidebar-rail);
     overflow-x: hidden;
     z-index: 40;
+  }
+
+  /* The labels and group headings the rail hides visually are positioned absolutely; the
+   * navigation is their containing block, so they stay inside its own scrolled area and
+   * the sidebar does not scroll a second time. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar > .pk-nav {
+    position: relative;
   }
 
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-label,
@@ -690,7 +845,50 @@ div.pk-switcher {
   /* In the rail the panel shows its symbol only; it opens with the rail, on hover or
    * keyboard focus, like every other part of the sidebar. */
   .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-panel-body, .pk-panel-more) {
+    /* The button rules live in the later layer pk.patterns and would win over a normal
+     * declaration here; an important one in this earlier layer wins over them. */
+    display: none !important;
+  }
+
+  /* Navigation in the rail: every row a centred square with its symbol or its letter; the
+   * symbol of another module and the group headings are hidden, a hairline keeps the
+   * groups apart. */
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-nav a, .pk-switcher > summary, div.pk-switcher, .pk-footer button, .pk-account > summary, .pk-brand a) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-switcher [data-pk-chevron] {
     display: none;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav a > .pk-icon:not([data-pk-nav-symbol]) {
+    display: none;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav a > [data-pk-nav-symbol] {
+    display: block;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav-mark {
+    display: grid;
+    place-items: center;
+    width: var(--pk-space-5);
+    height: var(--pk-space-5);
+    font-family: var(--pk-font-brand);
+    font-size: var(--pk-text-xs);
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) .pk-nav > .pk-nav-group + ul {
+    margin-top: var(--pk-space-2);
+    padding-top: var(--pk-space-2);
+    border-top: 1px solid var(--pk-color-border);
+  }
+
+  .pk-shell[data-pk-sidebar="collapsed"] .pk-sidebar:not(:hover, :focus-within) :is(.pk-panel-head, .pk-panel-title) {
+    justify-content: center;
   }
 
   .pk-shell[data-pk-sidebar="collapsed"] .pk-switcher[open] > ul {

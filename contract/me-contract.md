@@ -404,6 +404,35 @@ journal so that a deletion survives a restore.
 
 The person's own latest writes, newest first, at most 100, without values.
 
+The personal area shows in "Activity" the entries of every module's
+`data.activity` together with the person's own module operations from the
+audit service: `GET /v1/me/operations` of `papaia-audit`, called by
+`papaia-me` with the person's own token for the audience `papaia-audit`, as
+`GET /v1/me/reads` (`audit.md`, Person route). That
+route answers the operations with effect `write`, `send` or `delete` that the
+person made through any module, also through Work, the chat or a flow run
+with the person's delegation, one entry per operation, without values and
+without object ids (example and fields in `audit.md`, Person route).
+
+- **Rendering.** The personal area names an entry of `operations` by the titles of the catalog
+  entry and of its operation (`services.json`, `catalog_id` and `operation`),
+  in the person's language, with the effect, the result (done, refused,
+  failed) and the time. One whose catalog entry or operation the catalog no longer
+  lists is shown with the ids. Nothing of it is a link.
+- **One line per change.** An operation whose `correlation_id` equals the
+  `correlation_id` of an entry of a module's `data.activity` describes the
+  same change and is not shown a second time; the module's entry is kept.
+- **Order and paging.** Both sources are merged newest first. The personal
+  area reads the next page of the route (`next_page_token`) only when the person asks for
+  older entries, and checks every answer against
+  `audit.v1.schema.json#/$defs/person_operations_page`
+  (`papaia_kit.audit.person.validate_person_page`); an answer that fails, or
+  an unreachable audit service, leaves the module entries in place and shows
+  a note instead of the operations.
+- **Reads.** Reads and access checks are not part of the activity: the
+  contract does not ask modules to record a person's successful reads, so
+  what the trail holds of them is incomplete, and the route answers none.
+
 ## Conflicts and idempotency
 
 - **ETag.** One strong ETag (RFC 9110, quoted, at most 128 characters) per group, per

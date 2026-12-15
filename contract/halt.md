@@ -112,6 +112,19 @@ Interfaces show the fixed notice while `guard.check().active` is true; the
 error text of `PK-HALT-001` is the same sentence ("Die Plattform ist durch einen
 Not-Halt angehalten.").
 
+## Write lock of a platform update
+
+The core's update command puts a second file into the same folder:
+`state/write-lock.json` (`papaia.write-lock/1`, the fields `schema`,
+`active`, `since`, `upgrade_id`, `from`, `to`, `message`), present while a
+staged update runs and removed when it ends. `write_lock_active(folder)` reads
+it from the mounted folder as the core does, failing closed: no file in an
+existing folder is no lock; a missing folder, a file that cannot be read, is
+no regular file, is larger than 64 KiB or does not have exactly these fields
+counts as on. The audit writer uses it to hold rows `papaia-audit` refuses
+during an update instead of quarantining them (`contract/audit.md`); the same
+mount serves both files.
+
 ## Module copies
 
 A module that keeps its own reader (another language, or an existing copy)

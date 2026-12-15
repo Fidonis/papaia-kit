@@ -5,7 +5,6 @@ import { test } from "node:test";
 
 import {
   checkDesign,
-  MAX_MEASURE_CH,
   MIN_TARGET_GAP_PX,
   MIN_TEXT_WIDTH_PX,
   namedAppearance,
@@ -34,10 +33,6 @@ function good(): DesignSnapshot {
       { where: "input Name", left: 0, top: 70, right: 300, bottom: 110 },
     ],
     primaryInHeader: 1,
-    paragraphs: [
-      { where: "main > p", chars: 72 },
-      { where: "card p", chars: 40.5 },
-    ],
     textBoxes: [
       { where: "main > p", width: 640, parentWidth: 1100, lines: 3 },
       { where: "span.pk-section-count", width: 52, parentWidth: 1100, lines: 1 },
@@ -56,7 +51,6 @@ function good(): DesignSnapshot {
 test("the scale and the limits are those of the contract", () => {
   assert.equal(SPACING_STEP_PX, 4);
   assert.equal(MIN_TARGET_GAP_PX, 8);
-  assert.equal(MAX_MEASURE_CH, 80);
   assert.equal(MIN_TEXT_WIDTH_PX, 120);
   assert.equal(WIDE_PARENT_PX, 400);
 });
@@ -71,7 +65,6 @@ const seeded: [string, (s: DesignSnapshot) => void, string][] = [
   ["two touching buttons", (s) => { s.targets.push({ where: "button Löschen", left: 200, top: 0, right: 260, bottom: 40 }); }, "target-gap"],
   ["buttons 7 px apart diagonally", (s) => { s.targets.push({ where: "button X", left: 205, top: 45, right: 260, bottom: 55 }); }, "target-gap"],
   ["a 13 px gap off the scale", (s) => { s.gaps.push({ where: "main > p + div", gap: 13 }); }, "spacing-scale"],
-  ["a 120-character paragraph", (s) => { s.paragraphs.push({ where: "main > p.seed", chars: 120 }); }, "measure"],
   ["a second primary button in the header", (s) => { s.primaryInHeader = 2; }, "primary-action"],
   [
     "a value column of a few characters that wraps word by word",

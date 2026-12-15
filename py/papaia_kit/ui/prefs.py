@@ -62,6 +62,7 @@ __all__ = [
     "parse_ui_cookie",
     "rendering",
     "return_target",
+    "sidebar_set_cookie",
     "ui_cookie_value",
     "ui_set_cookie",
     "welcome_change",
@@ -71,6 +72,11 @@ __all__ = [
 AUDIENCE: Final = "papaia-prefs"
 ME_PATH: Final = "/api/v1/preferences/me"
 COOKIE_NAME: Final = "pk_ui"
+# The frame's sidebar switch (shell.md section 7): set for the same domain as pk_ui, so every
+# module of the platform opens the sidebar the way the person left it.
+SIDEBAR_COOKIE: Final = "pk_sidebar"
+SIDEBAR_VALUES: Final = ("pinned", "collapsed")
+SIDEBAR_MAX_AGE: Final = 365 * 24 * 3600
 SESSION_KEY: Final = "pk_prefs"
 LOCALES: Final = ("de", "en", "browser")
 APPEARANCES: Final = ("light", "dark", "system")
@@ -107,6 +113,7 @@ _OK = 200
 
 _CODES: Final = {
     ErrorClass.UNAUTHENTICATED: "PK-AUTH-001",
+    ErrorClass.IDENTITY_REVOKED: "PK-IDENTITY-001",
     ErrorClass.FORBIDDEN_OR_NOT_FOUND: "PK-ACCESS-001",
     ErrorClass.INVALID_INPUT: "PK-INPUT-001",
     ErrorClass.CONFLICT: "PK-CONFLICT-001",
@@ -351,6 +358,28 @@ def ui_set_cookie(prefs: Preferences, *, domain: object) -> str:
             raise ValueError("domain must be a lower-case host name such as example.test")
         attributes.append(f"Domain={domain}")
     attributes += ["Path=/", "Secure", "SameSite=Lax"]
+    return "; ".join(attributes)
+
+
+def sidebar_set_cookie(value: object, *, domain: object, secure: bool = True) -> str:
+    """``Set-Cookie`` value of ``pk_sidebar`` (``pinned`` or ``collapsed``) for every host
+    below ``domain``, the domain of ``pk_ui``; ``domain=None`` gives a host-only cookie.
+
+    A lasting cookie of this browser (one year), ``HttpOnly``: the server reads it for the
+    first byte of every document, no script needs it. It is no preference of the person
+    and never goes to ``prefs``. ``secure=False`` only for plain HTTP in development.
+    """
+    if not isinstance(value, str) or value not in SIDEBAR_VALUES:
+        raise ValueError("sidebar must be pinned or collapsed")
+    attributes = [f"{SIDEBAR_COOKIE}={value}"]
+    if domain is not None:
+        if not isinstance(domain, str) or not _DOMAIN.fullmatch(domain):
+            raise ValueError("domain must be a lower-case host name such as example.test")
+        attributes.append(f"Domain={domain}")
+    attributes += ["Path=/", f"Max-Age={SIDEBAR_MAX_AGE}", "HttpOnly"]
+    if secure:
+        attributes.append("Secure")
+    attributes.append("SameSite=Lax")
     return "; ".join(attributes)
 
 

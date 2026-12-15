@@ -20,3 +20,5 @@ releases:
     visual: true
   - version: 0.3.1
     visual: true
+  - version: 0.4.0
+    visual: true

@@ -295,6 +295,42 @@ def test_unsafe_svg_is_refused(svg: str, source: Path) -> None:
         build.generate(source)
 
 
+_MARK_RECT = '  <rect x="1" y="1" width="2" height="2" rx="1" transform="rotate(1 1 1)"'
+_MARK_HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">\n'
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "  <script>alert(1)</script>\n",
+        _MARK_RECT + ' fill="url(#g)"/>\n',
+        _MARK_RECT + ' fill="#c8972a" onload="x()"/>\n',
+        '  <image href="https://example.org/a.png"/>\n',
+        "",
+    ],
+)
+def test_brand_mark_accepts_filled_squares_only(body: str, source: Path) -> None:
+    (source / "ui" / "brand" / "mark-dark.svg").write_text(
+        _MARK_HEAD + body + "</svg>\n", encoding="utf-8"
+    )
+    with pytest.raises(build.BuildError, match="mark-dark.svg"):
+        build.generate(source)
+
+
+def test_brand_marks_and_mask_symbols_ship_beside_the_sprite() -> None:
+    for name in build.BRAND_MARKS:
+        shipped = (DIST / "icons" / f"brand-{name}").read_bytes()
+        assert shipped == (REPO_ROOT / "ui" / "brand" / name).read_bytes()
+    media = {e["symbol"]: e for e in _register(REPO_ROOT)["media"] if e["kind"] == "icon"}
+    for symbol in build.MASK_SYMBOLS:
+        shipped = (DIST / "icons" / f"{symbol}.svg").read_bytes()
+        assert shipped == (TOKENS / media[symbol]["file"]).read_bytes()
+    shell = (DIST / "css" / "shell.css").read_text(encoding="utf-8")
+    assert 'url("../icons/brand-mark-light.svg")' in shell
+    assert 'url("../icons/brand-mark-dark.svg")' in shell
+    assert 'url("../icons/me.svg")' in shell
+
+
 # --- content of the generated files --------------------------------------------
 
 

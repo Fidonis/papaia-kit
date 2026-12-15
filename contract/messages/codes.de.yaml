@@ -86,6 +86,10 @@ codes:
   PK-INTERNAL-001:
     what: Etwas ist unerwartet schiefgegangen.
     todo: Versuchen Sie es später erneut.
+  PK-PREFS-001:
+    what: Diese Einstellung kann hier noch nicht gespeichert werden, weil die Anbindung an Mein Bereich nicht freigegeben ist.
+    consequence: not_executed
+    todo: Fragen Sie {contact}.
   PK-REVIEW-SELF:
     what: Sie können Ihre eigene Version nicht prüfen.
     consequence: not_changed

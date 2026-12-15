@@ -84,7 +84,7 @@ Measures are those of the manager (interface spec 2.1); all values come from
 | `switcher` | with catalog: `details.pk-switcher` › `summary[aria-label="Modul wechseln, aktuell: <module>"]` (symbol, name, chevron) and `ul` › `li` › `a`; without catalog: `div.pk-switcher` with symbol and name only | container padding 0.5 rem × 0.75 rem, border bottom 1 px; button width 14.5 rem (232 px), min height 2.5 rem, padding 0.625 rem × 0.75 rem, radius `--pk-radius-btn`; the list opens in the flow below the button and pushes `nav` down, in the 64 px rail as an overlay to its right |
 | `nav` | `nav.pk-nav[aria-label="<module>"]` › `ul` with the fixed first row „Übersicht“ (`/`), then per group `h2#pk-nav-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-nav-g<n>"]` | padding 1 rem × 0.75 rem, row gap 0.125 rem; row padding 0.625 rem × 0.75 rem, radius 0.5 rem, 0.875 rem / 1.25 rem, 500; current row `aria-current="page"`, `nav-active-bg`, `secondary`, 600; group heading 0.75 rem, uppercase, `text-muted` |
 | `panel` | only with `panel` in the input (section 12): `section.pk-panel[aria-labelledby=pk-panel-title]` › `div.pk-panel-head` (`h2#pk-panel-title.pk-panel-title` with symbol and label, optional `a.pk-btn.pk-panel-more[data-pk-variant=ghost][data-pk-size=sm]`), `div.pk-panel-body[data-pk-panel-body]` › per group `h3#pk-panel-g<n>.pk-nav-group` and `ul[aria-labelledby="pk-panel-g<n>"]` › `li.pk-panel-row` (`a`, optional `details.pk-menu`) | border top 1 px, padding 0 × 0.75 rem 0.75 rem, at least 12 rem high; title row as a `nav` row, 600; rows as `nav` rows; only the body scrolls, brand, switcher and `nav` stay at the top and the footer at the bottom (on a short screen the whole sidebar scrolls) |
-| `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account` | border top 1 px, padding 0.75 rem; rows as `nav` |
+| `footer` | `div.pk-footer` › `form[action=/_kit/sidebar]`, `form[action=/_kit/appearance]`, `details.pk-account`, optional `p.pk-version` › `span.pk-label` (section 13) | border top 1 px, padding 0.75 rem; rows as `nav`; the version line 0.75 rem `text-muted`, hidden in the 64 px rail |
 | `page-header` | `header.pk-page-header` › `div.pk-page-header-inner` › `a.pk-menu-button[href="#pk-sidebar"][aria-controls=pk-sidebar]`, `div.pk-page-heading` (`nav.pk-breadcrumb[aria-label=Brotkrume]` › `ol`, `h1`), `div.pk-actions` | padding 1.25 rem × 2 rem (below 1024 px: 1 rem); border bottom 1 px; `surface-raised`; inner row at most 1680 px minus the padding of `main`, centred, so that it starts and ends with the content of `main`; sticky only from 1024 px width and 600 px height; `h1` Manrope 700 1.5 rem / 2 rem; at most one `a.pk-btn[data-pk-variant=primary]` (`page.primary_action`); every further action in the menu `details.pk-menu` „Weitere Aktionen“ / “More actions” (`page.more_actions`, at most 8: links, or with `post` buttons in forms with `pk_csrf`; `destructive` in the error colour; component `menu` of `contract/patterns/`) |
 | `notice` | `div.pk-notice[role=status]` › `p[data-pk-level=info|warning]` (symbol, text from `platform_notices[].text`) | padding as `main`; at most 1680 px, centred like `main`; look of the inline alert `.pk-alert`: `--pk-color-<level>-subtle`, accent bar and symbol in the level colour |
 | content | `main#pk-main[tabindex=-1]` | padding 1.5 rem × 2 rem (below 1024 px: 1 rem); at most 1680 px including the padding, centred in the space beside the sidebar; page ground `surface-page` |
@@ -95,13 +95,13 @@ ellipsis.
 
 ## 4 Brand (Ä-30)
 
-The brand links to the entry page, the overview of Mein Bereich (`public_url`
-of `me` from the catalog), with the accessible name
+The brand links to the start page of the current module, `/` of the own
+module, with the accessible name
 `<installation> <suffix>, Übersicht` (English: `<installation> <suffix>,
 overview`; without a suffix `<installation>, Übersicht`). The accessible name
 starts with the visible text of the link, name and suffix (WCAG 2.5.3, label in
-name). Without `me` in the catalog, and without a catalog (Flow standalone), it
-links to `/` of the own module. The first `nav` row of every module is
+name). Mein Bereich stays one step away in the account menu. The first `nav`
+row of every module is
 „Übersicht“ (overview of the module).
 
 ## 5 Switcher (PLT-25-A1…A3, Ä-51)
@@ -129,7 +129,13 @@ From top to bottom:
 
 1. Sidebar: `button[name=sidebar]` with value `collapsed` („Seitenleiste
    einklappen“) or `pinned` („Seitenleiste ausklappen“); the server sets the
-   `pk_sidebar` cookie.
+   `pk_sidebar` cookie for the domain of `pk_ui` (the platform domain the core
+   names; host-only without one), so every module opens the sidebar the way the
+   person left it: `papaia_kit.ui.prefs.sidebar_set_cookie`, one year, `HttpOnly`,
+   `SameSite=Lax`. It is a setting of the browser, never a preference in `prefs`.
+   A module that set the cookie host-only before removes that one in the same answer
+   (`pk_sidebar=; Path=/; Max-Age=0` without `Domain`, ahead of the new cookie):
+   the browser sends both, and the old one can hide the new one.
 2. Appearance: `button[name=appearance]`. Its label names the action, the
    appearance the switch turns on, never the one that shows: value `dark`
    („Dunkler Modus“ / “Dark mode”, moon symbol) while the light appearance
@@ -183,6 +189,9 @@ Optional enhancement, no dependencies, no stored state:
   shown appearance (`data-theme`, otherwise `prefers-color-scheme`, also when
   it changes while the page is open); the script reads only that media query;
 - `--pk-page-header-height` for scroll padding and the toast position;
+- a navigation longer than the sidebar scrolls by itself; at the start and after
+  `pkShell.update({navCurrent})` the script brings the current row into its
+  scrolled area, also in the 64 px rail, and never scrolls the page;
 - `window.pkShell.update({title, navCurrent, panelCurrent, focus})` for route
   changes in a React console: `h1`, `<title>`, current `nav` row, current row of
   the module panel (`null`: none), focus on `h1` (not with `focus: false`),
@@ -235,7 +244,7 @@ Optional enhancement, no dependencies, no stored state:
 | `rs-dora-en-light` | Dora, platform administrator: Chat, Mein Bereich, Manager; stored language `de` |
 | `no-data-anna-de-light` | catalog without `data` |
 | `notice-anna-de-dark` | catalog with `platform_notices` (zone `notice`) |
-| `no-me-anna-de-light` | catalog without `me`: brand → `/`, three menu entries |
+| `no-me-anna-de-light` | catalog without `me`: three menu entries |
 | `standalone-flow-de-light` | no catalog (Flow standalone): name only, Mein Bereich → `/me` |
 | `panel-anna-de-light` | module panel with the four day groups, a group with its own label, a current row, row actions and „Alle“ |
 | `panel-anna-en-dark-collapsed` | module panel in English, dark, in the collapsed rail |
@@ -303,3 +312,43 @@ and its document is the same as without the zone.
 - **Normalisation.** The children of `[data-pk-panel-body]` are module content
   (`normalize.md`, rule 5); the zone, its head and the empty body stay in the
   comparison.
+
+## 13 Version line
+
+The footer ends with the releases a person names when asking for help:
+`p.pk-version` with `papAIa <platform> · <module> <release>`, the module named by its
+product name (`Work`, `Me`, `Flow`, `Manager`, `Chat`, `Studio`), any other by its title.
+
+- **Platform.** The version of the core's own catalog entries (provider
+  `core:…`), when they all carry the same one; without a catalog, or with
+  differing versions, it is left out.
+- **Module.** `module.version` of the input, the module's own release; the
+  catalog carries the platform's release for core modules, not theirs.
+- Versions that do not start with a digit (`unversioned`) are left out. With
+  neither part the paragraph is left out.
+
+## 14 Product name in the brand zone
+
+While the installation keeps the platform's product name (`branding.name` is
+`papAIa`), `span.pk-brand-name` adds the product name of the rendering module
+in `span.pk-brand-product` (colour `secondary`): `work` → „papAIa Work“,
+`me` → „papAIa Me“, likewise `flow`, `manager`, `chat`, `studio`. Other modules, and every installation with a name of its own,
+show the installation's name alone. The accessible name of the brand link
+starts with the same text (section 4).
+
+A switcher entry whose catalog `icon` names no symbol of the sprite (an
+add-on's own name) shows `layout-grid`, so no entry stands without a symbol.
+
+## 15 Row symbols and the rail
+
+Every `nav` row starts with its symbol: „Übersicht“ with `house`, a module row
+with `nav.groups[].items[].symbol` of the input (`svg.pk-icon[data-pk-nav-symbol]`).
+A row without a symbol, or with one the sprite lacks, carries
+`span.pk-nav-mark[aria-hidden=true]` with the first letter or digit of its
+label; it shows only in the 64 px rail. In the rail every row is a centred
+square with its symbol or letter, the current one on `nav-active-bg`; group
+headings, the symbol of another module, the panel's „Alle“ and its rows are
+hidden, a hairline keeps the groups apart. Hover and keyboard focus open the
+rail as before. In the open sidebar the row symbols show only when every row has
+one, so that the labels stay aligned.
+

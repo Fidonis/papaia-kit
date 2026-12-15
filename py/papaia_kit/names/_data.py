@@ -23,9 +23,12 @@ OWNERS = frozenset(
         "papaia-work",
         "papaia-knowledge-map",
         "paperless-mcp-rbac",
+        "probe",
         "qdrant-mcp-rbac",
         "mssql-mcp-rbac",
         "mediawiki-mcp-rbac",
+        "espocrm-mcp-rbac",
+        "espocrm",
     }
 )
 
@@ -56,6 +59,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("mcp-knowledge-map", "papaia-knowledge-map", "knowledge map MCP server"),
     ("mcp-mssql", "mssql-mcp-rbac", "SQL Server MCP server"),
     ("mcp-wiki", "mediawiki-mcp-rbac", "MediaWiki MCP server"),
+    ("mcp-espocrm", "espocrm-mcp-rbac", "EspoCRM MCP server"),
 )
 
 # Clients that are not resource servers, plus the clients above whose
@@ -126,6 +130,34 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
     ("papaia-operator", "papaia", "start, stop, backup, upgrade, emergency stop"),
     ("papaia-confirm", "papaia", "second person for approvals"),
     ("papaia-legal-hold", "papaia", "legal hold, two persons"),
+    # Roles of the add-on espocrm, named after the add-on; espocrm is no
+    # platform module, so it stays out of ROLE_MODULES.
+    ("espocrm-user", "espocrm", "work in the CRM through the platform with own rights"),
+    ("espocrm-admin", "espocrm", "CRM administration"),
+)
+
+# Names a repository owns but other modules declare: (name, kind) -> module
+# names. The Paperless add-ons `paperless` and `paperless-connect` serve the
+# audience `mcp-paperless` of the repository paperless-mcp-rbac.
+_PAPERLESS_ADDONS = frozenset({"paperless", "paperless-connect"})
+_DECLARED_BY: dict[tuple[str, Kind], frozenset[str]] = {
+    ("paperless-user", R): _PAPERLESS_ADDONS,
+    ("paperless-admin", R): _PAPERLESS_ADDONS,
+}
+
+# Roles of a component repository, declared by the modules above.
+_COMPONENT_ROLES: tuple[tuple[str, str, str], ...] = (
+    (
+        "paperless-user",
+        "paperless-mcp-rbac",
+        "work in the archive through the platform with own rights",
+    ),
+    ("paperless-admin", "paperless-mcp-rbac", "archive administration; part of papaia-admin"),
+)
+
+# Roles that exist only in the realm of the test profile. (name, owner, purpose)
+_TEST_ROLES: tuple[tuple[str, str, str], ...] = (
+    ("probe-user", "probe", "use the notes of the kit's probe add-on; test profile only"),
 )
 
 _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
@@ -167,6 +199,11 @@ def _base() -> tuple[Entry, ...]:
     ]
     entries += [Entry(n, S, o, p) for n, o, p in _SCOPES]
     entries += [Entry(n, R, o, p) for n, o, p in _ROLES]
+    entries += [
+        Entry(n, R, o, p, modules=_DECLARED_BY.get((n, R), frozenset()))
+        for n, o, p in _COMPONENT_ROLES
+    ]
+    entries += [Entry(n, R, o, p, test_profile_only=True) for n, o, p in _TEST_ROLES]
     entries += [Entry(n, SA, o, p) for n, o, p in _SERVICE_ACCOUNTS]
     entries += [Entry(n, SV, o, p) for n, o, p in _SERVICES]
     entries += [Entry(n, NW, o, p) for n, o, p in _NETWORKS]

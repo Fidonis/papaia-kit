@@ -6,7 +6,8 @@
       "de": "Flow",
       "en": "Flow"
     },
-    "icon": "flow"
+    "icon": "flow",
+    "version": "0.4.0"
   },
   "catalog": {
     "format": "papaia.platform-services/1",

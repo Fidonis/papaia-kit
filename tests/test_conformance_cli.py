@@ -38,12 +38,12 @@ def test_manifest_suite_passes_for_the_probe(
 ) -> None:
     junit = tmp_path / "junit.xml"
     assert main(["conformance", "manifest", str(PROBE), "--junit", str(junit)]) == 0
-    assert "conformance manifest: 10 checks, 0 failed" in capsys.readouterr().out
+    assert "conformance manifest: 11 checks, 0 failed" in capsys.readouterr().out
     root = parse(junit)
     assert root.tag == "testsuites"
     (suite,) = root
     assert suite.get("name") == "manifest"
-    assert suite.get("tests") == "10"
+    assert suite.get("tests") == "11"
     assert suite.get("failures") == "0"
     assert suite.get("skipped") == "0"
     names = {case.get("name") for case in suite}

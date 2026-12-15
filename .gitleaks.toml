@@ -1,0 +1,21 @@
+# Secret scan configuration (CI job "Secret scan (full history)", `make secrets`).
+#
+# The default rules apply; .gitleaksignore lists the reviewed findings of the history by
+# fingerprint. The allowlist below covers the published test secrets of the event delivery
+# vectors by value and file: a squash merge gives the vectors a new commit, so a
+# fingerprint of the branch commit would stop matching, and the release branch itself
+# would fail the scan after the merge.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Published test secrets of the event delivery vectors (contract/events.md)"
+condition = "AND"
+paths = ['''^testing/vectors/events\.v1\.json$''']
+regexTarget = "secret"
+regexes = [
+  # The Standard Webhooks reference secret and the base64 of the bytes 0 to 31.
+  '''MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw''',
+  '''AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8''',
+]

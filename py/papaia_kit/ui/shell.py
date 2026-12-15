@@ -14,6 +14,7 @@ nothing; every module checks rights server-side on every request.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -26,7 +27,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from markupsafe import Markup
 
-from papaia_kit import __version__
+from papaia_kit import __version__, ui_dist_dir
 from papaia_kit._resources import contract_dir
 from papaia_kit.catalog import Catalog, CatalogError, Surface, parse_services, visible_modules
 from papaia_kit.ui import messages
@@ -185,15 +186,20 @@ def shell_context(shell_input: ShellInput) -> dict[str, Any]:
         "module": module,
         "brand": {
             "name": installation,
+            "product": _brand_product(installation, doc["module"]["id"]),
             "suffix": branding.get("suffix"),
             "logo": _logo(branding),
-            "href": me.public_url if me else "/",
-            "label": texts["brand_label"].format(name=_brand_text(branding)),
+            # The start page of the current module; Mein Bereich is in the account menu.
+            "href": "/",
+            "label": texts["brand_label"].format(
+                name=_brand_text(branding, _brand_product(installation, doc["module"]["id"]))
+            ),
         },
         "switcher": _switcher(doc, catalog, module, lang, texts),
         "nav": _nav(doc, catalog, lang, texts),
         "panel": _panel(doc, lang, texts),
         "footer": {
+            "version": _version_line(doc, catalog, module),
             "sidebar": {
                 "value": "pinned" if collapsed else "collapsed",
                 "label": texts["sidebar_expand" if collapsed else "sidebar_collapse"],
@@ -234,14 +240,90 @@ def _module(doc: Mapping[str, Any], catalog: Catalog | None, lang: str) -> dict[
     }
 
 
-def _brand_text(branding: Mapping[str, Any]) -> str:
+# The symbol a switcher entry shows when its catalog entry names one the sprite lacks
+# (an add-on's own symbol name): an entry never stands without a symbol.
+FALLBACK_ICON = "layout-grid"
+_SYMBOL = re.compile(r'<symbol id="pk-icon-([a-z0-9-]+)"')
+
+
+OVERVIEW_SYMBOL = "house"
+
+
+def _known_symbol(name: str | None) -> str | None:
+    """A row symbol the sprite has; an unknown one falls back to the row's letter."""
+    return name if name and name in _sprite_symbols() else None
+
+
+def _mark(label: str) -> str:
+    """The letter a row shows in the rail without a symbol: the first letter or digit."""
+    return next((c.upper() for c in label if c.isalnum()), "·")
+
+
+@cache
+def _sprite_symbols() -> frozenset[str]:
+    sprite = ui_dist_dir() / "icons" / "sprite.svg"
+    return frozenset(_SYMBOL.findall(sprite.read_text(encoding="utf-8")))
+
+
+# A version as entries and modules name it; "unversioned" and the like are left out.
+_SHOWN_VERSION = re.compile(r"[0-9][0-9A-Za-z.+-]{0,39}")
+
+
+def _platform_version(catalog: Catalog | None) -> str | None:
+    """The release of the core: the version its own entries (provider ``core:…``) carry,
+    when they all carry the same one."""
+    if catalog is None:
+        return None
+    found = {e.version for e in catalog.entries.values() if e.provider.startswith("core:")}
+    if len(found) != 1:
+        return None
+    (version,) = found
+    return version if _SHOWN_VERSION.fullmatch(version) else None
+
+
+def _version_line(
+    doc: Mapping[str, Any], catalog: Catalog | None, module: Mapping[str, str]
+) -> str | None:
+    """The last line of the footer: platform and module release, as far as known."""
+    parts = []
+    platform = _platform_version(catalog)
+    if platform:
+        parts.append(f"{PRODUCT_BRAND} {platform}")
+    own = doc["module"].get("version")
+    if own and _SHOWN_VERSION.fullmatch(own):
+        # The product name of a platform module ("Work"), else the module's title.
+        parts.append(f"{PRODUCTS.get(doc['module']['id'], module['title'])} {own}")
+    return " · ".join(parts) or None
+
+
+# The product name of the platform and the product names of its own modules: an
+# installation that keeps the product name shows which product it is in ("papAIa Work").
+PRODUCT_BRAND = "papAIa"
+PRODUCTS = {
+    "work": "Work",
+    "me": "Me",
+    "flow": "Flow",
+    "manager": "Manager",
+    "chat": "Chat",
+    "studio": "Studio",
+}
+
+
+def _brand_product(installation: str, module_id: str) -> str | None:
+    """The module's product name after the brand name, while the installation keeps the
+    platform's product name; None otherwise."""
+    return PRODUCTS.get(module_id) if installation == PRODUCT_BRAND else None
+
+
+def _brand_text(branding: Mapping[str, Any], product: str | None = None) -> str:
     """The visible text of the brand link: the name, then the suffix if there is one.
 
     The accessible name of the link starts with exactly this text (WCAG 2.5.3, label in
     name), so a speech user who reads the visible words out reaches the link.
     """
+    shown = f"{branding['name']} {product}" if product else str(branding["name"])
     suffix = branding.get("suffix")
-    return f"{branding['name']} {suffix}" if suffix else str(branding["name"])
+    return f"{shown} {suffix}" if suffix else shown
 
 
 def _logo(branding: Mapping[str, Any]) -> str | None:
@@ -263,7 +345,7 @@ def _switcher(
     entries = [
         {
             "title": s.title[lang],
-            "icon": s.icon,
+            "icon": s.icon if s.icon in _sprite_symbols() else FALLBACK_ICON,
             "href": s.public_url,
             "new_tab": s.opens_in == "new_tab",
             "current": s.id == module["id"],
@@ -291,6 +373,8 @@ def _nav(
                     "href": item["href"],
                     "current": item["href"] == current,
                     "icon": other.icon if other else None,
+                    "symbol": _known_symbol(item.get("symbol")),
+                    "mark": _mark(item["label"]),
                     "suffix": texts["in_module"].format(module=other.title[lang])
                     if other
                     else None,
@@ -298,7 +382,13 @@ def _nav(
             )
         groups.append({"id": f"pk-nav-g{index}", "label": group["label"], "rows": items})
     return {
-        "overview": {"label": texts["overview"], "href": "/", "current": current == "/"},
+        "overview": {
+            "label": texts["overview"],
+            "href": "/",
+            "current": current == "/",
+            "symbol": OVERVIEW_SYMBOL,
+            "mark": _mark(texts["overview"]),
+        },
         "groups": groups,
     }
 

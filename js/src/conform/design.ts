@@ -10,8 +10,6 @@ export const SPACING_STEP_PX = 4;
 export const SPACING_TOLERANCE_PX = 0.5;
 /** No two interactive elements are closer than this. */
 export const MIN_TARGET_GAP_PX = 8;
-/** Widest line of a paragraph, in characters ("0" of its font). */
-export const MAX_MEASURE_CH = 80;
 /** A box of wrapping text narrower than this is a sliver (one word per line). */
 export const MIN_TEXT_WIDTH_PX = 120;
 /** A text box below MIN_TEXT_WIDTH_PX that wraps inside a parent wider than this is squeezed. */
@@ -65,8 +63,6 @@ export interface DesignSnapshot {
   targets: Box[];
   /** buttons and links with data-pk-variant="primary" inside page-header */
   primaryInHeader: number;
-  /** paragraphs inside #pk-main: widest line in characters */
-  paragraphs: { where: string; chars: number }[];
   /** elements with text of their own inside #pk-main: width, width of the parent, lines of text */
   textBoxes: { where: string; width: number; parentWidth: number; lines: number }[];
   /** elements without focus that draw an outline (a focus ring left standing, a framed block) */
@@ -80,7 +76,6 @@ function bounded(snap: DesignSnapshot): void {
     ["texts", snap.texts],
     ["gaps", snap.gaps],
     ["targets", snap.targets],
-    ["paragraphs", snap.paragraphs],
     ["textBoxes", snap.textBoxes],
     ["outlines", snap.outlines],
     ["kitFonts", snap.kitFonts],
@@ -138,9 +133,6 @@ export function checkDesign(snap: DesignSnapshot): Finding[] {
   }
   if (snap.primaryInHeader > MAX_PRIMARY_IN_HEADER) {
     add("primary-action", `${snap.primaryInHeader} primary buttons in page-header, at most ${MAX_PRIMARY_IN_HEADER}`);
-  }
-  for (const { where, chars } of snap.paragraphs) {
-    if (chars > MAX_MEASURE_CH + 0.5) add("measure", `${where}: lines of ${round(chars)} characters, at most ${MAX_MEASURE_CH}`);
   }
   // Text that wraps in a box narrower than a short phrase: a column squeezed by its neighbour.
   // Text on one line is shrink-wrapped (a count, a badge) and never narrow.

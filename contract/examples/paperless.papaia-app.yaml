@@ -152,6 +152,16 @@ exposes:
           properties:
             document_id: {type: integer}
         data_class_max: internal
+    # A start page shows this view without code of its own for the add-on.
+    widgets:
+      - id: inbox
+        title: {de: "Neu im Posteingang", en: "New in the inbox"}
+        operation: search_documents
+        input: {query: "tag:inbox", page_size: 5}
+        content_type: list
+        refresh: 300
+        visible_for_roles: [paperless-user, paperless-admin]
+        link_target: {module: paperless, target: documents, item_target: document}
 
   - id: paperless.web
     kind: ui
@@ -168,13 +178,14 @@ exposes:
         order: 50
         host_key: paperless
         path: /
-        visible_for_roles: [paperless-member, paperless-admin]
+        visible_for_roles: [paperless-user, paperless-admin]
         targets:
+          documents: {pattern: /documents}
           document: {pattern: "/documents/{document_id}/details"}
         admin_url: /admin/
         opens_in: new_tab
     roles:
-      - name: paperless-member
+      - name: paperless-user
         title: {de: "Archiv nutzen", en: "Use the archive"}
       - name: paperless-admin
         title: {de: "Archiv verwalten", en: "Manage the archive"}
