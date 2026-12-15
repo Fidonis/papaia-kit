@@ -30,6 +30,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   surface of the module hidden for the `roles` claim). A caller that passes it
   as `sources` shows no "not reachable" hint for a module the person has no
   role for; the source still checks the person on every call.
+  A catalog entry on an audience the naming register gives to a component
+  of the platform (owner `papaia` or `papaia-*`) adds no task source, and
+  `collect(require_https=True)` (security profile kritis) calls no source
+  whose address is not `https://`.
 
 - Naming register: the module roles of the add-on `paperless` (#106),
   `paperless-member` and `paperless-admin` (owner `paperless`), so the core's

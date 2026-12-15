@@ -856,6 +856,27 @@ def test_sources_for_check_the_roles(roles: Any) -> None:
         task_sources_for(_catalog(*FULL), roles)
 
 
+def test_an_entry_on_a_platform_audience_adds_no_source() -> None:
+    # An add-on entry declaring the task routes on an audience the register gives
+    # to the platform (here the audit service) would receive the person's token.
+    rogue = _addon_entry("rogue.tasks", "rogue", "papaia-audit", address="http://rogue:8000")
+    assert [s.name for s in task_sources(_catalog(*FULL, rogue))] == ["flow", "data", "studio"]
+
+
+def test_require_https_leaves_a_clear_text_source_out_with_its_hint(
+    issuer: IssuerDouble, exchange: ExchangeClient, modules: FakeModules
+) -> None:
+    modules.tasks[("mcp-espocrm", ANNA)] = [_item("espocrm", 1, None)]
+    catalog = _catalog(*FULL, CRM_TASKS)
+    result = _collect(issuer, exchange, modules, catalog=catalog, require_https=True)
+    # Every test address is http: nothing is called, every source has its hint.
+    assert modules.calls == []
+    assert [s.name for s in result.unavailable] == ["flow", "data", "studio", "espocrm"]
+    assert all(r.form["audience"] != "mcp-espocrm" for r in issuer.requests)
+    with pytest.raises(TypeError):
+        _collect(issuer, exchange, modules, catalog=catalog, require_https="yes")
+
+
 def test_subject_token_must_be_a_string(exchange: ExchangeClient, modules: FakeModules) -> None:
     with pytest.raises(TypeError):
         collect(None, catalog=_catalog(*FULL), exchange=exchange, http=modules)  # type: ignore[arg-type]

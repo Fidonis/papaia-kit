@@ -30,6 +30,7 @@ from typing import Any, Final, Protocol
 from papaia_kit.catalog import Catalog, Entry, LinkState, State, link_state
 from papaia_kit.errors import ErrorClass, normalize_correlation_id
 from papaia_kit.exchange import ExchangedToken, ExchangeError
+from papaia_kit.names import lookup as _register_lookup
 from papaia_kit.tasks._items import (
     Summary,
     TaskContractError,
@@ -136,6 +137,14 @@ def serves_tasks(entry: Entry) -> bool:
     )
 
 
+def _platform_audience(audience: str) -> bool:
+    """Whether the naming register gives ``audience`` to a component of the
+    platform (owner ``papaia`` or ``papaia-*``): such an audience is never an
+    add-on's, so a catalog entry naming it adds no task source."""
+    entry = _register_lookup(audience, "audience")
+    return entry is not None and (entry.owner == "papaia" or entry.owner.startswith("papaia-"))
+
+
 def task_sources(catalog: Catalog) -> tuple[TaskSource, ...]:
     """The task sources of an installation: the built-in ones, then the catalog's.
 
@@ -145,8 +154,10 @@ def task_sources(catalog: Catalog) -> tuple[TaskSource, ...]:
     its title as display name; such sources follow the built-in ones, ordered
     by name. An entry whose audience is a built-in source's is that source and
     adds nothing. An entry of a core profile, a provider name that is no valid
-    item ``source`` or a name already taken adds no source either; for one
-    add-on with several such entries the first in the catalog counts.
+    item ``source`` or a name already taken adds no source either, nor does an
+    entry whose audience the naming register gives to a component of the
+    platform (owner ``papaia`` or ``papaia-*``); for one add-on with several
+    such entries the first in the catalog counts.
     """
     if not isinstance(catalog, Catalog):
         raise TypeError("catalog must be a papaia_kit.catalog.Catalog")
@@ -155,6 +166,10 @@ def task_sources(catalog: Catalog) -> tuple[TaskSource, ...]:
     found: dict[str, TaskSource] = {}
     for entry in catalog.entries.values():
         if not serves_tasks(entry) or entry.data["audience"] in builtin:
+            continue
+        if _platform_audience(str(entry.data["audience"])):
+            # A person's token for a platform audience never goes to an add-on.
+            log.info("task source not added: entry=%s reason=platform_audience", entry.id)
             continue
         name = entry.provider
         if not _SOURCE_NAME.fullmatch(name) or name in taken or name in found:
@@ -263,6 +278,7 @@ def collect(
     sources: tuple[TaskSource, ...] | None = None,
     correlation_id: str | None = None,
     timeout: float = 5.0,
+    require_https: bool = False,
 ) -> Collected:
     """Read, merge, sort and count the tasks of the person behind ``subject_token``.
 
@@ -272,11 +288,15 @@ def collect(
     remote call for the caller's own module. ``sources`` defaults to
     :func:`task_sources` of the catalog. A refusal that concerns the person
     (session ended, token expired or malformed) raises
-    :class:`~papaia_kit.exchange.ExchangeError`.
+    :class:`~papaia_kit.exchange.ExchangeError`. With ``require_https``
+    (security profile kritis) a source whose address is not ``https://`` is not
+    called and counts as unavailable, so no exchanged token travels in clear.
     """
     if sources is None and isinstance(catalog, Catalog):
         sources = task_sources(catalog)
     sources = _check_arguments(subject_token, catalog, local, sources, timeout)
+    if not isinstance(require_https, bool):
+        raise TypeError("require_https must be a bool")
     cid = normalize_correlation_id(correlation_id)
     remote = _Remote(
         subject_token=subject_token,
@@ -304,6 +324,14 @@ def collect(
             unavailable.add(source.name)
             continue
         address = str(entry.data["address"]).rstrip("/")
+        if require_https and not address.startswith("https://"):
+            log.info(
+                "task source unavailable: source=%s reason=insecure_address correlation_id=%s",
+                source.name,
+                cid,
+            )
+            unavailable.add(source.name)
+            continue
         work.append((source, partial(remote.read, source, address)))
 
     answers: dict[str, _Answer] = {}

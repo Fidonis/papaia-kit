@@ -125,7 +125,10 @@ result.label(item["source"])  # display name of a source; label(name, "en")
      and address are the entry's; its display name is the entry's `title`.
      These sources follow the built-in ones, ordered by name. An entry whose
      audience is a built-in source's adds nothing; an entry of a core profile,
-     a name that is no valid `source` or a name already taken adds no source;
+     a name that is no valid `source` or a name already taken adds no source,
+     nor does an entry whose audience the naming register gives to a
+     component of the platform (owner `papaia` or `papaia-*`): a person's
+     token for such an audience never goes to an add-on;
      of several such entries of one add-on the first counts.
    A source without an entry is not installed: it is skipped without a hint
    and without an error. An entry with `state: stopped` is not called and
@@ -148,6 +151,8 @@ result.label(item["source"])  # display name of a source; label(name, "en")
    are read in parallel; each call has a time limit (`timeout`, default 5 s,
    at most 60 s). The default transport follows no redirect, ignores proxy
    variables and reads at most 2 MiB.
+   With `require_https=True` (security profile kritis) a source whose
+   address is not `https://` is not called and counts as unavailable.
 4. **Checks.** Each body is checked against the schema (strict JSON, no
    duplicate member names, unknown fields rejected). Every item's `source`
    must be the source that answered, and ids are unique per source: a source
