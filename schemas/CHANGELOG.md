@@ -22,9 +22,8 @@ ships every version below.
 - `models[].alias` takes the same model names as `exposes.v1`
   `models.needs[].alias`.
 - Every catalog valid before stays valid; a catalog that lists a model
-  without the prefix is refused by a reader of an older kit, so an
-  installation that serves such a model needs every module on this kit or
-  later.
+  without the prefix is refused by a reader of an older kit, so the core
+  lists such a model only once every module reads with this kit or later.
 
 ## task-item.v1 1.0.1 (kit 0.4.0)
 

@@ -14,7 +14,9 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   only `papaia-<purpose>`; `*`, whitespace and control characters stay
   refused. The `model` conformance suite accepts the same names; a model or
   provider name in a request of a module still fails `alias`. A reader of
-  kit 0.4.0 or older refuses a catalog that lists a model without the prefix.
+  kit 0.4.0 or older refuses a catalog that lists a model without the prefix,
+  so the core lists such a model only once every module reads with this kit or
+  later.
 
 ### Build
 
