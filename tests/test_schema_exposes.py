@@ -298,8 +298,8 @@ def test_schema_id_names_the_file() -> None:
     assert schema()["$id"].endswith("/" + SCHEMA_PATH.name)
 
 
-def test_schema_version_names_the_widgets() -> None:
-    assert schema()["x-papaia-schema-version"] == "1.4.0"
+def test_schema_version_names_any_model_name() -> None:
+    assert schema()["x-papaia-schema-version"] == "1.5.0"
 
 
 def test_schema_version_string_has_a_changelog_entry() -> None:
@@ -740,7 +740,12 @@ INVALID_VALUES = [
     ),
     ("me entry accepts a service", "me", "identity", ["person", "service"]),
     ("me entry for services only", "me", "identity", ["service"]),
-    ("model alias not papaia", "full", "models/needs/0/alias", "vendor-model"),
+    ("model alias with wildcard", "full", "models/needs/0/alias", "provider/*"),
+    ("model alias with space", "full", "models/needs/0/alias", "local chat"),
+    ("model alias starting with dash", "full", "models/needs/0/alias", "-local"),
+    ("model alias starting with slash", "full", "models/needs/0/alias", "/local"),
+    ("model alias too long", "full", "models/needs/0/alias", "m" * 129),
+    ("model alias empty", "full", "models/needs/0/alias", ""),
     ("model feature unknown", "full", "models/needs/0/features", ["vision"]),
     ("model context small", "full", "models/needs/0/min_context", 512),
     ("addon api below 7", "full", "requires/addon_api", [6]),
@@ -869,6 +874,14 @@ def test_embedded_schema_may_use_plain_anchors() -> None:
             "properties": {"workflow_id": {"$ref": "#workflow-id"}},
         },
     )
+    assert is_valid(entries), error_text(entries)
+
+
+@pytest.mark.parametrize(
+    "alias", ["papaia-chat", "local-chat", "team/large:v2", "Model.A-1", "m" * 128]
+)
+def test_model_need_may_name_any_model_name(alias: str) -> None:
+    entries = with_value("full", "models/needs/0/alias", alias)
     assert is_valid(entries), error_text(entries)
 
 

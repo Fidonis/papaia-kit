@@ -42,7 +42,7 @@ rights server-side on every call.
 | `security_profile` | no | `standard` or `kritis`; `ca` in an entry is allowed only under `kritis` |
 | `identity` | yes | `issuer` (public https), `token_endpoint_internal`, `jwks_uri_internal` (internal network) |
 | `services` | yes | Entries, at most 500 |
-| `models` | yes | Model aliases: `alias` (`papaia-…`), `features`, `context`, `max_class`, `test_backend` |
+| `models` | yes | Models of the gateway: `alias` (a model name as in `exposes.v1` `models.needs[].alias`, e.g. `papaia-chat`), `features`, `context`, `max_class`, `test_backend` |
 | `branding` | no | The single source of the installation's brand: `name` (≤ 60), `suffix` (≤ 60), `logo_sha256`, `contact {name, mail?, phone?}`. The logo is the file `platform/brand-logo` next to the catalog; each module serves it from its own origin under `/_kit/brand/logo` and checks the digest. No add-on carries its own branding. |
 | `platform_notices` | no | Set by the core only (test mode, emergency stop, maintenance): `{id, level, text {de, en}}` with `level` `info` or `warning`, at most 20. No module keeps notices of its own. |
 | `approvals` | no (`kritis`: yes) | `four_eyes` (`on`/`off`, default `off`; `kritis`: always `on`), the only four-eyes setting of the platform, see 2.7 |

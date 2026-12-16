@@ -419,9 +419,12 @@ way. An entry whose service checks a token itself carries no marker.
 ## Models
 
 `models: {needs: [{alias, features, min_context, max_class}]}` names the model
-aliases (`papaia-<purpose>`) and features (`chat`, `tools`, `json_schema`,
+names of the model gateway and features (`chat`, `tools`, `json_schema`,
 `json_object`, `stream`, `embeddings`) the module needs, the minimum context
-and the highest data class it sends. Modules never name a model or provider.
+and the highest data class it sends. A model name is any name the gateway
+serves (`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$`, no `*`); the core ships
+`papaia-chat`, `papaia-structured` and `papaia-embed`. A shipped module uses
+these default names and never names a model or provider in its code.
 
 ## Dependencies
 

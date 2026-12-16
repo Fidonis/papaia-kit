@@ -7,6 +7,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Changed
+
+- A model need (`exposes.v1` 1.5.0) and a model of the catalog
+  (`platform-services.v1`) may name any model name of the model gateway, not
+  only `papaia-<purpose>`; `*`, whitespace and control characters stay
+  refused. The `model` conformance suite accepts the same names; a model or
+  provider name in a request of a module still fails `alias`. A reader of
+  kit 0.4.0 or older refuses a catalog that lists a model without the prefix.
+
 ### Build
 
 - The release build backend is hatchling 1.33.0; its new dependency tomlkit
