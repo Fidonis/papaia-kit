@@ -6,9 +6,9 @@ and complements it: the MIT license grants broad rights to the *source code*,
 the trademark notice restricts how the project's *name and identity* may be
 used.
 
-## Marks claimed by Fidonis GmbH (i. G.)
+## Marks claimed by Fidonis GmbH
 
-The following are unregistered trademarks of **Fidonis GmbH (in Gründung)**
+The following are unregistered trademarks of **Fidonis GmbH**
 (hereafter "Fidonis"):
 
 - **"Fidonis"** — the company name and the corresponding word and figurative
