@@ -1,0 +1,75 @@
+name: Reference images linux-amd64 and linux-arm64 (v0.4.1)
+
+# One-off: the linux-amd64 and linux-arm64 reference images of release v0.4.1, made by the kit's
+# own tool in the pinned Playwright container on a native runner of each platform. Runs only on
+# pushes to this branch.
+on:
+  push:
+    branches: [chore/refimg-v0.4.1]
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_COMMIT: 3075e0f1998e0c6064b830c9cb37040f184034b9
+  # Tree of the release commit; the tag v0.4.1 points to a merge commit with this tree.
+  RELEASE_TREE: 3eacf8f3103e365df1410d73d20665f288917957
+  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+  UV_IMAGE: ghcr.io/astral-sh/uv@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa
+
+jobs:
+  refimg:
+    name: Reference images ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-amd64
+            runner: ubuntu-24.04
+            arch: x86_64
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+
+      - name: Check the release tree
+        run: |
+          set -eu
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$RELEASE_TREE"
+
+      - name: Make the reference images in the pinned Playwright container
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/uv"
+          cid=$(docker create "$UV_IMAGE")
+          docker cp "$cid:/uv" "$RUNNER_TEMP/uv/uv"
+          docker rm -f "$cid" >/dev/null
+          docker run --rm -v "$PWD:/kit" -v "$RUNNER_TEMP/uv:/uvbin:ro" -w /kit \
+            -e UV_CACHE_DIR=/tmp/uvc -e UV_PYTHON_DOWNLOADS=automatic "$PLAYWRIGHT_IMAGE" bash -c '
+              set -e; export PATH=/uvbin:$PATH
+              echo "arch $(uname -m), node $(node --version), $(uv --version)"
+              uv sync --locked -q
+              (cd js && npm ci --ignore-scripts --no-audit --no-fund >/dev/null)
+              node js/tools/refimg.ts --release v0.4.1
+              echo "$(find refimg -type f | wc -l) files"'
+          sudo chown -R "$(id -u):$(id -g)" refimg
+          tar -czf "refimg-$PLATFORM-v0.4.1.tar.gz" "refimg/1.65.1/$PLATFORM"
+          sha256sum "refimg-$PLATFORM-v0.4.1.tar.gz" | tee "refimg-$PLATFORM-v0.4.1.tar.gz.sha256"
+        env:
+          PLATFORM: ${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refimg-${{ matrix.platform }}-v0.4.1
+          path: |
+            refimg-${{ matrix.platform }}-v0.4.1.tar.gz
+            refimg-${{ matrix.platform }}-v0.4.1.tar.gz.sha256
+          retention-days: 3
+          if-no-files-found: error
