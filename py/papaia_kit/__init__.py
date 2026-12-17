@@ -15,7 +15,7 @@ from papaia_kit._resources import (
     vectors_dir,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 __all__ = [
     "__version__",

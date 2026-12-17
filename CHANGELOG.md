@@ -7,6 +7,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-17
+
+A patch release that changes no markup and no variable of the shell (the row
+0.4.1 of `contract/versions.yaml`): the schemas accept any model name of the
+model gateway, and the release build backend is hatchling 1.33.0. A module on 0.4.0 reads every document of this
+release unless the document names a model without the `papaia-` prefix, so no
+module has to move; modules of one suite may combine 0.4.0 and 0.4.1.
+
 ### Changed
 
 - A model need (`exposes.v1` 1.5.0) and a model of the catalog
