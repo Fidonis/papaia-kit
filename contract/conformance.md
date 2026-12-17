@@ -445,7 +445,7 @@ Each recorded request gives one case per check (`classname`
 | Check | Passes when |
 |---|---|
 | `route` | the request is `POST /v1/chat/completions` or `GET /v1/models` (M-01); embeddings and every other route fail |
-| `alias` | `model` is a platform alias (`papaia-<purpose>`) declared in `models.needs`, and not a model or provider name (same pattern as the `static` rule `model-name`) |
+| `alias` | `model` is a model name of the gateway declared in `models.needs`, and not a model or provider name (same pattern as the `static` rule `model-name`) |
 | `features` | the body holds only `model`, `messages`, `temperature`, `top_p`, `max_tokens`, `stop`, `stream`, `tools`, `tool_choice`, `response_format` and `n` (only `1`); `tools` needs the feature `tools`, `response_format` `json_schema` the feature `json_schema`, `json_object` the feature `json_object`, `stream: true` the feature `stream` on the alias |
 | `messages` | a non-empty list; roles `system`, `user`, `assistant`, `tool`; `content` a string (no content parts; `null` only for an assistant message with `tool_calls`); `tool_calls` as `{id, type: function, function: {name, arguments}}` with `arguments` a JSON string; a `tool` message carries `tool_call_id`; no other fields such as `name` |
 | `tools` | `tools` a list of 1 to 128 `{type: function, function: {name, description?, parameters?}}`, `parameters` a JSON Schema object; `tool_choice` only `auto` or `none` and only with `tools` |

@@ -8,6 +8,23 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0, the first release,
 ships every version below.
 
+## exposes.v1 1.5.0 (unreleased)
+
+- `models.needs[].alias` takes any model name of the model gateway, not only
+  `papaia-<purpose>`: a letter or digit, then letters, digits, `.`, `_`,
+  `:`, `/` and `-`, at most 128 characters. `*` (a wildcard route of the
+  gateway), whitespace and control characters stay refused.
+- Every manifest valid under 1.4.0 stays valid. A manifest that names a
+  model without the prefix is refused by a validator of 1.4.0.
+
+## platform-services.v1 (any model name, unreleased)
+
+- `models[].alias` takes the same model names as `exposes.v1`
+  `models.needs[].alias`.
+- Every catalog valid before stays valid; a catalog that lists a model
+  without the prefix is refused by a reader of an older kit, so the core
+  lists such a model only once every module reads with this kit or later.
+
 ## task-item.v1 1.0.1 (kit 0.4.0)
 
 - Documentation only: the description of `#/$defs/Source` names, besides

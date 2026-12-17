@@ -69,7 +69,8 @@ FORBIDDEN_FIELDS = {
 RECORD_FIELDS = frozenset(
     {"seq", "at", "method", "path", "key_id", "headers", "body", "mode", "status"}
 )
-_ALIAS = re.compile(r"papaia-[a-z0-9-]{1,40}")
+# A model name of the gateway, as `models.needs[].alias` of exposes.v1 (never `*`).
+_ALIAS = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
 _TOOL_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _PRINTABLE = re.compile(r"[^\x21-\x7e]")
 _ROLE_FIELDS = {
@@ -161,7 +162,7 @@ def _alias(body: Mapping[str, Any], needs: Needs) -> list[str]:
     if MODEL.search(model):
         return [f"model {_name(model)!r} is a model or provider name; use a platform alias"]
     if not _ALIAS.fullmatch(model):
-        return [f"model {_name(model)!r} is not a platform alias (papaia-<purpose>)"]
+        return [f"model {_name(model)!r} is not a model name of the gateway"]
     if model not in needs:
         return [f"alias {model!r} is not declared in models.needs"]
     return []
