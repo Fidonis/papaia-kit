@@ -22,6 +22,7 @@ OWNERS = frozenset(
         "papaia-connect",
         "papaia-work",
         "papaia-knowledge-map",
+        "papaia-rag",
         "paperless-mcp-rbac",
         "probe",
         "qdrant-mcp-rbac",
@@ -168,6 +169,7 @@ _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("svc-studio-notify", "papaia-studio", "read notification preferences"),
     ("svc-papaia-lifecycle", "papaia", "account lifecycle and revocation"),
     ("svc-papaia-people", "papaia", "core person search and group members"),
+    ("svc-rag-ingest", "papaia-rag", "RAG ingester, source credentials from the register"),
     ("flow-directory", "papaia-flow", "groups for approvals (existing name)"),
     ("flow-control", "papaia-flow", "connection register calls (existing name)"),
 )

@@ -7,6 +7,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: the service account `svc-rag-ingest` (owner `papaia-rag`,
+  #120), with which the RAG ingester of the core profile `rag` reads its source
+  credentials from the connection register; `papaia-rag` joins the owners. See
+  `contract/names.md`.
+
 ## [0.4.1] - 2026-12-17
 
 A patch release that changes no markup and no variable of the shell (the row

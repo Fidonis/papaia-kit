@@ -76,6 +76,18 @@ the two roles are valid because they are registered, any other `espocrm-…`
 role is rejected, and the add-on keeps its module name `espocrm` (a prefix in
 `ROLE_MODULES` belongs to `papaia-<module>` only).
 
+The register carries the service account `svc-rag-ingest` of the core profile
+`rag` (owner `papaia-rag`, the module name the core gives that profile). The
+RAG ingester signs in with it at the connection register (`papaia-connect`) and
+reads the source credentials of the accounts the account owns; the register
+refuses a service client that is not listed here. `papaia-rag` is no
+repository: the profile is part of the core, and the owner names the module
+that declares the account, so no other module may declare it.
+
+| Name | Kind | Owner |
+|---|---|---|
+| `svc-rag-ingest` | service account | `papaia-rag` |
+
 The register also carries the role `probe-user` of the kit's probe add-on
 (owner `probe`, `test_profile_only = true`). A module role that is not
 registered is never created: the core's realm sync stops at it, and

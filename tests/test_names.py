@@ -19,11 +19,13 @@ from papaia_kit.names import (
     InvalidName,
     Kind,
     builtin,
+    declarers,
     entries,
     exchange_scope,
     has_exchange_prefix,
     is_valid,
     lookup,
+    may_declare,
     person_id,
     successor,
     transitional,
@@ -360,6 +362,17 @@ def test_the_espocrm_add_on_roles_are_registered() -> None:
     # and an unregistered espocrm role stays rejected.
     assert "espocrm" not in ROLE_MODULES
     assert not is_valid("espocrm-reader", Kind.ROLE)
+
+
+def test_the_rag_ingester_service_account_is_registered() -> None:
+    # The core profile `rag` runs the ingester as the module papaia-rag; the
+    # connection register refuses a service client the register does not list.
+    assert "papaia-rag" in OWNERS
+    assert _owner("svc-rag-ingest", Kind.SERVICE_ACCOUNT) == "papaia-rag"
+    assert validate("svc-rag-ingest", Kind.SERVICE_ACCOUNT) == "svc-rag-ingest"
+    assert declarers("svc-rag-ingest", Kind.SERVICE_ACCOUNT) == ("papaia-rag",)
+    assert may_declare("papaia-rag", "svc-rag-ingest", Kind.SERVICE_ACCOUNT)
+    assert not may_declare("papaia-flow", "svc-rag-ingest", Kind.SERVICE_ACCOUNT)
 
 
 def test_removed_list_names_each_successor() -> None:
