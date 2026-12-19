@@ -11,7 +11,7 @@ import { evaluateAxe } from "../src/conform/a11y.ts";
 import { compareImages, type Image } from "../src/conform/imgdiff.ts";
 import { decodePng } from "../src/conform/png.ts";
 import { shotsFor } from "../src/conform/refimg.ts";
-import { captureShot, loadExpected, openPage, runAudit, runConform, type ConformOptions } from "../src/conform/run.ts";
+import { captureShot, loadExpected, openPage, runAudit, runConform, runDesign, type ConformOptions } from "../src/conform/run.ts";
 import { renderSpecimen, startReferenceSite } from "../tools/reference-site.ts";
 
 const KIT_DIR = fileURLToPath(new URL("../..", import.meta.url));
@@ -74,6 +74,32 @@ test("seeded missing landmark fails", async () => {
   const report = await conform(seeded);
   assert.equal(report.status, "fail");
   assert.ok(report.themes.every((t) => t.landmarks.some((f) => f.check === "main")));
+});
+
+// A closed disclosure whose content changes its spacing with the viewport: the transition the
+// change starts inside it never runs, since Chromium does not render a closed disclosure's content.
+const DISCLOSURE =
+  "<style>.terms dd{margin-block-end:16px;transition:margin-block-end 10ms}" +
+  "@media (max-width:400px){.terms dd{margin-block-end:8px}}</style>" +
+  '<details class="terms"><summary>Was bedeuten die Begriffe?</summary>' +
+  "<dl><dt>Ablauf</dt><dd>Eine Folge von Schritten.</dd><dt>Lauf</dt><dd>Eine Ausführung.</dd></dl></details>";
+
+test("the design check finishes on a page with a closed disclosure whose content moves", { timeout: 120_000 }, async () => {
+  const site = await startReferenceSite(KIT_DIR, html, KIT_VERSION, (h) => h.replace(/<\/main>/, `${DISCLOSURE}</main>`));
+  try {
+    const report = await runDesign({
+      browser,
+      baseUrl: site.url,
+      paths: ["/_kit/specimen"],
+      lang: "de",
+      themes: ["light"],
+      axeVersion: expected.tools.axe_core,
+      known: [],
+    });
+    assert.deepEqual(report.pages.map((p) => p.viewport), ["desktop", "phone", "reflow"]);
+  } finally {
+    await site.close();
+  }
 });
 
 test("the same page photographed twice differs by at most 0.5 %", async () => {

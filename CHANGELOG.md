@@ -7,6 +7,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Fixed
+
+- `pk-conform` no longer stops for good on a page with a closed `details`
+  element whose content changes its size with the viewport: the transition the
+  change starts there never runs, since the browser does not render that
+  content, and waiting for the page to settle waited for it. The wait now
+  leaves out animations of elements that are not rendered and ends after
+  5 seconds in any case.
+
 ## [0.4.1] - 2026-12-17
 
 A patch release that changes no markup and no variable of the shell (the row
