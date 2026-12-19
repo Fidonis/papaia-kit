@@ -9,11 +9,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Changed
 
-- Where the sidebar, or the navigation on its own, scrolls (a low window), a
-  band of the sunken surface at its top or bottom edge says that more entries
-  lie beyond it; before, an entry cut off at the edge was the only sign. CSS
-  only, no markup and no variable; a sidebar that does not scroll looks as
-  before.
+- Where a sidebar without a module panel, or its navigation on its own,
+  scrolls (a low window), a band of the sunken surface at its top or bottom
+  edge says that more entries lie beyond it; before, an entry cut off at the
+  edge was the only sign. CSS only, no markup and no variable; a sidebar that
+  does not scroll, and a module panel, look as before.
 
 ## [0.4.1] - 2026-12-17
 
