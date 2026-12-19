@@ -26,12 +26,22 @@ export function collectStyles(req: StyleRequest): Record<string, Record<string, 
   return out;
 }
 
-/** Wait until every running transition and finite animation of the document has ended
- * (an endless one, such as a turning loading symbol, never ends and is not waited for). */
+/** Wait until every running transition and finite animation of a rendered element has ended,
+ * at most 5 seconds. An endless one, such as a turning loading symbol, never ends; one of an
+ * element the browser does not render (the content of a closed details element, or below
+ * `content-visibility: hidden` or `display: none`) never advances. Neither is waited for. */
 export async function settle(): Promise<void> {
+  const LIMIT_MS = 5000;
   await document.fonts.ready;
-  const finite = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
-  await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+  const shown = (a: Animation): boolean => {
+    const target = (a.effect as KeyframeEffect | null)?.target;
+    return !target || target.checkVisibility();
+  };
+  const finite = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity && shown(a));
+  await Promise.race([
+    Promise.all(finite.map((a) => a.finished.catch(() => undefined))),
+    new Promise((done) => setTimeout(done, LIMIT_MS)),
+  ]);
 }
 
 /** Computed values of custom properties on :root. */
