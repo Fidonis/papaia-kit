@@ -7,6 +7,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Changed
+
+- Where the sidebar, or the navigation on its own, scrolls (a low window), a
+  band of the sunken surface at its top or bottom edge says that more entries
+  lie beyond it; before, an entry cut off at the edge was the only sign. CSS
+  only, no markup and no variable; a sidebar that does not scroll looks as
+  before.
+
 ## [0.4.1] - 2026-12-17
 
 A patch release that changes no markup and no variable of the shell (the row
