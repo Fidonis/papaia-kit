@@ -76,6 +76,19 @@ the two roles are valid because they are registered, any other `espocrm-…`
 role is rejected, and the add-on keeps its module name `espocrm` (a prefix in
 `ROLE_MODULES` belongs to `papaia-<module>` only).
 
+The register carries the audience `papaia-manager-api` of the Manager's
+service API (owner `papaia-manager`): routes other modules call with a service
+token or a person's delegated token, such as the upload of one document into
+the folder of an ingest job. It is a bearer-only client of the same name with
+the exchange scope `aud-papaia-manager-api`, built by `exchange_scope`. The
+Manager's own client `papaia-manager` exchanges tokens and stays no audience.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `papaia-manager-api` | audience | `papaia-manager` | – |
+| `papaia-manager-api` | client | `papaia-manager` | no |
+| `aud-papaia-manager-api` | scope | `papaia-manager` | – |
+
 The register carries the service account `svc-rag-ingest` of the core profile
 `rag` (owner `papaia-rag`, the module name the core gives that profile). The
 RAG ingester signs in with it at the connection register (`papaia-connect`) and

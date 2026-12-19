@@ -13,6 +13,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   #120), with which the RAG ingester of the core profile `rag` reads its source
   credentials from the connection register; `papaia-rag` joins the owners. See
   `contract/names.md`.
+- Naming register: the audience and bearer-only client `papaia-manager-api`
+  of the Manager's service API (owner `papaia-manager`) with its exchange scope
+  `aud-papaia-manager-api`, so the core can pair callers with the Manager's
+  service routes (Fidonis/papaia#881). See `contract/names.md`.
 
 ## [0.4.1] - 2026-12-17
 

@@ -375,6 +375,23 @@ def test_the_rag_ingester_service_account_is_registered() -> None:
     assert not may_declare("papaia-flow", "svc-rag-ingest", Kind.SERVICE_ACCOUNT)
 
 
+@pytest.mark.parametrize("kind", [Kind.AUDIENCE, Kind.CLIENT])
+def test_the_manager_service_api_is_a_bearer_only_resource_server(kind: Kind) -> None:
+    entry = lookup("papaia-manager-api", kind)
+    assert entry is not None
+    assert entry.owner == "papaia-manager"
+    assert not entry.token_exchange
+    assert not entry.test_profile_only
+    assert validate("papaia-manager-api", kind) == "papaia-manager-api"
+
+
+def test_the_manager_service_api_has_its_exchange_scope() -> None:
+    assert exchange_scope("papaia-manager-api") == "aud-papaia-manager-api"
+    assert _owner("aud-papaia-manager-api", Kind.SCOPE) == "papaia-manager"
+    # The Manager's own client exchanges tokens and stays no audience.
+    assert lookup("papaia-manager", Kind.AUDIENCE) is None
+
+
 def test_removed_list_names_each_successor() -> None:
     for removed in REMOVED:
         assert removed.successor

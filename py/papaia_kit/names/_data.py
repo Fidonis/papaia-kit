@@ -54,6 +54,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("papaia-audit", "papaia", "core audit service, read API"),
     ("papaia-people", "papaia", "core person search and group members, read API"),
     ("papaia-chat-relay", "papaia", "core chat relay for tool servers outside the suite"),
+    ("papaia-manager-api", "papaia-manager", "Manager service API for other modules"),
     ("mcp-paperless", "paperless-mcp-rbac", "Paperless MCP server"),
     ("mcp-qdrant", "qdrant-mcp-rbac", "Qdrant MCP server"),
     ("mcp-qdrant-ingest", "qdrant-mcp-rbac", "Qdrant MCP server, ingest surface"),
