@@ -17,10 +17,25 @@ Existing names (``flow``, ``assist-api``, ``flow-engine`` and others) stay valid
 because they are registered. Removed names are rejected with their successor;
 ``transitional`` names the ones the realm may still carry during a transition.
 Keycloak built-in objects are listed in ``BUILTIN`` and not managed.
+
+Add-ons from other catalogs bring their names in two further layers, a catalog
+register and the installation register (``papaia_kit.names.layers``). ``lookup``
+and ``validate`` never read them.
 """
 
 from papaia_kit.names._data import BUILTIN, OWNERS, REMOVED, ROLE_MODULES
 from papaia_kit.names._model import Entry, InvalidName, Kind, Removed
+from papaia_kit.names.layers import (
+    CatalogRegister,
+    InstallationRegister,
+    InstalledName,
+    InvalidRegister,
+    accepts_update,
+    load_catalog_register,
+    load_installation_register,
+    namespace_failure,
+    validate_installation,
+)
 from papaia_kit.names.person import InvalidClaims, person_id
 from papaia_kit.names.register import REGISTER, declarers, entries, lookup, may_declare
 from papaia_kit.names.rules import (
@@ -37,6 +52,10 @@ from papaia_kit.names.rules import (
 
 __all__ = [
     "BUILTIN",
+    "CatalogRegister",
+    "InstallationRegister",
+    "InstalledName",
+    "InvalidRegister",
     "MAX_AUDIENCE_LENGTH",
     "MAX_NAME_LENGTH",
     "OWNERS",
@@ -48,16 +67,21 @@ __all__ = [
     "InvalidName",
     "Kind",
     "Removed",
+    "accepts_update",
     "builtin",
     "declarers",
     "entries",
     "exchange_scope",
     "has_exchange_prefix",
     "is_valid",
+    "load_catalog_register",
+    "load_installation_register",
     "lookup",
     "may_declare",
+    "namespace_failure",
     "person_id",
     "successor",
     "transitional",
     "validate",
+    "validate_installation",
 ]

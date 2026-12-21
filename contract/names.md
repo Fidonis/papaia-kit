@@ -186,6 +186,48 @@ prefix itself. Code that only reads scope names, such as a realm check, tells
 an exchange scope by its form with `has_exchange_prefix(name)` instead of
 holding the prefix itself.
 
+## Names outside the platform register
+
+The register above lists the names of the core, the platform modules and the
+first-party add-ons. Add-ons from other catalogs bring their own names in two
+further layers (ADR 0048 of the core); `papaia_kit.names.layers` reads and checks
+them. `lookup` and `validate` never read these layers.
+
+- A **catalog register** ships with a catalog as `names.yaml` (format
+  `papaia.catalog-names/1`): `publisher`, `contact`, a positive `serial`, the
+  `namespaces` the catalog claims and its `entries` (`name`, `kind`, `owner`,
+  optional `purpose` and `modules`). Every owner, every module in `modules` and
+  every name lies in the register's own namespaces; anything else refuses the
+  register as a whole. `accepts_update` refuses a lower serial, a change without
+  a higher serial, and reports a change of namespaces for a new confirmation.
+- The **installation register** `names-installation.json` (format
+  `papaia.names-installation/1`) holds the names an installation confirmed:
+  `name`, `kind`, `owner` (the add-on's module), `namespace`, `layer` (`catalog`
+  or `addon`), `catalog`, `ref`, `content` (commit or `sha256:` hash) and
+  `confirmation` (`sha256:` hash). In layer `addon` the namespace is the owner.
+
+Only roles, service accounts and audiences can be named outside the platform
+register, each carrying its namespace `<ns>`:
+
+| Kind | Rule |
+|---|---|
+| role | `<ns>-<role>` |
+| service account | `svc-<ns>-<purpose>` |
+| audience | `mcp-<ns>` or `mcp-<ns>-<surface>`; its exchange scope comes from `exchange_scope` |
+
+A namespace is a module name that does not start with `papaia`, `svc`, `mcp` or
+`aud`, and does not overlap a module of the platform register or a name the
+caller reserves (components of the compatibility matrix, the core's profile
+modules, namespaces of other catalogs and add-ons, tombstones). Two names
+overlap at a hyphen boundary: `acme` overlaps `acme-crm`, not `acmecrm`. Neither
+layer has a field for token exchange, chain holders or test-profile names, and
+neither may use a name of the platform register. A service account of an
+installed add-on holds only its module's roles and `prefs-read`.
+
+The manifest check accepts an unregistered role of an add-on if it follows the
+rule for the add-on's own module as namespace; collisions with other catalogs
+are checked when the add-on is installed.
+
 ## Person identifier
 
 The person identifier is `sub`. `person_id` equals `sub` for persons and is

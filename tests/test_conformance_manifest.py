@@ -728,3 +728,34 @@ def test_header_identity_entries_refuses_an_entry_without_id() -> None:
     document["exposes"][0]["header_identity"] = True
     with pytest.raises(ManifestError, match=r"^exposes/0/id: missing"):
         header_identity_entries(document)
+
+
+# --- names an add-on outside the platform register brings itself --------------
+
+
+def acme(*roles: str) -> Json:
+    document = with_roles(*roles)
+    document["name"] = "acme"
+    document["exposes"][0]["id"] = "acme.notes"
+    return document
+
+
+def test_an_add_on_outside_the_register_names_its_own_roles() -> None:
+    assert failed(run(acme("acme-user", "acme-admin")), "names") == []
+
+
+def test_its_service_account_holds_its_own_unregistered_role() -> None:
+    document = with_account_roles("acme", "acme-user", "prefs-read")
+    assert failed(run(document), "names") == []
+
+
+@pytest.mark.parametrize("role", ["acme", "acmeuser-x", "flow-member", "papaia-x"])
+def test_a_role_outside_its_own_namespace_still_fails(role: str) -> None:
+    messages = failed(run(acme(role)), "names")
+    assert messages, role
+
+
+def test_a_module_of_the_platform_still_needs_the_register() -> None:
+    # paperless is a module of the platform register: its new roles are registered first.
+    (message,) = failed(run(paperless_roles("paperless-reader")), "names")
+    assert message == "exposes/0/roles/0/name: 'paperless-reader' is not a registered role"
