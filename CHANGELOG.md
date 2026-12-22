@@ -7,6 +7,16 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+A minor release that changes no markup and no variable of the shell (the row
+0.5.0 of `contract/versions.yaml`): the naming register gains the identities of
+the RAG ingester and of the Manager's service API, and names outside the
+platform register get layers of their own. Modules of one suite may combine
+0.4.0, 0.4.1 and 0.5.0, so no module has to move. A reader of kit 0.4.1 or
+older does not know the two new identities and refuses them, so the core names
+them to a module only once that module reads the register with this release.
+
 ### Added
 
 - Naming register: the service account `svc-rag-ingest` (owner `papaia-rag`,

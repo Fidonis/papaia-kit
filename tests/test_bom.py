@@ -95,7 +95,8 @@ def test_the_releases_are_the_rows_and_those_since_0_3_0_are_visual() -> None:
     # 0.2.0 the release for the workplace, 0.3.0 the release for the side panel
     # (visual: the centred page column), 0.3.1 its fix (visual: the launcher's row),
     # 0.4.0 the release that brings the shell back to the look of the manager (visual),
-    # 0.4.1 the schemas' wider model names (not visual: modules on 0.4.0 stay valid).
+    # 0.4.1 the schemas' wider model names (not visual: modules on 0.4.0 stay valid),
+    # 0.5.0 names in the register and layers beyond it (not visual).
     assert load_matrix() == (
         Release.parse("0.1.0", visual=False),
         Release.parse("0.1.1", visual=False),
@@ -104,6 +105,7 @@ def test_the_releases_are_the_rows_and_those_since_0_3_0_are_visual() -> None:
         Release.parse("0.3.1", visual=True),
         Release.parse("0.4.0", visual=True),
         Release.parse("0.4.1", visual=False),
+        Release.parse("0.5.0", visual=False),
     )
 
 
@@ -216,7 +218,7 @@ def test_the_shipped_matrix_passes_a_suite_on_the_first_release() -> None:
     assert check_bom(entries, load_matrix()) == []
 
 
-@pytest.mark.parametrize("other", ["0.0.9", "0.5.0", "1.0.0"])
+@pytest.mark.parametrize("other", ["0.0.9", "0.6.0", "1.0.0"])
 def test_the_shipped_matrix_refuses_every_version_it_does_not_know(other: str) -> None:
     for renders_ui in (True, False):
         (problem,) = check_bom([("a", "0.1.0", True), ("b", other, renders_ui)], load_matrix())
@@ -251,10 +253,11 @@ def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_4_0() -> None:
     assert check_bom([("a", "0.3.1", False), ("b", "0.4.0", True)], load_matrix()) == []
 
 
-def test_the_shipped_matrix_lets_kit_ui_on_0_4_0_and_0_4_1_combine() -> None:
-    # 0.4.1 changes no markup and no variable: a module on 0.4.0 and one on 0.4.1 pass,
-    # but 0.3.1 next to 0.4.1 still crosses the visual 0.4.0.
+def test_the_shipped_matrix_lets_kit_ui_on_0_4_0_to_0_5_0_combine() -> None:
+    # 0.4.1 and 0.5.0 change no markup and no variable: modules on 0.4.0, 0.4.1 and
+    # 0.5.0 pass, but 0.3.1 next to 0.4.1 still crosses the visual 0.4.0.
     assert check_bom([("a", "0.4.0", True), ("b", "0.4.1", True)], load_matrix()) == []
+    assert check_bom([("a", "0.4.0", True), ("b", "0.5.0", True)], load_matrix()) == []
     (problem,) = check_bom([("a", "0.3.1", True), ("b", "0.4.1", True)], load_matrix())
     assert "0.4.0 is visual" in problem
 
