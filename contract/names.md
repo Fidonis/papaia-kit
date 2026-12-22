@@ -77,9 +77,11 @@ role is rejected, and the add-on keeps its module name `espocrm` (a prefix in
 `ROLE_MODULES` belongs to `papaia-<module>` only).
 
 The register also carries the role `probe-user` of the kit's probe add-on
-(owner `probe`, `test_profile_only = true`). A module role that is not
-registered is never created: the core's realm sync stops at it, and
+(owner `probe`, `test_profile_only = true`). A role of a platform module that is
+not registered is never created: the core's realm sync stops at it, and
 `papaia-kit conformance manifest` reports it ([`conformance.md`](conformance.md)).
+An add-on from another catalog brings its own roles through the layers below
+([Names outside the platform register](#names-outside-the-platform-register)).
 
 A client with token exchange is never an audience. The named exceptions are the
 chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
@@ -190,7 +192,7 @@ holding the prefix itself.
 
 The register above lists the names of the core, the platform modules and the
 first-party add-ons. Add-ons from other catalogs bring their own names in two
-further layers (ADR 0048 of the core); `papaia_kit.names.layers` reads and checks
+further layers (ADR 0049 of the core); `papaia_kit.names.layers` reads and checks
 them. `lookup` and `validate` never read these layers.
 
 - A **catalog register** ships with a catalog as `names.yaml` (format

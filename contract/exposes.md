@@ -500,8 +500,11 @@ The schema cannot compare values. The kit's manifest conformance check
 
 - every `id` is unique across all sections of the installation;
 - names (audiences, roles, service accounts) follow the naming register and
-  use no removed name; every role is registered, a role in `roles[]` for the
-  module itself; an add-on manifest names its module with a prefix
+  use no removed name; every role is registered or, for an add-on outside the
+  platform register, follows `<module>-<role>`
+  ([names.md](names.md#names-outside-the-platform-register)); a registered role
+  in `roles[]` is registered for the module itself; an add-on manifest names its
+  module with a prefix
   outside the reserved namespaces; roles in `roles[]` and service account ids
   carry the module's own prefix, and service accounts ask only for the
   module's own roles or `prefs-read`; a registered name that lists its

@@ -7,6 +7,20 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: names outside the platform register (#124, ADR 0049 of the
+  core). `papaia_kit.names.layers` reads and checks a catalog register
+  (`names.yaml`, `papaia.catalog-names/1`) and the installation register
+  (`names-installation.json`, `papaia.names-installation/1`). Only roles,
+  service accounts and audiences in an own namespace can be named there;
+  `lookup` and `validate` never read these layers. See `contract/names.md`.
+
+### Changed
+
+- The manifest suite accepts an unregistered role of an add-on whose module is
+  outside the platform register, if it follows `<module>-<role>`.
+
 ## [0.4.1] - 2026-12-17
 
 A patch release that changes no markup and no variable of the shell (the row
