@@ -9,6 +9,14 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Naming register: the service account `svc-rag-ingest` (owner `papaia-rag`,
+  #120), with which the RAG ingester of the core profile `rag` reads its source
+  credentials from the connection register; `papaia-rag` joins the owners. See
+  `contract/names.md`.
+- Naming register: the audience and bearer-only client `papaia-manager-api`
+  of the Manager's service API (owner `papaia-manager`) with its exchange scope
+  `aud-papaia-manager-api`, so the core can pair callers with the Manager's
+  service routes (Fidonis/papaia#881). See `contract/names.md`.
 - Naming register: names outside the platform register (#124, ADR 0049 of the
   core). `papaia_kit.names.layers` reads and checks a catalog register
   (`names.yaml`, `papaia.catalog-names/1`) and the installation register
