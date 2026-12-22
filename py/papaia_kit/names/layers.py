@@ -2,7 +2,7 @@
 
 The platform register (``lookup``, ``validate``) lists the names of the core, the
 platform modules and the first-party add-ons. Add-ons from other catalogs bring
-their own names in two further layers (ADR 0048 of the core):
+their own names in two further layers (ADR 0049 of the core):
 
 - a **catalog register** ships with a catalog (``names.yaml`` at its root): the
   publisher, the namespaces it claims and the names of its add-ons;
@@ -30,7 +30,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, TypeGuard
 
 from papaia_kit.names._data import BASE, BUILTIN, OWNERS, ROLE_MODULES
 from papaia_kit.names._model import MODULE_NAME, Entry, InvalidName, Kind
@@ -236,6 +236,14 @@ _CATALOG_KEYS = frozenset({"format", "publisher", "contact", "serial", "namespac
 _CATALOG_ENTRY_KEYS = frozenset({"name", "kind", "owner", "purpose", "modules"})
 
 
+def _is_module_name(value: object) -> TypeGuard[str]:
+    return (
+        isinstance(value, str)
+        and len(value) <= MAX_NAME_LENGTH
+        and bool(MODULE_NAME.fullmatch(value))
+    )
+
+
 def _text(value: object, where: str, limit: int = 200) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit:
         raise InvalidRegister(f"{where}: a text of 1 to {limit} characters")
@@ -320,11 +328,7 @@ def _catalog_entry(
     except (TypeError, ValueError):
         raise InvalidRegister(f"{where}: kind: unknown kind {row['kind']!r}") from None
     owner = row["owner"]
-    if (
-        not isinstance(owner, str)
-        or not MODULE_NAME.fullmatch(owner)
-        or register.namespace_of(owner) is None
-    ):
+    if not _is_module_name(owner) or register.namespace_of(owner) is None:
         raise InvalidRegister(
             f"{where}: owner {owner!r} is no module in the namespaces of this register"
         )
@@ -332,7 +336,7 @@ def _catalog_entry(
     if not isinstance(modules, list) or not all(isinstance(m, str) for m in modules):
         raise InvalidRegister(f"{where}: modules: a list of module names")
     for module in modules:
-        if not MODULE_NAME.fullmatch(module) or register.namespace_of(module) is None:
+        if not _is_module_name(module) or register.namespace_of(module) is None:
             raise InvalidRegister(
                 f"{where}: modules: {module!r} is no module in the namespaces of this register"
             )
@@ -512,7 +516,7 @@ def _installed(row: object, where: str, reserved: frozenset[str]) -> InstalledNa
         raise InvalidRegister(f"{where}: kind: unknown kind {values['kind']!r}") from None
     layer = _layer(values["layer"], where)
     owner, namespace = values["owner"], values["namespace"]
-    if not MODULE_NAME.fullmatch(owner) or not within(owner, namespace):
+    if not _is_module_name(owner) or not within(owner, namespace):
         raise InvalidRegister(f"{where}: owner {owner!r} does not lie in namespace {namespace!r}")
     if layer == "addon" and owner != namespace:
         raise InvalidRegister(f"{where}: in layer addon the namespace is the owner's module name")

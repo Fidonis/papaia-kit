@@ -450,3 +450,18 @@ def test_an_owner_that_is_no_module_name_is_refused() -> None:
     data["entries"].append({"name": "acme-x", "kind": "role", "owner": "acme-Foo bar"})
     with pytest.raises(InvalidRegister, match="is no module"):
         load_catalog_register(data)
+
+
+# --- length of module names -----------------------------------------------------
+
+
+def test_owner_and_modules_are_module_names_within_the_name_limit() -> None:
+    long = "acme-" + "a" * 60
+    for change in ({"owner": long}, {"modules": [long]}):
+        row = {"name": "acme-user", "kind": "role", "owner": "acme", **change}
+        with pytest.raises(InvalidRegister, match="no module in the namespaces"):
+            load_catalog_register(catalog(entries=[row]))
+    with pytest.raises(InvalidRegister, match="does not lie in namespace"):
+        load_installation_register(
+            installation(entry("acme-user", "role", owner=long, layer="catalog"))
+        )
