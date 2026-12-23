@@ -1,5 +1,5 @@
 /** Version of the papaia contract kit; always equal to the Python package version. */
-export const KIT_VERSION = "0.4.1";
+export const KIT_VERSION = "0.5.0";
 
 export * from "./catalog.ts";
 export * from "./classes.ts";

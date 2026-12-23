@@ -7,6 +7,38 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+A minor release that changes no markup and no variable of the shell (the row
+0.5.0 of `contract/versions.yaml`): the naming register gains the identities of
+the RAG ingester and of the Manager's service API, and names outside the
+platform register get layers of their own. Modules of one suite may combine
+0.4.0, 0.4.1 and 0.5.0, so no module has to move. A reader of kit 0.4.1 or
+older does not know the two new identities and refuses them, so the core names
+them to a module only once that module reads the register with this release.
+
+### Added
+
+- Naming register: the service account `svc-rag-ingest` (owner `papaia-rag`,
+  #120), with which the RAG ingester of the core profile `rag` reads its source
+  credentials from the connection register; `papaia-rag` joins the owners. See
+  `contract/names.md`.
+- Naming register: the audience and bearer-only client `papaia-manager-api`
+  of the Manager's service API (owner `papaia-manager`) with its exchange scope
+  `aud-papaia-manager-api`, so the core can pair callers with the Manager's
+  service routes (Fidonis/papaia#881). See `contract/names.md`.
+- Naming register: names outside the platform register (#124, ADR 0049 of the
+  core). `papaia_kit.names.layers` reads and checks a catalog register
+  (`names.yaml`, `papaia.catalog-names/1`) and the installation register
+  (`names-installation.json`, `papaia.names-installation/1`). Only roles,
+  service accounts and audiences in an own namespace can be named there;
+  `lookup` and `validate` never read these layers. See `contract/names.md`.
+
+### Changed
+
+- The manifest suite accepts an unregistered role of an add-on whose module is
+  outside the platform register, if it follows `<module>-<role>`.
+
 ## [0.4.1] - 2026-12-17
 
 A patch release that changes no markup and no variable of the shell (the row

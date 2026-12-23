@@ -30,8 +30,10 @@ from papaia_kit.names import (
     ROLE_MODULES,
     InvalidName,
     Kind,
+    layers,
     lookup,
     validate,
+    validate_installation,
 )
 
 SUITE = "manifest"
@@ -366,11 +368,10 @@ def _unique_ids(
 
 _NAME_SEGMENTS = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 
-# First segments a module prefix may not take: the platform's own namespace and
-# the prefixes of clients, service accounts, audiences and exchange scopes.
-RESERVED_PREFIXES = frozenset({"papaia", "svc", "mcp", "aud"})
-# Roles of other modules a service account of any module may hold.
-SHARED_SERVICE_ACCOUNT_ROLES = frozenset({"prefs-read"})
+# First segments a module prefix may not take, and the roles of other modules a
+# service account of any module may hold: the same sets the names layers use.
+RESERVED_PREFIXES = layers.RESERVED_PREFIXES
+SHARED_SERVICE_ACCOUNT_ROLES = layers.SHARED_SERVICE_ACCOUNT_ROLES
 # A module name leaves room for ``svc-<module>-<purpose>`` within the limit.
 _MAX_MODULE_NAME = 40
 
@@ -430,16 +431,28 @@ def _module_name_failure(name: object) -> str | None:
     return None
 
 
-def _role_failure(where: str, name: str) -> str | None:
-    """A role the register does not list; a removed role names its successor.
+def _role_failure(where: str, name: str, module: str | None = None) -> str | None:
+    """A role neither the register lists nor the add-on ``module`` may bring itself;
+    a removed role names its successor.
 
-    The core's realm sync creates and maps only registered roles and stops at
-    any other one, so a role that follows the naming rule (``flow-foo``) or
-    carries the module's own prefix (``paperless-reader``) fails here as well
-    until the register lists it.
+    An add-on outside the platform register names its own roles in its own
+    namespace (``acme-user`` for module ``acme``); the installation confirms them
+    (``papaia_kit.names.layers``). Any other role must be registered: a role that
+    follows the platform's naming rule (``flow-foo``) or carries the prefix of a
+    module of the platform (``paperless-reader``) fails until the register lists it.
+    The check runs where the add-on is built and knows nothing of an installation:
+    collisions with the compatibility matrix, other catalogs and installed add-ons
+    are refused by the core when the add-on is installed.
     """
     if lookup(name, Kind.ROLE) is not None:
         return None
+    if module is not None:
+        try:
+            validate_installation(name, Kind.ROLE, module)
+        except InvalidName:
+            pass
+        else:
+            return None
     try:
         validate(name, Kind.ROLE)
     except InvalidName as exc:
@@ -448,13 +461,16 @@ def _role_failure(where: str, name: str) -> str | None:
     return _short(f"{where}: {name!r} is not a registered role")
 
 
-def _register_failures(found: list[tuple[str, object, Kind]]) -> Iterator[str]:
-    """Names that break the register; a role must be registered."""
+def _register_failures(
+    found: list[tuple[str, object, Kind]], module: str | None = None
+) -> Iterator[str]:
+    """Names that break the register; a role must be registered or be a role the
+    add-on ``module`` may bring itself."""
     for where, name, kind in found:
         if not isinstance(name, str):
             continue  # absent or of the wrong type: the schema check reports it
         if kind is Kind.ROLE:
-            failure = _role_failure(where, name)
+            failure = _role_failure(where, name, module)
             if failure is not None:
                 yield failure
             continue
@@ -506,7 +522,8 @@ def _names(
             found += [(r, n, Kind.ROLE) for r, n in roles]
             account_roles += roles
             found += [(r, n, Kind.AUDIENCE) for r, n in _items(account, "audiences", at)]
-    failures = [*module.failures, *_register_failures(found)]
+    own_namespace = None if core_profile or module.failures else module.name
+    failures = [*module.failures, *_register_failures(found, own_namespace)]
     if module.failures or core_profile:
         # A core profile is the platform's own declaration: its names are checked
         # against the register only. An add-on without a valid module name owns

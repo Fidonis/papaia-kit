@@ -22,6 +22,7 @@ OWNERS = frozenset(
         "papaia-connect",
         "papaia-work",
         "papaia-knowledge-map",
+        "papaia-rag",
         "paperless-mcp-rbac",
         "probe",
         "qdrant-mcp-rbac",
@@ -53,6 +54,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("papaia-audit", "papaia", "core audit service, read API"),
     ("papaia-people", "papaia", "core person search and group members, read API"),
     ("papaia-chat-relay", "papaia", "core chat relay for tool servers outside the suite"),
+    ("papaia-manager-api", "papaia-manager", "Manager service API for other modules"),
     ("mcp-paperless", "paperless-mcp-rbac", "Paperless MCP server"),
     ("mcp-qdrant", "qdrant-mcp-rbac", "Qdrant MCP server"),
     ("mcp-qdrant-ingest", "qdrant-mcp-rbac", "Qdrant MCP server, ingest surface"),
@@ -168,6 +170,7 @@ _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("svc-studio-notify", "papaia-studio", "read notification preferences"),
     ("svc-papaia-lifecycle", "papaia", "account lifecycle and revocation"),
     ("svc-papaia-people", "papaia", "core person search and group members"),
+    ("svc-rag-ingest", "papaia-rag", "RAG ingester, source credentials from the register"),
     ("flow-directory", "papaia-flow", "groups for approvals (existing name)"),
     ("flow-control", "papaia-flow", "connection register calls (existing name)"),
 )
