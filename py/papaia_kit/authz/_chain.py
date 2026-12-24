@@ -31,7 +31,12 @@ from papaia_kit.authz._config import (
     is_client_name,
 )
 from papaia_kit.authz._keys import ALGORITHMS, KeyProvider
-from papaia_kit.authz._revocation import RevocationList, RevocationState, RevocationStatus
+from papaia_kit.authz._revocation import (
+    RevocationList,
+    RevocationState,
+    RevocationStatus,
+    RevocationsUnavailableError,
+)
 from papaia_kit.errors import ErrorEnvelope, build_envelope, normalize_correlation_id
 from papaia_kit.names import InvalidClaims, person_id
 
@@ -308,7 +313,10 @@ class CheckChain:
         """Whether step 5 runs, and the sequence number and age of the list."""
         if self._revocations is None:
             return RevocationStatus(RevocationState.DISABLED)
-        current = self._revocations()
+        try:
+            current = self._revocations()
+        except RevocationsUnavailableError:
+            current = None  # ``check`` refuses; the status still has to answer
         if current is None:
             return RevocationStatus(RevocationState.NOT_LOADED)
         return RevocationStatus(

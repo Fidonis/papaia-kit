@@ -21,8 +21,9 @@ authors = [{ name = "Fidonis GmbH" }]
 # Runtime dependencies take a range so that consumers can apply security
 # patches; uv.lock pins the exact version with hashes for this repository.
 # cryptography has no upper bound: its major versions follow each other
-# quickly, the kit only uses the RSA and EC public key types (authz), and a
-# cap forced every consumer to override it to get patched releases.
+# quickly, the kit only uses the RSA, EC and Ed25519 key types (authz and the
+# conformance suites), and a cap forced every consumer to override it to get
+# patched releases.
 dependencies = [
     "cryptography>=46.0.7",
     "pyjwt>=2.15.1,<3",

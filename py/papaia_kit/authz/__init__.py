@@ -38,7 +38,20 @@ from papaia_kit.authz._config import (
     Trust,
 )
 from papaia_kit.authz._keys import ALGORITHMS, JwksCache, KeyProvider, KeySet
-from papaia_kit.authz._revocation import RevocationList, RevocationState, RevocationStatus
+from papaia_kit.authz._loader import (
+    DEFAULT_REVOCATIONS_DIR,
+    PUBLIC_KEY_FILE,
+    REVOCATIONS_DIR_VARIABLE,
+    REVOCATIONS_FILE,
+    SIGNATURE_FILE,
+    RevocationLoader,
+)
+from papaia_kit.authz._revocation import (
+    RevocationList,
+    RevocationState,
+    RevocationStatus,
+    RevocationsUnavailableError,
+)
 
 __all__ = [
     "ACCESS_TOKEN_TYPE",
@@ -46,11 +59,16 @@ __all__ = [
     "AUDIT_FORMAT",
     "CHAIN_HOLDERS",
     "CORRELATION_HEADER",
+    "DEFAULT_REVOCATIONS_DIR",
     "LEEWAY_SECONDS",
     "MAX_TOKEN_LENGTH",
     "MISMATCH_EVENT",
     "MULTI_AUDIENCE_CLIENTS",
     "ORIGIN_HEADER",
+    "PUBLIC_KEY_FILE",
+    "REVOCATIONS_DIR_VARIABLE",
+    "REVOCATIONS_FILE",
+    "SIGNATURE_FILE",
     "AuditSink",
     "AuthzDenied",
     "AzpAllowList",
@@ -64,9 +82,11 @@ __all__ = [
     "Reason",
     "Request",
     "RevocationList",
+    "RevocationLoader",
     "RevocationSource",
     "RevocationState",
     "RevocationStatus",
+    "RevocationsUnavailableError",
     "ServerConfig",
     "Trust",
     "bearer_token",
