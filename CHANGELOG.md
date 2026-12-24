@@ -7,6 +7,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Fixed
+
+- Glossary: `ablauf` (Ablauf/Workflow) is defined by what it is, a fixed
+  sequence of steps that a trigger starts and Flow runs, instead of "Gegenstand
+  von Flow" (#133).
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row
