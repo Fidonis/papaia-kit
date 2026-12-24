@@ -265,6 +265,40 @@ def test_a_folder_that_is_a_file_is_refused(tmp_path: Path) -> None:
         loader(folder, Clock()).current()
 
 
+needs_permissions = pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="needs a user that permissions stop"
+)
+
+
+@needs_permissions
+def test_a_folder_that_cannot_be_reached_is_refused(tmp_path: Path) -> None:
+    parent = tmp_path / "parent"
+    (parent / "mounted").mkdir(parents=True)
+    parent.chmod(0o000)
+    try:
+        with pytest.raises(RevocationsUnavailableError):
+            loader(parent / "mounted", Clock()).current()
+    finally:
+        parent.chmod(0o755)
+
+
+@needs_permissions
+def test_a_folder_that_can_no_longer_be_reached_keeps_the_list(tmp_path: Path) -> None:
+    parent = tmp_path / "parent"
+    (parent / "mounted").mkdir(parents=True)
+    clock = Clock()
+    publish(parent / "mounted", listing(1, "kit-anna"))
+    source = loader(parent / "mounted", clock)
+    first = source.current()
+    parent.chmod(0o000)
+    try:
+        clock.value += 15
+        assert source.current() is first
+        assert source.problem is not None
+    finally:
+        parent.chmod(0o755)
+
+
 def test_an_older_list_under_the_same_key_is_not_taken(tmp_path: Path) -> None:
     key = Ed25519PrivateKey.generate()
     clock = Clock()

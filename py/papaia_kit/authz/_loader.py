@@ -108,8 +108,6 @@ def _nothing_published(directory: Path) -> bool:
     the first publication under way. Whatever else keeps the two files from being
     looked at (no access, a folder that is none) counts as a list that is there.
     """
-    if directory.exists() and not directory.is_dir():
-        return False
     for name in (REVOCATIONS_FILE, SIGNATURE_FILE):
         try:
             os.lstat(directory / name)
