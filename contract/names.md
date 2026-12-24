@@ -75,7 +75,9 @@ bearer-only client `mcp-espocrm` of its MCP server with the exchange scope
 | `aud-mcp-espocrm-me` | scope | `espocrm-mcp-rbac` | – |
 
 `mcp-espocrm-me` is the audience of the personal area of the add-on, the entry
-of kind `me` (core ADR 0045). Such an entry admits persons only, and the
+of kind `me` (core ADR 0045). The audience and its exchange scope list the module
+`espocrm` ([Owner and declaring modules](#owner-and-declaring-modules)): no other
+add-on may declare it. Such an entry admits persons only, and the
 identity provider then refuses every service token for its audience, so it
 cannot share `mcp-espocrm` with the tools, which service accounts reach. One
 server may serve both: it runs one check chain per audience, binds the routes of
@@ -154,17 +156,20 @@ roles:
 part of `papaia-admin`. `paperless` is no entry of `ROLE_MODULES`: the roles are
 valid because they are registered, and the add-ons keep their own module names.
 The audience `mcp-paperless`, its client and its exchange scope list no modules.
+The audience `mcp-espocrm-me` and its exchange scope list `espocrm`.
 
 `Entry.modules` is a `frozenset` of module names (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 and `Entry.declarers` the modules sorted, or `(owner,)` without them.
 `declarers(name, kind)` returns them for a registered name and `None` for any
 other; `may_declare(module, name, kind)` answers for one module. An exchange
 scope carries the `modules` of its audience. The core's realm sync refuses a
-role, service account or client declared by a module outside `declarers`; it
-does not check audiences against the owner. The manifest check
-(`papaia-kit conformance manifest`) refuses it too and keeps the prefix rule
-(`<module>-<role>`, `svc-<module>-<purpose>`) for names without `modules`.
-`papaia-kit names list` prints `modules` for every entry.
+role, service account or client declared by a module outside `declarers`, and
+`addon install` an audience whose entry gives it to another module. The manifest
+check (`papaia-kit conformance manifest`) refuses such a role or service account
+too and keeps the prefix rule (`<module>-<role>`, `svc-<module>-<purpose>`) for
+names without `modules`; it refuses an audience of `exposes` whose entry lists
+`modules` without the declaring module. `papaia-kit names list` prints `modules`
+for every entry.
 
 ## Removed names
 

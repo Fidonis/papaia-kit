@@ -141,11 +141,15 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
 
 # Names a repository owns but other modules declare: (name, kind) -> module
 # names. The Paperless add-ons `paperless` and `paperless-connect` serve the
-# audience `mcp-paperless` of the repository paperless-mcp-rbac.
+# audience `mcp-paperless` of the repository paperless-mcp-rbac. The audience of
+# the personal area of espocrm is declared by that add-on alone: the core admits
+# who the entry names, and its client stays without a declaring module, so the
+# realm gets it only from a manifest that declares the audience.
 _PAPERLESS_ADDONS = frozenset({"paperless", "paperless-connect"})
 _DECLARED_BY: dict[tuple[str, Kind], frozenset[str]] = {
     ("paperless-user", R): _PAPERLESS_ADDONS,
     ("paperless-admin", R): _PAPERLESS_ADDONS,
+    ("mcp-espocrm-me", A): frozenset({"espocrm"}),
 }
 
 # Roles of a component repository, declared by the modules above.
@@ -191,7 +195,10 @@ _NETWORKS: tuple[tuple[str, str, str], ...] = (
 
 
 def _base() -> tuple[Entry, ...]:
-    entries: list[Entry] = [Entry(n, A, o, p) for n, o, p in _RESOURCE_SERVERS]
+    entries: list[Entry] = [
+        Entry(n, A, o, p, modules=_DECLARED_BY.get((n, A), frozenset()))
+        for n, o, p in _RESOURCE_SERVERS
+    ]
     special = {name for name, *_ in _CLIENTS}
     entries += [
         Entry(n, C, o, f"{p}; bearer-only") for n, o, p in _RESOURCE_SERVERS if n not in special
