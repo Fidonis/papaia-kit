@@ -70,12 +70,19 @@ PREFS_READER_ATTRIBUTE = "papaia.prefs-reader"
 PREFS_READ_POLICY_PREFIX = "prefs-read-"
 # Keycloak's name of the private_key_jwt client authenticator.
 PRIVATE_KEY_JWT_AUTHENTICATOR = "client-jwt"
-# Ways a client signs a person or itself in; true or missing counts as on.
+# Ways a client signs a person or itself in, and the client without
+# authentication; true or missing counts as on.
 SIGN_IN_FLAGS = (
     "standardFlowEnabled",
     "implicitFlowEnabled",
     "directAccessGrantsEnabled",
     "serviceAccountsEnabled",
+    "publicClient",
+)
+# Sign-in grants Keycloak switches on with a client attribute; absent means off.
+SIGN_IN_ATTRIBUTES = (
+    "oauth2.device.authorization.grant.enabled",
+    "oidc.ciba.grant.enabled",
 )
 OFFLINE_ACCESS = "offline_access"
 TOKEN_EXCHANGE_ATTRIBUTE = "standard.token.exchange.enabled"  # noqa: S105 - attribute name
@@ -193,7 +200,8 @@ class Client:
     roles: frozenset[RoleRef]
     prefs_reader: str | None = None
     authenticator: str | None = None
-    # The sign-in flags of ``SIGN_IN_FLAGS`` that are on.
+    # The flags of ``SIGN_IN_FLAGS`` and the attributes of ``SIGN_IN_ATTRIBUTES``
+    # that are on.
     sign_in: tuple[str, ...] = ()
 
 
@@ -379,7 +387,10 @@ def _client(raw: object, index: int) -> Client:
         roles=frozenset(),
         prefs_reader=_attribute(attributes, PREFS_READER_ATTRIBUTE, where),
         authenticator=authenticator,
-        sign_in=tuple(f for f in SIGN_IN_FLAGS if _boolean(item, f, True, where)),
+        sign_in=(
+            *(f for f in SIGN_IN_FLAGS if _boolean(item, f, True, where)),
+            *(a for a in SIGN_IN_ATTRIBUTES if _set(_attribute(attributes, a, where))),
+        ),
     )
 
 
@@ -985,6 +996,31 @@ def _set(attribute: str | None) -> bool:
     return attribute is not None and attribute.strip().lower() != "false"
 
 
+def _beyond_preferences(realm: Realm, client: Client) -> list[str]:
+    """What could put another audience than the preferences into a token of
+    ``client``: its own mappers and every client scope it has or can request."""
+    scopes = [
+        realm.scopes[s]
+        for s in (*client.default_scopes, *client.optional_scopes)
+        if s in realm.scopes
+    ]
+    found: set[str] = set()
+    mappers = [*client.mappers, *(m for s in scopes for m in s.mappers)]
+    for mapper in mappers:
+        found.update(mapper.audience)
+    _resolved(realm, client, scopes, lambda audience, _: found.add(audience), "")
+    problems = [
+        f"can get a token with the audience {audience!r}"
+        for audience in sorted(found - {PREFERENCES_AUDIENCE})
+    ]
+    problems += [
+        f"reaches the mapper {mapper.name!r}, which {reason}"
+        for mapper in mappers
+        if (reason := mapper_unknown(realm, mapper))
+    ]
+    return problems
+
+
 def _reader_problems(realm: Realm, client: Client) -> list[str]:
     """How the exchange of a preferences reader differs from the one of core ADR 0046."""
     cid = client.client_id
@@ -1001,11 +1037,11 @@ def _reader_problems(realm: Realm, client: Client) -> list[str]:
     if client.authenticator != PRIVATE_KEY_JWT_AUTHENTICATOR:
         problems.append("does not authenticate with private_key_jwt")
     if client.sign_in:
-        problems.append(f"has {', '.join(client.sign_in)} on (true or missing)")
+        problems.append(f"has {', '.join(client.sign_in)} on (a flag counts when missing)")
     policy = f"{PREFS_READ_POLICY_PREFIX}{cid}"
     if not any(p.name == policy and p.enabled and not p.is_global for p in realm.policies):
         problems.append(f"has no enabled client policy {policy!r}")
-    return problems
+    return problems + _beyond_preferences(realm, client)
 
 
 def _admitted_readers(realm: Realm) -> frozenset[str]:

@@ -197,6 +197,10 @@ class ExchangeClient:
         self._chain_holder = lookup(self._client_id, Kind.AUDIENCE) is not None
         registered = lookup(self._client_id, Kind.CLIENT)
         self._prefs_reader = registered is not None and registered.prefs_reader
+        if self._prefs_reader and not isinstance(auth, PrivateKeyJwt):
+            raise ValueError(
+                f"client {self._client_id!r} reads preferences with private_key_jwt only"
+            )
         self._downstream = self._declared(downstream)
         if isinstance(timeout, bool) or not isinstance(timeout, int | float):
             raise TypeError("timeout must be a number")

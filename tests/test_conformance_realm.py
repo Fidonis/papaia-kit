@@ -200,6 +200,7 @@ def with_prefs_reader(cid: str = READER) -> Export:
         implicitFlowEnabled=False,
         directAccessGrantsEnabled=False,
         serviceAccountsEnabled=False,
+        publicClient=False,
         fullScopeAllowed=False,
         defaultClientScopes=[],
         optionalClientScopes=["aud-papaia-prefs"],
@@ -286,10 +287,53 @@ def _disabled_policy(server: dict[str, Any], document: Export) -> None:
     document["clientPolicies"]["policies"][-1]["enabled"] = False
 
 
+def _audience_mapper(audience: str) -> dict[str, Any]:
+    return {
+        "name": f"audience {audience}",
+        "protocol": "openid-connect",
+        "protocolMapper": "oidc-audience-mapper",
+        "config": {"included.client.audience": audience, "access.token.claim": "true"},
+    }
+
+
+def _optional_scope_with_an_audience(server: dict[str, Any], document: Export) -> None:
+    document["clientScopes"].append(
+        {
+            "name": "extra",
+            "protocol": "openid-connect",
+            "attributes": {},
+            "protocolMappers": [_audience_mapper("mcp-qdrant")],
+        }
+    )
+    server["optionalClientScopes"].append("extra")
+
+
+def _second_audience_of_the_scope(server: dict[str, Any], document: Export) -> None:
+    scope = next(s for s in document["clientScopes"] if s["name"] == "aud-papaia-prefs")
+    scope["protocolMappers"].append(_audience_mapper("mcp-qdrant"))
+
+
+def _public_client(server: dict[str, Any], document: Export) -> None:
+    server["publicClient"] = True
+
+
+def _device_grant(server: dict[str, Any], document: Export) -> None:
+    server["attributes"]["oauth2.device.authorization.grant.enabled"] = "true"
+
+
+def _ciba_grant(server: dict[str, Any], document: Export) -> None:
+    server["attributes"]["oidc.ciba.grant.enabled"] = "true"
+
+
 @pytest.mark.parametrize(
     ("deviation", "problem"),
     [
         (_other_audience_scope, "as its only optional aud-* scope"),
+        (_optional_scope_with_an_audience, "can get a token with the audience 'mcp-qdrant'"),
+        (_second_audience_of_the_scope, "can get a token with the audience 'mcp-qdrant'"),
+        (_public_client, "has publicClient on"),
+        (_device_grant, "has oauth2.device.authorization.grant.enabled on"),
+        (_ciba_grant, "has oidc.ciba.grant.enabled on"),
         (_no_scope, "has none"),
         (_no_attribute, "does not carry papaia.prefs-reader=true"),
         (_client_secret, "does not authenticate with private_key_jwt"),

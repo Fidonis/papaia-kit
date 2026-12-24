@@ -426,6 +426,31 @@ def test_without_the_pairing_the_exchange_is_refused(
     assert info.value.reason in {"exchange_refused", "client_authentication_failed"}
 
 
+@pytest.mark.parametrize("azp", ["librechat", STUDIO, "acme-app"])
+def test_a_reader_refuses_a_token_without_a_session(
+    issuer: IssuerDouble, clock: Clock, azp: str
+) -> None:
+    reader = make_reader(issuer, clock)
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(issuer.session_token(ANNA, azp, READER, sid=None), PREFS)
+    assert info.value.reason == "not_a_person_token"
+    assert issuer.requests == []
+
+
+@pytest.mark.parametrize("client_id", ["mcp-paperless", "mcp-espocrm"])
+def test_a_reader_authenticates_with_private_key_jwt_only(
+    issuer: IssuerDouble, clock: Clock, client_id: str
+) -> None:
+    with pytest.raises(ValueError, match="private_key_jwt only"):
+        make_client(
+            issuer,
+            clock,
+            client_id,
+            auth=ClientSecret("test-only-reader-secret"),
+            downstream=(PREFS,),
+        )
+
+
 def test_a_reader_refuses_a_token_without_a_person(issuer: IssuerDouble, clock: Clock) -> None:
     reader = make_reader(issuer, clock)
     received = issuer.session_token(ANNA, "svc-flow-events", READER, sid=None)

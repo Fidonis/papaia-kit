@@ -127,7 +127,7 @@ keeps its exchange scope and its pairings.
 
 It allows one exchange, and only once the core has set it up: a token the
 server received for its own audience is exchanged for `papaia-prefs`, whose
-rights are reading. The exchange client of the kit takes
+allow list releases the client for reading only. The exchange client of the kit takes
 `downstream=("papaia-prefs",)` for such a client and no other declaration
 ([`exchange.md`](exchange.md)); the realm suite admits the client only with the
 settings of [`conformance.md`](conformance.md#realm). Without a confirmed

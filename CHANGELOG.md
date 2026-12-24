@@ -16,9 +16,11 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - `ExchangeClient` accepts a preference reader with exactly
   `downstream=("papaia-prefs",)`: the tool server exchanges a token it received
   for reading the person's preferences, and for nothing else; it also takes the
-  chat token with several audiences. See `contract/exchange.md`.
+  chat token with several audiences, and it authenticates with `private_key_jwt`
+  only. See `contract/exchange.md`.
 - Realm suite: check `prefs-reader`, and `separation` admits a preference reader
-  that carries the settings of core ADR 0046. See `contract/conformance.md`.
+  that carries the settings of core ADR 0046 and can get no other audience than
+  `papaia-prefs`. See `contract/conformance.md`.
 
 ## [0.5.0] - 2026-12-23
 

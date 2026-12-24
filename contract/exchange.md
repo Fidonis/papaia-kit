@@ -96,6 +96,8 @@ token = reader.exchange(received_token, "papaia-prefs", correlation_id=cid)
 
 - `downstream` is exactly `("papaia-prefs",)`; any other declaration fails at
   construction.
+- The client authenticates with `private_key_jwt`; a `ClientSecret` fails at
+  construction.
 - The received token's `aud` is the client's own audience. A chat token
   (`azp` = `librechat`) may name several audiences, the client among them, as
   the check chain admits it for a server at trust level `platform`. The chain
@@ -104,8 +106,9 @@ token = reader.exchange(received_token, "papaia-prefs", correlation_id=cid)
   (`chain_holder_own_token`): a reader has no token of its own, the realm gives
   it no sign-in and no service account.
 
-The token carries reading rights on the preferences only. Keep the result per
-person with its `etag` and pass `sub` to `forget` as for every cached token.
+The allow list of `prefs` releases the client for reading only; the token
+itself names no right. Keep the result per person with its `etag` and pass
+`sub` to `forget` as for every cached token.
 Without the confirmed pairing the realm refuses the request
 (`forbidden_or_not_found`), and the server answers in the language it has
 without preferences.
