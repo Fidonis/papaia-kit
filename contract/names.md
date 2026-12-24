@@ -101,6 +101,23 @@ that declares the account, so no other module may declare it.
 |---|---|---|
 | `svc-rag-ingest` | service account | `papaia-rag` |
 
+The register carries the names of the core profile `memory` (owner
+`papaia-memory`, the module name the core gives that profile): the audience and
+bearer-only client `papaia-memory` with the exchange scope
+`aud-papaia-memory`, built by `exchange_scope`, and the role `memory-editor`.
+Me and the Manager exchange a person's token for the audience. The role keeps
+the entries of the company and of teams and shows no memory of a person; it is
+not part of `papaia-admin`. `memory` is no entry of `ROLE_MODULES`: any other
+`memory-…` role is rejected. As with `papaia-rag`, the owner names the module
+that declares the names, not a repository.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `papaia-memory` | audience | `papaia-memory` | – |
+| `papaia-memory` | client | `papaia-memory` | no |
+| `aud-papaia-memory` | scope | `papaia-memory` | – |
+| `memory-editor` | role | `papaia-memory` | – |
+
 The register also carries the role `probe-user` of the kit's probe add-on
 (owner `probe`, `test_profile_only = true`). A role of a platform module that is
 not registered is never created: the core's realm sync stops at it, and

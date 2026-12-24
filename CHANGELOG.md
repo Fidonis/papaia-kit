@@ -7,6 +7,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: the audience and bearer-only client `papaia-memory` with its
+  exchange scope `aud-papaia-memory` and the role `memory-editor` of the core
+  profile `memory` (Fidonis/papaia#913); `papaia-memory` joins the owners. See
+  `contract/names.md`.
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row
