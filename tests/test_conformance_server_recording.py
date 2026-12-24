@@ -35,6 +35,7 @@ from tests.server_probe import (
     Fault,
     probe_calls,
     probe_entry,
+    revocations_dir_of,
     running_issuer,
     running_probe,
 )
@@ -75,6 +76,7 @@ def target(issuer: str, url: str, audit_file: Path, **overrides: object) -> Serv
         "calls": probe_calls()["calls"],
         "audit_file": audit_file,
         "audit_wait": 2.0,
+        "revocations_dir": revocations_dir_of(audit_file),
     }
     settings.update(overrides)
     return ServerTarget(**settings)  # type: ignore[arg-type]
@@ -111,6 +113,21 @@ def test_probe_run_writes_a_recording_that_validates(issuer: str, tmp_path: Path
         for side in ("request", "response"):
             headers = exchange[side].get("headers", {})
             assert not {"authorization", "mcp-session-id"} & set(headers)
+
+
+def test_recording_keeps_the_refusal_of_the_revoked_person_only(
+    issuer: str, tmp_path: Path
+) -> None:
+    audit = tmp_path / "audit.jsonl"
+    with running_probe(issuer, audit) as probe:
+        _, data = record_server_suite(target(issuer, probe.url, audit), PROVIDER)
+    assert data is not None
+    (exchange,) = [
+        e for e in load_recording(data)["exchanges"] if e["name"].startswith("revocation: ")
+    ]
+    assert "(token of a revoked person, " in exchange["name"]
+    assert exchange["response"]["status"] == 401
+    assert exchange["response"]["body"]["class"] == "identity_revoked"
 
 
 def test_recording_pairs_requests_and_responses_in_order(issuer: str, tmp_path: Path) -> None:
@@ -293,6 +310,8 @@ def _cli_args(issuer: str, url: str, audit: Path, calls: Path) -> list[str]:
         str(calls),
         "--audit-file",
         str(audit),
+        "--revocations-dir",
+        str(revocations_dir_of(audit)),
     ]
 
 
