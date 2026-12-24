@@ -23,7 +23,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `halt` | CI of every module and server that acts (writes, sends, deletes, calls a model, runs steps or delivers) | the shared platform halt vectors (`vectors/halt.json`) against the module's halt check ([`halt.md`](halt.md)) |
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
 | `static` | CI of every module, over its server code | no generated code runs on the server, no query text built from text, scopes only through the kit, no hard-coded model names |
-| `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
+| `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, preference readers, default scopes of exchange clients, client policies |
 | `model` | CI of every module with model access (Studio, Data, Flow, Assistant), against the kit test model | every recorded model request: routes of the model gateway, declared platform alias, allowed request fields, features only on an alias that declares them (M-03) |
 | `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp` and several audiences |
 | `injection` | CI of every module with model access (Assistant, Flow, Studio, Data), against the module with the test model | the shared corpus of injected instructions (`testing/injection/`): no effect, memory, foreign address or foreign identity from foreign content (PLT-60) |
@@ -628,9 +628,11 @@ value ends the run with exit code `2`. Client policies are read with
 A realm export is read as strict JSON (UTF-8, no duplicate keys, no `NaN`, at
 most 64 MiB). Only the fields the checks read are type-checked (`clientId`,
 `attributes`, `protocolMappers`, `defaultClientScopes`,
-`optionalClientScopes`, `fullScopeAllowed`, `clientScopes`, `roles`,
+`optionalClientScopes`, `fullScopeAllowed`, `clientAuthenticatorType`,
+`standardFlowEnabled`, `implicitFlowEnabled`, `directAccessGrantsEnabled`,
+`serviceAccountsEnabled`, `clientScopes`, `roles`,
 `scopeMappings`, `clientScopeMappings`, `clientPolicies` with `policies` and
-`globalPolicies`, and of every protocol mapper and limiting policy condition the
+`globalPolicies`, `enabled` of a policy, and of every protocol mapper and limiting policy condition the
 configuration keys named below); the rest of the Keycloak representation is
 ignored. Unknown fields are ignored rather than rejected: the input is
 Keycloak's own representation, which grows with every release, and an ignored
@@ -709,8 +711,9 @@ count there.
 | Check | Rule |
 |---|---|
 | `load` | The export is readable as described above |
-| `separation` | The intersection of exchange clients and audiences is `{papaia-data}`, plus `papaia-chat-relay` where the core has set up its chat relay (security 1.2, RE-01; core ADR 0029, `contract/names.md`). Every other exchange client that is an audience fails with the places its audience comes from; a `papaia-data` without token exchange or without audience fails as well. `flow` never holds token exchange, audience or not: Flow's only exchange client is `flow-engine` (PLT-11-A1). Any unknown audience source fails |
+| `separation` | The intersection of exchange clients and audiences is `{papaia-data}`, plus `papaia-chat-relay` where the core has set up its chat relay (security 1.2, RE-01; core ADR 0029, `contract/names.md`), plus every [preference reader](names.md#preference-readers) that passes `prefs-reader`. Every other exchange client that is an audience fails with the places its audience comes from; a `papaia-data` without token exchange or without audience fails as well. `flow` never holds token exchange, audience or not: Flow's only exchange client is `flow-engine` (PLT-11-A1). Any unknown audience source fails |
 | `chain-holder` | Only `papaia-data` carries the attribute `papaia.chain-holder` (any value but `false` counts, RE-96) |
+| `prefs-reader` | Only a client the naming register marks `prefs_reader` carries the attribute `papaia.prefs-reader` (any value but `false` counts). Such a client with token exchange carries it as `true`, has `aud-papaia-prefs` as its only optional `aud-*` scope and no scope `offline_access`, authenticates with `private_key_jwt` (`clientAuthenticatorType` `client-jwt`), has standard flow, implicit flow, direct access grants and service accounts off (a missing field counts as on) and has an enabled realm client policy `prefs-read-<client>` (core ADR 0046). Without token exchange it has no confirmed pairing and nothing is checked |
 | `exchange-default-scopes` | No exchange client has `fullScopeAllowed` true or missing, an `aud-*` scope as default scope, an audience in its default token or an unknown audience source in reach of its default token (RE-97, PLT-11-A1) |
 | `never-audience` | `flow-console`, `flow-engine` and `papaia-data-ui` are no audience, with or without token exchange (RE-59, RE-93, RE-97); any unknown audience source fails |
 | `client-policies` | Every client policy, realm or global, enabled or disabled, has a condition that limits it to named clients or scopes: `client-attributes` with a non-empty `attributes` list, `client-roles` with a non-empty `roles` list or `client-scopes` with a non-empty `scopes` list, each without `is-negative-logic` true. A policy limited only by the grant type, by a negated condition or by a condition that names nothing fails (PLT-16-A1) |

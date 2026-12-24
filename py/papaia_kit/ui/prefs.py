@@ -41,6 +41,7 @@ from papaia_kit.correlation import CORRELATION_HEADER, accept_correlation_id
 from papaia_kit.errors import CLASSES, ErrorClass
 from papaia_kit.exchange._jwt import MAX_TOKEN_LENGTH
 from papaia_kit.exchange.transport import UrllibTransport
+from papaia_kit.names import PREFERENCES_AUDIENCE
 
 __all__ = [
     "AUDIENCE",
@@ -69,7 +70,7 @@ __all__ = [
     "write_preferences",
 ]
 
-AUDIENCE: Final = "papaia-prefs"
+AUDIENCE: Final = PREFERENCES_AUDIENCE
 ME_PATH: Final = "/api/v1/preferences/me"
 COOKIE_NAME: Final = "pk_ui"
 # The frame's sidebar switch (shell.md section 7): set for the same domain as pk_ui, so every

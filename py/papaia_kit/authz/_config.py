@@ -20,8 +20,10 @@ ALLOWLIST_VERSION = 1
 MAX_ALLOWLIST_BYTES = 1024 * 1024
 MAX_ISSUER_LENGTH = 512
 
-# Only the chain holder may present tokens exchanged from a token it received
-# (security 1.5 Nr. 1-2); the realm sync sets papaia.chain-holder=true on it alone.
+# The chain holder presents tokens exchanged from a token it received, and its
+# origin is configured (security 1.5 Nr. 1-2); the realm sync sets
+# papaia.chain-holder=true on it alone. A preference reader exchanges a received
+# token too, for papaia-prefs only (core ADR 0046); its own azp is its origin.
 CHAIN_HOLDERS = frozenset({"papaia-data"})
 # Owner of the Data clients; none of them is ever an upstream origin (RE-96, ISB-G1.2).
 DATA_OWNER = "papaia-data"

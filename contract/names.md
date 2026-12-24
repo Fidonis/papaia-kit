@@ -13,7 +13,7 @@ names from here instead of spelling them on their own.
 | Audience of an MCP server | `mcp-<system>` | `mcp-paperless`, `mcp-wiki`, `mcp-probe-<id>` |
 | Audience of a module or core service | `papaia-<module>[-<surface>]` | `papaia-studio`, `papaia-studio-me`, `papaia-prefs`, `papaia-audit` |
 | Exchange scope | `aud-<audience>`, built only by `exchange_scope` | `aud-mcp-paperless`, `aud-papaia-data`, `aud-flow` |
-| Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
+| Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only unless they read preferences, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
 | Module role | `<module>-<role>`; `<module>` is one of `studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`, `prefs`, `work` (`ROLE_MODULES`) | `flow-admin`, `data-reviewer`, `prefs-read` |
 | Platform role | `papaia-<role>` | `papaia-auditor`, `papaia-confirm` |
 | Service account | `svc-<module>-<purpose>` | `svc-flow-events`, `svc-studio-notify` |
@@ -58,7 +58,8 @@ the scope `aud-papaia-chat-relay`.
 | `aud-papaia-chat-relay` | scope | `papaia` | – |
 
 The register carries the names of the add-on `espocrm`: the audience and
-bearer-only client `mcp-espocrm` of its MCP server with the exchange scope
+client `mcp-espocrm` of its MCP server (a
+[preference reader](#preference-readers)) with the exchange scope
 `aud-mcp-espocrm`, built by `exchange_scope`, and the realm roles
 `espocrm-user` and `espocrm-admin`.
 
@@ -109,10 +110,29 @@ An add-on from another catalog brings its own roles through the layers below
 ([Names outside the platform register](#names-outside-the-platform-register)).
 
 A client with token exchange is never an audience. The named exceptions are the
-chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
+chain holder `papaia-data`, the core chat relay `papaia-chat-relay` and the
+[preference readers](#preference-readers) once their pairing is set up.
 `papaia-data-ui`, `flow-console`, `flow-engine` and the other exchanging clients
 are therefore rejected as audiences and as the audience part of an exchange
 scope.
+
+### Preference readers
+
+A tool server receives the person's token and needs the person's language. The
+register marks such a resource client with `prefs_reader` (core ADR 0046):
+`mcp-espocrm` and `mcp-paperless`. `papaia-kit names list` prints the property
+for every entry. The property stands on the client of the audience
+`mcp-<system>` only; it is not `token_exchange`: the client stays an audience,
+keeps its exchange scope and its pairings.
+
+It allows one exchange, and only once the core has set it up: a token the
+server received for its own audience is exchanged for `papaia-prefs`, whose
+rights are reading. The exchange client of the kit takes
+`downstream=("papaia-prefs",)` for such a client and no other declaration
+([`exchange.md`](exchange.md)); the realm suite admits the client only with the
+settings of [`conformance.md`](conformance.md#realm). Without a confirmed
+pairing with `prefs` the client has no token exchange and the realm refuses the
+request.
 
 ## Owner and declaring modules
 

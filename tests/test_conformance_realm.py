@@ -182,6 +182,158 @@ def test_another_exchange_client_next_to_the_relay_still_fails() -> None:
     assert "'papaia-studio-gateway'" in message
 
 
+# -- preferences readers (core ADR 0046) ------------------------------------------
+
+READER = "mcp-paperless"
+READER_POLICY = f"prefs-read-{READER}"
+
+
+def with_prefs_reader(cid: str = READER) -> Export:
+    """A tool server as the core sets it up once its pairing with prefs is confirmed."""
+    document = base()
+    server = client(document, cid)
+    server["attributes"].update({TE: "true", "papaia.prefs-reader": "true"})
+    server.update(
+        bearerOnly=False,
+        clientAuthenticatorType="client-jwt",
+        standardFlowEnabled=False,
+        implicitFlowEnabled=False,
+        directAccessGrantsEnabled=False,
+        serviceAccountsEnabled=False,
+        fullScopeAllowed=False,
+        defaultClientScopes=[],
+        optionalClientScopes=["aud-papaia-prefs"],
+    )
+    document["clientScopes"].append(
+        {
+            "name": "aud-papaia-prefs",
+            "protocol": "openid-connect",
+            "attributes": {"include.in.token.scope": "true"},
+            "protocolMappers": [
+                {
+                    "name": "audience papaia-prefs",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-audience-mapper",
+                    "config": {
+                        "included.client.audience": "papaia-prefs",
+                        "access.token.claim": "true",
+                        "id.token.claim": "false",
+                    },
+                }
+            ],
+        }
+    )
+    attributes = json.dumps([{"key": "papaia.prefs-reader", "value": "true"}])
+    document["clientPolicies"]["policies"].append(
+        {
+            "name": f"prefs-read-{cid}",
+            "enabled": True,
+            "conditions": [
+                {"condition": "client-attributes", "configuration": {"attributes": attributes}}
+            ],
+        }
+    )
+    return document
+
+
+def test_a_preferences_reader_may_exchange_and_be_an_audience() -> None:
+    document = with_prefs_reader()
+    realm = realm_from_export(document)
+    assert exchange_clients(realm) & audiences(realm).keys() == {CHAIN_HOLDER, READER}
+    result = run(document)
+    assert result.ok, [c.failures for c in result.failed]
+
+
+def test_a_reader_that_is_not_set_up_for_the_exchange_passes() -> None:
+    """Without the pairing the tool server stays the bearer-only client it was."""
+    result = run(base())
+    assert failures(result, "prefs-reader") == ()
+
+
+def _other_audience_scope(server: dict[str, Any], document: Export) -> None:
+    server["optionalClientScopes"].append("aud-mcp-qdrant")
+
+
+def _no_scope(server: dict[str, Any], document: Export) -> None:
+    server["optionalClientScopes"] = []
+
+
+def _no_attribute(server: dict[str, Any], document: Export) -> None:
+    del server["attributes"]["papaia.prefs-reader"]
+
+
+def _client_secret(server: dict[str, Any], document: Export) -> None:
+    server["clientAuthenticatorType"] = "client-secret"
+
+
+def _service_account(server: dict[str, Any], document: Export) -> None:
+    server["serviceAccountsEnabled"] = True
+
+
+def _flag_missing(server: dict[str, Any], document: Export) -> None:
+    del server["standardFlowEnabled"]
+
+
+def _offline_access(server: dict[str, Any], document: Export) -> None:
+    server["optionalClientScopes"].append("offline_access")
+
+
+def _no_policy(server: dict[str, Any], document: Export) -> None:
+    document["clientPolicies"]["policies"].pop()
+
+
+def _disabled_policy(server: dict[str, Any], document: Export) -> None:
+    document["clientPolicies"]["policies"][-1]["enabled"] = False
+
+
+@pytest.mark.parametrize(
+    ("deviation", "problem"),
+    [
+        (_other_audience_scope, "as its only optional aud-* scope"),
+        (_no_scope, "has none"),
+        (_no_attribute, "does not carry papaia.prefs-reader=true"),
+        (_client_secret, "does not authenticate with private_key_jwt"),
+        (_service_account, "has serviceAccountsEnabled on"),
+        (_flag_missing, "has standardFlowEnabled on"),
+        (_offline_access, "has the scope 'offline_access'"),
+        (_no_policy, f"has no enabled client policy '{READER_POLICY}'"),
+        (_disabled_policy, f"has no enabled client policy '{READER_POLICY}'"),
+    ],
+)
+def test_a_reader_set_up_differently_is_no_exception(
+    deviation: Callable[[dict[str, Any], Export], None], problem: str
+) -> None:
+    document = with_prefs_reader()
+    deviation(client(document, READER), document)
+    result = run(document)
+    assert any(problem in m for m in failures(result, "prefs-reader")), failures(
+        result, "prefs-reader"
+    )
+    assert any(repr(READER) in m for m in failures(result, "separation"))
+
+
+def test_an_unregistered_reader_is_no_exception() -> None:
+    """The attribute alone admits nobody: the naming register names the readers."""
+    document = with_prefs_reader("mcp-qdrant")
+    result = run(document)
+    (message,) = failures(result, "prefs-reader")
+    assert "'mcp-qdrant' carries papaia.prefs-reader" in message
+    assert any("'mcp-qdrant'" in m for m in failures(result, "separation"))
+
+
+def test_the_attribute_off_is_no_claim() -> None:
+    document = base()
+    client(document, "librechat")["attributes"]["papaia.prefs-reader"] = "false"
+    assert failures(run(document), "prefs-reader") == ()
+
+
+def test_a_reader_with_an_audience_in_its_default_token_still_fails() -> None:
+    document = with_prefs_reader()
+    client(document, READER)["defaultClientScopes"].append("aud-flow")
+    result = run(document)
+    assert any(repr(READER) in m for m in failures(result, "exchange-default-scopes"))
+
+
 # -- failing fixtures -------------------------------------------------------------
 
 

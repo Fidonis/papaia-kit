@@ -7,6 +7,19 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: the client property `prefs_reader` of a resource client
+  `mcp-<system>`, set on `mcp-espocrm` and `mcp-paperless` (core ADR 0046,
+  Fidonis/papaia#718), and the constant `PREFERENCES_AUDIENCE`. `papaia-kit
+  names list` prints the property for every entry. See `contract/names.md`.
+- `ExchangeClient` accepts a preference reader with exactly
+  `downstream=("papaia-prefs",)`: the tool server exchanges a token it received
+  for reading the person's preferences, and for nothing else; it also takes the
+  chat token with several audiences. See `contract/exchange.md`.
+- Realm suite: check `prefs-reader`, and `separation` admits a preference reader
+  that carries the settings of core ADR 0046. See `contract/conformance.md`.
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row
