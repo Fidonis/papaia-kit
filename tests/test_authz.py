@@ -33,6 +33,7 @@ from papaia_kit.authz import (
     Request,
     RevocationList,
     RevocationState,
+    RevocationsUnavailableError,
     ServerConfig,
     bearer_token,
 )
@@ -1118,6 +1119,21 @@ def test_revocation_status_is_exposed(issuer: TestIssuer) -> None:
     assert status.state is RevocationState.LOADED
     assert (status.seq, status.issued_at) == (3, NOW)
     assert status.age_seconds == 12.5
+
+
+def test_a_source_without_a_usable_list_refuses_and_still_has_a_status(
+    issuer: TestIssuer,
+) -> None:
+    def source() -> RevocationList | None:
+        raise RevocationsUnavailableError("the signature does not verify")
+
+    audit = Audit()
+    keys = KeySet.from_jwks(issuer.jwks())
+    chain = CheckChain(make_config(), keys, audit=audit, revocations=source, clock=lambda: NOW)
+    with pytest.raises(RevocationsUnavailableError):
+        chain.check(issuer.issue(iat=NOW), request())
+    assert chain.revocation_status().state is RevocationState.NOT_LOADED
+    assert chain.revocation_status().metrics() == ""
 
 
 @pytest.mark.parametrize("typ", ["ID", "Refresh", "Logout", "bearer", None])

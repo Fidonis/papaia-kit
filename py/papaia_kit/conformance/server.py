@@ -15,7 +15,15 @@ the server wrote (JSON lines, ``papaia.audit/1``). Checks, one case each:
   refused with ``unauthenticated`` and one denied row naming the ``azp``;
   the two-audience token of the released ``--azp`` is refused in every trust
   mode, so that step 2 of the check chain is exercised on its own and not only
-  through the ``azp`` allow list of step 3.
+  through the ``azp`` allow list of step 3;
+- ``revocation``: the suite publishes a signed revocation list in the folder
+  the server reads (``--revocations-dir``), and the token of the revoked person
+  is refused with ``identity_revoked`` and one denied row, so that step 5 runs
+  with a loaded list. The manifest of an add-on lists the service of the entry
+  under ``revocations:``, or the core mounts no list into it (core ADR 0043).
+
+``describe-access``, ``check-access`` and ``revocation`` belong to entries that
+admit persons.
 
 With a ``Provider`` (``record_server_suite``, CLI ``--record``) the run is also
 written as a provider recording (``papaia.conformance-recording/1``): every
@@ -51,6 +59,7 @@ from papaia_kit.conformance.recording import (
     schema_version,
 )
 from papaia_kit.conformance.result import Case, SuiteResult, case
+from papaia_kit.conformance.revocation_list import folder_problem, write_revoked
 from papaia_kit.correlation import CORRELATION_HEADER, mcp_meta, new_correlation_id
 from papaia_kit.errors import CONTENT_TYPE, ErrorClass, ErrorEnvelope, parse_envelope
 
@@ -64,7 +73,10 @@ SERVER_CHECKS = (
     "foreign-audience",
     "foreign-azp",
     "multi-audience",
+    "revocation",
 )
+# The checks of entries that admit persons.
+PERSON_CHECKS = frozenset({"describe-access", "check-access", "revocation"})
 # Case of a recording run (``--record``), after the checks of ``SERVER_CHECKS``.
 RECORDING_CHECK = "recording"
 # The declaration the suite checks against; its version goes into the recording.
@@ -81,6 +93,11 @@ DEFAULT_FOREIGN_AZP = "papaia-kit-testclient"
 DEFAULT_FOREIGN_AUDIENCE = "mcp-kit-foreign"
 CHAT_CLIENT = "librechat"
 DEFAULT_SUBJECT = "kit-conformance-person"
+# The person the revocation check lists; never the person the other checks act as.
+REVOKED_SUBJECT = "kit-conformance-revoked"
+# Seconds a server has to apply a new list: it reads at least every 15 s.
+REVOCATION_WAIT = 20.0
+_REVOCATION_POLL = 0.5
 # ``preferred_username`` follows the character rules of ``sub`` at the kit test issuer.
 _USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@|+-]{0,127}")
 UNKNOWN_FIELD = "papaia_kit_unknown_field"
@@ -307,6 +324,11 @@ class ServerTarget:
     timeout: float = 10.0
     audit_wait: float = 5.0
     audit_settle: float = AUDIT_SETTLE
+    # The manifest of the entry; an add-on's (it has a ``name``) must declare ``revocations:``.
+    manifest: Mapping[str, Any] | None = None
+    # The folder the server under test reads its revocation list from.
+    revocations_dir: Path | None = None
+    revocation_wait: float = REVOCATION_WAIT
 
     def __post_init__(self) -> None:
         check_url(self.url, "server URL")
@@ -334,6 +356,12 @@ class ServerTarget:
             raise ServerSuiteError(
                 f"at trust platform --azp must name a released client other than {CHAT_CLIENT}"
             )
+        if self.subject == REVOKED_SUBJECT:
+            raise ServerSuiteError(f"subject must not be {REVOKED_SUBJECT}, the revoked person")
+        if self.revocations_dir is not None:
+            problem = folder_problem(self.revocations_dir)
+            if problem is not None:
+                raise ServerSuiteError(problem)
 
     @property
     def catalog_id(self) -> str:
@@ -388,18 +416,20 @@ class _Run:
     def fail(self, check: str, message: str) -> None:
         self.failures.setdefault(check, []).append(message)
 
-    def issue(self, azp: str, aud: str | list[str]) -> str:
+    def issue(self, azp: str, aud: str | list[str], *, revoked: bool = False) -> str:
+        """A token of the test person, or with ``revoked`` of the person the list names."""
         target = self.target
         value = target.tokens.token(
-            sub=target.subject,
+            sub=REVOKED_SUBJECT if revoked else target.subject,
             azp=azp,
             aud=aud,
             roles=target.roles,
-            username=target.token_username,
+            username=REVOKED_SUBJECT if revoked else target.token_username,
         )
         self.issued.append(value)
         audiences = ", ".join(aud) if isinstance(aud, list) else aud
-        self.labels.setdefault(value, f"token of {azp} for {audiences}")
+        whose = "token of a revoked person," if revoked else "token of"
+        self.labels.setdefault(value, f"{whose} {azp} for {audiences}")
         return value
 
     def record(
@@ -751,7 +781,8 @@ def _expect_error(
     if envelope.correlation_id != cid:
         run.fail(check, f"{label}: envelope does not carry the sent correlation id")
     http_error = reply.status >= HTTP_ERROR
-    if expected is ErrorClass.UNAUTHENTICATED and http_error and reply.status != HTTP_UNAUTHORIZED:
+    unauthorized = expected in (ErrorClass.UNAUTHENTICATED, ErrorClass.IDENTITY_REVOKED)
+    if unauthorized and http_error and reply.status != HTTP_UNAUTHORIZED:
         run.fail(check, f"{label}: HTTP {reply.status}, expected 401")
 
 
@@ -859,6 +890,72 @@ def _multi_audience(run: _Run) -> None:
         )
 
 
+def _declaration_problem(target: ServerTarget) -> str | None:
+    """Why the core would mount no list into the server, for the manifest of an add-on."""
+    manifest = target.manifest
+    if target.trust != "addon" or manifest is None or not manifest.get("name"):
+        return None
+    address = target.entry.get("address")
+    service = address.get("service") if isinstance(address, Mapping) else None
+    declared = manifest.get("revocations")
+    if isinstance(declared, list) and service in declared:
+        return None
+    return (
+        f"the manifest does not list the service {service!r} under revocations:, "
+        "so the core mounts no revocation list into it (core ADR 0043)"
+    )
+
+
+def _revocation(run: _Run) -> None:
+    check = "revocation"
+    target = run.target
+    problem = _declaration_problem(target)
+    if problem is not None:
+        run.fail(check, problem)
+    if target.revocations_dir is None:
+        run.fail(
+            check,
+            "cannot run: pass --revocations-dir, the folder the server reads its list from",
+        )
+        return
+    probe = _probe_operation(run)
+    if probe is None:
+        run.fail(check, "no read operation with call arguments to present the token to")
+        return
+    name, arguments = probe
+    try:
+        write_revoked(target.revocations_dir, REVOKED_SUBJECT, now=int(time.time()))
+    except OSError as exc:
+        run.fail(check, f"cannot write the revocation list: {exc.strerror}")
+        return
+    token = run.issue(target.azp, target.audience, revoked=True)
+    label = "token of a revoked person"
+    deadline = time.monotonic() + target.revocation_wait
+    while True:
+        recorded = len(run.exchanges or ())
+        cid = new_correlation_id()
+        reply, message = run.call(name, arguments, token=token, cid=cid)
+        envelope, problem = _envelope(reply, message)
+        if envelope is not None and envelope.error_class is ErrorClass.IDENTITY_REVOKED:
+            break
+        if time.monotonic() >= deadline:
+            answer = problem if envelope is None else f"class {envelope.error_class.value}"
+            run.fail(
+                check,
+                f"{label}: no identity_revoked within {target.revocation_wait:g} s ({answer}); "
+                "step 5 of the check chain does not run with the list of the folder",
+            )
+            return
+        # The recording keeps the refusal, not the calls before the list was read.
+        if run.exchanges is not None:
+            del run.exchanges[recorded:]
+        time.sleep(_REVOCATION_POLL)
+    _expect_error(
+        run, check, label, (reply, message), expected=ErrorClass.IDENTITY_REVOKED, cid=cid
+    )
+    run.expects.append(_Expect(check, cid, "denied", target.azp))
+
+
 _CHECKS = {
     "tools-list": _tools_list,
     "describe-access": _describe_access,
@@ -867,6 +964,7 @@ _CHECKS = {
     "foreign-audience": _foreign_audience,
     "foreign-azp": _foreign_azp,
     "multi-audience": _multi_audience,
+    "revocation": _revocation,
     # Writes last: they may change what the read checks above look at.
     "audit-per-write": _audit_per_write,
 }
@@ -990,11 +1088,7 @@ def _start(run: _Run) -> str | None:
 def _execute(run: _Run) -> list[Case]:
     """Every check of the suite on ``run``, one case each; never skips a check."""
     target = run.target
-    checks = [
-        c
-        for c in SERVER_CHECKS
-        if target.person_rights() or c not in ("describe-access", "check-access")
-    ]
+    checks = [c for c in SERVER_CHECKS if target.person_rights() or c not in PERSON_CHECKS]
     blocked = _start(run)
     for name, check in _CHECKS.items():
         if name not in checks:
