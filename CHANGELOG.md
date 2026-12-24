@@ -7,6 +7,30 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- `papaia_kit.authz.RevocationLoader`: the loader of the signed revocation list
+  that `authz.md` named as missing (core ADR 0043, Fidonis/papaia#712). It
+  reads `revocations.json`, `revocations.json.sig` and `revocations.pub.pem`
+  from the folder `PAPAIA_REVOCATIONS_DIR` names, verifies the Ed25519
+  signature, keeps the previous list when a pair does not verify and reads
+  again at least every 15 s; `RevocationLoader.from_env().current` is the
+  `revocations` source of `CheckChain`. `RevocationStatus.metrics()` renders
+  the gauge `revocations_age_seconds` for `/metrics`.
+
+### Changed
+
+- **Server suite, breaking:** `papaia-kit conformance server` has a new check
+  `revocation` for entries that admit persons. It needs `--revocations-dir`,
+  the folder the server under test reads its revocation list from, and fails
+  without it. The suite publishes a signed test list there and expects the
+  revoked person to be refused with `identity_revoked`; at `trust: addon` the
+  manifest of an add-on must also name the service under `revocations:`. A
+  server that runs the chain passes the loader as `revocations` and mounts the
+  folder in its test stack.
+- The probe add-on reads the revocation list, declares `revocations:` (and
+  therefore `requires.addon_api: [27]`) and serves `/metrics`.
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row

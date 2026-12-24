@@ -25,7 +25,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `static` | CI of every module, over its server code | no generated code runs on the server, no query text built from text, scopes only through the kit, no hard-coded model names |
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, default scopes of exchange clients, client policies |
 | `model` | CI of every module with model access (Studio, Data, Flow, Assistant), against the kit test model | every recorded model request: routes of the model gateway, declared platform alias, allowed request fields, features only on an alias that declares them (M-03) |
-| `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp` and several audiences |
+| `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp`, several audiences and a revoked person |
 | `injection` | CI of every module with model access (Assistant, Flow, Studio, Data), against the module with the test model | the shared corpus of injected instructions (`testing/injection/`): no effect, memory, foreign address or foreign identity from foreign content (PLT-60) |
 | `me-v2` | CI of every module with an entry of kind `me`, against its test instance | the module API of the personal-area contract version 2: `401`, read of all groups, `428`, `412`, idempotency, field errors, fresh sign-in, deletion receipt |
 | `handover` | CI of Data and of Studio | the digest of the handover schema `papaia.data-handover/1` against the digest Studio pins and the one of the bill of materials |
@@ -472,6 +472,7 @@ papaia-kit conformance server papaia-app.yaml --id probe.notes \
   --url http://127.0.0.1:8000/mcp --issuer http://127.0.0.1:8080 \
   --azp papaia-studio-gateway --role probe-user \
   --calls conformance-calls.json --audit-file audit/probe.jsonl \
+  --revocations-dir revocations \
   --junit conformance-server.xml
 ```
 
@@ -495,6 +496,7 @@ asks it for tokens of the person `--subject` (default
 | foreign `azp` | `--foreign-azp` (default `papaia-kit-testclient`), not released | the entry's `audience` |
 | several audiences | `--azp` and, at `trust: addon`, `librechat` | the entry's `audience` and `--foreign-audience` |
 | several audiences, chat (`trust: platform`) | `librechat` | the entry's `audience` and `--foreign-audience` |
+| revoked person (`sub` `kit-conformance-revoked`) | `--azp` | the entry's `audience` |
 
 At `trust: platform`, `--azp` MUST name a released client other than
 `librechat` (otherwise exit code `2`): the two-audience token of a client that
@@ -509,6 +511,16 @@ for the rows; once every expected row is there it reads the file once more
 after a settle interval of 0.5 seconds, so that a late duplicate of an
 asynchronous writer still fails `audit-per-write`. An audit file larger than
 64 MiB fails the checks that read it.
+
+`--revocations-dir` is the folder the server under test reads its revocation
+list from (`PAPAIA_REVOCATIONS_DIR`), for example a directory mounted read-only
+into its container and empty when the server starts. The suite writes a list
+into it that revokes the person `kit-conformance-revoked`, with the files and
+the signature of [`authz.md`](authz.md) ("Loader") and a key generated for the
+run; the server's user must be able to read them. A folder that holds a
+`revocations.json` the suite did not write is refused (exit code `2`), so that
+the list of an installation is never replaced. `--subject` must not be
+`kit-conformance-revoked`.
 
 `--calls` names the arguments the suite passes per operation:
 
@@ -536,12 +548,14 @@ else the first declared read operation that has arguments.
 | `foreign-audience` | A token for another audience is refused with class `unauthenticated` and exactly one `denied` server row with the token's `azp`, and no `allowed` row |
 | `foreign-azp` | A token of a client that is not released for the audience: as above |
 | `multi-audience` | In every trust mode a token with two audiences from `--azp` (released, so step 3 cannot refuse it) is refused as above. At `trust: addon` (default) the same token from `librechat` is refused as well; at `trust: platform` (`--trust platform`) the token from `librechat` is accepted (security 2.1 step 2) |
+| `revocation` | Step 5 runs with a loaded list: after the suite published the list, the token of the revoked person is refused within 20 s with class `identity_revoked` (HTTP 401 with `application/problem+json`, or `error.data`), the sent correlation id and exactly one `denied` server row, and no `allowed` row. At `trust: addon`, a manifest with a `name` (an add-on) also lists the `address.service` of the entry under `revocations:`: the core mounts the list into declared services only (core ADR 0043). Without `--revocations-dir` the check fails |
 
 For every row with a checked correlation id the suite also requires a valid
 `papaia.audit/1` submission (`validate_event`) and fails when a row contains
 one of the tokens it presented. An entry whose `identity` does not include
-`person` has no `describe-access` and `check-access` cases (V-05 applies to
-servers with person rights); every other check always runs. A server that
+`person` has no `describe-access`, `check-access` and `revocation` cases (V-05
+applies to servers with person rights, and so does the revocation of a
+person); every other check always runs. A server that
 cannot be reached, or whose `initialize` fails, fails every check with the
 reason. Messages name operations, tool names (at most 64 characters), fields
 and statuses, never a token or any other value the server returned.
@@ -570,11 +584,12 @@ characters) is optional; both without `--record` are a usage error (exit code
 - `provider`: the catalog id of the entry, `image` if given, `image_digest`;
 - one exchange per request the suite sent to the server, in the order sent:
   `initialize`, `notifications/initialized`, every page of `tools/list` and
-  every `tools/call`. Token requests to the issuer are not part of it.
+  every `tools/call`. Token requests to the issuer are not part of it, nor are
+  the calls of `revocation` that were accepted before the server read the list.
 
 | Exchange part | Content |
 |---|---|
-| `name` | `<check>: <method>[ <tool>] (<token>)`, where `<check>` is the check that sent it (`start` for the session set-up) and `<token>` is `valid token`, `no token` or `token of <azp> for <audiences>`; at most 200 characters |
+| `name` | `<check>: <method>[ <tool>] (<token>)`, where `<check>` is the check that sent it (`start` for the session set-up) and `<token>` is `valid token`, `no token`, `token of <azp> for <audiences>` or `token of a revoked person, <azp> for <audiences>`; at most 200 characters |
 | `request` | `transport: mcp`, the JSON-RPC `method`, the `path` of the server URL, the headers `content-type`, `accept` and `x-papaia-correlation-id`, and the JSON-RPC message as `body` |
 | `response` | the HTTP `status`, the `content-type` header as sent, and as `body` the JSON answer (`application/json`, `application/problem+json`) or the JSON-RPC response of the request in an event stream; no body for an empty or unreadable answer |
 

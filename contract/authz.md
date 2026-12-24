@@ -23,6 +23,7 @@ config = ServerConfig(
     allowlist=AzpAllowList.from_file("/run/papaia/security/azp-allowlist.json"),
     upstream_origins={"papaia-data": ["papaia-studio-gateway"]},  # from the catalog
 )
+revocation_loader = RevocationLoader.from_env()  # one per process
 chain = CheckChain(
     config,
     JwksCache(fetch_jwks),  # fetch_jwks uses a short timeout
@@ -159,22 +160,50 @@ duplicate keys, duplicate effects and files larger than 1 MiB are refused.
 
 `RevocationList.from_dict` parses `revocations.json`:
 `{seq, issued_at, global_since?, entries: [{sub, since, reason}]}` with
-NumericDate times. Unknown fields are refused. Loading the file from the
-security state volume, checking its Ed25519 signature and reloading it at least
-every 15 s belong to the loader passed as `revocations`; the kit has no such
-loader yet.
+NumericDate times. Unknown fields are refused.
 
 `revocations` is a required argument of `CheckChain`:
 
 - a source function: step 5 runs whenever it returns a list; while it returns
   `None` (nothing loaded yet) step 5 is skipped;
-- `None`: step 5 is disabled. Allowed in stage 0 only until the kit loader
-  exists; no server adopts the chain with step 5 disabled in production.
+- `None`: step 5 is disabled. No module and no add-on server passes `None` in
+  production.
+
+### Loader
+
+`RevocationLoader.from_env().current` is that source for every server of a
+module or an add-on (core ADR 0043). It reads the folder `PAPAIA_REVOCATIONS_DIR`
+names, unset the path the core mounts the list at,
+`/var/lib/papaia-security-state`:
+
+| File | Content |
+|---|---|
+| `revocations.json` | the list, as `papaia-lifecycle` writes it |
+| `revocations.json.sig` | Ed25519 signature, 64 raw bytes over the exact bytes of `revocations.json` |
+| `revocations.pub.pem` | the public key (SubjectPublicKeyInfo, PEM) |
+
+- The folder is read again when the last read is older than 15 s, on the next
+  call; the lifecycle issues a new list every 15 s.
+- A list is taken only when its signature verifies with the key beside it and
+  its content parses. Otherwise the loader keeps the previous list and reads
+  again after a second (the lifecycle writes the list before the signature).
+- Until a first list verified, `current` returns None: a missing or empty folder
+  (the lifecycle has not published yet, or its profile is off) skips step 5.
+- The key is read with the list every time and a lower `seq` is accepted: after
+  a restore the lifecycle signs with a new key.
+- Nothing found in the folder raises; `problem` names why the last read gave no
+  list, and a change of that state is logged once. Symbolic links are not
+  followed.
+
+An add-on declares the services that read the list under `revocations:` in its
+manifest; only then the core mounts the folder into them.
 
 `CheckChain.revocation_status()` returns the state (`disabled`, `not_loaded`,
-`loaded`), `seq`, `issued_at` and `age_seconds` (now minus `issued_at`); doctor
-reports it as `revocations_age_seconds`. The emergency stop (security 4.11,
-`HaltGuard`) is not part of this chain yet.
+`loaded`), `seq`, `issued_at` and `age_seconds` (now minus `issued_at`). A
+server answers `GET /metrics` with `revocation_status().metrics()`: the gauge
+`revocations_age_seconds`, which doctor reads, and nothing while no list is
+applied. The emergency stop (security 4.11, `HaltGuard`) is not part of this
+chain yet.
 
 ## Keys
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from papaia_kit.authz import Trust
+from papaia_kit.authz import DEFAULT_REVOCATIONS_DIR, REVOCATIONS_DIR_VARIABLE, Trust
 
 DEFAULT_MANIFEST = "/app/papaia-app.yaml"
 DEFAULT_DATA_DIR = "/data"
@@ -38,6 +38,8 @@ class Settings:
     event_secret_file: Path | None
     host: str = "0.0.0.0"  # noqa: S104 - inside the container; the host never publishes it
     port: int = 8000
+    revocations_dir: Path = Path(DEFAULT_REVOCATIONS_DIR)
+    """Folder of the signed revocation list, mounted by the core."""
 
     def __post_init__(self) -> None:
         if not self.issuer.startswith("https://") or any(c.isspace() for c in self.issuer):
@@ -102,6 +104,7 @@ class Settings:
             event_secret_file=Path(secret) if secret else None,
             host=get("PROBE_HOST", "0.0.0.0"),  # noqa: S104 - see Settings.host
             port=port,
+            revocations_dir=Path(get(REVOCATIONS_DIR_VARIABLE, DEFAULT_REVOCATIONS_DIR)),
         )
 
 

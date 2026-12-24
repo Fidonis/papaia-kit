@@ -6,11 +6,10 @@ with ``iat < global_since`` is refused for everyone; a token of a listed
 ``sub`` with ``iat < since`` is refused for that person. Both give
 ``identity_revoked``.
 
-This module parses an already loaded document. Reading the file from the
-``papaia-security-state`` volume, checking its Ed25519 signature and reloading
-it every 15 s belong to the loader that hands the list to the chain (not part
-of the kit yet). ``RevocationStatus`` tells doctor whether step 5 runs and how
-old the list is (``revocations_age_seconds``).
+This module parses an already loaded document; ``RevocationLoader``
+(``_loader.py``) reads it from the folder the core mounts, checks its signature
+and reads it again. ``RevocationStatus`` tells doctor whether step 5 runs and
+how old the list is (``revocations_age_seconds``).
 """
 
 from __future__ import annotations
@@ -113,3 +112,16 @@ class RevocationStatus:
     seq: int | None = None
     issued_at: int | None = None
     age_seconds: float | None = None
+
+    def metrics(self) -> str:
+        """The gauge ``revocations_age_seconds`` for ``/metrics`` in the text format.
+
+        Empty while no list is applied, so that doctor reports the gauge as missing.
+        """
+        if self.age_seconds is None:
+            return ""
+        return (
+            "# HELP revocations_age_seconds Age of the revocation list last applied.\n"
+            "# TYPE revocations_age_seconds gauge\n"
+            f"revocations_age_seconds {self.age_seconds:.3f}\n"
+        )
