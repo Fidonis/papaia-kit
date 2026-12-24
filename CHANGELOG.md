@@ -7,6 +7,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: the audience and bearer-only client `mcp-espocrm-me` with
+  its exchange scope `aud-mcp-espocrm-me` (owner `espocrm-mcp-rbac`), for the
+  personal area of the add-on `espocrm` (core ADR 0045, Fidonis/papaia#714).
+  Its tools keep `mcp-espocrm`, which service accounts reach; see
+  `contract/names.md`. Only the module `espocrm` may declare the new audience,
+  and the manifest suite refuses any other add-on that does.
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row
