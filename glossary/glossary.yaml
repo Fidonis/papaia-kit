@@ -973,7 +973,7 @@ entries:
     de:
       term: Ablauf
       plural: Abläufe
-      definition: Gegenstand von Flow.
+      definition: Festgelegte Folge von Schritten, die ein Auslöser startet und Flow ausführt.
       replaces:
         - '(?<!\w)Workflows?(?!\w)'
         - '(?<!\w)Prozess(e|es|en)?(?!\w)'
@@ -982,7 +982,7 @@ entries:
     en:
       term: Workflow
       plural: Workflows
-      definition: The subject of Flow.
+      definition: A fixed sequence of steps that a trigger starts and Flow runs.
       replaces:
         - '(?<!\w)Automations?(?!\w)'
 
