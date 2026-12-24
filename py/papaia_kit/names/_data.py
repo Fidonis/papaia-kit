@@ -62,6 +62,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("mcp-mssql", "mssql-mcp-rbac", "SQL Server MCP server"),
     ("mcp-wiki", "mediawiki-mcp-rbac", "MediaWiki MCP server"),
     ("mcp-espocrm", "espocrm-mcp-rbac", "EspoCRM MCP server"),
+    ("mcp-espocrm-me", "espocrm-mcp-rbac", "EspoCRM personal area, module API for Me"),
 )
 
 # Clients that are not resource servers, plus the clients above whose

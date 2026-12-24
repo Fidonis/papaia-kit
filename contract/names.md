@@ -11,6 +11,7 @@ names from here instead of spelling them on their own.
 | Kind | Rule | Examples |
 |---|---|---|
 | Audience of an MCP server | `mcp-<system>` | `mcp-paperless`, `mcp-wiki`, `mcp-probe-<id>` |
+| Audience of the personal area of an add-on | `mcp-<system>-me`, next to its tools' `mcp-<system>` | `mcp-espocrm-me` |
 | Audience of a module or core service | `papaia-<module>[-<surface>]` | `papaia-studio`, `papaia-studio-me`, `papaia-prefs`, `papaia-audit` |
 | Exchange scope | `aud-<audience>`, built only by `exchange_scope` | `aud-mcp-paperless`, `aud-papaia-data`, `aud-flow` |
 | Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
@@ -69,6 +70,18 @@ bearer-only client `mcp-espocrm` of its MCP server with the exchange scope
 | `aud-mcp-espocrm` | scope | `espocrm-mcp-rbac` | – |
 | `espocrm-user` | role | `espocrm` | – |
 | `espocrm-admin` | role | `espocrm` | – |
+| `mcp-espocrm-me` | audience | `espocrm-mcp-rbac` | – |
+| `mcp-espocrm-me` | client | `espocrm-mcp-rbac` | no |
+| `aud-mcp-espocrm-me` | scope | `espocrm-mcp-rbac` | – |
+
+`mcp-espocrm-me` is the audience of the personal area of the add-on, the entry
+of kind `me` (core ADR 0045). Such an entry admits persons only, and the
+identity provider then refuses every service token for its audience, so it
+cannot share `mcp-espocrm` with the tools, which service accounts reach. One
+server may serve both: it runs one check chain per audience, binds the routes of
+the personal area to `mcp-espocrm-me` and every other route to `mcp-espocrm`,
+and mounts the allow list of each. Modules name the audience of their personal
+area `papaia-<module>-me`.
 
 `espocrm-user` works in the CRM through the platform with own rights;
 `espocrm-admin` administers the CRM. `espocrm` is no entry of `ROLE_MODULES`:
