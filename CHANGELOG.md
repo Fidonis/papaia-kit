@@ -9,6 +9,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ### Added
 
+- Naming register: the audience and bearer-only client `mcp-espocrm-me` with
+  its exchange scope `aud-mcp-espocrm-me` (owner `espocrm-mcp-rbac`), for the
+  personal area of the add-on `espocrm` (core ADR 0045, Fidonis/papaia#714).
+  Its tools keep `mcp-espocrm`, which service accounts reach; see
+  `contract/names.md`. Only the module `espocrm` may declare the new audience,
+  and the manifest suite refuses any other add-on that does.
 - `papaia_kit.authz.RevocationLoader`: the loader of the signed revocation list
   that `authz.md` named as missing (core ADR 0043, Fidonis/papaia#712). It
   reads `revocations.json`, `revocations.json.sig` and `revocations.pub.pem`

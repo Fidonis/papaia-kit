@@ -72,9 +72,12 @@ def test_the_paperless_audience_keeps_its_owner_alone(name: str, kind: Kind) -> 
     assert declarers(name, kind) == ("paperless-mcp-rbac",)
 
 
-def test_only_the_paperless_roles_name_modules() -> None:
+def test_only_names_of_component_repositories_name_modules() -> None:
     named = {(e.name, e.kind) for e in REGISTER if e.modules}
-    assert named == {(n, Kind.ROLE) for n in PAPERLESS_ROLES}
+    assert named == {(n, Kind.ROLE) for n in PAPERLESS_ROLES} | {
+        ("mcp-espocrm-me", Kind.AUDIENCE),
+        ("aud-mcp-espocrm-me", Kind.SCOPE),
+    }
 
 
 def test_every_listed_module_is_a_module_name() -> None:

@@ -535,6 +535,7 @@ def _names(
         for where, name, start, kind in owned
         if isinstance(name, str) and not _declarable(own, name, kind, start)
     ]
+    failures += _foreign_audiences(own, entries)
     # A declared role belongs to the module the register names as its owner (a
     # role without the own prefix is reported above already); a role whose entry
     # names its declaring modules is checked by _declarable above.
@@ -561,6 +562,18 @@ def _names(
         and not _declarable(own, name, Kind.ROLE, f"{prefix}-")
     ]
     return failures
+
+
+def _foreign_audiences(module: str, entries: list[tuple[str, dict[str, Any]]]) -> Iterator[str]:
+    """Audiences of ``exposes`` whose register entry names other declaring modules."""
+    for where, entry in entries:
+        name = entry.get("audience")
+        if not isinstance(name, str):
+            continue
+        registered = lookup(name, Kind.AUDIENCE)
+        if registered is not None and registered.modules and module not in registered.modules:
+            reason = _not_declarable(module, name, Kind.AUDIENCE, "")
+            yield _short(f"{where}/audience: {name!r} {reason}")
 
 
 def _not_declarable(module: str, name: str, kind: Kind, start: str) -> str:
