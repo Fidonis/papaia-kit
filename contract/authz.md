@@ -187,13 +187,18 @@ names, unset the path the core mounts the list at,
 - A list is taken only when its signature verifies with the key beside it and
   its content parses. Otherwise the loader keeps the previous list and reads
   again after a second (the lifecycle writes the list before the signature).
-- Until a first list verified, `current` returns None: a missing or empty folder
-  (the lifecycle has not published yet, or its profile is off) skips step 5.
-- The key is read with the list every time and a lower `seq` is accepted: after
-  a restore the lifecycle signs with a new key.
-- Nothing found in the folder raises; `problem` names why the last read gave no
-  list, and a change of that state is logged once. Symbolic links are not
-  followed.
+- While the folder holds neither `revocations.json` nor its signature, `current`
+  returns None and step 5 is skipped: nothing is published (the lifecycle has not
+  published yet, or its profile is off).
+- While a list is there and none has verified, `current` raises
+  `RevocationsUnavailableError`. `check` lets it through, so the server fails the
+  request; `revocation_status()` answers `not_loaded`.
+- The key is read with the list every time. A list under another key is taken
+  whatever its `seq`: after a restore the lifecycle signs with a new key. Under
+  the same key a list with both a lower `seq` and an older `issued_at` than the
+  applied one is not taken. The loader remembers this only while it runs.
+- `problem` names why the last read gave no list to apply, and a change of that
+  state is logged once. Symbolic links are not followed.
 
 An add-on declares the services that read the list under `revocations:` in its
 manifest; only then the core mounts the folder into them.

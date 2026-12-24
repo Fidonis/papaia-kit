@@ -8,10 +8,14 @@ is the ``revocations`` source of ``CheckChain``: it reads the folder again when
 the last read is older than 15 s, takes the list only when the signature
 verifies and keeps the previous one otherwise.
 
-Until a first list verified it returns None, so step 5 of the chain is skipped;
-a missing or empty folder is the same. Nothing found in the folder makes it
-raise. It accepts a lower ``seq``: after a restore the core signs with a new key
-and may count from a lower number.
+While the folder holds neither a list nor a signature it returns None, so step 5
+of the chain is skipped: nothing is published. A list that is there and has never
+verified raises ``RevocationsUnavailableError``, and the request fails.
+
+After a restore the core signs with a new key and may count from a lower number,
+so a list under another key is taken whatever its ``seq``. Under the same key a
+list that has both a lower ``seq`` and an older ``issued_at`` than the applied
+one is an older list put back and is not taken.
 """
 
 from __future__ import annotations
@@ -28,9 +32,17 @@ from typing import Any, Final
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from cryptography.hazmat.primitives.serialization import load_pem_public_key
+from cryptography.hazmat.primitives.serialization import (
+    Encoding,
+    PublicFormat,
+    load_pem_public_key,
+)
 
-from papaia_kit.authz._revocation import MAX_ENTRIES, RevocationList
+from papaia_kit.authz._revocation import (
+    MAX_ENTRIES,
+    RevocationList,
+    RevocationsUnavailableError,
+)
 
 REVOCATIONS_DIR_VARIABLE: Final = "PAPAIA_REVOCATIONS_DIR"
 DEFAULT_REVOCATIONS_DIR: Final = "/var/lib/papaia-security-state"
@@ -89,8 +101,28 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _load(directory: Path) -> RevocationList:
-    """The list of ``directory`` whose signature verifies with the key beside it."""
+def _nothing_published(directory: Path) -> bool:
+    """True while ``directory`` holds neither a list nor a signature.
+
+    The publisher writes the key, the list, then the signature, so a key alone is
+    the first publication under way. Whatever else keeps the two files from being
+    looked at (no access, a folder that is none) counts as a list that is there.
+    """
+    if directory.exists() and not directory.is_dir():
+        return False
+    for name in (REVOCATIONS_FILE, SIGNATURE_FILE):
+        try:
+            os.lstat(directory / name)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False
+        return False
+    return True
+
+
+def _load(directory: Path) -> tuple[RevocationList, bytes]:
+    """The list of ``directory`` whose signature verifies, and the key that verified it."""
     pem = _read(directory / PUBLIC_KEY_FILE, _MAX_KEY_BYTES)
     signature = _read(directory / SIGNATURE_FILE, _SIGNATURE_BYTES)
     data = _read(directory / REVOCATIONS_FILE, _MAX_LIST_BYTES)
@@ -105,9 +137,11 @@ def _load(directory: Path) -> RevocationList:
     except InvalidSignature:
         raise _UnusableError("the signature does not verify") from None
     try:
-        return RevocationList.from_dict(json.loads(data.decode("utf-8"), object_pairs_hook=_unique))
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=_unique)
+        listed = RevocationList.from_dict(document)
     except (ValueError, RecursionError):
         raise _UnusableError(f"{REVOCATIONS_FILE} is no revocation list") from None
+    return listed, key.public_bytes(Encoding.Raw, PublicFormat.Raw)
 
 
 class RevocationLoader:
@@ -132,6 +166,8 @@ class RevocationLoader:
         self._clock = clock
         self._lock = threading.Lock()
         self._list: RevocationList | None = None
+        self._key = b""  # the key the applied list verified with
+        self._published = False  # without an applied list: there is one that must verify
         self._problem: str | None = None
         self._due: float | None = None
 
@@ -142,25 +178,42 @@ class RevocationLoader:
         return cls(environ.get(REVOCATIONS_DIR_VARIABLE) or DEFAULT_REVOCATIONS_DIR)
 
     def current(self) -> RevocationList | None:
-        """The last list that verified, read again when due; None until one did."""
+        """The last list that verified, read again when due.
+
+        None while nothing is published. Raises ``RevocationsUnavailableError``
+        while a list is there and none has verified.
+        """
         # Held across the read: requests arriving together after an idle time
         # wait for the fresh list instead of being checked against the old one.
         with self._lock:
             if self._due is None or self._clock() >= self._due:
                 self._refresh()
+            if self._list is None and self._published:
+                raise RevocationsUnavailableError(self._problem)
             return self._list
 
     @property
     def problem(self) -> str | None:
-        """Why the last read gave no list, None after a good one."""
+        """Why the last read gave no list to apply, None after a good one."""
         return self._problem
 
     def _refresh(self) -> None:
         problem: str | None = None
         try:
-            self._list = _load(self.directory)
+            listed, key = _load(self.directory)
         except _UnusableError as exc:
             problem = str(exc)
+            self._published = not _nothing_published(self.directory)
+        else:
+            if (
+                self._list is not None
+                and key == self._key
+                and listed.seq < self._list.seq
+                and listed.issued_at < self._list.issued_at
+            ):
+                problem = "the list is older than the one applied"
+            else:
+                self._list, self._key = listed, key
         if problem != self._problem:
             if problem is None:
                 logger.info("revocation list verified again")

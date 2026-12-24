@@ -16,7 +16,9 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   signature, keeps the previous list when a pair does not verify and reads
   again at least every 15 s; `RevocationLoader.from_env().current` is the
   `revocations` source of `CheckChain`. `RevocationStatus.metrics()` renders
-  the gauge `revocations_age_seconds` for `/metrics`.
+  the gauge `revocations_age_seconds` for `/metrics`. A published list that has
+  never verified raises `RevocationsUnavailableError` instead of skipping step
+  5, and an older list signed with the same key does not replace a newer one.
 
 ### Changed
 

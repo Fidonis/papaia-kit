@@ -46,7 +46,12 @@ from papaia_kit.authz._loader import (
     SIGNATURE_FILE,
     RevocationLoader,
 )
-from papaia_kit.authz._revocation import RevocationList, RevocationState, RevocationStatus
+from papaia_kit.authz._revocation import (
+    RevocationList,
+    RevocationState,
+    RevocationStatus,
+    RevocationsUnavailableError,
+)
 
 __all__ = [
     "ACCESS_TOKEN_TYPE",
@@ -81,6 +86,7 @@ __all__ = [
     "RevocationSource",
     "RevocationState",
     "RevocationStatus",
+    "RevocationsUnavailableError",
     "ServerConfig",
     "Trust",
     "bearer_token",

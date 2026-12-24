@@ -27,6 +27,7 @@ from papaia_kit.authz import (
     RevocationLoader,
     RevocationState,
     RevocationStatus,
+    RevocationsUnavailableError,
 )
 
 NOW = 1_800_000_000
@@ -87,17 +88,19 @@ def test_a_verified_list_is_loaded(tmp_path: Path) -> None:
     assert source.problem is None
 
 
-@pytest.mark.parametrize("name", ["empty", "missing", "file"])
+@pytest.mark.parametrize("name", ["empty", "missing", "key only"])
 def test_no_list_yet_gives_none(tmp_path: Path, name: str) -> None:
     folder = tmp_path / name
-    if name == "empty":
+    if name != "missing":
         folder.mkdir()
-    elif name == "file":
-        folder.write_text("x")
+    if name == "key only":
+        # The publisher writes the key first.
+        (folder / PUBLIC_KEY_FILE).write_bytes(public_pem(Ed25519PrivateKey.generate()))
     source = loader(folder, Clock())
     assert source.current() is None
+    missing = SIGNATURE_FILE if name == "key only" else PUBLIC_KEY_FILE
     assert source.problem is not None
-    assert PUBLIC_KEY_FILE in source.problem
+    assert missing in source.problem
 
 
 def test_the_list_is_read_again_after_15_seconds_not_before(tmp_path: Path) -> None:
@@ -194,20 +197,108 @@ def test_an_unusable_folder_keeps_the_previous_list(tmp_path: Path, damage: Any)
     assert source.problem is not None
 
 
-@pytest.mark.parametrize("damage", [_stale_signature, _rsa_key, _signed_wrong_shape])
-def test_an_unusable_folder_loads_nothing_at_start(tmp_path: Path, damage: Any) -> None:
-    publish(tmp_path, listing(1))
+def _no_public_key(folder: Path) -> None:
+    (folder / PUBLIC_KEY_FILE).unlink()
+
+
+def _no_list(folder: Path) -> None:
+    (folder / REVOCATIONS_FILE).unlink()
+
+
+def _dangling_links(folder: Path) -> None:
+    for name in (REVOCATIONS_FILE, SIGNATURE_FILE):
+        (folder / name).unlink()
+        (folder / name).symlink_to(folder / "nowhere")
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        _stale_signature,
+        _garbled_key,
+        _rsa_key,
+        _short_signature,
+        _long_signature,
+        _no_signature,
+        _signed_garbage,
+        _signed_wrong_shape,
+        _signed_duplicate_key,
+        _directory_in_place_of_the_list,
+        _no_public_key,
+        _no_list,
+        pytest.param(
+            _dangling_links,
+            marks=pytest.mark.skipif(os.name == "nt", reason="needs symbolic links"),
+        ),
+    ],
+)
+def test_a_published_list_that_never_verified_is_refused(tmp_path: Path, damage: Any) -> None:
+    clock = Clock()
+    key = Ed25519PrivateKey.generate()
+    publish(tmp_path, listing(1), key)
     damage(tmp_path)
-    assert loader(tmp_path, Clock()).current() is None
+    source = loader(tmp_path, clock)
+    for _ in range(2):  # also between two reads
+        with pytest.raises(RevocationsUnavailableError):
+            source.current()
+    assert source.problem is not None
 
 
-def test_a_new_key_and_a_lower_seq_are_taken(tmp_path: Path) -> None:
+def test_the_first_good_read_ends_the_refusal(tmp_path: Path) -> None:
+    clock = Clock()
+    key = Ed25519PrivateKey.generate()
+    publish(tmp_path, listing(1), key)
+    _stale_signature(tmp_path)
+    source = loader(tmp_path, clock)
+    with pytest.raises(RevocationsUnavailableError):
+        source.current()
+    publish(tmp_path, listing(2), key)
+    clock.value += 1
+    assert seq(source.current()) == 2
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows reports a file as folder as absent")
+def test_a_folder_that_is_a_file_is_refused(tmp_path: Path) -> None:
+    folder = tmp_path / "file"
+    folder.write_text("x")
+    with pytest.raises(RevocationsUnavailableError):
+        loader(folder, Clock()).current()
+
+
+def test_an_older_list_under_the_same_key_is_not_taken(tmp_path: Path) -> None:
+    key = Ed25519PrivateKey.generate()
+    clock = Clock()
+    publish(tmp_path, listing(9, "kit-anna"), key)
+    source = loader(tmp_path, clock)
+    first = source.current()
+    publish(tmp_path, {**listing(8), "issued_at": NOW - 60}, key)
+    clock.value += 15
+    assert source.current() is first
+    assert source.problem is not None
+
+
+@pytest.mark.parametrize(("number", "issued_at"), [(1, NOW + 60), (10, NOW - 60)])
+def test_a_list_that_is_older_by_only_one_of_the_two_is_taken(
+    tmp_path: Path, number: int, issued_at: int
+) -> None:
+    """A lost state counts anew under the old key; a clock may be set back."""
+    key = Ed25519PrivateKey.generate()
+    clock = Clock()
+    publish(tmp_path, listing(9), key)
+    source = loader(tmp_path, clock)
+    assert seq(source.current()) == 9
+    publish(tmp_path, {**listing(number), "issued_at": issued_at}, key)
+    clock.value += 15
+    assert seq(source.current()) == number
+
+
+def test_a_new_key_and_an_older_list_are_taken(tmp_path: Path) -> None:
     """After a restore the core signs with a new key and may count from a lower number."""
     clock = Clock()
     publish(tmp_path, listing(900, "kit-anna"))
     source = loader(tmp_path, clock)
     assert seq(source.current()) == 900
-    publish(tmp_path, listing(4))
+    publish(tmp_path, {**listing(4), "issued_at": NOW - 60})
     clock.value += 15
     assert seq(source.current()) == 4
 
@@ -220,7 +311,8 @@ def test_a_link_is_not_followed(tmp_path: Path) -> None:
     publish(elsewhere, listing(1))
     for name in (PUBLIC_KEY_FILE, REVOCATIONS_FILE, SIGNATURE_FILE):
         (folder / name).symlink_to(elsewhere / name)
-    assert loader(folder, Clock()).current() is None
+    with pytest.raises(RevocationsUnavailableError):
+        loader(folder, Clock()).current()
 
 
 def test_a_change_of_state_is_logged_once(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:

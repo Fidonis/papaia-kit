@@ -56,6 +56,14 @@ def _reason(value: object) -> str:
     return value
 
 
+class RevocationsUnavailableError(Exception):
+    """A list is published and none has verified yet: nothing may be answered without it.
+
+    Raised by the loader as source of ``CheckChain``; the chain lets it through,
+    so the request fails instead of passing without step 5.
+    """
+
+
 @dataclass(frozen=True)
 class RevocationList:
     seq: int
@@ -100,7 +108,7 @@ class RevocationState(StrEnum):
     """Whether step 5 of the chain runs."""
 
     DISABLED = "disabled"  # the server passed revocations=None: step 5 never runs
-    NOT_LOADED = "not_loaded"  # the source has no list yet: step 5 is skipped
+    NOT_LOADED = "not_loaded"  # no list applied: step 5 is skipped, or the source refuses
     LOADED = "loaded"  # step 5 runs against the list
 
 
