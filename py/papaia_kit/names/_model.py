@@ -35,7 +35,8 @@ class Entry:
     owner: str
     purpose: str
     # Only for clients: standard token exchange enabled. A client with token
-    # exchange is never an audience, except the chain holder (security 1.2).
+    # exchange is never an audience, except the chain holder and the chat relay
+    # (security 1.2).
     token_exchange: bool = False
     # Exists only in the realm of the test profile, never in a product realm
     # (security 1.2, PLT-21-A5).
@@ -44,8 +45,19 @@ class Entry:
     # Empty: only the module named like `owner`. `owner` stays the accountable
     # repository either way.
     modules: frozenset[str] = frozenset()
+    # Only for a resource client ``mcp-<system>``: it may exchange a token it
+    # received for reading the person's preferences, and for nothing else (core
+    # ADR 0046). It is no exchange client and stays an audience.
+    prefs_reader: bool = False
 
     def __post_init__(self) -> None:
+        reader: object = self.prefs_reader
+        if not isinstance(reader, bool) or (
+            reader and (self.kind is not Kind.CLIENT or not self.name.startswith("mcp-"))
+        ):
+            raise ValueError(f"{self.name}: prefs_reader belongs to a resource client mcp-<system>")
+        if reader and self.token_exchange:
+            raise ValueError(f"{self.name}: prefs_reader and token_exchange exclude each other")
         modules: object = self.modules  # checked at run time: data may come from anywhere
         if not isinstance(modules, frozenset) or not all(
             isinstance(m, str) and MODULE_NAME.fullmatch(m) for m in modules

@@ -25,6 +25,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   the gauge `revocations_age_seconds` for `/metrics`. A published list that has
   never verified raises `RevocationsUnavailableError` instead of skipping step
   5, and an older list signed with the same key does not replace a newer one.
+- Naming register: the client property `prefs_reader` of a resource client
+  `mcp-<system>`, set on `mcp-espocrm` and `mcp-paperless` (core ADR 0046,
+  Fidonis/papaia#718), and the constant `PREFERENCES_AUDIENCE`. `papaia-kit
+  names list` prints the property for every entry. See `contract/names.md`.
+- `ExchangeClient` accepts a preference reader with exactly
+  `downstream=("papaia-prefs",)`: the tool server exchanges a token it received
+  for reading the person's preferences, and for nothing else; it also takes the
+  chat token with several audiences, and it authenticates with `private_key_jwt`
+  only. See `contract/exchange.md`.
+- Realm suite: check `prefs-reader`, and `separation` admits a preference reader
+  that carries the settings of core ADR 0046 and can get no other audience than
+  `papaia-prefs`. See `contract/conformance.md`.
 
 ### Changed
 

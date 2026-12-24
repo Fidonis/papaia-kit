@@ -62,17 +62,56 @@ when
 
 1. the client declares the target audience in `downstream` (from its catalog
    entry); otherwise `chain_not_declared` and no request is sent;
-2. the received token's `aud` is exactly the client's own audience;
+2. the received token's `aud` is exactly the client's own audience (a
+   [preference reader](#reading-preferences-with-a-received-token) also takes a
+   chat token with several audiences);
 3. it is a person token (`person_id` from `papaia_kit.names`).
 
 Only a client that is itself an audience can declare `downstream`; in the
-reference stack that is the chain holder `papaia-data`. The construction of any
-other client with `downstream` fails. Which origins may start a chain is
-enforced by the realm (policy `data-chain`), not by the kit.
+reference stack that is the chain holder `papaia-data` and the
+[preference readers](#reading-preferences-with-a-received-token). The
+construction of any other client with `downstream` fails. Which origins may
+start a chain is enforced by the realm (policy `data-chain` for the chain
+holder), not by the kit.
 
 The result of a chain exchange carries `origin_azp`, the `azp` of the received
 token, and `headers()` adds `X-Papaia-Origin-Azp`. The header is information
 only: the server logs it and never decides on it.
+
+## Reading preferences with a received token
+
+A client the register marks `prefs_reader` (`mcp-espocrm`, `mcp-paperless`,
+[`names.md`](names.md#preference-readers)) is a tool server that may read the
+preferences of the person whose token it received (core ADR 0046):
+
+```python
+reader = ExchangeClient(
+    token_endpoint=token_endpoint,
+    client_id="mcp-espocrm",
+    auth=PrivateKeyJwt(signer),
+    downstream=("papaia-prefs",),
+)
+token = reader.exchange(received_token, "papaia-prefs", correlation_id=cid)
+```
+
+- `downstream` is exactly `("papaia-prefs",)`; any other declaration fails at
+  construction.
+- The client authenticates with `private_key_jwt`; a `ClientSecret` fails at
+  construction.
+- The received token's `aud` is the client's own audience. A chat token
+  (`azp` = `librechat`) may name several audiences, the client among them, as
+  the check chain admits it for a server at trust level `platform`. The chain
+  holder takes no such token.
+- A token with `azp` = the client itself is refused locally
+  (`chain_holder_own_token`): a reader has no token of its own, the realm gives
+  it no sign-in and no service account.
+
+The allow list of `prefs` releases the client for reading only; the token
+itself names no right. Keep the result per person with its `etag` and pass
+`sub` to `forget` as for every cached token.
+Without the confirmed pairing the realm refuses the request
+(`forbidden_or_not_found`), and the server answers in the language it has
+without preferences.
 
 ## Cache
 
@@ -103,7 +142,7 @@ and `retryable` (the default of the class), `reason`, `audience` and
 | received token, audience not declared | `forbidden_or_not_found` | `chain_not_declared` |
 | received token not addressed to the client | `forbidden_or_not_found` | `subject_audience_mismatch` |
 | received token is no person token | `forbidden_or_not_found` | `not_a_person_token` |
-| chain holder passes a token of its own | `forbidden_or_not_found` | `chain_holder_own_token` |
+| chain holder or preference reader passes a token of its own | `forbidden_or_not_found` | `chain_holder_own_token` |
 | realm refuses (pairing, second audience, origin) | `forbidden_or_not_found` | `exchange_refused` |
 | realm rejects the client authentication | `forbidden_or_not_found` | `client_authentication_failed` |
 | realm answers `invalid_token` or `invalid_grant` | `identity_revoked` | `subject_token_not_active` |

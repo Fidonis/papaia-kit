@@ -5,6 +5,9 @@ server. The named exceptions are the chain holder ``papaia-data`` and the core
 chat relay ``papaia-chat-relay`` (core ADR 0029, ``contract/names.md``), so the
 intersection of exchange clients and audiences is ``{papaia-data}``, plus
 ``papaia-chat-relay`` where the core has set the relay up (security 1.2, RE-01).
+A tool server that reads preferences is admitted as well, when the naming
+register marks it ``prefs_reader`` and the realm restricts its exchange as core
+ADR 0046 sets it up (check ``prefs-reader``).
 Audiences come from ``oidc-audience-mapper`` on clients and client scopes and
 from client roles that reach a token through
 ``oidc-audience-resolve-mapper``. The suite reads the realm from a realm export
@@ -30,19 +33,26 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import quote, urlsplit
 
 from papaia_kit.conformance.result import Case, SuiteResult, case
-from papaia_kit.names import has_exchange_prefix
+from papaia_kit.names import (
+    PREFERENCES_AUDIENCE,
+    Kind,
+    exchange_scope,
+    has_exchange_prefix,
+    lookup,
+)
 
 SUITE = "realm"
 REALM_CHECKS = (
     "load",
     "separation",
     "chain-holder",
+    "prefs-reader",
     "exchange-default-scopes",
     "never-audience",
     "client-policies",
@@ -55,6 +65,26 @@ CHAIN_HOLDER = "papaia-data"
 CHAT_RELAY = "papaia-chat-relay"
 EXCHANGE_AUDIENCES = frozenset({CHAIN_HOLDER, CHAT_RELAY})
 CHAIN_HOLDER_ATTRIBUTE = "papaia.chain-holder"
+PREFS_READER_ATTRIBUTE = "papaia.prefs-reader"
+# The client policy of one preferences reader is named after it (core ADR 0046 no. 4).
+PREFS_READ_POLICY_PREFIX = "prefs-read-"
+# Keycloak's name of the private_key_jwt client authenticator.
+PRIVATE_KEY_JWT_AUTHENTICATOR = "client-jwt"
+# Ways a client signs a person or itself in, and the client without
+# authentication; true or missing counts as on.
+SIGN_IN_FLAGS = (
+    "standardFlowEnabled",
+    "implicitFlowEnabled",
+    "directAccessGrantsEnabled",
+    "serviceAccountsEnabled",
+    "publicClient",
+)
+# Sign-in grants Keycloak switches on with a client attribute; absent means off.
+SIGN_IN_ATTRIBUTES = (
+    "oauth2.device.authorization.grant.enabled",
+    "oidc.ciba.grant.enabled",
+)
+OFFLINE_ACCESS = "offline_access"
 TOKEN_EXCHANGE_ATTRIBUTE = "standard.token.exchange.enabled"  # noqa: S105 - attribute name
 # Clients that are never an audience, with or without token exchange (security 1.2,
 # RE-59, RE-93, RE-97).
@@ -168,6 +198,11 @@ class Client:
     mappers: tuple[Mapper, ...]
     full_scope: bool
     roles: frozenset[RoleRef]
+    prefs_reader: str | None = None
+    authenticator: str | None = None
+    # The flags of ``SIGN_IN_FLAGS`` and the attributes of ``SIGN_IN_ATTRIBUTES``
+    # that are on.
+    sign_in: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,6 +220,7 @@ class Policy:
     name: str
     conditions: tuple[Condition, ...]
     is_global: bool = False
+    enabled: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -319,15 +355,23 @@ def _attribute(attributes: Mapping[str, Any], key: str, where: str) -> str | Non
     return value
 
 
+def _boolean(document: Mapping[str, Any], key: str, default: bool, where: str) -> bool:
+    value = _optional(document, key, default)
+    if not isinstance(value, bool):
+        raise RealmError(f"{where}.{key}: expected true or false")
+    return value
+
+
 def _client(raw: object, index: int) -> Client:
     item = _object(raw, f"clients[{index}]")
     cid = _name(item.get("clientId"), f"clients[{index}].clientId")
     where = f"clients[{cid!r}]"
     attributes = _object(_optional(item, "attributes", {}), f"{where}.attributes")
     exchange = _attribute(attributes, TOKEN_EXCHANGE_ATTRIBUTE, where)
-    full_scope = _optional(item, "fullScopeAllowed", True)
-    if not isinstance(full_scope, bool):
-        raise RealmError(f"{where}.fullScopeAllowed: expected true or false")
+    full_scope = _boolean(item, "fullScopeAllowed", True, where)
+    authenticator = item.get("clientAuthenticatorType")
+    if authenticator is not None:
+        authenticator = _name(authenticator, f"{where}.clientAuthenticatorType")
     return Client(
         client_id=cid,
         token_exchange=(exchange or "").strip().lower() == "true",
@@ -341,6 +385,12 @@ def _client(raw: object, index: int) -> Client:
         mappers=_mappers(_optional(item, "protocolMappers", []), where),
         full_scope=full_scope,
         roles=frozenset(),
+        prefs_reader=_attribute(attributes, PREFS_READER_ATTRIBUTE, where),
+        authenticator=authenticator,
+        sign_in=(
+            *(f for f in SIGN_IN_FLAGS if _boolean(item, f, True, where)),
+            *(a for a in SIGN_IN_ATTRIBUTES if _set(_attribute(attributes, a, where))),
+        ),
     )
 
 
@@ -463,7 +513,8 @@ def _policies(document: Mapping[str, Any]) -> tuple[Policy, ...]:
             conditions = tuple(
                 _condition(c, where) for c in _list(_optional(raw, "conditions", []), where)
             )
-            found.append(Policy(name, conditions, is_global))
+            enabled = _boolean(raw, "enabled", False, f"clientPolicies.{key}[{name!r}]")
+            found.append(Policy(name, conditions, is_global, enabled))
     return tuple(found)
 
 
@@ -497,16 +548,7 @@ def realm_from_export(document: object) -> Realm:
         )
     known, composites = _roles_section(doc)
     clients = [
-        Client(
-            c.client_id,
-            c.token_exchange,
-            c.chain_holder,
-            c.default_scopes,
-            c.optional_scopes,
-            c.mappers,
-            c.full_scope,
-            frozenset(client_scope_roles_by_client.get(c.client_id, ())),
-        )
+        replace(c, roles=frozenset(client_scope_roles_by_client.get(c.client_id, ())))
         for c in clients
     ]
     return Realm(
@@ -944,12 +986,98 @@ def default_audiences(realm: Realm, client: Client) -> tuple[dict[str, list[str]
     return found, unknown
 
 
+def _registered_reader(client_id: str) -> bool:
+    entry = lookup(client_id, Kind.CLIENT)
+    return entry is not None and entry.prefs_reader
+
+
+def _set(attribute: str | None) -> bool:
+    """An attribute that marks a client: any value but ``false`` counts."""
+    return attribute is not None and attribute.strip().lower() != "false"
+
+
+def _beyond_preferences(realm: Realm, client: Client) -> list[str]:
+    """What could put another audience than the preferences into a token of
+    ``client``: its own mappers and every client scope it has or can request."""
+    scopes = [
+        realm.scopes[s]
+        for s in (*client.default_scopes, *client.optional_scopes)
+        if s in realm.scopes
+    ]
+    found: set[str] = set()
+    mappers = [*client.mappers, *(m for s in scopes for m in s.mappers)]
+    for mapper in mappers:
+        found.update(mapper.audience)
+    _resolved(realm, client, scopes, lambda audience, _: found.add(audience), "")
+    problems = [
+        f"can get a token with the audience {audience!r}"
+        for audience in sorted(found - {PREFERENCES_AUDIENCE})
+    ]
+    problems += [
+        f"reaches the mapper {mapper.name!r}, which {reason}"
+        for mapper in mappers
+        if (reason := mapper_unknown(realm, mapper))
+    ]
+    return problems
+
+
+def _reader_problems(realm: Realm, client: Client) -> list[str]:
+    """How the exchange of a preferences reader differs from the one of core ADR 0046."""
+    cid = client.client_id
+    allowed = exchange_scope(PREFERENCES_AUDIENCE)
+    problems: list[str] = []
+    if (client.prefs_reader or "").strip().lower() != "true":
+        problems.append(f"does not carry {PREFS_READER_ATTRIBUTE}=true")
+    optional = sorted({s for s in client.optional_scopes if has_exchange_prefix(s)})
+    if optional != [allowed]:
+        shown = ", ".join(repr(s) for s in optional) or "none"
+        problems.append(f"may have {allowed!r} as its only optional aud-* scope, has {shown}")
+    if OFFLINE_ACCESS in (*client.default_scopes, *client.optional_scopes):
+        problems.append(f"has the scope {OFFLINE_ACCESS!r}")
+    if client.authenticator != PRIVATE_KEY_JWT_AUTHENTICATOR:
+        problems.append("does not authenticate with private_key_jwt")
+    if client.sign_in:
+        problems.append(f"has {', '.join(client.sign_in)} on (a flag counts when missing)")
+    policy = f"{PREFS_READ_POLICY_PREFIX}{cid}"
+    if not any(p.name == policy and p.enabled and not p.is_global for p in realm.policies):
+        problems.append(f"has no enabled client policy {policy!r}")
+    return problems + _beyond_preferences(realm, client)
+
+
+def _admitted_readers(realm: Realm) -> frozenset[str]:
+    """Exchange clients that may be audiences because their exchange is a dead end."""
+    return frozenset(
+        c.client_id
+        for c in realm.clients
+        if c.token_exchange and _registered_reader(c.client_id) and not _reader_problems(realm, c)
+    )
+
+
+def _prefs_reader(realm: Realm) -> list[str]:
+    problems: list[str] = []
+    for client in realm.clients:
+        cid = client.client_id
+        if not _registered_reader(cid):
+            if _set(client.prefs_reader):
+                problems.append(
+                    f"client {cid!r} carries {PREFS_READER_ATTRIBUTE}; only a client the naming "
+                    "register marks prefs_reader may"
+                )
+        elif client.token_exchange:
+            problems += [
+                f"preferences reader {cid!r} {problem}"
+                for problem in _reader_problems(realm, client)
+            ]
+    return problems
+
+
 def _separation(realm: Realm, found: Mapping[str, Sequence[str]]) -> list[str]:
     exchange = exchange_clients(realm)
+    admitted = EXCHANGE_AUDIENCES | _admitted_readers(realm)
     problems = [
         f"exchange client {cid!r} is an audience: {'; '.join(found[cid])}"
         for cid in sorted(exchange & found.keys())
-        if cid not in EXCHANGE_AUDIENCES
+        if cid not in admitted
     ]
     problems += [
         f"client {cid!r} holds token exchange; the module's only exchange client is "
@@ -1046,6 +1174,7 @@ def check_realm(realm: Realm, *, source: str) -> SuiteResult:
     results = {
         "separation": _separation(realm, found),
         "chain-holder": _chain_holder(realm),
+        "prefs-reader": _prefs_reader(realm),
         "exchange-default-scopes": _exchange_default_scopes(realm),
         "never-audience": _never_audience(realm, found),
         "client-policies": _client_policies(realm),
