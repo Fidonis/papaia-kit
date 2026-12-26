@@ -364,6 +364,17 @@ def test_the_espocrm_add_on_roles_are_registered() -> None:
     assert not is_valid("espocrm-reader", Kind.ROLE)
 
 
+def test_the_knowledge_service_account_of_flow_is_registered() -> None:
+    # A workflow that reads the knowledge base without a person runs as this
+    # account (papaia-flow#169); apart from svc-flow-events, so that runs
+    # started by webhooks and schedules reach no documents.
+    assert _owner("svc-flow-knowledge", Kind.SERVICE_ACCOUNT) == "papaia-flow"
+    assert validate("svc-flow-knowledge", Kind.SERVICE_ACCOUNT) == "svc-flow-knowledge"
+    assert declarers("svc-flow-knowledge", Kind.SERVICE_ACCOUNT) == ("papaia-flow",)
+    assert may_declare("papaia-flow", "svc-flow-knowledge", Kind.SERVICE_ACCOUNT)
+    assert not may_declare("papaia-studio", "svc-flow-knowledge", Kind.SERVICE_ACCOUNT)
+
+
 def test_the_rag_ingester_service_account_is_registered() -> None:
     # The core profile `rag` runs the ingester as the module papaia-rag; the
     # connection register refuses a service client the register does not list.

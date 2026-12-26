@@ -167,6 +167,7 @@ _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("svc-flow-d1", "papaia-flow", "second purpose of the test inventory"),
     ("svc-assist-notify", "papaia-assist", "read notification preferences"),
     ("svc-flow-notify", "papaia-flow", "read notification preferences"),
+    ("svc-flow-knowledge", "papaia-flow", "read documents of the knowledge base in workflows"),
     ("svc-studio-notify", "papaia-studio", "read notification preferences"),
     ("svc-papaia-lifecycle", "papaia", "account lifecycle and revocation"),
     ("svc-papaia-people", "papaia", "core person search and group members"),
