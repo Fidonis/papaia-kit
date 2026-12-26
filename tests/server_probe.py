@@ -35,6 +35,7 @@ from papaia_kit.authz import (
     JwksCache,
     Principal,
     Request,
+    RevocationLoader,
     ServerConfig,
     bearer_token,
 )
@@ -73,6 +74,8 @@ class Fault(StrEnum):
     MULTI_AUDIENCE_NO_CHAT = "multi_audience_no_chat"
     # The second audit row of a write arrives late, from an asynchronous writer.
     LATE_DOUBLE_WRITE_AUDIT = "late_double_write_audit"
+    # Step 5 of the check chain disabled: a revoked person keeps access.
+    NO_REVOCATION = "no_revocation"
 
 
 MULTI_AUDIENCE_FAULTS = frozenset({Fault.MULTI_AUDIENCE_RELEASED, Fault.MULTI_AUDIENCE_NO_CHAT})
@@ -103,6 +106,11 @@ def running_issuer() -> Iterator[str]:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def revocations_dir_of(audit_file: Path) -> Path:
+    """Where the probe that writes ``audit_file`` reads its revocation list."""
+    return audit_file.parent / "revocations"
 
 
 def probe_entry() -> dict[str, Any]:
@@ -156,11 +164,15 @@ class ProbeServer:
                 {"version": 1, "audiences": {self.entry["audience"]: clients}}
             ),
         )
+        # The folder of the revocation list, as the core mounts it into a service.
+        self.revocations_dir = revocations_dir_of(audit_file)
+        self.revocations_dir.mkdir(exist_ok=True)
+        loader = RevocationLoader(self.revocations_dir, retry_seconds=0.1)
         self.chain = CheckChain(
             config,
             JwksCache(lambda: _fetch_jwks(issuer_url)),
             audit=self.write_audit,
-            revocations=None,
+            revocations=None if Fault.NO_REVOCATION in faults else loader.current,
         )
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
 

@@ -653,6 +653,7 @@ def test_cli_lists_the_register_with_owners(capsys: pytest.CaptureFixture[str]) 
         "token_exchange",
         "test_profile_only",
         "modules",
+        "prefs_reader",
     } == set(listed[0])
     assert all(row["owner"] for row in listed)
 

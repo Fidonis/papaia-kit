@@ -6,6 +6,8 @@ derives one per audience through ``exchange_scope``.
 
 from __future__ import annotations
 
+from typing import Final
+
 from papaia_kit.names._model import Entry, Kind, Removed
 
 # Repositories that own a registered name.
@@ -37,8 +39,11 @@ OWNERS = frozenset(
 A, C, S, R = Kind.AUDIENCE, Kind.CLIENT, Kind.SCOPE, Kind.ROLE
 SA, SV, NW = Kind.SERVICE_ACCOUNT, Kind.SERVICE, Kind.NETWORK
 
-# Resource servers: each is an audience and a bearer-only client of the same
-# name (no flow, no token exchange).
+# The audience of the preference store (core service prefs).
+PREFERENCES_AUDIENCE: Final = "papaia-prefs"
+
+# Resource servers: each is an audience and a client of the same name (no flow,
+# no token exchange; bearer-only, except the preference readers below).
 _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("flow", "papaia-flow", "Flow API (existing name)"),
     ("papaia-flow-use", "papaia-flow", "Flow tool server"),
@@ -64,14 +69,21 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("mcp-mssql", "mssql-mcp-rbac", "SQL Server MCP server"),
     ("mcp-wiki", "mediawiki-mcp-rbac", "MediaWiki MCP server"),
     ("mcp-espocrm", "espocrm-mcp-rbac", "EspoCRM MCP server"),
+    ("mcp-espocrm-me", "espocrm-mcp-rbac", "EspoCRM personal area, module API for Me"),
 )
+
+# Resource clients that may exchange a token they received for reading the
+# person's preferences, and for nothing else (core ADR 0046). Not bearer-only
+# once the realm sync has set that pairing up.
+_PREFS_READERS = frozenset({"mcp-espocrm", "mcp-paperless"})
 
 # Clients that are not resource servers, plus the clients above whose
 # settings differ from plain bearer-only. (name, owner, purpose, token exchange)
 # A client with token exchange is never an audience; the named exceptions are
 # the chain holder papaia-data and the core chat relay papaia-chat-relay (core
 # ADR 0029: the chat token carries the relay's audience, the relay exchanges it
-# for exactly the add-on's audience).
+# for exactly the add-on's audience). A preference reader is marked
+# prefs_reader, not token exchange (above).
 _CLIENTS: tuple[tuple[str, str, str, bool], ...] = (
     ("papaia-studio-gateway", "papaia-studio", "Studio gateway (BFF); never an audience", True),
     ("papaia-studio-builder-mcp", "papaia-studio", "Studio builder, own sign-in", False),
@@ -147,11 +159,15 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
 
 # Names a repository owns but other modules declare: (name, kind) -> module
 # names. The Paperless add-ons `paperless` and `paperless-connect` serve the
-# audience `mcp-paperless` of the repository paperless-mcp-rbac.
+# audience `mcp-paperless` of the repository paperless-mcp-rbac. The audience of
+# the personal area of espocrm is declared by that add-on alone: the core admits
+# who the entry names, and its client stays without a declaring module, so the
+# realm gets it only from a manifest that declares the audience.
 _PAPERLESS_ADDONS = frozenset({"paperless", "paperless-connect"})
 _DECLARED_BY: dict[tuple[str, Kind], frozenset[str]] = {
     ("paperless-user", R): _PAPERLESS_ADDONS,
     ("paperless-admin", R): _PAPERLESS_ADDONS,
+    ("mcp-espocrm-me", A): frozenset({"espocrm"}),
 }
 
 # Roles of a component repository, declared by the modules above.
@@ -197,10 +213,17 @@ _NETWORKS: tuple[tuple[str, str, str], ...] = (
 
 
 def _base() -> tuple[Entry, ...]:
-    entries: list[Entry] = [Entry(n, A, o, p) for n, o, p in _RESOURCE_SERVERS]
+    entries: list[Entry] = [
+        Entry(n, A, o, p, modules=_DECLARED_BY.get((n, A), frozenset()))
+        for n, o, p in _RESOURCE_SERVERS
+    ]
     special = {name for name, *_ in _CLIENTS}
     entries += [
-        Entry(n, C, o, f"{p}; bearer-only") for n, o, p in _RESOURCE_SERVERS if n not in special
+        Entry(n, C, o, f"{p}; reads preferences", prefs_reader=True)
+        if n in _PREFS_READERS
+        else Entry(n, C, o, f"{p}; bearer-only")
+        for n, o, p in _RESOURCE_SERVERS
+        if n not in special
     ]
     entries += [Entry(n, C, o, p, token_exchange=te) for n, o, p, te in _CLIENTS]
     entries += [

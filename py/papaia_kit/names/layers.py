@@ -208,7 +208,7 @@ class CatalogRegister:
 
     ``entries`` use the platform register's ``Entry``: ``owner`` is a module in one
     of the ``namespaces``, ``modules`` the modules of the catalog that may declare
-    it. ``token_exchange`` and ``test_profile_only`` are always False.
+    it. ``token_exchange``, ``test_profile_only`` and ``prefs_reader`` are always False.
     """
 
     publisher: str

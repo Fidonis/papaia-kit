@@ -1,7 +1,8 @@
-"""HTTP front of the probe: MCP (JSON-RPC over POST), the personal-area API and ``/healthz``.
+"""HTTP front of the probe: MCP (JSON-RPC over POST), the personal-area API, ``/healthz``
+and ``/metrics``.
 
-Every request except ``/healthz`` runs the kit check chain first; the person
-is taken from the verified token only. Inputs are checked against the declared
+Every request except ``/healthz`` and ``/metrics`` runs the kit check chain
+first; the person is taken from the verified token only. Inputs are checked against the declared
 schemas before anything else happens, and unknown fields are refused.
 """
 
@@ -29,6 +30,7 @@ from papaia_kit.authz import (
     JwksCache,
     Principal,
     Request,
+    RevocationLoader,
     ServerConfig,
     bearer_token,
 )
@@ -120,13 +122,13 @@ class ProbeApp:
             writer=self.writer_name,
             allowlist=self.allowlist,
         )
-        # The revocation list (step 5) is served by the core; until it is
-        # mounted the step is off and doctor reports it as disabled.
+        # The core mounts the revocation list (step 5); while the folder holds
+        # none, the step is skipped and /metrics reports no age.
         self.chain = CheckChain(
             config,
             JwksCache(_fetch_jwks(settings.jwks_url)),
             audit=self._audit_rejection,
-            revocations=None,
+            revocations=RevocationLoader(settings.revocations_dir).current,
             lang="en",
         )
         self.inputs = {
@@ -550,6 +552,15 @@ def _handler(app: ProbeApp) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(raw)
 
+        def _metrics(self) -> None:
+            raw = app.chain.revocation_status().metrics().encode("ascii")
+            self.send_response(200)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
         def _headers(self) -> dict[str, str]:
             """Headers by canonical name; a repeated header counts as absent (ambiguous)."""
             seen: dict[str, list[str]] = {}
@@ -569,6 +580,9 @@ def _handler(app: ProbeApp) -> type[BaseHTTPRequestHandler]:
             try:
                 if method == "GET" and path == "/healthz":
                     self._send(200, {"status": "ok"})
+                    return
+                if method == "GET" and path == "/metrics":
+                    self._metrics()
                     return
                 body = self._body()
                 if method == "POST" and path == mcp_path:

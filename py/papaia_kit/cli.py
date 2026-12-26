@@ -483,6 +483,12 @@ def _server_parser(suites: Any) -> argparse.ArgumentParser:
     server.add_argument(
         "--audit-file", type=Path, required=True, help="audit rows of the server (JSON lines)"
     )
+    server.add_argument(
+        "--revocations-dir",
+        type=Path,
+        help="folder the server under test reads its revocation list from "
+        "(PAPAIA_REVOCATIONS_DIR); the suite writes a test list into it",
+    )
     server.add_argument("--subject", default=DEFAULT_SUBJECT, help="sub of the test person")
     server.add_argument(
         "--username",
@@ -839,10 +845,13 @@ def _realm(args: argparse.Namespace) -> int:
 
 def _server(args: argparse.Namespace) -> int:
     try:
-        entry = select_entry(load_manifest(args.manifest), args.id)
+        manifest = load_manifest(args.manifest)
+        entry = select_entry(manifest, args.id)
         target = ServerTarget(
             url=args.url,
             entry=entry,
+            manifest=manifest,
+            revocations_dir=args.revocations_dir,
             tokens=IssuerTokens(args.issuer, timeout=args.timeout),
             azp=args.azp,
             roles=tuple(args.role),

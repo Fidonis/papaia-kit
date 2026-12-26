@@ -23,7 +23,13 @@ register and the installation register (``papaia_kit.names.layers``). ``lookup``
 and ``validate`` never read them.
 """
 
-from papaia_kit.names._data import BUILTIN, OWNERS, REMOVED, ROLE_MODULES
+from papaia_kit.names._data import (
+    BUILTIN,
+    OWNERS,
+    PREFERENCES_AUDIENCE,
+    REMOVED,
+    ROLE_MODULES,
+)
 from papaia_kit.names._model import Entry, InvalidName, Kind, Removed
 from papaia_kit.names.layers import (
     CatalogRegister,
@@ -59,6 +65,7 @@ __all__ = [
     "MAX_AUDIENCE_LENGTH",
     "MAX_NAME_LENGTH",
     "OWNERS",
+    "PREFERENCES_AUDIENCE",
     "REGISTER",
     "REMOVED",
     "ROLE_MODULES",
