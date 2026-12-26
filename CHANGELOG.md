@@ -7,6 +7,13 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: the service account `svc-flow-knowledge` (owner
+  `papaia-flow`), with which a workflow reads documents of the knowledge base
+  without a person. A reader of an older kit does not know it and refuses it.
+  See `contract/names.md`.
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row

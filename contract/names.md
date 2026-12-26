@@ -101,6 +101,16 @@ that declares the account, so no other module may declare it.
 |---|---|---|
 | `svc-rag-ingest` | service account | `papaia-rag` |
 
+The register carries the service account `svc-flow-knowledge` of Flow: a
+workflow that reads the knowledge base without a person (a summary of a new
+document for a team) runs as it, with the audience of the search server and
+the effect read only. It is apart from `svc-flow-events`, so that runs started
+by webhooks and schedules reach no documents.
+
+| Name | Kind | Owner |
+|---|---|---|
+| `svc-flow-knowledge` | service account | `papaia-flow` |
+
 The register also carries the role `probe-user` of the kit's probe add-on
 (owner `probe`, `test_profile_only = true`). A role of a platform module that is
 not registered is never created: the core's realm sync stops at it, and
