@@ -71,6 +71,21 @@
   border-right: 1px solid var(--pk-color-border);
 }
 
+/* Scroll cue: where the sidebar without a module panel, or its navigation on its own,
+ * scrolls, a band of the sunken surface at the top or bottom edge says that more entries
+ * lie beyond it. The two covers move with the content (local) and hide the bands (scroll)
+ * once the content reaches that edge, so a sidebar that does not scroll looks as before.
+ * A module panel fills the free height below the navigation and stays as it is. */
+.pk-sidebar:not(:has(.pk-panel)),
+.pk-sidebar:not(:has(.pk-panel)) > .pk-nav {
+  background:
+    linear-gradient(var(--pk-color-surface-raised) 30%, transparent) top / 100% var(--pk-space-8) no-repeat local,
+    linear-gradient(transparent, var(--pk-color-surface-raised) 70%) bottom / 100% var(--pk-space-8) no-repeat local,
+    linear-gradient(var(--pk-color-surface-sunken), transparent) top / 100% var(--pk-space-4) no-repeat scroll,
+    linear-gradient(transparent, var(--pk-color-surface-sunken)) bottom / 100% var(--pk-space-4) no-repeat scroll,
+    var(--pk-color-surface-raised);
+}
+
 .pk-content {
   min-width: 0;
 }

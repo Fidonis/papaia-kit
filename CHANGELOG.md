@@ -7,6 +7,91 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
+A minor release that is visual: a sidebar that scrolls shows at its edge that
+more entries lie beyond it, so existing markup renders differently in a low
+window (the row 0.6.0 of `contract/versions.yaml`, `visual: true`). Modules of
+one suite that render kit UI move to 0.6.0 together. The naming register gains
+the identities of the workflow reader of the knowledge base, of the web search,
+of the memory of the platform and of the personal area of the add-on
+`espocrm`; a reader of kit 0.5.0 or older does not know them and refuses them.
+The server suite gains a breaking check of the revocation list (see
+"Changed").
+
+### Added
+
+- Naming register: the service account `svc-flow-knowledge` (owner
+  `papaia-flow`), with which a workflow reads documents of the knowledge base
+  without a person. A reader of an older kit does not know it and refuses it.
+  See `contract/names.md`.
+- Naming register: the audience and bearer-only client `mcp-websearch` with its
+  exchange scope `aud-mcp-websearch` (owner `papaia-websearch`, core profile
+  `web-search-mcp`) and the role `rag-user` (owner `papaia-rag`, core profile
+  `rag`); `papaia-websearch` joins the owners. See `contract/names.md`.
+- Naming register: the audience and bearer-only client `mcp-espocrm-me` with
+  its exchange scope `aud-mcp-espocrm-me` (owner `espocrm-mcp-rbac`), for the
+  personal area of the add-on `espocrm` (core ADR 0045, Fidonis/papaia#714).
+  Its tools keep `mcp-espocrm`, which service accounts reach; see
+  `contract/names.md`. Only the module `espocrm` may declare the new audience,
+  and the manifest suite refuses any other add-on that does.
+- `papaia_kit.authz.RevocationLoader`: the loader of the signed revocation list
+  that `authz.md` named as missing (core ADR 0043, Fidonis/papaia#712). It
+  reads `revocations.json`, `revocations.json.sig` and `revocations.pub.pem`
+  from the folder `PAPAIA_REVOCATIONS_DIR` names, verifies the Ed25519
+  signature, keeps the previous list when a pair does not verify and reads
+  again at least every 15 s; `RevocationLoader.from_env().current` is the
+  `revocations` source of `CheckChain`. `RevocationStatus.metrics()` renders
+  the gauge `revocations_age_seconds` for `/metrics`. A published list that has
+  never verified raises `RevocationsUnavailableError` instead of skipping step
+  5, and an older list signed with the same key does not replace a newer one.
+- Naming register: the client property `prefs_reader` of a resource client
+  `mcp-<system>`, set on `mcp-espocrm` and `mcp-paperless` (core ADR 0046,
+  Fidonis/papaia#718), and the constant `PREFERENCES_AUDIENCE`. `papaia-kit
+  names list` prints the property for every entry. See `contract/names.md`.
+- `ExchangeClient` accepts a preference reader with exactly
+  `downstream=("papaia-prefs",)`: the tool server exchanges a token it received
+  for reading the person's preferences, and for nothing else; it also takes the
+  chat token with several audiences, and it authenticates with `private_key_jwt`
+  only. See `contract/exchange.md`.
+- Realm suite: check `prefs-reader`, and `separation` admits a preference reader
+  that carries the settings of core ADR 0046 and can get no other audience than
+  `papaia-prefs`. See `contract/conformance.md`.
+- Naming register: the audience and bearer-only client `papaia-memory` with its
+  exchange scope `aud-papaia-memory` and the role `memory-editor` of the core
+  profile `memory` (Fidonis/papaia#913); `papaia-memory` joins the owners. See
+  `contract/names.md`.
+
+### Changed
+
+- **Server suite, breaking:** `papaia-kit conformance server` has a new check
+  `revocation` for entries that admit persons. It needs `--revocations-dir`,
+  the folder the server under test reads its revocation list from, and fails
+  without it. The suite publishes a signed test list there and expects the
+  revoked person to be refused with `identity_revoked`; at `trust: addon` the
+  manifest of an add-on must also name the service under `revocations:`. A
+  server that runs the chain passes the loader as `revocations` and mounts the
+  folder in its test stack.
+- The probe add-on reads the revocation list, declares `revocations:` (and
+  therefore `requires.addon_api: [27]`) and serves `/metrics`.
+- Where a sidebar without a module panel, or its navigation on its own,
+  scrolls (a low window), a band of the sunken surface at its top or bottom
+  edge says that more entries lie beyond it; before, an entry cut off at the
+  edge was the only sign. CSS only, no markup and no variable; a sidebar that
+  does not scroll, and a module panel, look as before.
+
+### Fixed
+
+- Glossary: `ablauf` (Ablauf/Workflow) is defined by what it is, a fixed
+  sequence of steps that a trigger starts and Flow runs, instead of "Gegenstand
+  von Flow" (#133).
+- `pk-conform` no longer stops for good on a page with a closed `details`
+  element whose content changes its size with the viewport: the transition the
+  change starts there never runs, since the browser does not render that
+  content, and waiting for the page to settle waited for it. The wait now
+  leaves out animations of elements that are not rendered and ends after
+  5 seconds in any case.
+
 ## [0.5.0] - 2026-12-23
 
 A minor release that changes no markup and no variable of the shell (the row

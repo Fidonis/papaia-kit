@@ -11,9 +11,10 @@ names from here instead of spelling them on their own.
 | Kind | Rule | Examples |
 |---|---|---|
 | Audience of an MCP server | `mcp-<system>` | `mcp-paperless`, `mcp-wiki`, `mcp-probe-<id>` |
+| Audience of the personal area of an add-on | `mcp-<system>-me`, next to its tools' `mcp-<system>` | `mcp-espocrm-me` |
 | Audience of a module or core service | `papaia-<module>[-<surface>]` | `papaia-studio`, `papaia-studio-me`, `papaia-prefs`, `papaia-audit` |
 | Exchange scope | `aud-<audience>`, built only by `exchange_scope` | `aud-mcp-paperless`, `aud-papaia-data`, `aud-flow` |
-| Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
+| Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only unless they read preferences, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
 | Module role | `<module>-<role>`; `<module>` is one of `studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`, `prefs`, `work` (`ROLE_MODULES`) | `flow-admin`, `data-reviewer`, `prefs-read` |
 | Platform role | `papaia-<role>` | `papaia-auditor`, `papaia-confirm` |
 | Service account | `svc-<module>-<purpose>` | `svc-flow-events`, `svc-studio-notify` |
@@ -58,7 +59,8 @@ the scope `aud-papaia-chat-relay`.
 | `aud-papaia-chat-relay` | scope | `papaia` | – |
 
 The register carries the names of the add-on `espocrm`: the audience and
-bearer-only client `mcp-espocrm` of its MCP server with the exchange scope
+client `mcp-espocrm` of its MCP server (a
+[preference reader](#preference-readers)) with the exchange scope
 `aud-mcp-espocrm`, built by `exchange_scope`, and the realm roles
 `espocrm-user` and `espocrm-admin`.
 
@@ -69,6 +71,20 @@ bearer-only client `mcp-espocrm` of its MCP server with the exchange scope
 | `aud-mcp-espocrm` | scope | `espocrm-mcp-rbac` | – |
 | `espocrm-user` | role | `espocrm` | – |
 | `espocrm-admin` | role | `espocrm` | – |
+| `mcp-espocrm-me` | audience | `espocrm-mcp-rbac` | – |
+| `mcp-espocrm-me` | client | `espocrm-mcp-rbac` | no |
+| `aud-mcp-espocrm-me` | scope | `espocrm-mcp-rbac` | – |
+
+`mcp-espocrm-me` is the audience of the personal area of the add-on, the entry
+of kind `me` (core ADR 0045). The audience and its exchange scope list the module
+`espocrm` ([Owner and declaring modules](#owner-and-declaring-modules)): no other
+add-on may declare it. Such an entry admits persons only, and the
+identity provider then refuses every service token for its audience, so it
+cannot share `mcp-espocrm` with the tools, which service accounts reach. One
+server may serve both: it runs one check chain per audience, binds the routes of
+the personal area to `mcp-espocrm-me` and every other route to `mcp-espocrm`,
+and mounts the allow list of each. Modules name the audience of their personal
+area `papaia-<module>-me`.
 
 `espocrm-user` works in the CRM through the platform with own rights;
 `espocrm-admin` administers the CRM. `espocrm` is no entry of `ROLE_MODULES`:
@@ -101,6 +117,55 @@ that declares the account, so no other module may declare it.
 |---|---|---|
 | `svc-rag-ingest` | service account | `papaia-rag` |
 
+The register carries the service account `svc-flow-knowledge` of Flow: a
+workflow that reads the knowledge base without a person (a summary of a new
+document for a team) runs as it, with the audience of the search server and
+the effect read only. It is apart from `svc-flow-events`, so that runs started
+by webhooks and schedules reach no documents.
+
+| Name | Kind | Owner |
+|---|---|---|
+| `svc-flow-knowledge` | service account | `papaia-flow` |
+
+The register carries the names of the core profile `memory` (owner
+`papaia-memory`, the module name the core gives that profile): the audience and
+bearer-only client `papaia-memory` with the exchange scope
+`aud-papaia-memory`, built by `exchange_scope`, and the role `memory-editor`.
+Me and the Manager exchange a person's token for the audience. The role keeps
+the entries of the company and of teams and shows no memory of a person; it is
+not part of `papaia-admin`. `memory` is no entry of `ROLE_MODULES`: any other
+`memory-…` role is rejected. As with `papaia-rag`, the owner names the module
+that declares the names, not a repository.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `papaia-memory` | audience | `papaia-memory` | – |
+| `papaia-memory` | client | `papaia-memory` | no |
+| `aud-papaia-memory` | scope | `papaia-memory` | – |
+| `memory-editor` | role | `papaia-memory` | – |
+
+The register carries the role `rag-user` of the core profile `rag` (owner
+`papaia-rag`): who holds it sees the number of their own documents in the
+knowledge base on the start page of the workplace. It grants nothing at the
+search server, which keeps to its grant list. `rag` is no entry of
+`ROLE_MODULES`: any other `rag-…` role is rejected.
+
+| Name | Kind | Owner |
+|---|---|---|
+| `rag-user` | role | `papaia-rag` |
+
+The register carries the web search server of the core profile
+`web-search-mcp` (owner `papaia-websearch`, the module name the core gives that
+profile): the audience and bearer-only client `mcp-websearch` with the exchange
+scope `aud-mcp-websearch`, built by `exchange_scope`. Web search for persons of
+the workplace goes through it.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `mcp-websearch` | audience | `papaia-websearch` | – |
+| `mcp-websearch` | client | `papaia-websearch` | no |
+| `aud-mcp-websearch` | scope | `papaia-websearch` | – |
+
 The register also carries the role `probe-user` of the kit's probe add-on
 (owner `probe`, `test_profile_only = true`). A role of a platform module that is
 not registered is never created: the core's realm sync stops at it, and
@@ -109,10 +174,29 @@ An add-on from another catalog brings its own roles through the layers below
 ([Names outside the platform register](#names-outside-the-platform-register)).
 
 A client with token exchange is never an audience. The named exceptions are the
-chain holder `papaia-data` and the core chat relay `papaia-chat-relay`.
+chain holder `papaia-data`, the core chat relay `papaia-chat-relay` and the
+[preference readers](#preference-readers) once their pairing is set up.
 `papaia-data-ui`, `flow-console`, `flow-engine` and the other exchanging clients
 are therefore rejected as audiences and as the audience part of an exchange
 scope.
+
+### Preference readers
+
+A tool server receives the person's token and needs the person's language. The
+register marks such a resource client with `prefs_reader` (core ADR 0046):
+`mcp-espocrm` and `mcp-paperless`. `papaia-kit names list` prints the property
+for every entry. The property stands on the client of the audience
+`mcp-<system>` only; it is not `token_exchange`: the client stays an audience,
+keeps its exchange scope and its pairings.
+
+It allows one exchange, and only once the core has set it up: a token the
+server received for its own audience is exchanged for `papaia-prefs`, whose
+allow list releases the client for reading only. The exchange client of the kit takes
+`downstream=("papaia-prefs",)` for such a client and no other declaration
+([`exchange.md`](exchange.md)); the realm suite admits the client only with the
+settings of [`conformance.md`](conformance.md#realm). Without a confirmed
+pairing with `prefs` the client has no token exchange and the realm refuses the
+request.
 
 ## Owner and declaring modules
 
@@ -141,17 +225,20 @@ roles:
 part of `papaia-admin`. `paperless` is no entry of `ROLE_MODULES`: the roles are
 valid because they are registered, and the add-ons keep their own module names.
 The audience `mcp-paperless`, its client and its exchange scope list no modules.
+The audience `mcp-espocrm-me` and its exchange scope list `espocrm`.
 
 `Entry.modules` is a `frozenset` of module names (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 and `Entry.declarers` the modules sorted, or `(owner,)` without them.
 `declarers(name, kind)` returns them for a registered name and `None` for any
 other; `may_declare(module, name, kind)` answers for one module. An exchange
 scope carries the `modules` of its audience. The core's realm sync refuses a
-role, service account or client declared by a module outside `declarers`; it
-does not check audiences against the owner. The manifest check
-(`papaia-kit conformance manifest`) refuses it too and keeps the prefix rule
-(`<module>-<role>`, `svc-<module>-<purpose>`) for names without `modules`.
-`papaia-kit names list` prints `modules` for every entry.
+role, service account or client declared by a module outside `declarers`, and
+`addon install` an audience whose entry gives it to another module. The manifest
+check (`papaia-kit conformance manifest`) refuses such a role or service account
+too and keeps the prefix rule (`<module>-<role>`, `svc-<module>-<purpose>`) for
+names without `modules`; it refuses an audience of `exposes` whose entry lists
+`modules` without the declaring module. `papaia-kit names list` prints `modules`
+for every entry.
 
 ## Removed names
 

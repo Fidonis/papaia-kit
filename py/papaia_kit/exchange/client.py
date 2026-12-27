@@ -13,11 +13,20 @@ from dataclasses import dataclass, field, replace
 from typing import Final
 from urllib.parse import urlsplit
 
+from papaia_kit.authz import MULTI_AUDIENCE_CLIENTS
 from papaia_kit.errors import CLASSES, ErrorClass, normalize_correlation_id
 from papaia_kit.exchange._jwt import MAX_TOKEN_LENGTH, parse_json_object, unverified_claims
 from papaia_kit.exchange.auth import ClientSecret, PrivateKeyJwt
 from papaia_kit.exchange.transport import Transport, UrllibTransport
-from papaia_kit.names import InvalidClaims, InvalidName, Kind, exchange_scope, lookup, person_id
+from papaia_kit.names import (
+    PREFERENCES_AUDIENCE,
+    InvalidClaims,
+    InvalidName,
+    Kind,
+    exchange_scope,
+    lookup,
+    person_id,
+)
 from papaia_kit.names import validate as validate_name
 
 log = logging.getLogger("papaia_kit.exchange")
@@ -154,9 +163,12 @@ class ExchangeClient:
     Each request asks for ``audience=<a>`` and ``scope=aud-<a>``. A received
     token (``azp`` is another client) is exchanged only for an audience the
     client declares in ``downstream``; only a client that is itself an audience
-    (the chain holder) may declare one, and the chain holder exchanges received
-    tokens only, never its own. Exchanged tokens are cached per person (``sub``)
-    and audience, bound to the subject token, and never beyond their lifetime.
+    may declare one, and it exchanges received tokens only, never its own. In
+    the reference stack those are the chain holder (Data) and the tool servers
+    that read preferences: a client the register marks ``prefs_reader`` may
+    declare ``papaia-prefs`` and nothing else (core ADR 0046). Exchanged tokens
+    are cached per person (``sub``) and audience, bound to the subject token,
+    and never beyond their lifetime.
 
     ``subject_token`` must be a token the caller has verified
     (``papaia_kit.authz``) or obtained from its own sign-in; the client reads its
@@ -183,6 +195,12 @@ class ExchangeClient:
         # Policy data-chain of the realm applies to every exchange of the chain
         # holder, so it never exchanges a token of its own (security 1.5 no. 2/3).
         self._chain_holder = lookup(self._client_id, Kind.AUDIENCE) is not None
+        registered = lookup(self._client_id, Kind.CLIENT)
+        self._prefs_reader = registered is not None and registered.prefs_reader
+        if self._prefs_reader and not isinstance(auth, PrivateKeyJwt):
+            raise ValueError(
+                f"client {self._client_id!r} reads preferences with private_key_jwt only"
+            )
         self._downstream = self._declared(downstream)
         if isinstance(timeout, bool) or not isinstance(timeout, int | float):
             raise TypeError("timeout must be a number")
@@ -211,7 +229,7 @@ class ExchangeClient:
         if client_id.startswith("svc-") or lookup(client_id, Kind.SERVICE_ACCOUNT):
             raise ValueError(f"{client_id!r} is a service account; it does not exchange tokens")
         entry = lookup(client_id, Kind.CLIENT)
-        if entry is not None and not entry.token_exchange:
+        if entry is not None and not (entry.token_exchange or entry.prefs_reader):
             raise ValueError(f"client {client_id!r} has no token exchange")
         return client_id
 
@@ -224,11 +242,16 @@ class ExchangeClient:
         if not declared:
             return declared
         # Only a client that is itself an audience can exchange a foreign token
-        # (security 1.5 no. 1); in the reference stack that is Data alone.
+        # (security 1.5 no. 1); in the reference stack that is Data, and the
+        # preference readers for one audience.
         if not self._chain_holder:
             raise ValueError(f"client {self._client_id!r} is no audience and cannot hold a chain")
         if self._client_id in declared:
             raise ValueError("downstream must not contain the client's own audience")
+        if self._prefs_reader and declared != {PREFERENCES_AUDIENCE}:
+            raise ValueError(
+                f"client {self._client_id!r} exchanges for {PREFERENCES_AUDIENCE!r} only"
+            )
         return declared
 
     @property
@@ -363,7 +386,7 @@ class ExchangeClient:
         """The client that sent a received token; refuses an undeclared chain."""
         if audience not in self._downstream:
             raise _Refused(ErrorClass.FORBIDDEN_OR_NOT_FOUND, "chain_not_declared")
-        if _single_aud(subject.get("aud")) != self._client_id:
+        if not self._received_for_this_client(subject):
             raise _Refused(ErrorClass.FORBIDDEN_OR_NOT_FOUND, "subject_audience_mismatch")
         azp = subject.get("azp")
         try:
@@ -372,6 +395,21 @@ class ExchangeClient:
             return validate_name(azp, Kind.CLIENT)
         except (InvalidName, InvalidClaims):
             raise _Refused(ErrorClass.FORBIDDEN_OR_NOT_FOUND, "not_a_person_token") from None
+
+    def _received_for_this_client(self, subject: Mapping[str, object]) -> bool:
+        aud = subject.get("aud")
+        if _single_aud(aud) == self._client_id:
+            return True
+        # A preferences reader also takes the chat token its server admitted
+        # with several audiences, as the check chain does (core ADR 0046 no. 4).
+        return (
+            self._prefs_reader
+            and subject.get("azp") in MULTI_AUDIENCE_CLIENTS
+            and isinstance(aud, list)
+            and all(isinstance(a, str) for a in aud)
+            and len(set(aud)) == len(aud)
+            and self._client_id in aud
+        )
 
     def _request(
         self, subject_token: str, *, audience: str, scope: str, cid: str, now: float

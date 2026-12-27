@@ -66,10 +66,10 @@ async function withSite<T>(lang: Lang, stored: Stored, fn: (site: ReferenceSite)
 
 async function open(
   site: ReferenceSite,
-  options: { scheme: Scheme; width?: number; script?: boolean },
+  options: { scheme: Scheme; width?: number; height?: number; script?: boolean },
 ): Promise<Page> {
   const context = await browser.newContext({
-    viewport: { width: options.width ?? 1440, height: 900 },
+    viewport: { width: options.width ?? 1440, height: options.height ?? 900 },
     colorScheme: options.scheme,
     reducedMotion: "reduce",
     javaScriptEnabled: options.script ?? true,
@@ -261,4 +261,38 @@ test("the page column is centred above the width cap; header row, notice and mai
   } finally {
     await site.close();
   }
+});
+
+test("a sidebar that scrolls shows a cue at the edge with more entries, one that does not looks as before", async () => {
+  await withSite("de", "light", async (site) => {
+    const scrollers = (page: Page) =>
+      page.evaluate(() =>
+        [document.querySelector(".pk-sidebar"), document.querySelector(".pk-sidebar > .pk-nav")]
+          .filter((el): el is HTMLElement => el !== null)
+          .map((el) => {
+            const style = getComputedStyle(el);
+            return {
+              scrolls: el.scrollHeight > el.clientHeight + 1,
+              attachment: style.backgroundAttachment,
+              image: style.backgroundImage,
+              color: style.backgroundColor,
+            };
+          }),
+      );
+    const low = await open(site, { scheme: "light", height: 320 });
+    const lowSeen = await scrollers(low);
+    const scrolling = lowSeen.filter((s) => s.scrolls);
+    assert.ok(scrolling.length > 0, JSON.stringify(lowSeen));
+    for (const s of scrolling) {
+      assert.match(s.attachment, /local/);
+      assert.equal((s.image.match(/linear-gradient/g) ?? []).length, 4, s.image);
+    }
+    await low.context().close();
+    const tall = await open(site, { scheme: "light", height: 1600 });
+    const tallSeen = await scrollers(tall);
+    assert.ok(tallSeen.every((s) => !s.scrolls), JSON.stringify(tallSeen));
+    // The ground stays the raised surface; the covers hide the shades when nothing scrolls.
+    assert.equal(new Set(tallSeen.map((s) => s.color)).size, 1);
+    await tall.context().close();
+  });
 });

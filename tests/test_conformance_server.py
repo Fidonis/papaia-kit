@@ -29,6 +29,7 @@ from tests.server_probe import (
     Fault,
     probe_calls,
     probe_entry,
+    revocations_dir_of,
     running_issuer,
     running_probe,
 )
@@ -50,7 +51,11 @@ def target(issuer: str, url: str, audit_file: Path, **overrides: object) -> Serv
         "calls": probe_calls()["calls"],
         "audit_file": audit_file,
         "audit_wait": 2.0,
+        "revocations_dir": revocations_dir_of(audit_file),
+        "revocation_wait": 2.0,
     }
+    # A running probe has made the folder; the tests without one need it too.
+    revocations_dir_of(audit_file).mkdir(exist_ok=True)
     settings.update(overrides)
     return ServerTarget(**settings)  # type: ignore[arg-type]
 
@@ -89,6 +94,7 @@ EXPECTED_FAILURE = {
     Fault.MULTI_AUDIENCE_RELEASED: "multi-audience",
     Fault.MULTI_AUDIENCE_NO_CHAT: "multi-audience",
     Fault.LATE_DOUBLE_WRITE_AUDIT: "audit-per-write",
+    Fault.NO_REVOCATION: "revocation",
 }
 
 
@@ -223,6 +229,99 @@ def test_calls_file_is_strict(tmp_path: Path, document: object, message: str) ->
         load_calls(path, probe_entry())
 
 
+# --- revocation -------------------------------------------------------------
+
+
+def addon_manifest(**extra: object) -> dict[str, Any]:
+    return {"name": "probe", "exposes": [probe_entry()], **extra}
+
+
+def _run_with(issuer: str, tmp_path: Path, **overrides: object) -> dict[str, tuple[str, ...]]:
+    audit = tmp_path / "audit.jsonl"
+    with running_probe(issuer, audit) as probe:
+        result = run_server_suite(target(issuer, probe.url, audit, **overrides))
+    return {c.name: c.failures for c in result.cases}
+
+
+@pytest.mark.parametrize("declared", [None, [], ["other-service"], "probe-mcp"])
+def test_an_add_on_must_declare_the_service_under_revocations(
+    issuer: str, tmp_path: Path, declared: object
+) -> None:
+    extra = {} if declared is None else {"revocations": declared}
+    cases = _run_with(issuer, tmp_path, manifest=addon_manifest(**extra))
+    (failure,) = cases.pop("revocation")
+    assert "does not list the service 'probe-mcp' under revocations:" in failure
+    assert not any(cases.values())
+
+
+@pytest.mark.parametrize(
+    ("manifest", "trust"),
+    [
+        (addon_manifest(revocations=["probe-mcp"]), "addon"),
+        # A module of the platform mounts the security state itself and has no name here.
+        ({"exposes": []}, "addon"),
+        (addon_manifest(), "platform"),
+        (None, "addon"),
+    ],
+)
+def test_the_declaration_is_asked_of_add_ons_only(
+    issuer: str, tmp_path: Path, manifest: object, trust: str
+) -> None:
+    cases = _run_with(issuer, tmp_path, manifest=manifest, trust=trust)
+    assert cases["revocation"] == ()
+
+
+def test_without_a_folder_the_revocation_check_fails_instead_of_skipping(
+    issuer: str, tmp_path: Path
+) -> None:
+    cases = _run_with(issuer, tmp_path, revocations_dir=None)
+    (failure,) = cases.pop("revocation")
+    assert failure.startswith("cannot run: pass --revocations-dir")
+    assert not any(cases.values())
+
+
+def test_a_server_that_reads_no_list_is_named(issuer: str, tmp_path: Path) -> None:
+    audit = tmp_path / "audit.jsonl"
+    with running_probe(issuer, audit, frozenset({Fault.NO_REVOCATION})) as probe:
+        result = run_server_suite(target(issuer, probe.url, audit, revocation_wait=0.0))
+    (failed,) = result.failed
+    (failure,) = failed.failures
+    # The call passed the chain and failed only on the person's rights.
+    assert "no identity_revoked within 0 s (class forbidden_or_not_found)" in failure
+    assert "step 5 of the check chain does not run" in failure
+
+
+def test_a_list_the_suite_did_not_write_is_never_replaced(issuer: str, tmp_path: Path) -> None:
+    folder = tmp_path / "revocations"
+    folder.mkdir()
+    (folder / "revocations.json").write_bytes(b"the list of an installation")
+    with pytest.raises(ServerSuiteError, match="did not write"):
+        target(issuer, "http://127.0.0.1:1/mcp", tmp_path / "audit.jsonl")
+    assert (folder / "revocations.json").read_bytes() == b"the list of an installation"
+
+
+def test_the_folder_must_exist_and_the_subject_is_not_the_revoked_one(
+    issuer: str, tmp_path: Path
+) -> None:
+    url = "http://127.0.0.1:1/mcp"
+    with pytest.raises(ServerSuiteError, match="not an existing folder"):
+        target(issuer, url, tmp_path / "a", revocations_dir=tmp_path / "nowhere")
+    with pytest.raises(ServerSuiteError, match="revoked person"):
+        target(
+            issuer,
+            url,
+            tmp_path / "a",
+            revocations_dir=None,
+            subject=server_suite.REVOKED_SUBJECT,
+        )
+
+
+def test_a_service_only_entry_has_no_person_checks(issuer: str, tmp_path: Path) -> None:
+    entry = {**probe_entry(), "identity": ["service"]}
+    cases = _run_with(issuer, tmp_path, entry=entry)
+    assert set(cases) == set(SERVER_CHECKS) - server_suite.PERSON_CHECKS
+
+
 def test_cli_runs_the_suite_and_writes_junit(
     issuer: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -247,6 +346,8 @@ def test_cli_runs_the_suite_and_writes_junit(
             str(calls),
             "--audit-file",
             str(audit),
+            "--revocations-dir",
+            str(revocations_dir_of(audit)),
             "--junit",
             str(junit),
         ]
@@ -284,6 +385,8 @@ def test_cli_reports_a_failing_server_with_exit_1(
                 str(calls),
                 "--audit-file",
                 str(audit),
+                "--revocations-dir",
+                str(revocations_dir_of(audit)),
             ]
         )
     assert code == 1
@@ -377,9 +480,17 @@ def _cli_server(issuer: str, probe_url: str, tmp_path: Path, *extra: str) -> int
             str(calls),
             "--audit-file",
             str(tmp_path / "audit.jsonl"),
+            "--revocations-dir",
+            str(revocations_dir_of(tmp_path / "audit.jsonl")),
             *extra,
         ]
     )
+
+
+def _people(claims: list[dict[str, Any]]) -> set[tuple[str, str]]:
+    """The (sub, preferred_username) pairs of the tokens, without the revoked person's."""
+    revoked = (server_suite.REVOKED_SUBJECT, server_suite.REVOKED_SUBJECT)
+    return {(c["sub"], c["preferred_username"]) for c in claims} - {revoked}
 
 
 def test_cli_username_reaches_every_token_request(
@@ -388,9 +499,7 @@ def test_cli_username_reaches_every_token_request(
     with running_probe(issuer, tmp_path / "audit.jsonl") as probe:
         code = _cli_server(issuer, probe.url, tmp_path, "--username", "anna.berger@kit")
     assert code == 0
-    assert seen_claims
-    assert {c["preferred_username"] for c in seen_claims} == {"anna.berger@kit"}
-    assert {c["sub"] for c in seen_claims} == {server_suite.DEFAULT_SUBJECT}
+    assert _people(seen_claims) == {(server_suite.DEFAULT_SUBJECT, "anna.berger@kit")}
 
 
 def test_cli_username_defaults_to_the_subject(
@@ -399,8 +508,8 @@ def test_cli_username_defaults_to_the_subject(
     with running_probe(issuer, tmp_path / "audit.jsonl") as probe:
         code = _cli_server(issuer, probe.url, tmp_path)
     assert code == 0
-    assert seen_claims
-    assert {c["preferred_username"] for c in seen_claims} == {server_suite.DEFAULT_SUBJECT}
+    subject = server_suite.DEFAULT_SUBJECT
+    assert _people(seen_claims) == {(subject, subject)}
 
 
 def test_cli_username_follows_a_named_subject(
@@ -410,8 +519,7 @@ def test_cli_username_follows_a_named_subject(
     # may fail here; what matters is the claim pair of every token.
     with running_probe(issuer, tmp_path / "audit.jsonl") as probe:
         _cli_server(issuer, probe.url, tmp_path, "--subject", "kit-anna")
-    assert seen_claims
-    assert {(c["sub"], c["preferred_username"]) for c in seen_claims} == {("kit-anna", "kit-anna")}
+    assert _people(seen_claims) == {("kit-anna", "kit-anna")}
 
 
 def test_cli_malformed_username_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -364,6 +364,17 @@ def test_the_espocrm_add_on_roles_are_registered() -> None:
     assert not is_valid("espocrm-reader", Kind.ROLE)
 
 
+def test_the_knowledge_service_account_of_flow_is_registered() -> None:
+    # A workflow that reads the knowledge base without a person runs as this
+    # account (papaia-flow#169); apart from svc-flow-events, so that runs
+    # started by webhooks and schedules reach no documents.
+    assert _owner("svc-flow-knowledge", Kind.SERVICE_ACCOUNT) == "papaia-flow"
+    assert validate("svc-flow-knowledge", Kind.SERVICE_ACCOUNT) == "svc-flow-knowledge"
+    assert declarers("svc-flow-knowledge", Kind.SERVICE_ACCOUNT) == ("papaia-flow",)
+    assert may_declare("papaia-flow", "svc-flow-knowledge", Kind.SERVICE_ACCOUNT)
+    assert not may_declare("papaia-studio", "svc-flow-knowledge", Kind.SERVICE_ACCOUNT)
+
+
 def test_the_rag_ingester_service_account_is_registered() -> None:
     # The core profile `rag` runs the ingester as the module papaia-rag; the
     # connection register refuses a service client the register does not list.
@@ -653,6 +664,7 @@ def test_cli_lists_the_register_with_owners(capsys: pytest.CaptureFixture[str]) 
         "token_exchange",
         "test_profile_only",
         "modules",
+        "prefs_reader",
     } == set(listed[0])
     assert all(row["owner"] for row in listed)
 
@@ -683,3 +695,45 @@ def test_cli_scope_prints_the_exchange_scope(capsys: pytest.CaptureFixture[str])
 def test_cli_scope_rejects_removed_audience(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["names", "scope", "data"]) == 1
     assert "use 'papaia-data'" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("kind", [Kind.AUDIENCE, Kind.CLIENT])
+def test_the_memory_is_a_bearer_only_resource_server(kind: Kind) -> None:
+    entry = lookup("papaia-memory", kind)
+    assert entry is not None
+    assert entry.owner == "papaia-memory"
+    assert not entry.token_exchange
+    assert not entry.test_profile_only
+    assert exchange_scope("papaia-memory") == "aud-papaia-memory"
+
+
+def test_only_the_memory_declares_its_editor() -> None:
+    assert _owner("memory-editor", Kind.ROLE) == "papaia-memory"
+    assert validate("memory-editor", Kind.ROLE) == "memory-editor"
+    assert may_declare("papaia-memory", "memory-editor", Kind.ROLE)
+    assert not may_declare("papaia-work", "memory-editor", Kind.ROLE)
+    # No role module: nothing else of that form is a name.
+    assert "memory" not in ROLE_MODULES
+    with pytest.raises(InvalidName):
+        validate("memory-admin", Kind.ROLE)
+
+
+@pytest.mark.parametrize("kind", [Kind.AUDIENCE, Kind.CLIENT])
+def test_the_web_search_server_is_a_bearer_only_resource_server(kind: Kind) -> None:
+    entry = lookup("mcp-websearch", kind)
+    assert entry is not None
+    assert entry.owner == "papaia-websearch"
+    assert not entry.token_exchange
+    assert not entry.test_profile_only
+    assert exchange_scope("mcp-websearch") == "aud-mcp-websearch"
+
+
+def test_the_role_of_the_knowledge_base_is_registered() -> None:
+    assert _owner("rag-user", Kind.ROLE) == "papaia-rag"
+    assert validate("rag-user", Kind.ROLE) == "rag-user"
+    assert may_declare("papaia-rag", "rag-user", Kind.ROLE)
+    assert not may_declare("papaia-work", "rag-user", Kind.ROLE)
+    # No role module: nothing else of that form is a name.
+    assert "rag" not in ROLE_MODULES
+    with pytest.raises(InvalidName):
+        validate("rag-admin", Kind.ROLE)

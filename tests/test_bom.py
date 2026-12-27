@@ -96,7 +96,8 @@ def test_the_releases_are_the_rows_and_those_since_0_3_0_are_visual() -> None:
     # (visual: the centred page column), 0.3.1 its fix (visual: the launcher's row),
     # 0.4.0 the release that brings the shell back to the look of the manager (visual),
     # 0.4.1 the schemas' wider model names (not visual: modules on 0.4.0 stay valid),
-    # 0.5.0 names in the register and layers beyond it (not visual).
+    # 0.5.0 names in the register and layers beyond it (not visual),
+    # 0.6.0 the cue of a scrolling sidebar (visual).
     assert load_matrix() == (
         Release.parse("0.1.0", visual=False),
         Release.parse("0.1.1", visual=False),
@@ -106,6 +107,7 @@ def test_the_releases_are_the_rows_and_those_since_0_3_0_are_visual() -> None:
         Release.parse("0.4.0", visual=True),
         Release.parse("0.4.1", visual=False),
         Release.parse("0.5.0", visual=False),
+        Release.parse("0.6.0", visual=True),
     )
 
 
@@ -218,7 +220,7 @@ def test_the_shipped_matrix_passes_a_suite_on_the_first_release() -> None:
     assert check_bom(entries, load_matrix()) == []
 
 
-@pytest.mark.parametrize("other", ["0.0.9", "0.6.0", "1.0.0"])
+@pytest.mark.parametrize("other", ["0.0.9", "0.7.0", "1.0.0"])
 def test_the_shipped_matrix_refuses_every_version_it_does_not_know(other: str) -> None:
     for renders_ui in (True, False):
         (problem,) = check_bom([("a", "0.1.0", True), ("b", other, renders_ui)], load_matrix())
@@ -251,6 +253,14 @@ def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_4_0() -> None:
     assert "0.4.0 is visual" in problem
     assert "move a to kit 0.4.0" in problem
     assert check_bom([("a", "0.3.1", False), ("b", "0.4.0", True)], load_matrix()) == []
+
+
+def test_the_shipped_matrix_keeps_kit_ui_on_one_side_of_0_6_0() -> None:
+    # 0.6.0 is visual: kit UI on 0.5.0 next to 0.6.0 is refused, a repo without kit UI
+    # (core, connection register) may stay behind.
+    (problem,) = check_bom([("a", "0.5.0", True), ("b", "0.6.0", True)], load_matrix())
+    assert "0.6.0 is visual" in problem
+    assert check_bom([("a", "0.5.0", False), ("b", "0.6.0", True)], load_matrix()) == []
 
 
 def test_the_shipped_matrix_lets_kit_ui_on_0_4_0_to_0_5_0_combine() -> None:
