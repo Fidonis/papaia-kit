@@ -142,8 +142,7 @@ recorded in `license-exceptions.toml`.
 
 ## Trademarks
 
-"Fidonis", "papaia" and "papaia-kit" are trademarks of Fidonis GmbH
-(in Gründung). See [TRADEMARK.md](TRADEMARK.md) for the rules on how you may
+"Fidonis", "papaia" and "papaia-kit" are trademarks of Fidonis GmbH. See [TRADEMARK.md](TRADEMARK.md) for the rules on how you may
 and may not use them.
 
 ---
