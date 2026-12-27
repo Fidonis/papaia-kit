@@ -305,12 +305,158 @@ def test_downstream_declaration_is_validated(client_id: str, downstream: Any) ->
         )
 
 
-@pytest.mark.parametrize("client_id", ["mcp-paperless", "flow", "librechat", "Papaia-Data", ""])
+@pytest.mark.parametrize("client_id", ["mcp-qdrant", "flow", "librechat", "Papaia-Data", ""])
 def test_client_must_be_an_exchanging_client(client_id: str) -> None:
     with pytest.raises(ValueError):
         ExchangeClient(
             token_endpoint=TOKEN_ENDPOINT, client_id=client_id, auth=PrivateKeyJwt(TestSigner(b"k"))
         )
+
+
+# --- preferences readers (core ADR 0046) --------------------------------------
+
+READER = "mcp-paperless"
+PREFS = "papaia-prefs"
+
+
+def make_reader(
+    issuer: IssuerDouble, clock: Clock, client_id: str = READER, **kwargs: Any
+) -> ExchangeClient:
+    issuer.clients[client_id] = ClientSpec(
+        key=b"reader-test-key", scopes=frozenset({f"aud-{PREFS}"})
+    )
+    kwargs.setdefault("downstream", (PREFS,))
+    return make_client(
+        issuer, clock, client_id, auth=PrivateKeyJwt(TestSigner(b"reader-test-key")), **kwargs
+    )
+
+
+@pytest.mark.parametrize("client_id", ["mcp-paperless", "mcp-espocrm"])
+def test_a_tool_server_exchanges_a_received_token_for_the_preferences(
+    issuer: IssuerDouble, clock: Clock, client_id: str
+) -> None:
+    reader = make_reader(issuer, clock, client_id)
+    received = issuer.session_token(ANNA, STUDIO, client_id)
+    token = reader.exchange(received, PREFS)
+    assert (token.audience, token.sub, token.origin_azp) == (PREFS, ANNA, STUDIO)
+    assert issuer.requests[0].form["scope"] == "aud-papaia-prefs"
+
+
+@pytest.mark.parametrize(
+    "downstream", [("mcp-qdrant",), (PREFS, "mcp-qdrant"), ("papaia-data",), ("flow",)]
+)
+def test_a_reader_declares_the_preferences_and_nothing_else(
+    issuer: IssuerDouble, clock: Clock, downstream: tuple[str, ...]
+) -> None:
+    with pytest.raises(ValueError, match="'papaia-prefs' only"):
+        make_reader(issuer, clock, downstream=downstream)
+
+
+def test_a_reader_asks_for_no_other_audience(issuer: IssuerDouble, clock: Clock) -> None:
+    reader = make_reader(issuer, clock)
+    received = issuer.session_token(ANNA, STUDIO, READER)
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(received, "mcp-qdrant")
+    assert info.value.reason == "chain_not_declared"
+    assert issuer.requests == []
+
+
+def test_a_reader_takes_the_chat_token_with_several_audiences(
+    issuer: IssuerDouble, clock: Clock
+) -> None:
+    reader = make_reader(issuer, clock)
+    received = issuer.session_token(ANNA, "librechat", [READER, "mcp-qdrant"])
+    assert reader.exchange(received, PREFS).audience == PREFS
+
+
+@pytest.mark.parametrize(
+    ("azp", "aud"),
+    [
+        (STUDIO, [READER, "mcp-qdrant"]),  # several audiences from another client than the chat
+        ("librechat", ["mcp-qdrant", "flow"]),  # not among the audiences
+        ("librechat", [READER, READER]),
+        ("librechat", "mcp-qdrant"),
+    ],
+)
+def test_a_reader_refuses_a_token_not_received_for_its_tools(
+    issuer: IssuerDouble, clock: Clock, azp: str, aud: str | list[str]
+) -> None:
+    reader = make_reader(issuer, clock)
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(issuer.session_token(ANNA, azp, aud), PREFS)
+    assert info.value.reason == "subject_audience_mismatch"
+    assert issuer.requests == []
+
+
+def test_the_chain_holder_takes_no_token_with_several_audiences(
+    issuer: IssuerDouble, clock: Clock
+) -> None:
+    data = make_client(issuer, clock, DATA, downstream=("mcp-paperless",))
+    received = issuer.session_token(ANNA, "librechat", [DATA, "mcp-qdrant"])
+    with pytest.raises(ExchangeError) as info:
+        data.exchange(received, "mcp-paperless")
+    assert info.value.reason == "subject_audience_mismatch"
+    assert issuer.requests == []
+
+
+def test_a_reader_never_exchanges_a_token_of_its_own(issuer: IssuerDouble, clock: Clock) -> None:
+    reader = make_reader(issuer, clock)
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(issuer.session_token(ANNA, READER, PREFS), PREFS)
+    assert info.value.reason == "chain_holder_own_token"
+    assert issuer.requests == []
+
+
+@pytest.mark.parametrize(
+    "unpaired",
+    [
+        ClientSpec(key=b"reader-test-key", token_exchange=False),  # no exchange on the client
+        ClientSpec(key=b"reader-test-key"),  # exchange, but no scope of the preferences
+        ClientSpec(),  # no key registered at the realm
+    ],
+)
+def test_without_the_pairing_the_exchange_is_refused(
+    issuer: IssuerDouble, clock: Clock, unpaired: ClientSpec
+) -> None:
+    reader = make_reader(issuer, clock)
+    issuer.clients[READER] = unpaired
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(issuer.session_token(ANNA, STUDIO, READER), PREFS)
+    assert info.value.error_class == "forbidden_or_not_found"
+    assert info.value.reason in {"exchange_refused", "client_authentication_failed"}
+
+
+@pytest.mark.parametrize("azp", ["librechat", STUDIO, "acme-app"])
+def test_a_reader_refuses_a_token_without_a_session(
+    issuer: IssuerDouble, clock: Clock, azp: str
+) -> None:
+    reader = make_reader(issuer, clock)
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(issuer.session_token(ANNA, azp, READER, sid=None), PREFS)
+    assert info.value.reason == "not_a_person_token"
+    assert issuer.requests == []
+
+
+@pytest.mark.parametrize("client_id", ["mcp-paperless", "mcp-espocrm"])
+def test_a_reader_authenticates_with_private_key_jwt_only(
+    issuer: IssuerDouble, clock: Clock, client_id: str
+) -> None:
+    with pytest.raises(ValueError, match="private_key_jwt only"):
+        make_client(
+            issuer,
+            clock,
+            client_id,
+            auth=ClientSecret("test-only-reader-secret"),
+            downstream=(PREFS,),
+        )
+
+
+def test_a_reader_refuses_a_token_without_a_person(issuer: IssuerDouble, clock: Clock) -> None:
+    reader = make_reader(issuer, clock)
+    received = issuer.session_token(ANNA, "svc-flow-events", READER, sid=None)
+    with pytest.raises(ExchangeError) as info:
+        reader.exchange(received, PREFS)
+    assert info.value.reason == "not_a_person_token"
 
 
 # --- cache ------------------------------------------------------------------

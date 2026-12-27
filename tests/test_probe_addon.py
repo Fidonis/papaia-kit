@@ -62,6 +62,13 @@ def allowlist(audience: str) -> dict[str, Any]:
     }
 
 
+def revocations_dir(root: Path) -> Path:
+    """Stands in for the folder the core mounts; empty until a test publishes a list."""
+    folder = root / "revocations"
+    folder.mkdir(exist_ok=True)
+    return folder
+
+
 @contextmanager
 def running_app(
     issuer: str,
@@ -94,6 +101,7 @@ def running_app(
         event_secret_file=secret_file,
         host="127.0.0.1",
         port=0,
+        revocations_dir=revocations_dir(root),
     )
     app = ProbeApp(settings, probe)
     app.start()
@@ -174,6 +182,8 @@ def suite_target(app: ProbeApp, issuer: str, root: Path) -> ServerTarget:
         },
         audit_file=root / "audit.jsonl",
         audit_wait=3.0,
+        manifest=load_manifest(app.settings.manifest),
+        revocations_dir=revocations_dir(root),
     )
 
 
@@ -277,6 +287,25 @@ def test_probe_under_a_fresh_id_passes_the_server_suite(issuer: str, tmp_path: P
         result = run_server_suite(suite_target(app, issuer, tmp_path))
     assert [(c.name, c.failures) for c in result.failed] == []
     assert {c.group for c in result.cases} == {"probe-fresh7.notes"}
+
+
+def scrape(app: ProbeApp) -> str:
+    with urllib.request.urlopen(app.url + "/metrics", timeout=5) as response:  # noqa: S310
+        return str(response.read().decode("ascii"))
+
+
+def test_metrics_report_the_age_of_the_applied_revocation_list(issuer: str, tmp_path: Path) -> None:
+    with running_app(issuer, tmp_path) as app:
+        assert scrape(app) == ""  # nothing published yet: doctor names the missing gauge
+        assert run_server_suite(suite_target(app, issuer, tmp_path)).ok
+        assert "\nrevocations_age_seconds " in scrape(app)
+
+
+def test_the_revocations_folder_is_read_from_the_variable(tmp_path: Path) -> None:
+    env = {"PROBE_ISSUER": TEST_ISS, "PROBE_JWKS_URL": "http://issuer/jwks"}
+    assert Settings.from_env(env).revocations_dir == Path("/var/lib/papaia-security-state")
+    env["PAPAIA_REVOCATIONS_DIR"] = str(tmp_path)
+    assert Settings.from_env(env).revocations_dir == tmp_path
 
 
 def test_tools_list_follows_a_changed_declaration(issuer: str, tmp_path: Path) -> None:
@@ -590,6 +619,7 @@ def test_the_probe_keeps_state_only_on_its_volume(issuer: str, tmp_path: Path) -
     assert created <= {
         "security",
         "security/azp-allowlist.json",
+        "revocations",  # the test's stand-in for the core's mount, left empty
         "audit.jsonl",
         "volume",
         *(f"volume/{p.name}" for p in database.parent.iterdir()),

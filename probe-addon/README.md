@@ -30,11 +30,16 @@ and `addon upgrade`) changes the server without a code change.
 
 ## Rules the server keeps
 
-- Every request except `GET /healthz` runs the kit check chain
-  (`papaia_kit.authz`): signature and issuer, exactly the own audience, `azp`
-  in the allow list (`/run/papaia/security/azp-allowlist.json`), the role
-  `probe-user` and the effect released for the client. The person is taken
-  from the token only.
+- Every request except `GET /healthz` and `GET /metrics` runs the kit check
+  chain (`papaia_kit.authz`): signature and issuer, exactly the own audience,
+  `azp` in the allow list (`/run/papaia/security/azp-allowlist.json`), the
+  revocation list, the role `probe-user` and the effect released for the
+  client. The person is taken from the token only.
+- The manifest names the server under `revocations:`, so the core mounts the
+  signed revocation list at `/var/lib/papaia-security-state` and sets
+  `PAPAIA_REVOCATIONS_DIR`. The kit loader reads it again every 15 s;
+  `GET /metrics` reports its age as `revocations_age_seconds`, and nothing
+  while the folder holds no list.
 - Notes are kept per person: a person reaches only the notes filed under the
   `sub` of the verified token. Another person's note and a missing note give
   the same answer (`forbidden_or_not_found`).
@@ -100,8 +105,6 @@ the test profile only.
 
 ## Known limits
 
-- The revocation list (step 5 of the check chain) is off until the core mounts
-  it; the chain reports the step as disabled.
 - A rejection before the identity is known (no token, forged token) has null
   identity fields, which `papaia.audit/1` does not admit yet; the server logs
   such a rejection with its error code and does not store it.

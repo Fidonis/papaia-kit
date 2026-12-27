@@ -39,7 +39,9 @@ def docker(*args: str, timeout: int = 600, env: dict[str, str] | None = None) ->
     return result.stdout
 
 
-def override(project: str, port: int, audit: Path, subnet: str | None) -> dict[str, object]:
+def override(
+    project: str, port: int, audit: Path, revocations: Path, subnet: str | None
+) -> dict[str, object]:
     network: dict[str, object] = {}
     if subnet:
         network = {"ipam": {"config": [{"subnet": subnet}]}}
@@ -49,7 +51,8 @@ def override(project: str, port: int, audit: Path, subnet: str | None) -> dict[s
                 "image": f"{project}-probe-mcp:live",
                 "ports": [f"127.0.0.1:{port}:8000"],
                 "environment": {"PROBE_AUDIT_SINK": "file:/audit/audit.jsonl"},
-                "volumes": [f"{audit}:/audit"],
+                # Stands in for the mount the core renders for "revocations:".
+                "volumes": [f"{audit}:/audit", f"{revocations}:/var/lib/papaia-security-state:ro"],
                 "depends_on": ["issuer"],
             },
             "issuer": {
@@ -85,6 +88,9 @@ def run(project: str, port: int, subnet: str | None) -> int:
         security.mkdir()
         audit.mkdir()
         audit.chmod(0o777)  # the probe runs as an unprivileged user in the container
+        revocations = work / "revocations"
+        revocations.mkdir()
+        revocations.chmod(0o755)  # read by that user
         allow = {
             "version": 1,
             "audiences": {
@@ -112,7 +118,7 @@ def run(project: str, port: int, subnet: str | None) -> int:
             )
         )
         extra = work / "compose.live.yml"
-        extra.write_text(json.dumps(override(project, port, audit, subnet)))
+        extra.write_text(json.dumps(override(project, port, audit, revocations, subnet)))
         env = {
             **os.environ,
             "PROBE_MCP_IMAGE": f"{project}-probe-mcp:live",
@@ -152,6 +158,8 @@ def run(project: str, port: int, subnet: str | None) -> int:
                     str(calls),
                     "--audit-file",
                     str(audit / "audit.jsonl"),
+                    "--revocations-dir",
+                    str(revocations),
                 ]
             )
         finally:

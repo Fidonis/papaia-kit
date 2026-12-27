@@ -88,6 +88,11 @@ Entries of kind `me` accept only `person`: their `identity` is exactly
 `identity` is `[person]` to persons, so a service token never reaches a
 personal-area interface.
 
+An entry of kind `me` therefore has an audience of its own: a module uses
+`papaia-<module>-me`, an add-on with a tool server `mcp-<system>-me` next to
+the `mcp-<system>` of its tools ([`names.md`](names.md)). The core refuses an
+installation in which that audience is also declared for service accounts.
+
 ### Rights check
 
 The target checks rights on every call with the rights of the identity in the

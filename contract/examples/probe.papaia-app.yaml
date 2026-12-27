@@ -3,6 +3,10 @@
 # conformance suite tests itself with; the probe add-on in probe-addon/ follows it.
 name: probe
 version: 0.1.0
+requires:
+  addon_api: [27]
+# The core mounts the signed revocation list into these services (core ADR 0043).
+revocations: [probe-mcp]
 exposes:
   - id: probe.notes
     kind: mcp
