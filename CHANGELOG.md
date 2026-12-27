@@ -68,6 +68,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - Glossary: `ablauf` (Ablauf/Workflow) is defined by what it is, a fixed
   sequence of steps that a trigger starts and Flow runs, instead of "Gegenstand
   von Flow" (#133).
+- `pk-conform` no longer stops for good on a page with a closed `details`
+  element whose content changes its size with the viewport: the transition the
+  change starts there never runs, since the browser does not render that
+  content, and waiting for the page to settle waited for it. The wait now
+  leaves out animations of elements that are not rendered and ends after
+  5 seconds in any case.
 
 ## [0.5.0] - 2026-12-23
 
