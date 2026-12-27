@@ -195,7 +195,7 @@ None.
 | pluggy | 1.7.0 | MIT | permissive | build | Python | License; files: LICENSE |
 | pygments | 2.21.0 | BSD-2-Clause | permissive | build | Python | License-Expression; files: AUTHORS, LICENSE |
 | pytest | 9.2.0 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
-| ruff | 0.17.6 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
+| ruff | 0.17.7 | MIT | permissive | build | Python | License-Expression; files: LICENSE |
 | types-jsonschema | 4.26.0.20261006 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | types-pyyaml | 6.0.12.20261122 | Apache-2.0 | permissive | build | Python | License-Expression; files: LICENSE |
 | yamllint | 1.38.0 | GPL-3.0-or-later | strong | build | Python | License-Expression; files: LICENSE |
