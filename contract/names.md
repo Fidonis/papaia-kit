@@ -144,6 +144,28 @@ that declares the names, not a repository.
 | `aud-papaia-memory` | scope | `papaia-memory` | – |
 | `memory-editor` | role | `papaia-memory` | – |
 
+The register carries the role `rag-user` of the core profile `rag` (owner
+`papaia-rag`): who holds it sees the number of their own documents in the
+knowledge base on the start page of the workplace. It grants nothing at the
+search server, which keeps to its grant list. `rag` is no entry of
+`ROLE_MODULES`: any other `rag-…` role is rejected.
+
+| Name | Kind | Owner |
+|---|---|---|
+| `rag-user` | role | `papaia-rag` |
+
+The register carries the web search server of the core profile
+`web-search-mcp` (owner `papaia-websearch`, the module name the core gives that
+profile): the audience and bearer-only client `mcp-websearch` with the exchange
+scope `aud-mcp-websearch`, built by `exchange_scope`. Web search for persons of
+the workplace goes through it.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `mcp-websearch` | audience | `papaia-websearch` | – |
+| `mcp-websearch` | client | `papaia-websearch` | no |
+| `aud-mcp-websearch` | scope | `papaia-websearch` | – |
+
 The register also carries the role `probe-user` of the kit's probe add-on
 (owner `probe`, `test_profile_only = true`). A role of a platform module that is
 not registered is never created: the core's realm sync stops at it, and

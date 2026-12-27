@@ -13,6 +13,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   `papaia-flow`), with which a workflow reads documents of the knowledge base
   without a person. A reader of an older kit does not know it and refuses it.
   See `contract/names.md`.
+- Naming register: the audience and bearer-only client `mcp-websearch` with its
+  exchange scope `aud-mcp-websearch` (owner `papaia-websearch`, core profile
+  `web-search-mcp`) and the role `rag-user` (owner `papaia-rag`, core profile
+  `rag`); `papaia-websearch` joins the owners. See `contract/names.md`.
 - Naming register: the audience and bearer-only client `mcp-espocrm-me` with
   its exchange scope `aud-mcp-espocrm-me` (owner `espocrm-mcp-rbac`), for the
   personal area of the add-on `espocrm` (core ADR 0045, Fidonis/papaia#714).

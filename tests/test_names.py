@@ -716,3 +716,24 @@ def test_only_the_memory_declares_its_editor() -> None:
     assert "memory" not in ROLE_MODULES
     with pytest.raises(InvalidName):
         validate("memory-admin", Kind.ROLE)
+
+
+@pytest.mark.parametrize("kind", [Kind.AUDIENCE, Kind.CLIENT])
+def test_the_web_search_server_is_a_bearer_only_resource_server(kind: Kind) -> None:
+    entry = lookup("mcp-websearch", kind)
+    assert entry is not None
+    assert entry.owner == "papaia-websearch"
+    assert not entry.token_exchange
+    assert not entry.test_profile_only
+    assert exchange_scope("mcp-websearch") == "aud-mcp-websearch"
+
+
+def test_the_role_of_the_knowledge_base_is_registered() -> None:
+    assert _owner("rag-user", Kind.ROLE) == "papaia-rag"
+    assert validate("rag-user", Kind.ROLE) == "rag-user"
+    assert may_declare("papaia-rag", "rag-user", Kind.ROLE)
+    assert not may_declare("papaia-work", "rag-user", Kind.ROLE)
+    # No role module: nothing else of that form is a name.
+    assert "rag" not in ROLE_MODULES
+    with pytest.raises(InvalidName):
+        validate("rag-admin", Kind.ROLE)
