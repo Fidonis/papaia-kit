@@ -26,3 +26,5 @@ releases:
     visual: false
   - version: 0.5.0
     visual: false
+  - version: 0.6.0
+    visual: true

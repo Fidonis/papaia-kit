@@ -7,6 +7,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
+A minor release that is visual: a sidebar that scrolls shows at its edge that
+more entries lie beyond it, so existing markup renders differently in a low
+window (the row 0.6.0 of `contract/versions.yaml`, `visual: true`). Modules of
+one suite that render kit UI move to 0.6.0 together. The naming register gains
+the identities of the workflow reader of the knowledge base, of the web search,
+of the memory of the platform and of the personal area of the add-on
+`espocrm`; a reader of kit 0.5.0 or older does not know them and refuses them.
+The server suite gains a breaking check of the revocation list (see
+"Changed").
+
 ### Added
 
 - Naming register: the service account `svc-flow-knowledge` (owner
