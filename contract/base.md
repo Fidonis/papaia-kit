@@ -53,7 +53,12 @@ disabled states in the derived colours (below). Disabled is drawn with
 Shell (`ui/shell.css`): the label of the menu button stays on one line (the
 menu button is not one of the breaking elements of UXB-P06); `h1`,
 breadcrumb and navigation rows hyphenate (`hyphens: auto`, language of the
-page) before `overflow-wrap: anywhere` applies; where the heading would get
+page) before `overflow-wrap: anywhere` applies; a navigation row breaks at a
+space first and hyphenates only words of 22 characters or more
+(`hyphenate-limit-chars`; `hyphens: manual` where a browser lacks it); the
+label of the account menu does not hyphenate, because an added hyphen would
+read as part of the person's name (`hyphens: manual`, `overflow-wrap: anywhere`
+stays); where the heading would get
 less than 15rem next to the menu button, it moves onto its own row.
 
 ## Variables

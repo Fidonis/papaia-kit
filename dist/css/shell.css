@@ -331,6 +331,20 @@ div.pk-switcher > .pk-label {
   display: none;
 }
 
+/* A row breaks at a space: a word that fits on the next line stays whole. Only a word of
+ * 22 characters or more, too wide for a line of its own, hyphenates; a browser without
+ * hyphenate-limit-chars does not hyphenate rows. */
+.pk-nav a .pk-label {
+  hyphens: manual;
+}
+
+@supports (hyphenate-limit-chars: 22) {
+  .pk-nav a .pk-label {
+    hyphens: auto;
+    hyphenate-limit-chars: 22;
+  }
+}
+
 .pk-nav-group {
   margin: var(--pk-space-3) 0 var(--pk-space-1);
   padding: 0 var(--pk-space-3);
@@ -491,6 +505,12 @@ div.pk-switcher > .pk-label {
 
 .pk-account summary {
   list-style: none;
+}
+
+/* The row carries a person's name, often a login name: a hyphen the browser adds would
+ * read as part of it. Break at the space; a name wider than the row still breaks. */
+.pk-account > summary .pk-label {
+  hyphens: manual;
 }
 
 /* The account row starts with a round person symbol, the place of the avatar in the
