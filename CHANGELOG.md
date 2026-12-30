@@ -7,6 +7,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Fixed
+
+- A navigation row of the sidebar no longer splits a word that fits on the next
+  line ("Sprache und Erschei-/nungsbild"): it breaks at the space, and only a
+  word of 22 characters or more hyphenates.
+- The account row of the sidebar no longer hyphenates the person's name
+  ("anna.-beispiel" for a login name with a dot): the label breaks at the
+  space before the name, and only a name wider than the row breaks inside.
+
 ## [0.6.0] - 2026-12-27
 
 A minor release that is visual: a sidebar that scrolls shows at its edge that

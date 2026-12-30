@@ -306,3 +306,59 @@ test("390 px: the menu button label stays on one line and the h1 never splits wi
     }
   });
 });
+
+test("a navigation row breaks at the space and keeps a word that fits on a line whole", async () => {
+  await withSite(async (site) => {
+    const page = await open(site, "light", expected.light.viewports.desktop);
+    const row = await page.evaluate(() => {
+      document.documentElement.lang = "de";
+      const label = document.querySelector<HTMLElement>(".pk-nav a .pk-label");
+      if (!label) return null;
+      const wordLines = (before: string, word: string): number => {
+        label.textContent = before + word;
+        const range = document.createRange();
+        range.setStart(label.firstChild!, before.length);
+        range.setEnd(label.firstChild!, before.length + word.length);
+        return new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size;
+      };
+      const fits = wordLines("Sprache und ", "Erscheinungsbild");
+      const long = wordLines("", "Benachrichtigungseinstellungen".repeat(2));
+      return {
+        limit: getComputedStyle(label).getPropertyValue("hyphenate-limit-chars").split(" ")[0],
+        fits,
+        longBreaks: long > 1,
+        longFits: label.scrollWidth <= label.clientWidth,
+      };
+    });
+    assert.deepEqual(row, { limit: "22", fits: 1, longBreaks: true, longFits: true });
+    await page.context().close();
+  });
+});
+
+test("the account row never adds a hyphen to a name and breaks before it", async () => {
+  await withSite(async (site) => {
+    const page = await open(site, "light", expected.light.viewports.desktop);
+    const row = await page.evaluate(() => {
+      const label = document.querySelector<HTMLElement>(".pk-account > summary .pk-label");
+      if (!label) return null;
+      const prefix = "Kontomenü für ";
+      const nameLines = (name: string): number => {
+        label.textContent = prefix + name;
+        const range = document.createRange();
+        range.setStart(label.firstChild!, prefix.length);
+        range.setEnd(label.firstChild!, prefix.length + name.length);
+        return new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size;
+      };
+      const login = nameLines("anna.beispielname");
+      const long = nameLines("anna.beispielname".repeat(4));
+      return {
+        hyphens: getComputedStyle(label).hyphens,
+        login,
+        longBreaks: long > 1,
+        longFits: label.scrollWidth <= label.clientWidth,
+      };
+    });
+    assert.deepEqual(row, { hyphens: "manual", login: 1, longBreaks: true, longFits: true });
+    await page.context().close();
+  });
+});
