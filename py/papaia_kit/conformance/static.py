@@ -14,9 +14,11 @@ through its syntax tree, JavaScript and TypeScript through a lexer, see
 Each finding names the function or class it is in. A finding passes only
 through an entry of the repository's ``static-exceptions.toml`` that names
 that place (file, enclosing function or class, subject and how many findings
-it holds), a reason, an expiry date and who approved it. Tests, examples,
-dependencies and build output are not read; the suite counts what it leaves
-out. See ``contract/conformance.md``.
+it holds), where it takes its input from, a reason, an expiry date and who
+approved it. Code that runs submitted code is excepted only inside a service
+isolated for that (``isolated-execution``). Tests, examples, dependencies and
+build output are not read; the suite counts what it leaves out. See
+``contract/conformance.md``.
 """
 
 from __future__ import annotations
@@ -67,8 +69,15 @@ SUITE = "static"
 EXCEPTIONS_GROUP = "static-exceptions"
 STATIC_RULES = ("code-exec", "query-build", "scope-build", "model-name")
 # Where an excepted call takes its input from. A person, an event or a model is
-# never an allowed source (PLT-63-A1), so the list has no value for them.
-EXCEPTION_INPUTS = ("fixed", "operator-config")
+# no allowed source (PLT-63-A1), with one exception: running what they submit
+# inside a service that is isolated for exactly that. The suite cannot check the
+# isolation, so such an entry names the service, holds for code-exec only and
+# passes only with the security officer's countersignature.
+ISOLATED_EXECUTION = "isolated-execution"
+ISOLATED_EXECUTION_RULE = "code-exec"
+EXCEPTION_INPUTS = ("fixed", "operator-config", ISOLATED_EXECUTION)
+# The name of a compose service.
+_SERVICE_NAME = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
 MAX_EXCEPTIONS_BYTES = 64 * 1024
@@ -163,6 +172,8 @@ class StaticException:
     expires: date
     approved_by: str
     count: int = 1
+    # The service that runs the excepted code, with input isolated-execution only.
+    isolated_service: str | None = None
 
     @property
     def key(self) -> tuple[str, str, str, str]:
@@ -773,7 +784,7 @@ def _exception(entry: object) -> StaticException:
     fields = set(StaticException.__dataclass_fields__)
     if unknown := sorted(set(entry) - fields):
         raise StaticExceptionError(f"unknown field(s) {', '.join(unknown)}")
-    if missing := sorted(fields - {"count"} - set(entry)):
+    if missing := sorted(fields - {"count", "isolated_service"} - set(entry)):
         raise StaticExceptionError(f"missing field(s) {', '.join(missing)}")
     rule = _string(entry, "rule", 1, 40)
     if rule not in STATIC_RULES:
@@ -791,8 +802,10 @@ def _exception(entry: object) -> StaticException:
     if source not in EXCEPTION_INPUTS:
         raise StaticExceptionError(
             f"input {source!r} is not one of {', '.join(EXCEPTION_INPUTS)}; a value a person, "
-            "an event or a model can feed is never an exception"
+            f"an event or a model can feed is no exception unless an isolated service runs it "
+            f"({ISOLATED_EXECUTION})"
         )
+    service = _isolated_service(entry, rule, source)
     count = entry.get("count", 1)
     if isinstance(count, bool) or not isinstance(count, int):
         raise StaticExceptionError("count must be an integer")
@@ -811,7 +824,28 @@ def _exception(entry: object) -> StaticException:
         expires=expires,
         approved_by=_string(entry, "approved_by", 3, 200),
         count=count,
+        isolated_service=service,
     )
+
+
+def _isolated_service(entry: dict[str, object], rule: str, source: str) -> str | None:
+    """The service an ``isolated-execution`` entry names; None for every other entry."""
+    if source != ISOLATED_EXECUTION:
+        if "isolated_service" in entry:
+            raise StaticExceptionError(
+                f"isolated_service is only valid with input {ISOLATED_EXECUTION!r}"
+            )
+        return None
+    if rule != ISOLATED_EXECUTION_RULE:
+        raise StaticExceptionError(
+            f"input {source!r} is only valid for rule {ISOLATED_EXECUTION_RULE}, not {rule}"
+        )
+    if "isolated_service" not in entry:
+        raise StaticExceptionError(f"input {source!r} needs the field isolated_service")
+    service = _string(entry, "isolated_service", 1, 63)
+    if not _SERVICE_NAME.fullmatch(service):
+        raise StaticExceptionError(f"isolated_service {service!r} is no service name")
+    return service
 
 
 def _unapproved(entry: StaticException) -> bool:
@@ -825,8 +859,9 @@ def load_static_exceptions(
 
     With ``require_approved`` an entry whose ``approved_by`` does not name the
     security officer, or still says "pending", makes the list unusable (the
-    check of the joint acceptance). This is a check of the wording only; the
-    joint acceptance still reads every entry to confirm the countersignature.
+    check of the joint acceptance). An ``isolated-execution`` entry is held to
+    this in every run. This is a check of the wording only; the joint
+    acceptance still reads every entry to confirm the countersignature.
     """
     if path is None:
         return ()
@@ -843,10 +878,15 @@ def load_static_exceptions(
         if not isinstance(entries, list):
             raise StaticExceptionError("exception must be an array of tables")
         loaded = tuple(_exception(e) for e in entries)
-        if require_approved and (pending := [" ".join(e.key) for e in loaded if _unapproved(e)]):
+        if pending := [
+            " ".join(e.key)
+            for e in loaded
+            if (require_approved or e.input == ISOLATED_EXECUTION) and _unapproved(e)
+        ]:
             raise StaticExceptionError(
                 "approval pending (approved_by must name the security officer and must not "
-                f"say pending) for: {'; '.join(pending)}"
+                f"say pending; {ISOLATED_EXECUTION} entries need this in every run) for: "
+                f"{'; '.join(pending)}"
             )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, StaticExceptionError) as exc:
         raise StaticExceptionError(f"{path}: {exc}") from exc

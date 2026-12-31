@@ -7,6 +7,16 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Static suite: the input value `isolated-execution` for a service whose
+  purpose is to run code that a person or a model writes, with the new field
+  `isolated_service` that names it. It is valid for the rule `code-exec` only
+  and refused for the other rules, and such an entry passes only with the
+  security officer's approval (not pending), in every run. Every other list
+  behaves as before; a kit up to 0.6.0 refuses a list that holds such an
+  entry. See `contract/conformance.md`, "Isolated code execution".
+
 ## [0.6.0] - 2026-12-27
 
 A minor release that is visual: a sidebar that scrolls shows at its edge that

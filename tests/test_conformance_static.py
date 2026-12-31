@@ -867,3 +867,99 @@ def test_python_nested_too_deeply_for_the_parser_fails_load(tmp_path: Path, oper
     (only,) = result.cases
     assert (only.group, only.name, only.ok) == ("deep.py", "load", False)
     assert "too complex" in only.failures[0]
+
+
+ISOLATED = """
+[[exception]]
+rule = "code-exec"
+path = "runner.py"
+within = "run"
+subject = "exec"
+input = "isolated-execution"
+isolated_service = "sandbox-executor"
+reason = "Runs the submitted code; that is the purpose of the isolated service."
+expires = 2027-05-20
+approved_by = "security officer"
+"""
+RUNNER = "def run(source):\n    exec(source, {})\n"
+
+
+def test_isolated_execution_excepts_running_submitted_code(tmp_path: Path) -> None:
+    (tmp_path / "runner.py").write_text(RUNNER, encoding="utf-8")
+    assert not run_static([tmp_path], root=tmp_path, today=TODAY).ok
+    (entry,) = load_static_exceptions(exceptions_file(tmp_path, ISOLATED))
+    assert (entry.input, entry.isolated_service) == ("isolated-execution", "sandbox-executor")
+    result = run_static([tmp_path], root=tmp_path, exceptions=(entry,), today=TODAY)
+    assert result.ok, [c.failures for c in result.failed]
+
+
+@pytest.mark.parametrize("rule", [r for r in STATIC_RULES if r != "code-exec"])
+def test_isolated_execution_is_refused_for_every_other_rule(tmp_path: Path, rule: str) -> None:
+    body = ISOLATED.replace('rule = "code-exec"', f'rule = "{rule}"')
+    with pytest.raises(StaticExceptionError, match="only valid for rule code-exec"):
+        load_static_exceptions(exceptions_file(tmp_path, body))
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (('isolated_service = "sandbox-executor"\n', ""), "needs the field isolated_service"),
+        (('"sandbox-executor"', '""'), "isolated_service"),
+        (('"sandbox-executor"', '"Sandbox Executor"'), "no service name"),
+        (('"sandbox-executor"', '"../executor"'), "no service name"),
+        (('"sandbox-executor"', f'"{"a" * 64}"'), "isolated_service"),
+        (('"sandbox-executor"', "7"), "isolated_service"),
+        (('input = "isolated-execution"', 'input = "fixed"'), "only valid with input"),
+        (('input = "isolated-execution"', 'input = "operator-config"'), "only valid with input"),
+        (('input = "isolated-execution"', 'input = "isolated"'), "is not one of"),
+    ],
+)
+def test_isolated_execution_entry_needs_its_service(
+    tmp_path: Path, change: tuple[str, str], message: str
+) -> None:
+    body = ISOLATED.replace(*change)
+    assert body != ISOLATED
+    with pytest.raises(StaticExceptionError, match=message):
+        load_static_exceptions(exceptions_file(tmp_path, body))
+
+
+@pytest.mark.parametrize(
+    "approver",
+    [
+        "core maintainers (security officer countersignature pending)",
+        "security officer, PENDING",
+        "core maintainers",
+    ],
+)
+@pytest.mark.parametrize("require_approved", [False, True])
+def test_isolated_execution_never_passes_unapproved(
+    tmp_path: Path, approver: str, require_approved: bool
+) -> None:
+    body = ISOLATED.replace('approved_by = "security officer"', f'approved_by = "{approver}"')
+    path = exceptions_file(tmp_path, body)
+    with pytest.raises(StaticExceptionError, match="security officer"):
+        load_static_exceptions(path, require_approved=require_approved)
+
+
+def test_isolated_execution_leaves_other_pending_entries_as_they_were(tmp_path: Path) -> None:
+    pending = ENTRY.format(expires="2027-05-20").replace(
+        'approved_by = "security officer"', 'approved_by = "maintainers (pending)"'
+    )
+    loaded = load_static_exceptions(exceptions_file(tmp_path, pending + ISOLATED))
+    assert [e.input for e in loaded] == ["fixed", "isolated-execution"]
+    assert loaded[0].isolated_service is None
+
+
+def test_cli_rejects_a_pending_isolated_execution_entry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "runner.py").write_text(RUNNER, encoding="utf-8")
+    exceptions_file(
+        tmp_path,
+        ISOLATED.replace('approved_by = "security officer"', 'approved_by = "pending"'),
+    )
+    monkeypatch.chdir(tmp_path)
+    assert main(["conformance", "static", "."]) == 2
+    assert "isolated-execution" in capsys.readouterr().err
+    exceptions_file(tmp_path, ISOLATED)
+    assert main(["conformance", "static", "."]) == 0

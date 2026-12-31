@@ -6,22 +6,24 @@
 # name) and, when that place holds more than one finding, their `count`
 # (default 1). A new finding in another function, or one more finding in the
 # same function, is not covered. `input` says where the excepted call takes
-# its input from: `fixed` (literals and the repository's own configuration)
-# or `operator-config` (configuration of the installation). A value a person,
-# an event or a model can feed is never an exception. An expired entry no
-# longer applies; an entry that matches no finding, or fewer findings than its
-# count, fails the suite.
+# its input from: `fixed` (literals and the repository's own configuration),
+# `operator-config` (configuration of the installation) or
+# `isolated-execution` (contract/conformance.md). A value a person, an event
+# or a model can feed is no exception unless an isolated service runs it; the
+# kit has no such service. An expired entry no longer applies; an entry that
+# matches no finding, or fewer findings than its count, fails the suite.
 #
 # Entries whose approved_by still says "countersignature pending" are
 # temporary: they hold until the joint acceptance, which requires the
-# security officer's countersignature for every entry.
+# security officer's countersignature for every entry. An
+# `isolated-execution` entry is never temporary.
 #
 #   [[exception]]
 #   rule = "code-exec"           # code-exec | query-build | scope-build | model-name
 #   path = "<file>"
 #   within = "<Class.function or <module>>"
 #   subject = "<reported subject>"
-#   input = "fixed"              # fixed | operator-config
+#   input = "fixed"              # fixed | operator-config | isolated-execution
 #   reason = "<why the place is needed and why no runtime input reaches it>"
 #   expires = 2027-05-20
 #   approved_by = "<role that countersigned>"

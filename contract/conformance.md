@@ -22,7 +22,7 @@ the JUnit file is one check of one input (`classname` `<suite>.<input>`,
 | `catalog-consumer` | CI of every module that reads the catalog | the shared reader vectors (`vectors/catalog_reader.json`, `vectors/visible_modules.json`) against the module's reader |
 | `halt` | CI of every module and server that acts (writes, sends, deletes, calls a model, runs steps or delivers) | the shared platform halt vectors (`vectors/halt.json`) against the module's halt check ([`halt.md`](halt.md)) |
 | `recording` | CI of every consumer that tests against a provider recording | format of the recording and its pinned digest |
-| `static` | CI of every module, over its server code | no generated code runs on the server, no query text built from text, scopes only through the kit, no hard-coded model names |
+| `static` | CI of every module, over its server code | no generated code runs on the server (except in a service isolated for it, see [Isolated code execution](#isolated-code-execution)), no query text built from text, scopes only through the kit, no hard-coded model names |
 | `realm` | the core after every realm sync; tests against a disposable realm | clients with token exchange versus audiences (separation rule), chain holder attribute, preference readers, default scopes of exchange clients, client policies |
 | `model` | CI of every module with model access (Studio, Data, Flow, Assistant), against the kit test model | every recorded model request: routes of the model gateway, declared platform alias, allowed request fields, features only on an alias that declares them (M-03) |
 | `server` | CI of every MCP server, against the running container | `tools/list` against the declaration, `describe_access`/`check_access` without content, error envelope, one audit row per write, refusal of foreign audience, foreign `azp`, several audiences and a revoked person |
@@ -323,6 +323,9 @@ program. A green run is a required condition for PLT-63-A1, not a proof that
 no generated code runs. The review of a module and the runtime tests of the
 joint acceptance (PLT-63-A2) cover what the suite cannot see:
 
+- The isolation of a service that an entry names with
+  [`isolated-execution`](#isolated-code-execution) is not checked: the suite
+  reads no compose file and does not follow which service runs a file.
 - Text is followed only within one expression. Query text built in several
   statements from pieces that are not query-shaped on their own (`q = "SEL";
   q += "ECT …"`), constants imported from another file (except the kit's
@@ -382,7 +385,7 @@ path = "src/app/doctor.py"             # relative to the repository root (--root
 within = "Doctor.check_database"       # enclosing function or class, dotted; or "<module>"
 subject = "subprocess.run"             # as the failure reports it: function, "aud-", "query" or the model name
 count = 1                              # findings of this subject in this function (optional, default 1)
-input = "fixed"                        # fixed | operator-config
+input = "fixed"                        # fixed | operator-config | isolated-execution
 reason = "Runs the fixed pg_isready binary without a shell; no request value reaches the call."
 expires = 2027-05-20
 approved_by = "security officer"
@@ -400,10 +403,13 @@ approved_by = "security officer"
   1–50, a reason shorter than 20 characters, a duplicate entry or an
   `expires` that is not a TOML date make the list unusable (exit code `2`).
 - `input` states where the excepted place takes its input from: `fixed`
-  (literals and the repository's own configuration) or `operator-config`
-  (configuration of the installation). A value that a person, an event or a
-  model can feed is never an exception (PLT-63-A1); the list has no value for
-  it.
+  (literals and the repository's own configuration), `operator-config`
+  (configuration of the installation) or `isolated-execution`
+  ([Isolated code execution](#isolated-code-execution)). A value that a
+  person, an event or a model can feed is no exception (PLT-63-A1) unless an
+  isolated service runs it; no other value of `input` stands for it.
+- The field `isolated_service` belongs to `isolated-execution` alone: it is
+  required there and refused with every other value.
 - An entry past its `expires` date no longer applies: its findings fail again,
   and so does the case of the entry (`static-exceptions`). An entry that
   matches no finding, or fewer findings than its `count`, fails as well, so
@@ -421,6 +427,55 @@ approved_by = "security officer"
   is no proof that the entry was countersigned. The joint acceptance still
   reads every entry and confirms the countersignature. The regular CI runs
   without it.
+- An `isolated-execution` entry is held to this check in every run, with or
+  without `--require-approved`: it is never temporary.
+
+### Isolated code execution
+
+A service whose purpose is to run code that a person or a model writes cannot
+pass `code-exec` with `fixed` or `operator-config`. Its places are excepted
+with `input = "isolated-execution"`:
+
+```toml
+[[exception]]
+rule = "code-exec"
+path = "src/sandbox/executor/runner.py"
+within = "run"
+subject = "exec"
+input = "isolated-execution"
+isolated_service = "sandbox-executor"  # the compose service that runs this code
+reason = "Runs the submitted code; that is the purpose of the isolated service."
+expires = 2027-05-20
+approved_by = "security officer"
+```
+
+The value covers what such a service needs for its purpose and nothing else:
+the calls that run the submitted code and the call that starts the process
+for it.
+
+- It is valid for the rule `code-exec` only. With `query-build`,
+  `scope-build` or `model-name` it makes the list unusable (exit code `2`).
+- `isolated_service` names the service that runs the excepted code (lower
+  case letters, digits, `_`, `.` and `-`, at most 63 characters).
+- The entry passes only with an `approved_by` that names the security officer
+  and does not say `pending`; otherwise the list is unusable (exit code `2`),
+  in every run.
+
+The suite cannot check the isolation. The security officer countersigns it,
+and the review of the module confirms that the named service:
+
+- runs the excepted file, and no other service does;
+- is a service of its own that only takes a job, runs it and returns the
+  result; authentication, records and stored data stay in another service;
+- has no network interface besides loopback; whatever a run may reach goes
+  through another service that enforces what the operator allows;
+- holds no secret and no credential of the platform or of a person;
+- mounts no configuration, data or secret of the installation;
+- runs without privileges (no capability, no privilege escalation, no access
+  to the container runtime) with a read-only file system, and under limits on
+  memory, processes and time;
+- keeps nothing of a run for the next one.
+
 ## `model`
 
 ```sh
