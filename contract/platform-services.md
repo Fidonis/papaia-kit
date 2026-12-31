@@ -28,7 +28,7 @@ rights server-side on every call.
 | Data classes | One scale of eight levels, ordered: `public` < `internal` < `partner_contact` < `personal` < `employee` < `confidential` < `special` < `professional_secret`. |
 | Audit | Every operation with effect `write`, `send` or `delete` produces one `papaia.audit/1` row at the caller and at the server, carrying the correlation id. The catalog itself carries no audit data. |
 | Error model | Errors use the shared envelope (`code`, `class`, `message`, `hint`, `correlation_id`, `retryable`); "not found" and "not allowed" are indistinguishable for objects. A vanished entry is reported as class `upstream_unavailable`. |
-| Versioning | `format` ends in `/<n>`; `n` grows only with an incompatible change. Handling `exposes:` is contract generation 7 (`addon_api` ≥ 7). Every entry carries `content_hash`; approvals in modules bind to it. |
+| Versioning | `format` ends in `/<n>`; `n` grows only with an incompatible change. Handling `exposes:` is contract generation 7 (`addon_api` ≥ 7). Every entry carries `content_hash`; approvals in modules bind to the approval hash derived from the entry (`catalog-reader.md` section 2). |
 
 ## 2. `services.json`
 
@@ -256,9 +256,10 @@ unique; JSON Schema cannot express this, so the catalog reader checks it.
 - Mount both files read-only; never write them.
 - Read them with the kit's catalog reader. An invalid file keeps the last valid
   state in use; the error is logged and reported by `doctor`.
-- A new entry is "offered", never active. A changed `content_hash` suspends
-  approvals bound to the old hash until approved again. A vanished entry is
-  `upstream_unavailable` ("connection removed").
+- A new entry is "offered", never active. A changed approval hash (the content
+  of the entry without `state` and `azp`, `catalog-reader.md` section 2)
+  suspends approvals bound to the old hash until approved again. A vanished
+  entry is `upstream_unavailable` ("connection removed").
 - New entries appear within 60 s (file watch or polling every 30 s).
 
 The reader and its checks are described in `catalog-reader.md`.

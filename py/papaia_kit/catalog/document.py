@@ -28,7 +28,7 @@ import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from types import MappingProxyType
 from typing import Any
 
@@ -36,7 +36,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from papaia_kit import data_classes
 from papaia_kit._resources import schemas_dir
-from papaia_kit.catalog.canonical import content_hash
+from papaia_kit.catalog.canonical import approval_hash, content_hash
 from papaia_kit.catalog.delegations import DelegationLifetime, resolve_lifetime
 
 __all__ = [
@@ -115,14 +115,19 @@ class Entry:
     content_hash: str
     data: Mapping[str, Any]
 
+    @cached_property
+    def approval_hash(self) -> str:
+        """What an approval of this entry binds to: its content without ``state`` and ``azp``."""
+        return approval_hash(self.data)
+
 
 @dataclass(frozen=True)
 class Catalog:
     """A checked ``services.json``.
 
     ``digest`` is ``sha256:`` over the file bytes and identifies the file as a
-    whole; ``Entry.content_hash`` identifies one entry and is what approvals
-    bind to.
+    whole; ``Entry.content_hash`` identifies one entry as written,
+    ``Entry.approval_hash`` what approvals bind to.
     """
 
     digest: str

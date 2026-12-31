@@ -9,6 +9,12 @@ where JSON requires it, numbers written as ECMAScript writes a double.
 Values outside I-JSON (RFC 7493) have no canonical form and raise
 ``ValueError``: NaN, infinities, integers a double cannot hold exactly, strings
 with lone surrogates and non-string object keys.
+
+``approval_hash`` is the same hash over the entry without ``state`` and ``azp``
+as well: what an approval of an entry binds to. The core writes ``state`` at
+every start and stop of an add-on and ``azp`` from its approvals of callers;
+neither says what the entry offers. The file carries no field for it, every
+consumer derives it.
 """
 
 from __future__ import annotations
@@ -20,9 +26,11 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
-__all__ = ["HASH_FIELD", "canonical_json", "content_hash"]
+__all__ = ["HASH_FIELD", "approval_hash", "canonical_json", "content_hash"]
 
 HASH_FIELD = "content_hash"
+# Left out of the approval hash besides the content hash itself.
+_NOT_APPROVED = frozenset({"state", "azp"})
 
 # Largest integer magnitude a double represents exactly (2**53).
 _EXACT_INT = 2**53
@@ -48,6 +56,14 @@ def content_hash(entry: Mapping[str, Any]) -> str:
         raise TypeError("a catalog entry is an object")
     body = {key: value for key, value in entry.items() if key != HASH_FIELD}
     return "sha256:" + hashlib.sha256(canonical_json(body)).hexdigest()
+
+
+def approval_hash(entry: Mapping[str, Any]) -> str:
+    """``sha256:<hex>`` an approval of ``entry`` binds to: ``content_hash`` of the entry
+    without ``state`` and ``azp``."""
+    if not isinstance(entry, Mapping):
+        raise TypeError("a catalog entry is an object")
+    return content_hash({key: value for key, value in entry.items() if key not in _NOT_APPROVED})
 
 
 def _write(value: Any, out: list[str]) -> None:

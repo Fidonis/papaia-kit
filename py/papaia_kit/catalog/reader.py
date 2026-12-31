@@ -10,9 +10,10 @@ Consumer rules (architecture V-02, contract/platform-services.md section 4):
   for ``doctor``. Any exception from the check counts as invalid, so a defect
   in the check can never take the last valid state away.
 - New entries are reported as ``added`` ("offered", never active), entries
-  whose ``content_hash`` changed as ``changed`` (approvals bound to the old hash
-  rest), vanished entries as ``removed`` (class ``upstream_unavailable``, cause
-  "connection removed"); see :mod:`papaia_kit.catalog.approval`.
+  whose ``approval_hash`` changed as ``changed`` (approvals bound to the old hash
+  rest; a change of only ``state`` or ``azp`` is none), vanished entries as
+  ``removed`` (class ``upstream_unavailable``, cause "connection removed"); see
+  :mod:`papaia_kit.catalog.approval`.
 - :meth:`Reader.get` checks the file at most every 30 s (``max_age``) and only
   reads it again when its size, modification time or inode changed, so a change
   reaches every module within 60 s.
@@ -60,7 +61,7 @@ LOG = logging.getLogger("papaia_kit.catalog")
 
 @dataclass(frozen=True)
 class Changes:
-    """Entry ids that appeared, changed their ``content_hash`` or vanished."""
+    """Entry ids that appeared, changed their ``approval_hash`` or vanished."""
 
     added: tuple[str, ...] = ()
     changed: tuple[str, ...] = ()
@@ -72,8 +73,8 @@ class Changes:
 
 def diff(old: Catalog | None, new: Catalog) -> Changes:
     """Changes from ``old`` to ``new``; with no ``old`` every entry is added."""
-    before = {} if old is None else {e.id: e.content_hash for e in old.entries.values()}
-    after = {e.id: e.content_hash for e in new.entries.values()}
+    before = {} if old is None else {e.id: e.approval_hash for e in old.entries.values()}
+    after = {e.id: e.approval_hash for e in new.entries.values()}
     return Changes(
         added=tuple(sorted(after.keys() - before.keys())),
         changed=tuple(sorted(i for i in after.keys() & before.keys() if after[i] != before[i])),

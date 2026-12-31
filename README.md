@@ -916,10 +916,11 @@ uv run --locked papaia-kit repo commits origin/main..HEAD
 (`platform/services.json`) and the group list (`platform/groups.json`). It
 checks size, strict JSON, the schema, unique ids and every entry's
 `content_hash` (RFC 8785), keeps the last valid state when a file is invalid,
-reports added, changed and removed entries, derives the switcher with
-`visible_modules(catalog, roles)` and link states with `link_state`, and
-resolves the return path with `resolve_from(catalog, from)`. Behaviour
-and shared vectors (`contract/vectors/`) are described in
+reports added, changed and removed entries, gives each entry the hash an
+approval binds to (`Entry.approval_hash`, `approval_state`), derives the
+switcher with `visible_modules(catalog, roles)` and link states with
+`link_state`, and resolves the return path with `resolve_from(catalog, from)`.
+Behaviour and shared vectors (`contract/vectors/`) are described in
 `contract/catalog-reader.md`.
 
 ```python

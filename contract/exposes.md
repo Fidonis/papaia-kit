@@ -138,7 +138,9 @@ creates `exposes.v2` next to it. Each operation and event carries its own
 integer `version`, raised on every incompatible change of its schemas. The core
 signals its ability to process the section by contract generation 7; a module
 declares the generations it needs in `requires.addon_api`. The catalog adds a
-`content_hash` per entry; approvals in modules bind to that hash.
+`content_hash` per entry. Approvals in modules bind to the approval hash, the
+content hash without the fields the core changes while the offer stays the same
+(`catalog-reader.md` section 2).
 
 ## Entry fields
 

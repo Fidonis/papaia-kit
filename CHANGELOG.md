@@ -29,6 +29,25 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   answers behind a model alias, compared for equality only. A reader of an
   older kit refuses a catalog with the field, so the core writes it once
   every module reads with this release (Fidonis/papaia#1096).
+- `papaia_kit.catalog.approval_hash(entry)` and `Entry.approval_hash`:
+  `sha256:` + SHA-256 over the canonical form of a catalog entry without
+  `content_hash`, `state` and `azp`, the value an approval binds to (#71). The
+  shared vectors `contract/vectors/catalog_reader.json` carry entries with
+  their hash and the state of stored approvals.
+
+### Changed
+
+- Approvals bind to the approval hash, so a start or stop of an add-on and a
+  change of its approved callers no longer rest them (#71). A consumer stores
+  `Entry.approval_hash` with a new approval. **Transition:** an approval stored
+  with a `content_hash` stays `active` while that is the entry's current
+  `content_hash`; its next change, a start or stop included, rests it once
+  more, and the approval given then stores the new value. Stored values need
+  no migration.
+- The catalog reader reports an entry as `changed` when its approval hash
+  differs: a change of only `state` or `azp` is none any more. A module that
+  acted on `changed` when an add-on stopped reads `state` itself. A reader of
+  its own that runs the `catalog-consumer` suite follows the same rule.
 
 ## [0.6.0] - 2026-12-27
 

@@ -33,7 +33,15 @@ the last valid state stays in use.
 
 ## 2. Hashes
 
-- `content_hash` identifies one entry. Approvals in modules bind to it.
+- `content_hash` identifies one entry as written. The reader checks it.
+- The **approval hash** (`approval_hash(entry)`, `Entry.approval_hash`) is
+  what approvals in modules bind to: `sha256:` + SHA-256 of the canonical form
+  of the entry without `content_hash`, `state` and `azp`. The core writes
+  `state` at every start and stop of an add-on and `azp` from its approvals of
+  callers; neither says what the entry offers. The file has no field for this
+  hash, every consumer derives it. Every other member counts, also one a later
+  minor version of the schema adds. A consumer stores this hash with a new
+  approval.
 - The **file digest** (`Catalog.digest`, `sha256:` over the file bytes)
   identifies one rendered version as a whole; the reader uses it to tell a new
   version from a re-written identical one.
@@ -64,8 +72,11 @@ earlier. The reader never writes the files; they are mounted read-only.
 Between two accepted versions the reader reports entry ids that were
 
 - **added**: the entry is *offered*, never active by itself;
-- **changed** (`content_hash` differs): approvals bound to the old hash
-  *rest* until someone approves the new hash (PLT-49-A4);
+- **changed** (the approval hash differs): approvals bound to the old hash
+  *rest* until someone approves the new hash (PLT-49-A4). A change of only
+  `state` or `azp` is no change; the switcher and the link states follow
+  `state` (section 5), and a module that acts on a stopped add-on reads
+  `state` itself;
 - **removed**: callers answer with error class `upstream_unavailable` and the
   cause "Anbindung entfernt" / "connection removed" (PLT-73).
 
@@ -73,6 +84,12 @@ Between two accepted versions the reader reports entry ids that were
 `suspended` or `removed` accordingly; `require_entry` raises
 `EntryRemovedError` (class `upstream_unavailable`, kit code `PK-UPSTREAM-001`)
 for a vanished entry.
+
+**Approvals stored with a `content_hash`** (before kit 0.7.0) stay `active`
+while that value equals the entry's current `content_hash`. The next change of
+the entry, a start or stop included, rests them like before; the approval given
+then stores the approval hash. A consumer therefore needs no migration of
+stored values.
 
 ## 5. Visible modules and links
 
@@ -134,7 +151,7 @@ key = "-"               the target pattern has no placeholder (list targets)
 |---|---|
 | `vectors/visible_modules.json` | One catalog, role sets with the expected switcher order, link cases (`open`, `locked`, `hidden`, `absent`) |
 | `vectors/from.json` | One catalog with targets, `from` values (`cases`) with the expected return address (`module`, `target`, `url`, `after_done`, `running`) or `null` for a discarded value; delegation cases (`delegation`) for `papaia_kit.ui.address.delegation_url` |
-| `vectors/catalog_reader.json` | Ordered file versions against one path (absent before the first read, valid, not JSON, unknown field, hash mismatch, duplicate id, delegation `idle_days` greater than `max_days`, delegation lifetime above 7 / 30 days in `kritis`, duplicate member name, lone surrogate, number out of range, integer above 2^53, nesting too deep, new, changed, stopped, removed entry, file removed) with the expected state in use, absent flag and changes |
+| `vectors/catalog_reader.json` | Ordered file versions against one path (absent before the first read, valid, not JSON, unknown field, hash mismatch, duplicate id, delegation `idle_days` greater than `max_days`, delegation lifetime above 7 / 30 days in `kritis`, duplicate member name, lone surrogate, number out of range, integer above 2^53, nesting too deep, new, changed, stopped, removed entry, file removed, approved callers only, changed title, changed operations) with the expected state in use, absent flag and changes; `approval`: entries with their approval hash and the state of stored approvals |
 
 Every implementation of the reader runs these files unchanged; the Python and
 the TypeScript package both do, and `tests/test_ts_parity.py` compares their

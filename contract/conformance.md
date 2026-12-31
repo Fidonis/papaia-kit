@@ -162,6 +162,12 @@ reader to refuse a catalog with a delegation lifetime the contract forbids:
 from the kit must enforce the `idle_days` ≤ `max_days` rule itself, or these
 steps fail after the module takes up the new vectors.
 
+`changed` follows the approval hash (`contract/catalog-reader.md` section 2): a
+step that changes only `state` or `azp` of an entry expects no change. A reader
+that does not come from the kit must derive that hash itself. The `approval`
+block of `catalog_reader.json` holds the values and states to test it against;
+the line protocol has no request for them.
+
 ## `halt`
 
 ```sh

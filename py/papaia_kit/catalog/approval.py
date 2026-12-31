@@ -1,16 +1,20 @@
-"""State of an approval that binds a catalog entry by its ``content_hash``.
+"""State of an approval that binds a catalog entry by its ``approval_hash``.
 
 A module approves an entry (a connection, a tool, a source) for use and stores
-the entry's ``content_hash`` with the approval. On every use it asks
+the entry's ``approval_hash`` with the approval. On every use it asks
 :func:`approval_state`:
 
 - ``offered``: the entry exists but has no approval. A new entry is only ever
   offered, never active by itself.
-- ``active``: approved, and the entry is unchanged.
+- ``active``: approved, and what the entry offers is unchanged. A start or stop
+  of the add-on and an approval of a caller change nothing that was approved.
 - ``suspended``: the entry changed since the approval; the approval rests until
   someone approves the new hash (PLT-49-A4).
 - ``removed``: the entry vanished; callers answer with error class
   ``upstream_unavailable`` and the cause "connection removed" (PLT-73).
+
+An approval stored with a ``content_hash``, as before kit 0.7.0, stays active
+while that is the entry's current ``content_hash``.
 """
 
 from __future__ import annotations
@@ -65,7 +69,8 @@ def approval_state(catalog: Catalog, entry_id: str, approved_hash: str | None) -
         return ApprovalState.REMOVED
     if approved_hash is None:
         return ApprovalState.OFFERED
-    if approved_hash == entry.content_hash:
+    # The content hash is what approvals stored before the approval hash carry.
+    if approved_hash in (entry.approval_hash, entry.content_hash):
         return ApprovalState.ACTIVE
     return ApprovalState.SUSPENDED
 
