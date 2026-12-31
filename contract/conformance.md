@@ -461,8 +461,23 @@ for it.
 
 - It is valid for the rule `code-exec` only. With `query-build`,
   `scope-build` or `model-name` it makes the list unusable (exit code `2`).
+- Its `subject` is one of these, anything else makes the list unusable (exit
+  code `2`):
+  - `eval`, `exec` and `compile` (also as `builtins.<name>`),
+    `runpy.run_path`, `runpy.run_module`;
+  - a process start: `os.system`, `os.popen`, `os.exec*`, `os.spawn*`,
+    `os.posix_spawn*`, `os.startfile`, a function of `subprocess`,
+    `asyncio.create_subprocess_exec`, `asyncio.create_subprocess_shell`,
+    `pty.spawn`;
+  - in JavaScript and TypeScript `eval`, `Function`, `child_process`, `vm`,
+    `worker_threads`.
+
+  Deserialization (`pickle`, `marshal`, `yaml`), an import named at runtime,
+  `getattr` on a module and `code.interact` stay findings in an isolated
+  service too.
 - `isolated_service` names the service that runs the excepted code (lower
-  case letters, digits, `_`, `.` and `-`, at most 63 characters).
+  case letters, digits, `_`, `.` and `-`, starting with a letter or digit, at
+  most 63 characters).
 - The entry passes only with an `approved_by` that names the security officer
   and does not say `pending`; otherwise the list is unusable (exit code `2`),
   in every run.

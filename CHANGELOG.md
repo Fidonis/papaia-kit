@@ -24,16 +24,20 @@ to move for its pages. For consumers:
 - Static suite: the input value `isolated-execution` for a service whose
   purpose is to run code that a person or a model writes, with the new field
   `isolated_service` that names it. It is valid for the rule `code-exec` only
-  and refused for the other rules, and such an entry passes only with the
-  security officer's approval (not pending), in every run. Every other list
-  behaves as before; a kit up to 0.6.0 refuses a list that holds such an
-  entry. See `contract/conformance.md`, "Isolated code execution".
+  and refused for the other rules, and only for the subjects that run code or
+  start a process: deserialization and an import named at runtime are never
+  excepted this way. Such an entry passes only with the security officer's
+  approval (not pending), in every run. Every other list behaves as before; a
+  kit up to 0.6.0 refuses a list that holds such an entry. See
+  `contract/conformance.md`, "Isolated code execution".
 - Naming register: the module `papaia-messenger` (role prefix `messenger`):
   the audience and client `papaia-messenger-me` with its exchange scope
   `aud-papaia-messenger-me`, the clients `papaia-messenger-gate` (token
   exchange) and `papaia-messenger-ui`, the roles `messenger-member` and
-  `messenger-admin` and the service account `svc-messenger-connect`. See
-  `contract/names.md`.
+  `messenger-admin` and the service account `svc-messenger-connect`. The
+  prefix `messenger` is reserved with it: an add-on named `messenger` or
+  `messenger-...` other than `papaia-messenger` fails the `names` check of the
+  manifest suite. See `contract/names.md`.
 - `exposes.v1` 1.6.0: the delegation purpose `messenger.start`, held only by
   `papaia-messenger` (client `papaia-messenger-gate`); the manifest suite
   refuses it for every other module (Fidonis/papaia#1085).

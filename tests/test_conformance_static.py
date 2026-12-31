@@ -963,3 +963,66 @@ def test_cli_rejects_a_pending_isolated_execution_entry(
     assert "isolated-execution" in capsys.readouterr().err
     exceptions_file(tmp_path, ISOLATED)
     assert main(["conformance", "static", "."]) == 0
+
+
+@pytest.mark.parametrize(
+    "subject",
+    [
+        "pickle.loads",
+        "marshal.load",
+        "yaml.load",
+        "yaml.unsafe_load",
+        "importlib.import_module",
+        "__import__",
+        "getattr(os)",
+        "code.interact",
+        "import()",
+        "require()",
+        "timer with text",
+    ],
+)
+def test_isolated_execution_covers_only_running_code_and_processes(
+    tmp_path: Path, subject: str
+) -> None:
+    body = ISOLATED.replace('subject = "exec"', f'subject = "{subject}"')
+    with pytest.raises(StaticExceptionError, match="covers running the submitted code"):
+        load_static_exceptions(exceptions_file(tmp_path, body))
+
+
+@pytest.mark.parametrize(
+    ("name", "source", "subject"),
+    [
+        ("runner.py", "def run(code):\n    compile(code, '<c>', 'exec')\n", "compile"),
+        (
+            "runner.py",
+            "import subprocess\n\n\ndef run(argv):\n    subprocess.Popen(argv)\n",
+            "subprocess.Popen",
+        ),
+        (
+            "runner.py",
+            "import runpy\n\n\ndef run(path):\n    runpy.run_path(path)\n",
+            "runpy.run_path",
+        ),
+        ("runner.js", "function run(code) {\n  return new Function(code)()\n}\n", "Function"),
+    ],
+)
+def test_isolated_execution_covers_the_calls_of_an_executor(
+    tmp_path: Path, name: str, source: str, subject: str
+) -> None:
+    (tmp_path / name).write_text(source, encoding="utf-8")
+    body = ISOLATED.replace("runner.py", name).replace('subject = "exec"', f'subject = "{subject}"')
+    entries = load_static_exceptions(exceptions_file(tmp_path, body))
+    result = run_static([tmp_path], root=tmp_path, exceptions=entries, today=TODAY)
+    assert result.ok, [c.failures for c in result.failed]
+
+
+def test_approval_message_names_isolated_execution_only_when_it_is_concerned(
+    tmp_path: Path,
+) -> None:
+    pending = ENTRY.format(expires="2027-05-20").replace(
+        'approved_by = "security officer"', 'approved_by = "maintainers (pending)"'
+    )
+    with pytest.raises(StaticExceptionError) as refused:
+        load_static_exceptions(exceptions_file(tmp_path, pending), require_approved=True)
+    assert "approval pending" in str(refused.value)
+    assert "isolated-execution" not in str(refused.value)

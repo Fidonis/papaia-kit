@@ -1053,8 +1053,9 @@ whose `approved_by` does not name the security officer or still says
 pending (a wording check; the joint acceptance, which runs the suite with
 it, still reads the countersignatures). Code that runs what a person or a
 model submits is excepted only inside a service isolated for that
-(`input = "isolated-execution"`, `code-exec` only, naming the service); such
-an entry needs the security officer's approval in every run.
+(`input = "isolated-execution"`, naming the service; `code-exec` only, and
+of that only running code and starting processes); such an entry needs the
+security officer's approval in every run.
 The rules are heuristics; their known limits are listed in
 [`contract/conformance.md`](contract/conformance.md).
 `papaia-kit conformance realm` checks the separation rule of the realm: the

@@ -134,6 +134,26 @@ _PROCESS = frozenset(
     + [f"subprocess.{n}" for n in _SUBPROCESS.split()]
     + ["asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell", "pty.spawn"]
 )
+# What an isolated-execution entry may except: running the submitted code and starting
+# the process for it. Deserialization, imports named at runtime and attribute lookups
+# stay findings inside an isolated service too.
+_ISOLATED_SUBJECTS = _PROCESS | frozenset(
+    {
+        "eval",
+        "exec",
+        "compile",
+        "builtins.eval",
+        "builtins.exec",
+        "builtins.compile",
+        "runpy.run_path",
+        "runpy.run_module",
+        # JavaScript and TypeScript
+        "Function",
+        "child_process",
+        "vm",
+        "worker_threads",
+    }
+)
 _EVAL_NAMES = frozenset({"eval", "exec", "compile", "__import__"})
 _RISKY_MODULES = frozenset({"builtins", "os", "subprocess", "importlib", "pickle", "marshal"})
 _YAML_LOAD = frozenset({"yaml.load", "yaml.load_all"})
@@ -829,7 +849,8 @@ def _exception(entry: object) -> StaticException:
 
 
 def _isolated_service(entry: dict[str, object], rule: str, source: str) -> str | None:
-    """The service an ``isolated-execution`` entry names; None for every other entry."""
+    """The service an ``isolated-execution`` entry names, after the checks of its rule and
+    subject; None for every other entry."""
     if source != ISOLATED_EXECUTION:
         if "isolated_service" in entry:
             raise StaticExceptionError(
@@ -839,6 +860,12 @@ def _isolated_service(entry: dict[str, object], rule: str, source: str) -> str |
     if rule != ISOLATED_EXECUTION_RULE:
         raise StaticExceptionError(
             f"input {source!r} is only valid for rule {ISOLATED_EXECUTION_RULE}, not {rule}"
+        )
+    subject = _string(entry, "subject", 1, 200)
+    if subject not in _ISOLATED_SUBJECTS:
+        raise StaticExceptionError(
+            f"input {source!r} covers running the submitted code and starting its process, "
+            f"not the subject {subject!r}"
         )
     if "isolated_service" not in entry:
         raise StaticExceptionError(f"input {source!r} needs the field isolated_service")
@@ -879,14 +906,18 @@ def load_static_exceptions(
             raise StaticExceptionError("exception must be an array of tables")
         loaded = tuple(_exception(e) for e in entries)
         if pending := [
-            " ".join(e.key)
+            e
             for e in loaded
             if (require_approved or e.input == ISOLATED_EXECUTION) and _unapproved(e)
         ]:
+            every_run = (
+                f"; {ISOLATED_EXECUTION} entries need this in every run"
+                if any(e.input == ISOLATED_EXECUTION for e in pending)
+                else ""
+            )
             raise StaticExceptionError(
                 "approval pending (approved_by must name the security officer and must not "
-                f"say pending; {ISOLATED_EXECUTION} entries need this in every run) for: "
-                f"{'; '.join(pending)}"
+                f"say pending{every_run}) for: {'; '.join(' '.join(e.key) for e in pending)}"
             )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, StaticExceptionError) as exc:
         raise StaticExceptionError(f"{path}: {exc}") from exc
