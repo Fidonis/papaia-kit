@@ -135,8 +135,8 @@ _PROCESS = frozenset(
     + ["asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell", "pty.spawn"]
 )
 # What an isolated-execution entry may except: running the submitted code and starting
-# the process for it. Deserialization, imports named at runtime and attribute lookups
-# stay findings inside an isolated service too.
+# the process for it. Deserialization, imports named at runtime and getattr with a name
+# known only at runtime stay findings inside an isolated service too.
 _ISOLATED_SUBJECTS = _PROCESS | frozenset(
     {
         "eval",

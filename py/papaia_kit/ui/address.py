@@ -28,7 +28,8 @@ __all__ = [
 LIST_KEY = "-"
 """Key of a target without placeholder (a list such as ``studio:tasks``)."""
 DELEGATION_TARGET = "delegation"
-"""Grant page at the holder of a delegation (``flow:delegation``, ``assistant:delegation``)."""
+"""Grant page at the holder of a delegation (``flow:delegation``, ``assistant:delegation``,
+``messenger:delegation``)."""
 
 # Characters of the from grammar that stay unescaped in a query value.
 _SAFE = ":~-"

@@ -1004,6 +1004,11 @@ def test_isolated_execution_covers_only_running_code_and_processes(
             "runpy.run_path",
         ),
         ("runner.js", "function run(code) {\n  return new Function(code)()\n}\n", "Function"),
+        (
+            "runner.py",
+            'import subprocess\n\n\ndef run(argv):\n    getattr(subprocess, "Popen")(argv)\n',
+            "subprocess.Popen",
+        ),
     ],
 )
 def test_isolated_execution_covers_the_calls_of_an_executor(

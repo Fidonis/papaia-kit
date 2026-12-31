@@ -35,7 +35,8 @@ Shared vectors: `vectors/from.json` (every implementation runs them unchanged).
 ## 2. Delegation targets
 
 A delegation is granted only at its holder: `flow:delegation` (holder
-`flow-engine`) and `assistant:delegation` (holder `assist-gate`).
+`flow-engine`), `assistant:delegation` (holder `assist-gate`) and
+`messenger:delegation` (holder `papaia-messenger-gate`).
 `delegation_url(catalog, holder, return_to)` returns
 `{public_url}/delegation?return_to=<from value>`; `return_to` follows the
 grammar of `from` and is resolved the same way, so after the grant or the

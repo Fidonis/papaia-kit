@@ -473,8 +473,9 @@ for it.
     `worker_threads`.
 
   Deserialization (`pickle`, `marshal`, `yaml`), an import named at runtime,
-  `getattr` on a module and `code.interact` stay findings in an isolated
-  service too.
+  a `getattr` on a module with a name known only at runtime and
+  `code.interact` stay findings in an isolated service too. A `getattr` with a
+  literal name counts as the function it names.
 - `isolated_service` names the service that runs the excepted code (lower
   case letters, digits, `_`, `.` and `-`, starting with a letter or digit, at
   most 63 characters).
