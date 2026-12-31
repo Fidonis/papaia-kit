@@ -7,6 +7,18 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+A minor release that changes no markup and no variable of the shell (the row
+0.7.0 of `contract/versions.yaml`), with what papaia 1.17.0 and papaia-data
+0.2.0 need. Modules of one suite may combine 0.6.0 and 0.7.0, so no module has
+to move for its pages. For consumers:
+
+- Approvals in modules bind to the new approval hash (see "Changed").
+- A reader of an older kit refuses a catalog with `models[].target`.
+- A kit up to 0.6.0 refuses an exception list with an `isolated-execution`
+  entry.
+
 ### Added
 
 - Static suite: the input value `isolated-execution` for a service whose
