@@ -109,6 +109,7 @@ class DelegationHolder:
 DELEGATION_HOLDERS: Mapping[str, DelegationHolder] = {
     "flow": DelegationHolder("papaia-flow", "flow-engine"),
     "assist": DelegationHolder("papaia-assist", "assist-gate"),
+    "messenger": DelegationHolder("papaia-messenger", "papaia-messenger-gate"),
 }
 
 

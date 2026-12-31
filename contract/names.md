@@ -15,7 +15,7 @@ names from here instead of spelling them on their own.
 | Audience of a module or core service | `papaia-<module>[-<surface>]` | `papaia-studio`, `papaia-studio-me`, `papaia-prefs`, `papaia-audit` |
 | Exchange scope | `aud-<audience>`, built only by `exchange_scope` | `aud-mcp-paperless`, `aud-papaia-data`, `aud-flow` |
 | Client | `papaia-<module>[-<surface>]`; resource servers `mcp-<system>` (bearer-only unless they read preferences, named like their audience); service account clients `svc-<module>-<purpose>` | `papaia-data-ui`, `papaia-studio-gateway`, `mcp-paperless`, `svc-flow-events` |
-| Module role | `<module>-<role>`; `<module>` is one of `studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`, `prefs`, `work` (`ROLE_MODULES`) | `flow-admin`, `data-reviewer`, `prefs-read` |
+| Module role | `<module>-<role>`; `<module>` is one of `studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`, `prefs`, `work`, `messenger` (`ROLE_MODULES`) | `flow-admin`, `data-reviewer`, `prefs-read` |
 | Platform role | `papaia-<role>` | `papaia-auditor`, `papaia-confirm` |
 | Service account | `svc-<module>-<purpose>` | `svc-flow-events`, `svc-studio-notify` |
 | Core service, core network | `papaia-<name>` | `papaia-replay`, `papaia-docker-gate-net` |
@@ -165,6 +165,24 @@ the workplace goes through it.
 | `mcp-websearch` | audience | `papaia-websearch` | – |
 | `mcp-websearch` | client | `papaia-websearch` | no |
 | `aud-mcp-websearch` | scope | `papaia-websearch` | – |
+
+The register carries the names of the module `papaia-messenger`, with the role
+prefix `messenger`. `papaia-messenger-gate` is the third holder of delegations,
+next to `flow-engine` and `assist-gate`, with the purpose `messenger.start`
+([`exposes.md`](exposes.md#delegation)); it signs nobody in and is never an
+audience. `papaia-messenger-ui` signs persons in for the pages of the module and
+exchanges no token; `papaia-messenger-me` is the audience of its module API.
+
+| Name | Kind | Owner | Token exchange |
+|---|---|---|---|
+| `papaia-messenger-me` | audience | `papaia-messenger` | – |
+| `papaia-messenger-me` | client | `papaia-messenger` | no |
+| `aud-papaia-messenger-me` | scope | `papaia-messenger` | – |
+| `papaia-messenger-gate` | client | `papaia-messenger` | yes |
+| `papaia-messenger-ui` | client | `papaia-messenger` | no |
+| `messenger-member` | role | `papaia-messenger` | – |
+| `messenger-admin` | role | `papaia-messenger` | – |
+| `svc-messenger-connect` | service account | `papaia-messenger` | – |
 
 The register also carries the role `probe-user` of the kit's probe add-on
 (owner `probe`, `test_profile_only = true`). A role of a platform module that is

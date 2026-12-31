@@ -63,7 +63,7 @@ reports only the case `load`.
 | `id-field` | `resource.id_field` names a property of `input_schema` |
 | `widgets` | Each widget (`widgets[]`) names an operation of its own entry with effect `read`; its `input` (default `{}`) validates against that operation's `input_schema`; widget ids are unique within the entry; every role in `visible_for_roles` is declared in `roles[]` of the same manifest; a `link_target` into a surface of the same manifest names a `target` without placeholder and an `item_target` with exactly one |
 | `patterns` | Every `pattern` and every key of `patternProperties` in `input_schema`, `output_schema` and `payload_schema` compiles as an ECMA-262 regular expression |
-| `delegation` | `delegation` lists only purposes the module holds: `flow.*` only in the manifest `papaia-flow` (client `flow-engine`), `assist.*` only in `papaia-assist` (client `assist-gate`); a file without `name` (core profile) holds none |
+| `delegation` | `delegation` lists only purposes the module holds: `flow.*` only in the manifest `papaia-flow` (client `flow-engine`), `assist.*` only in `papaia-assist` (client `assist-gate`), `messenger.*` only in `papaia-messenger` (client `papaia-messenger-gate`); a file without `name` (core profile) holds none |
 | `accounts` | `deputy_sub` differs from `owner_sub`; `max_idle_days` is not greater than `max_age_days` |
 | `volumes` | Every `storage.secrets[].location` is declared in `volumes[]`; with `--compose`, every name in `volumes[]` is a top-level volume of the compose file and every volume of the compose file is declared |
 | `instructions` | No plain text reads like an instruction to a model (patterns in [`instruction-patterns.yaml`](instruction-patterns.yaml)); checked are the plain-text fields of the manifest and the `title` and `description` of embedded schemas, which reach models as tool descriptions |
@@ -88,7 +88,7 @@ The check `names` fails when:
 - the module prefix (`name` without a leading `papaia-`) starts with a reserved
   namespace (`papaia`, `svc`, `mcp`, `aud`), or with the prefix of a platform
   module (`studio`, `data`, `flow`, `assist`, `me`, `manager`, `connect`,
-  `prefs`, `work`) while `name` is not exactly `papaia-<module>`; so `papaia`, `studio`
+  `prefs`, `work`, `messenger`) while `name` is not exactly `papaia-<module>`; so `papaia`, `studio`
   and `flow-extra` are rejected, `papaia-studio` and `paperless` are accepted;
 - an audience, a role (`roles[]`, `ui[].visible_for_roles`,
   `widgets[].visible_for_roles`, `service_accounts[].roles`), a service account or one of its audiences does

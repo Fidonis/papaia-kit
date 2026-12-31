@@ -26,6 +26,7 @@ OWNERS = frozenset(
         "papaia-knowledge-map",
         "papaia-rag",
         "papaia-memory",
+        "papaia-messenger",
         "papaia-websearch",
         "paperless-mcp-rbac",
         "probe",
@@ -57,6 +58,7 @@ _RESOURCE_SERVERS: tuple[tuple[str, str, str], ...] = (
     ("papaia-studio-me", "papaia-studio", "Studio module API for Me"),
     ("papaia-studio-builder-mcp", "papaia-studio", "Studio builder for the chat"),
     ("papaia-work-me", "papaia-work", "workplace module API for Me"),
+    ("papaia-messenger-me", "papaia-messenger", "messenger module API for Me"),
     ("papaia-prefs", "papaia-me", "preference store"),
     ("papaia-audit", "papaia", "core audit service, read API"),
     ("papaia-people", "papaia", "core person search and group members, read API"),
@@ -106,6 +108,13 @@ _CLIENTS: tuple[tuple[str, str, str, bool], ...] = (
         "workplace (BFF); exchanges per target; never an audience",
         True,
     ),
+    (
+        "papaia-messenger-gate",
+        "papaia-messenger",
+        "messenger gate, holder of its delegations; never an audience",
+        True,
+    ),
+    ("papaia-messenger-ui", "papaia-messenger", "messenger pages, sign-in client", False),
     ("librechat", "papaia", "chat (existing name)", False),
     (
         "papaia-chat-relay",
@@ -123,7 +132,11 @@ _TEST_CLIENTS: tuple[tuple[str, str, str, bool], ...] = (
 
 _SCOPES: tuple[tuple[str, str, str], ...] = (
     ("openid", "papaia", "OpenID Connect sign-in"),
-    ("offline_access", "papaia", "refresh token for long-running work (flow-engine, assist-gate)"),
+    (
+        "offline_access",
+        "papaia",
+        "refresh token for long-running work (flow-engine, assist-gate, papaia-messenger-gate)",
+    ),
     ("papaia-person", "papaia", "shared claims sub, person_id, roles, groups, email"),
 )
 
@@ -135,6 +148,7 @@ _ROLES: tuple[tuple[str, str, str], ...] = (
             ("data", "papaia-data", ("member", "author", "reviewer", "admin")),
             ("flow", "papaia-flow", ("member", "author", "reviewer", "admin")),
             ("assist", "papaia-assist", ("member", "admin")),
+            ("messenger", "papaia-messenger", ("member", "admin")),
         )
         for level in levels
     ),
@@ -192,6 +206,7 @@ _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("svc-flow-events", "papaia-flow", "event runs, purpose invoice intake"),
     ("svc-flow-d1", "papaia-flow", "second purpose of the test inventory"),
     ("svc-assist-notify", "papaia-assist", "read notification preferences"),
+    ("svc-messenger-connect", "papaia-messenger", "connection register calls of the messenger"),
     ("svc-flow-notify", "papaia-flow", "read notification preferences"),
     ("svc-flow-knowledge", "papaia-flow", "read documents of the knowledge base in workflows"),
     ("svc-studio-notify", "papaia-studio", "read notification preferences"),
@@ -252,7 +267,7 @@ BASE: tuple[Entry, ...] = _base()
 # Module prefixes of module roles ``<module>-<role>``; platform roles use
 # ``papaia-<role>``.
 ROLE_MODULES = frozenset(
-    {"studio", "data", "flow", "assist", "me", "manager", "connect", "prefs", "work"}
+    {"studio", "data", "flow", "assist", "me", "manager", "connect", "prefs", "work", "messenger"}
 )
 
 # Objects Keycloak creates in every realm. They are listed so that the realm

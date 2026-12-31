@@ -142,7 +142,8 @@ roles of the module's own token.
 
 ### 2.6 Delegation lifetime
 
-A delegation (offline session of a person at `flow-engine` or `assist-gate`)
+A delegation (offline session of a person at its holder: `flow-engine`,
+`assist-gate` or `papaia-messenger-gate`)
 expires after `idle_days` without use or `max_days` after the grant, whichever
 comes first. Both values are one setting per installation: the administration
 changes them without a code change, the core writes them to the realm (Offline

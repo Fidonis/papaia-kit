@@ -239,6 +239,8 @@ def with_delegation(name: str, purposes: list[str]) -> Json:
         ("probe", ["assist.room-check"], "papaia-assist (client assist-gate)"),
         ("papaia-flow", ["assist.tools"], "papaia-assist (client assist-gate)"),
         ("papaia-assist", ["flow.run"], "papaia-flow (client flow-engine)"),
+        ("probe", ["messenger.start"], "papaia-messenger (client papaia-messenger-gate)"),
+        ("papaia-messenger", ["flow.run"], "papaia-flow (client flow-engine)"),
     ],
 )
 def test_delegation_of_another_holder_fails(name: str, purposes: list[str], holder: str) -> None:
@@ -251,7 +253,11 @@ def test_delegation_of_another_holder_fails(name: str, purposes: list[str], hold
 
 @pytest.mark.parametrize(
     ("name", "purposes"),
-    [("papaia-flow", ["flow.run"]), ("papaia-assist", ["assist.event", "assist.tools"])],
+    [
+        ("papaia-flow", ["flow.run"]),
+        ("papaia-assist", ["assist.event", "assist.tools"]),
+        ("papaia-messenger", ["messenger.start"]),
+    ],
 )
 def test_delegation_of_the_holder_passes(name: str, purposes: list[str]) -> None:
     result = run(with_delegation(name, purposes))

@@ -16,6 +16,15 @@ tags are `vX.Y.Z`. Schema versions have their own history in
   security officer's approval (not pending), in every run. Every other list
   behaves as before; a kit up to 0.6.0 refuses a list that holds such an
   entry. See `contract/conformance.md`, "Isolated code execution".
+- Naming register: the module `papaia-messenger` (role prefix `messenger`):
+  the audience and client `papaia-messenger-me` with its exchange scope
+  `aud-papaia-messenger-me`, the clients `papaia-messenger-gate` (token
+  exchange) and `papaia-messenger-ui`, the roles `messenger-member` and
+  `messenger-admin` and the service account `svc-messenger-connect`. See
+  `contract/names.md`.
+- `exposes.v1` 1.6.0: the delegation purpose `messenger.start`, held only by
+  `papaia-messenger` (client `papaia-messenger-gate`); the manifest suite
+  refuses it for every other module (Fidonis/papaia#1085).
 
 ## [0.6.0] - 2026-12-27
 

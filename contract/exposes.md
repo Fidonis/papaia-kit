@@ -382,6 +382,7 @@ fixed sentence for each one:
 | `assist.event` | assistant | event rules |
 | `assist.room-check` | assistant | checks in group rooms, with the person's own consent |
 | `assist.tools` | assistant | tools outside a session, such as checking links before delivery |
+| `messenger.start` | messenger | what the messenger starts on the person's behalf |
 
 The ids are sealed with the delegation, so a database writer cannot widen them.
 
@@ -394,10 +395,11 @@ A holder, and the personal area, never computes an expiry date from these declar
 its own: cards, receipts and the delegation list show dates from the published setting.
 
 A delegation is held at exactly one client. `delegation` is allowed only in the manifest of the purpose's holder:
-`flow.*` only for Flow (client `flow-engine`), `assist.*` only for the assistant (client `assist-gate`). A
+`flow.*` only for Flow (client `flow-engine`), `assist.*` only for the assistant (client `assist-gate`),
+`messenger.*` only for the messenger (client `papaia-messenger-gate`). A
 manifest of any other module MUST NOT declare `delegation`, and a manifest MUST NOT list a purpose of another
 holder. The manifest conformance check fails otherwise, and the core's realm sync rejects such a manifest and
-assigns `offline_access` only to `flow-engine` and `assist-gate`. A module without a valid `delegation` holds no
+assigns `offline_access` only to `flow-engine`, `assist-gate` and `papaia-messenger-gate`. A module without a valid `delegation` holds no
 delegations.
 
 ## Header identity

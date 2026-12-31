@@ -737,3 +737,36 @@ def test_the_role_of_the_knowledge_base_is_registered() -> None:
     assert "rag" not in ROLE_MODULES
     with pytest.raises(InvalidName):
         validate("rag-admin", Kind.ROLE)
+
+
+# The names of the messenger as the core carries them until it vendors a kit that
+# lists them (Fidonis/papaia#1085).
+MESSENGER = [
+    ("papaia-messenger-me", Kind.AUDIENCE, False),
+    ("papaia-messenger-me", Kind.CLIENT, False),
+    ("papaia-messenger-gate", Kind.CLIENT, True),
+    ("papaia-messenger-ui", Kind.CLIENT, False),
+    ("messenger-member", Kind.ROLE, False),
+    ("messenger-admin", Kind.ROLE, False),
+    ("svc-messenger-connect", Kind.SERVICE_ACCOUNT, False),
+    ("aud-papaia-messenger-me", Kind.SCOPE, False),
+]
+
+
+@pytest.mark.parametrize(("name", "kind", "exchanges"), MESSENGER)
+def test_the_messenger_is_registered(name: str, kind: Kind, exchanges: bool) -> None:
+    entry = lookup(name, kind)
+    assert entry is not None
+    assert (entry.owner, entry.token_exchange) == ("papaia-messenger", exchanges)
+    assert not entry.test_profile_only
+    assert validate(name, kind) == name
+    assert declarers(name, kind) == ("papaia-messenger",)
+
+
+def test_the_messenger_is_a_module() -> None:
+    assert "messenger" in ROLE_MODULES
+    assert "papaia-messenger" in OWNERS
+    assert exchange_scope("papaia-messenger-me") == "aud-papaia-messenger-me"
+    for holder in ("papaia-messenger-gate", "papaia-messenger-ui"):
+        with pytest.raises(InvalidName):
+            exchange_scope(holder)
