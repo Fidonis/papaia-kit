@@ -25,6 +25,10 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 - `exposes.v1` 1.6.0: the delegation purpose `messenger.start`, held only by
   `papaia-messenger` (client `papaia-messenger-gate`); the manifest suite
   refuses it for every other module (Fidonis/papaia#1085).
+- `platform-services.v1`: the optional `models[].target`, a digest of what
+  answers behind a model alias, compared for equality only. A reader of an
+  older kit refuses a catalog with the field, so the core writes it once
+  every module reads with this release (Fidonis/papaia#1096).
 
 ## [0.6.0] - 2026-12-27
 

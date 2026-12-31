@@ -8,6 +8,14 @@ documents are valid on purpose. Newest entry first. `(kit X.Y.Z)` names
 the first kit release that ships the version; kit 0.1.0, the first release,
 ships every version below.
 
+## platform-services.v1 (model target, unreleased)
+
+- Optional `models[].target`: a digest (64 hex digits) of what answers behind
+  the alias, to be compared for equality only.
+- Every catalog valid before stays valid. A reader of an older kit refuses a
+  catalog with the field, so the core writes it only once every module reads
+  with this kit or later.
+
 ## exposes.v1 1.6.0 (unreleased)
 
 - New delegation purpose `messenger.start` of the messenger (holder
