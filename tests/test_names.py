@@ -375,6 +375,17 @@ def test_the_knowledge_service_account_of_flow_is_registered() -> None:
     assert not may_declare("papaia-studio", "svc-flow-knowledge", Kind.SERVICE_ACCOUNT)
 
 
+def test_the_mail_service_account_of_flow_is_registered() -> None:
+    # A workflow that works on a team mailbox through an add-on runs as this
+    # account; apart from svc-flow-events and svc-flow-knowledge, so that runs
+    # started by webhooks and schedules reach no mailbox.
+    assert _owner("svc-flow-mail", Kind.SERVICE_ACCOUNT) == "papaia-flow"
+    assert validate("svc-flow-mail", Kind.SERVICE_ACCOUNT) == "svc-flow-mail"
+    assert declarers("svc-flow-mail", Kind.SERVICE_ACCOUNT) == ("papaia-flow",)
+    assert may_declare("papaia-flow", "svc-flow-mail", Kind.SERVICE_ACCOUNT)
+    assert not may_declare("papaia-studio", "svc-flow-mail", Kind.SERVICE_ACCOUNT)
+
+
 def test_the_rag_ingester_service_account_is_registered() -> None:
     # The core profile `rag` runs the ingester as the module papaia-rag; the
     # connection register refuses a service client the register does not list.

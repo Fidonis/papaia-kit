@@ -7,6 +7,12 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+### Added
+
+- Naming register: the service account `svc-flow-mail` (owner `papaia-flow`),
+  with which a workflow works on a team mailbox through an add-on. A reader of
+  an older kit does not know it and refuses it. See `contract/names.md`.
+
 ## [0.6.0] - 2026-12-27
 
 A minor release that is visual: a sidebar that scrolls shows at its edge that
