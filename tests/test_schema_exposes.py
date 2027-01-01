@@ -298,8 +298,8 @@ def test_schema_id_names_the_file() -> None:
     assert schema()["$id"].endswith("/" + SCHEMA_PATH.name)
 
 
-def test_schema_version_names_any_model_name() -> None:
-    assert schema()["x-papaia-schema-version"] == "1.5.0"
+def test_schema_version_names_the_messenger_purpose() -> None:
+    assert schema()["x-papaia-schema-version"] == "1.6.0"
 
 
 def test_schema_version_string_has_a_changelog_entry() -> None:
@@ -443,7 +443,9 @@ def test_description_states_the_delegation_lifetime_bounds() -> None:
 
 def test_description_lists_the_fixed_delegation_purposes() -> None:
     prose = DOC_PATH.read_text(encoding="utf-8")
-    for purpose in ("flow.run", "assist.event", "assist.room-check", "assist.tools"):
+    purposes = schema()["$defs"]["DelegationPurpose"]["enum"]
+    assert "messenger.start" in purposes
+    for purpose in purposes:
         assert f"`{purpose}`" in prose
 
 

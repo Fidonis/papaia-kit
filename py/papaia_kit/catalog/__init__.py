@@ -18,7 +18,7 @@ from papaia_kit.catalog.approval import (
     approval_state,
     require_entry,
 )
-from papaia_kit.catalog.canonical import canonical_json, content_hash
+from papaia_kit.catalog.canonical import approval_hash, canonical_json, content_hash
 from papaia_kit.catalog.delegations import (
     DELEGATION_DAYS_LIMIT,
     DelegationLifetime,
@@ -102,6 +102,7 @@ __all__ = [
     "ServicesReader",
     "State",
     "Surface",
+    "approval_hash",
     "approval_state",
     "canonical_json",
     "content_hash",

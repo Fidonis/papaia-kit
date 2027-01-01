@@ -373,7 +373,8 @@ def _static_parser(
         action="store_true",
         help=(
             "reject exceptions whose approved_by does not name the security officer "
-            "or says pending (joint acceptance)"
+            "or says pending (joint acceptance; isolated-execution entries are always "
+            "held to this)"
         ),
     )
     return static

@@ -7,6 +7,69 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+A minor release that changes no markup and no variable of the shell (the row
+0.7.0 of `contract/versions.yaml`), with what papaia 1.17.0 and papaia-data
+0.2.0 need and a service account of Flow. Modules of one suite may combine
+0.6.0 and 0.7.0, so no module has to move for its pages. For consumers:
+
+- Approvals in modules bind to the new approval hash (see "Changed").
+- A reader of an older kit refuses a catalog with `models[].target`.
+- A kit up to 0.6.0 refuses an exception list with an `isolated-execution`
+  entry.
+- A reader of an older kit does not know the service account `svc-flow-mail`
+  and refuses it.
+
+### Added
+
+- Static suite: the input value `isolated-execution` for a service whose
+  purpose is to run code that a person or a model writes, with the new field
+  `isolated_service` that names it. It is valid for the rule `code-exec` only
+  and refused for the other rules, and only for the subjects that run code or
+  start a process: deserialization and an import named at runtime are never
+  excepted this way. Such an entry passes only with the security officer's
+  approval (not pending), in every run. Every other list behaves as before; a
+  kit up to 0.6.0 refuses a list that holds such an entry. See
+  `contract/conformance.md`, "Isolated code execution".
+- Naming register: the module `papaia-messenger` (role prefix `messenger`):
+  the audience and client `papaia-messenger-me` with its exchange scope
+  `aud-papaia-messenger-me`, the clients `papaia-messenger-gate` (token
+  exchange) and `papaia-messenger-ui`, the roles `messenger-member` and
+  `messenger-admin` and the service account `svc-messenger-connect`. The
+  prefix `messenger` is reserved with it: an add-on named `messenger` or
+  `messenger-...` other than `papaia-messenger` fails the `names` check of the
+  manifest suite. See `contract/names.md`.
+- Naming register: the service account `svc-flow-mail` (owner `papaia-flow`),
+  with which a workflow works on a team mailbox through an add-on. A reader of
+  an older kit does not know it and refuses it. See `contract/names.md`.
+- `exposes.v1` 1.6.0: the delegation purpose `messenger.start`, held only by
+  `papaia-messenger` (client `papaia-messenger-gate`); the manifest suite
+  refuses it for every other module (Fidonis/papaia#1085).
+- `platform-services.v1`: the optional `models[].target`, a digest of what
+  answers behind a model alias, compared for equality only. A reader of an
+  older kit refuses a catalog with the field, so the core writes it once
+  every module reads with this release (Fidonis/papaia#1096).
+- `papaia_kit.catalog.approval_hash(entry)` and `Entry.approval_hash`:
+  `sha256:` + SHA-256 over the canonical form of a catalog entry without
+  `content_hash`, `state` and `azp`, the value an approval binds to (#71). The
+  shared vectors `contract/vectors/catalog_reader.json` carry entries with
+  their hash and the state of stored approvals.
+
+### Changed
+
+- Approvals bind to the approval hash, so a start or stop of an add-on and a
+  change of its approved callers no longer rest them (#71). A consumer stores
+  `Entry.approval_hash` with a new approval. **Transition:** an approval stored
+  with a `content_hash` stays `active` while that is the entry's current
+  `content_hash`; its next change, a start or stop included, rests it once
+  more, and the approval given then stores the new value. Stored values need
+  no migration.
+- The catalog reader reports an entry as `changed` when its approval hash
+  differs: a change of only `state` or `azp` is none any more. A module that
+  acted on `changed` when an add-on stopped reads `state` itself. A reader of
+  its own that runs the `catalog-consumer` suite follows the same rule.
+
 ## [0.6.0] - 2026-12-27
 
 A minor release that is visual: a sidebar that scrolls shows at its edge that

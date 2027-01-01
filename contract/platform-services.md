@@ -28,7 +28,7 @@ rights server-side on every call.
 | Data classes | One scale of eight levels, ordered: `public` < `internal` < `partner_contact` < `personal` < `employee` < `confidential` < `special` < `professional_secret`. |
 | Audit | Every operation with effect `write`, `send` or `delete` produces one `papaia.audit/1` row at the caller and at the server, carrying the correlation id. The catalog itself carries no audit data. |
 | Error model | Errors use the shared envelope (`code`, `class`, `message`, `hint`, `correlation_id`, `retryable`); "not found" and "not allowed" are indistinguishable for objects. A vanished entry is reported as class `upstream_unavailable`. |
-| Versioning | `format` ends in `/<n>`; `n` grows only with an incompatible change. Handling `exposes:` is contract generation 7 (`addon_api` ≥ 7). Every entry carries `content_hash`; approvals in modules bind to it. |
+| Versioning | `format` ends in `/<n>`; `n` grows only with an incompatible change. Handling `exposes:` is contract generation 7 (`addon_api` ≥ 7). Every entry carries `content_hash`; approvals in modules bind to the approval hash derived from the entry (`catalog-reader.md` section 2). |
 
 ## 2. `services.json`
 
@@ -42,11 +42,22 @@ rights server-side on every call.
 | `security_profile` | no | `standard` or `kritis`; `ca` in an entry is allowed only under `kritis` |
 | `identity` | yes | `issuer` (public https), `token_endpoint_internal`, `jwks_uri_internal` (internal network) |
 | `services` | yes | Entries, at most 500 |
-| `models` | yes | Models of the gateway: `alias` (a model name as in `exposes.v1` `models.needs[].alias`, e.g. `papaia-chat`), `features`, `context`, `max_class`, `test_backend` |
+| `models` | yes | Models of the gateway: `alias` (a model name as in `exposes.v1` `models.needs[].alias`, e.g. `papaia-chat`), `features`, `context`, `max_class`, `test_backend`, `target?` (below) |
 | `branding` | no | The single source of the installation's brand: `name` (≤ 60), `suffix` (≤ 60), `logo_sha256`, `contact {name, mail?, phone?}`. The logo is the file `platform/brand-logo` next to the catalog; each module serves it from its own origin under `/_kit/brand/logo` and checks the digest. No add-on carries its own branding. |
 | `platform_notices` | no | Set by the core only (test mode, emergency stop, maintenance): `{id, level, text {de, en}}` with `level` `info` or `warning`, at most 20. No module keeps notices of its own. |
 | `approvals` | no (`kritis`: yes) | `four_eyes` (`on`/`off`, default `off`; `kritis`: always `on`), the only four-eyes setting of the platform, see 2.7 |
 | `delegations` | no | Delegation lifetime in effect for the installation: `idle_days` and `max_days`, defaults by security profile (90 / 180, `kritis` 7 / 30), see 2.6 |
+
+**Model target.** An alias keeps a module independent of the model an
+installation runs, so another model behind the same alias looks like no
+change. `models[].target` is a digest (64 hex digits) of what answers behind
+the alias. A consumer compares it for equality only, with a value it stored
+itself: the digest has no order and no meaning, and digests of two
+installations cannot be compared. A consumer that bound something to a model,
+for example a passed test set, takes it into its key. Without the field, what
+answers is not known and the alias counts as before. Readers of an older kit
+refuse a catalog with the field, so the core writes it only once every module
+reads with this kit or later.
 
 ### 2.2 Entry
 
@@ -142,7 +153,8 @@ roles of the module's own token.
 
 ### 2.6 Delegation lifetime
 
-A delegation (offline session of a person at `flow-engine` or `assist-gate`)
+A delegation (offline session of a person at its holder: `flow-engine`,
+`assist-gate` or `papaia-messenger-gate`)
 expires after `idle_days` without use or `max_days` after the grant, whichever
 comes first. Both values are one setting per installation: the administration
 changes them without a code change, the core writes them to the realm (Offline
@@ -244,9 +256,10 @@ unique; JSON Schema cannot express this, so the catalog reader checks it.
 - Mount both files read-only; never write them.
 - Read them with the kit's catalog reader. An invalid file keeps the last valid
   state in use; the error is logged and reported by `doctor`.
-- A new entry is "offered", never active. A changed `content_hash` suspends
-  approvals bound to the old hash until approved again. A vanished entry is
-  `upstream_unavailable` ("connection removed").
+- A new entry is "offered", never active. A changed approval hash (the content
+  of the entry without `state` and `azp`, `catalog-reader.md` section 2)
+  suspends approvals bound to the old hash until approved again. A vanished
+  entry is `upstream_unavailable` ("connection removed").
 - New entries appear within 60 s (file watch or polling every 30 s).
 
 The reader and its checks are described in `catalog-reader.md`.

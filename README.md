@@ -28,7 +28,7 @@ Download the files of one release into `vendor/papaia-kit/<version>/` and
 check them before use:
 
 ```sh
-cd vendor/papaia-kit/0.6.0
+cd vendor/papaia-kit/0.7.0
 sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
 ```
 
@@ -37,10 +37,10 @@ Python: bind the wheel as a path source, lock it and keep `kit.lock` next to
 
 ```toml
 [project]
-dependencies = ["papaia-kit==0.6.0"]
+dependencies = ["papaia-kit==0.7.0"]
 
 [tool.uv.sources]
-papaia-kit = { path = "vendor/papaia-kit/0.6.0/papaia_kit-0.6.0-py3-none-any.whl" }
+papaia-kit = { path = "vendor/papaia-kit/0.7.0/papaia_kit-0.7.0-py3-none-any.whl" }
 ```
 
 ```sh
@@ -53,9 +53,9 @@ source distribution and the reference images:
 
 ```sh
 mkdir -p .pk/kit
-tar -xzf vendor/papaia-kit/0.6.0/papaia-kit-0.6.0.tgz -C .pk
-tar -xzf vendor/papaia-kit/0.6.0/papaia_kit-0.6.0.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.6.0/contract
-tar -xzf vendor/papaia-kit/0.6.0/papaia-kit-refimg-0.6.0.tar.gz -C .pk/kit
+tar -xzf vendor/papaia-kit/0.7.0/papaia-kit-0.7.0.tgz -C .pk
+tar -xzf vendor/papaia-kit/0.7.0/papaia_kit-0.7.0.tar.gz -C .pk/kit --strip-components=1 papaia_kit-0.7.0/contract
+tar -xzf vendor/papaia-kit/0.7.0/papaia-kit-refimg-0.7.0.tar.gz -C .pk/kit
 node .pk/package/bin/pk-conform.ts --kit-dir .pk/kit --base-url http://127.0.0.1:<port> --module me
 ```
 
@@ -540,7 +540,7 @@ uv run --locked papaia-kit base expected --check         # base layer expected v
 uv run --locked papaia-kit base page --lang de           # fixture page of the base layer (contract/base.md)
 uv run --locked papaia-kit components page --lang de     # fixture page of the components: layout, section, card, tile, list, badge, dl, menu, welcome, side_panel, composer
 make test-browser                                         # self test with seeded deviations (pinned Chromium)
-make refimg TAG=v0.6.0                                    # kit release only, in the Playwright container
+make refimg TAG=v0.7.0                                    # kit release only, in the Playwright container
 ```
 
 ## Erasure journal
@@ -916,10 +916,11 @@ uv run --locked papaia-kit repo commits origin/main..HEAD
 (`platform/services.json`) and the group list (`platform/groups.json`). It
 checks size, strict JSON, the schema, unique ids and every entry's
 `content_hash` (RFC 8785), keeps the last valid state when a file is invalid,
-reports added, changed and removed entries, derives the switcher with
-`visible_modules(catalog, roles)` and link states with `link_state`, and
-resolves the return path with `resolve_from(catalog, from)`. Behaviour
-and shared vectors (`contract/vectors/`) are described in
+reports added, changed and removed entries, gives each entry the hash an
+approval binds to (`Entry.approval_hash`, `approval_state`), derives the
+switcher with `visible_modules(catalog, roles)` and link states with
+`link_state`, and resolves the return path with `resolve_from(catalog, from)`.
+Behaviour and shared vectors (`contract/vectors/`) are described in
 `contract/catalog-reader.md`.
 
 ```python
@@ -1050,7 +1051,11 @@ skipped directory such as `site-packages` of an image. The kit runs it over
 its own package (`make check-static`). `--require-approved` rejects entries
 whose `approved_by` does not name the security officer or still says
 pending (a wording check; the joint acceptance, which runs the suite with
-it, still reads the countersignatures).
+it, still reads the countersignatures). Code that runs what a person or a
+model submits is excepted only inside a service isolated for that
+(`input = "isolated-execution"`, naming the service; `code-exec` only, and
+of that only running code and starting processes); such an entry needs the
+security officer's approval in every run.
 The rules are heuristics; their known limits are listed in
 [`contract/conformance.md`](contract/conformance.md).
 `papaia-kit conformance realm` checks the separation rule of the realm: the
@@ -1509,7 +1514,7 @@ a fallback. Details in `contract/exchange.md`.
   with their sha256; `uv.lock` carries the same digest. Shape of `kit.lock`:
   [`release/kit.lock.example`](release/kit.lock.example). With an index the
   pin reads
-  `papaia-kit @ https://<release host>/papaia_kit-0.6.0-py3-none-any.whl#sha256=<digest>`.
+  `papaia-kit @ https://<release host>/papaia_kit-0.7.0-py3-none-any.whl#sha256=<digest>`.
 - Runtime dependencies take ranges so that consumers can apply security
   patches; `cryptography` has no upper bound, so no consumer needs an
   override for it.
@@ -1560,26 +1565,27 @@ differ from), 0.1.1 (not visual: it only adds names to the register), 0.2.0
 the shell in the look of the manager, with symbols in the navigation and the
 version line), 0.4.1 (not visual: it only widens the model names the
 schemas accept), 0.5.0 (not visual: it only adds names to the register and
-layers for names outside it) and 0.6.0 (visual: a sidebar that scrolls shows
-that more entries lie beyond its edge). Modules of one suite may combine
-0.1.0, 0.1.1 and 0.2.0, and 0.4.0, 0.4.1 and 0.5.0; a module on 0.3.0, 0.3.1
-or 0.6.0 needs every module that renders kit UI on the same release. Any other
-version is refused
-by the contract rule.
+layers for names outside it), 0.6.0 (visual: a sidebar that scrolls shows that
+more entries lie beyond its edge) and 0.7.0 (not visual: names, schemas,
+catalog reader and static suite; no markup changes). Modules of one suite may
+combine the releases within one of these groups: 0.1.0, 0.1.1 and 0.2.0; 0.4.0,
+0.4.1 and 0.5.0; 0.6.0 and 0.7.0. A module on 0.3.0 or 0.3.1 needs every module
+that renders kit UI on the same release. Any other version is refused by the
+contract rule.
 Exit 0 allowed, 1 refused or malformed, 2 file not readable or larger than 1 MiB. A release cut adds its
 row to the matrix; `tests/test_bom.py` keeps the rows equal to the changelog.
 
 ### Building a release
 
 The reference images are an input of the build: after the release commit is
-tagged, run `make refimg TAG=v0.6.0` on a checkout of the tag in the pinned
+tagged, run `make refimg TAG=v0.7.0` on a checkout of the tag in the pinned
 Playwright container of each platform (`linux-amd64`, `linux-arm64`) and
 collect both platform folders in one `refimg/` folder. Then:
 
 ```sh
-make release-dry-run TAG=v0.6.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
-make release TAG=v0.6.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
-make release-verify TAG=v0.6.0 REGISTRY=/abs/path/to/registry
+make release-dry-run TAG=v0.7.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release TAG=v0.7.0 REGISTRY=/abs/path/to/registry REFIMG=/abs/path/to/refimg
+make release-verify TAG=v0.7.0 REGISTRY=/abs/path/to/registry
 ```
 
 `release/kit_release.py` exports exactly the tagged commit (`git archive`, not
