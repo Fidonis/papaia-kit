@@ -127,6 +127,16 @@ by webhooks and schedules reach no documents.
 |---|---|---|
 | `svc-flow-knowledge` | service account | `papaia-flow` |
 
+The register carries the service account `svc-flow-mail` of Flow: a workflow
+that works on a team mailbox through an add-on (sorting incoming mail, drafting
+a reply for the team) runs as it. It is apart from `svc-flow-events` and
+`svc-flow-knowledge`, so that runs started by webhooks and schedules reach no
+mailbox and a run that reads documents reaches no mail.
+
+| Name | Kind | Owner |
+|---|---|---|
+| `svc-flow-mail` | service account | `papaia-flow` |
+
 The register carries the names of the core profile `memory` (owner
 `papaia-memory`, the module name the core gives that profile): the audience and
 bearer-only client `papaia-memory` with the exchange scope

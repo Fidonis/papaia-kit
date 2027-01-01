@@ -209,6 +209,7 @@ _SERVICE_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("svc-messenger-connect", "papaia-messenger", "connection register calls of the messenger"),
     ("svc-flow-notify", "papaia-flow", "read notification preferences"),
     ("svc-flow-knowledge", "papaia-flow", "read documents of the knowledge base in workflows"),
+    ("svc-flow-mail", "papaia-flow", "run workflows that work on a team mailbox through an add-on"),
     ("svc-studio-notify", "papaia-studio", "read notification preferences"),
     ("svc-papaia-lifecycle", "papaia", "account lifecycle and revocation"),
     ("svc-papaia-people", "papaia", "core person search and group members"),
