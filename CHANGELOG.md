@@ -7,7 +7,7 @@ tags are `vX.Y.Z`. Schema versions have their own history in
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-31
+## [0.7.0] - 2027-01-01
 
 A minor release that changes no markup and no variable of the shell (the row
 0.7.0 of `contract/versions.yaml`), with what papaia 1.17.0 and papaia-data
